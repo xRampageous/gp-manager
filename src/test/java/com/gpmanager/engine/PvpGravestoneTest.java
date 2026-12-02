@@ -23,12 +23,12 @@ public class PvpGravestoneTest {
             @Override public boolean keepTransferAuditRows() { return audit; }
         });
         engine.ensureSession(1000);
-        engine.setBaseline(new ContainerSnapshot(HELD));
+        engine.setBaseline(new Snapshot(HELD));
         return engine;
     }
     static void settle(Engine engine, Map<Integer,Long> items, long at) {
         engine.markDirty();
-        for (int i = 0; i < 4; i++) engine.processIfDirty(new ContainerSnapshot(items), at+i, null);
+        for (int i = 0; i < 4; i++) engine.processIfDirty(new Snapshot(items), at+i, null);
     }
     static void death(Engine engine) {
         engine.markPkDeath(2000, Map.of(1079,2L), HELD, engine.events.owner);
@@ -45,7 +45,7 @@ public class PvpGravestoneTest {
         var loss = rows.stream().filter(row -> row.flows().stream().anyMatch(flow -> flow.item == 861)).findFirst().orElseThrow();
         assertTrue(loss.encounterId().startsWith("death:"));
         assertEquals(TransactionType.PK_DEATH_LOSS, loss.original());
-        assertTrue(engine.noteReclaimIntent(BossRetrievalCatalogue.serviceFor("Loot", "Grave"), 20));
+        assertTrue(engine.death.noteReclaimIntent(BossRetrievalCatalogue.serviceFor("Loot", "Grave"), 20));
         settle(engine, Map.of(10499,1L,19564,1L), 5000);
         assertEquals(-921, engine.metrics(6000).net);
         assertEquals(0, engine.metrics(6000).income);
@@ -64,10 +64,10 @@ public class PvpGravestoneTest {
         var state = gson.fromJson(gson.toJson(first.savedState()), SavedState.class);
         var next = engine(); next.restore(state, 2500);
         next.resume(2600, PauseReason.IDLE, PauseReason.RECOVERY);
-        next.setBaseline(new ContainerSnapshot(HELD));
+        next.setBaseline(new Snapshot(HELD));
         settle(next, Map.of(), 3000);
         assertEquals(-721, next.metrics(4000).net);
-        assertTrue(next.noteReclaimIntent(BossRetrievalCatalogue.serviceFor("Loot", "Grave"), 20));
+        assertTrue(next.death.noteReclaimIntent(BossRetrievalCatalogue.serviceFor("Loot", "Grave"), 20));
         settle(next, Map.of(10499,1L,19564,1L), 5000);
         assertEquals(-721, next.metrics(6000).net);
     }
@@ -80,7 +80,7 @@ public class PvpGravestoneTest {
         engine.markPkDeath(2000, Map.of(), null, engine.events.owner);
         settle(engine, Map.of(), 3000);
         assertEquals(-1333, engine.metrics(4000).net);
-        assertFalse(engine.noteReclaimIntent(BossRetrievalCatalogue.serviceFor("Loot", "Grave"), 20));
+        assertFalse(engine.death.noteReclaimIntent(BossRetrievalCatalogue.serviceFor("Loot", "Grave"), 20));
     }
 
     @Test public void aBankTransferCannotMasqueradeAsTheDeathWipe() {
@@ -93,7 +93,7 @@ public class PvpGravestoneTest {
 
     @Test public void gravestoneRowsRemainVisibleWithoutUnrelatedTransferAudit() {
         var engine = engine(false); death(engine);
-        assertTrue(engine.noteReclaimIntent(BossRetrievalCatalogue.serviceFor("Loot", "Grave"), 20));
+        assertTrue(engine.death.noteReclaimIntent(BossRetrievalCatalogue.serviceFor("Loot", "Grave"), 20));
         settle(engine, Map.of(10499,1L,19564,1L), 5000);
         assertEquals(2, engine.session().transactions().stream().filter(Transaction::isTransfer).count());
         assertEquals(-921, engine.metrics(6000).net);

@@ -80,6 +80,51 @@ public class TfaHistoryTest {
         var row=claim(false,true);assertEquals(old,row.flows.get(0).raid);assertEquals(0,f.net(next));
     }
     @Test public void wrongMessageDoesNotEndAttempt() {syntheticParticipant();f.nativeRaids.chat("Challenge complete: Bork",f.now());assertNotNull(f.engine.raids.active);}
+    @Test public void aTfaTeamWipeArmsANeutralTransferAndItsGraveReturnAddsNoGain() {
+        syntheticParticipant();
+        var gear=Map.of(4151,1L);
+        f.engine.setBaseline(new Snapshot(gear));
+        f.engine.markPvmDeath(5,gear,Map.of(),f.engine.events.owner);
+        assertEquals("the TFA death hint stays on the raid",3,RaidHistory.kind(f.engine.raids.state.death));
+        assertTrue("TFA's full-team death sends unprotected items to a gravestone",f.engine.death.wipePending());
+        f.engine.markDirty();
+        assertNull(f.engine.processIfDirty(FixtureReads.empty(),f.now()+1000,null));
+        var wipe=f.engine.processIfDirty(FixtureReads.empty(),f.now()+1600,null);
+        assertNotNull("the measured wipe books as an ownership-neutral transfer",wipe);
+        assertEquals(TransactionType.TRANSFER,wipe.type());
+        assertEquals(GameData.msg("deathItems"),wipe.note());
+        assertFalse(wipe.counts());
+        assertTrue("the raid death row stays out of the ordinary session",f.engine.session().transactions().isEmpty());
+        assertEquals("the held stacks stay owned by the reclaim lifecycle",1,f.engine.death.outstanding());
+        assertEquals(0,f.engine.metrics(f.now()).net);
+        f.engine.setBaseline(FixtureReads.empty());
+        f.engine.markDirty();
+        assertNull(f.engine.processIfDirty(new Snapshot(gear),f.now()+2000,null));
+        var returned=f.engine.processIfDirty(new Snapshot(gear),f.now()+2600,null);
+        assertNotNull("the grave return is classified, not left as ordinary income",returned);
+        assertEquals(TransactionType.TRANSFER,returned.type());
+        assertEquals(GameData.msg("deathReclaimItems"),returned.note());
+        assertFalse(returned.counts());
+        assertTrue("the grave reclaim stays out of the ordinary session",f.engine.session().transactions().isEmpty());
+        assertEquals("the grave reclaim is not a gain",0,f.engine.metrics(f.now()).income);
+        assertEquals(0,f.engine.metrics(f.now()).net);
+        assertEquals(0,f.engine.death.outstanding());
+        assertFalse(f.engine.death.isAwaiting());
+    }
+    @Test public void anIndividualTfaDeathWithNoMatchingNegativeBooksNothingExtra() {
+        syntheticParticipant();
+        var gear=Map.of(4151,1L);
+        f.engine.setBaseline(new Snapshot(gear));
+        f.engine.markPvmDeath(5,gear,Map.of(),f.engine.events.owner);
+        assertTrue("the death waits for measured evidence",f.engine.death.wipePending());
+        RaidSupplyLoanTest.settle(f,gear);
+        assertTrue("an individual death keeps every item: no booking",f.engine.session().transactions().isEmpty());
+        for(int i=0;i<DeathReclaimLifecycle.DEATH_WIPE_TICKS;i++)
+            f.engine.processIfDirty(new Snapshot(gear),f.now()+2000+i*600L,null);
+        assertFalse("the bounded wipe window closes without inventing a loss",f.engine.death.wipePending());
+        assertTrue(f.engine.session().transactions().isEmpty());
+        assertEquals(0,f.engine.metrics(f.now()).net);
+    }
     @Test public void deathFeeUsesExistingCanonicalPayment() {
         syntheticParticipant();f.engine.markPvmDeath(5,Map.of(4151,1L), Map.of(), f.engine.events.owner);f.nativeRaids.chat("You failed to survive the Fractured Archive.",f.now());
         var fee=f.engine.bookDeathFee(125000,null,f.now());assertEquals(-125000,f.net(f.id()));assertEquals(f.id(),fee.flows.get(0).raid);

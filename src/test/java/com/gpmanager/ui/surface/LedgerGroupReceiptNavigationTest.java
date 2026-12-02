@@ -204,7 +204,7 @@ public class LedgerGroupReceiptNavigationTest
     public void anUnclaimedLootKeyStillOpensItsNeutralItem() throws Exception
     {
         Engine engine = KillViewTest.nativeEngine();
-        String encounter = engine.session().addEncounter(true, T0);
+        String encounter = engine.session().addEncounter(true);
         Transaction key = KillViewTest.key(engine, encounter, 26651);
         LedgerData.Entry query = LedgerData.Entry.current().live(Semantics.Table.KILL);
         LedgerData overview = LedgerData.capture(engine, T0 + 2000, query);
@@ -547,12 +547,12 @@ public class LedgerGroupReceiptNavigationTest
             return LedgerPage.CorrectionOutcome.REFUSED;
         }
         @Override public void split(String id, java.util.function.BiConsumer<long[], LedgerData.CorrectionPreview> previewed) { }
-        @Override public void undoCorrection() { }
+        @Override public void undoEdit() { }
         @Override public void refresh() { }
-        @Override public void selectionChanged(String transactionId, String contributionId,
+        @Override public void select(String transactionId, String contribId,
             String groupId)
         {
-            selections.add(new String[] {transactionId, contributionId, groupId});
+            selections.add(new String[] {transactionId, contribId, groupId});
         }
     }
 
@@ -592,7 +592,7 @@ public class LedgerGroupReceiptNavigationTest
             });
             engine.startCustom("Trading", now);
             inventory.put(COINS, 1_000_000L);
-            engine.setBaseline(new ContainerSnapshot(inventory));
+            engine.setBaseline(new Snapshot(inventory));
         }
 
         void sell(int slot, int item, long qty, int limit, long spent, long cash)
@@ -604,7 +604,7 @@ public class LedgerGroupReceiptNavigationTest
                     qty * quote[0], PriceSource.GRAND_EXCHANGE)),
                 Confidence.CONFIRMED, "", null), 500, false);
             inventory.put(item, qty);
-            engine.setBaseline(new ContainerSnapshot(inventory));
+            engine.setBaseline(new Snapshot(inventory));
             offer(slot, GrandExchangeOfferState.SELLING, item, (int) qty, 0, limit, 0);
             inventory.remove(item);
             settle();
@@ -616,7 +616,7 @@ public class LedgerGroupReceiptNavigationTest
         void pendingSell(int slot, int item, long offered, int limit)
         {
             inventory.put(item, offered);
-            engine.setBaseline(new ContainerSnapshot(inventory));
+            engine.setBaseline(new Snapshot(inventory));
             offer(slot, GrandExchangeOfferState.SELLING, item, (int) offered, 0, limit, 0);
             inventory.remove(item);
             settle();
@@ -626,7 +626,7 @@ public class LedgerGroupReceiptNavigationTest
         {
             now += 5_000L;
             engine.markDirty();
-            ContainerSnapshot snapshot = new ContainerSnapshot(inventory);
+            Snapshot snapshot = new Snapshot(inventory);
             for (int i = 0; i < 3; i++)
             {
                 engine.processIfDirty(snapshot, now, null);
@@ -639,7 +639,7 @@ public class LedgerGroupReceiptNavigationTest
         {
             now += 5_000L;
             OfferSlots.Transition transition = ledger.observe(
-                new OfferSlots.Snapshot(slot, state, item, total, traded, price, spent)).orElse(null);
+                new OfferSlots.Slot(slot, state, item, total, traded, price, spent)).orElse(null);
             if (transition != null)
             {
                 engine.noteGeOffer(transition, "Law rune", now);

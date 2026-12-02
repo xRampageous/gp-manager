@@ -63,9 +63,9 @@ public class CrossSurfaceConsistencyTest
         assertFalse("the sale shows first", LiveSnapshot.capture(market.engine, later, null).recent.isEmpty());
         market.engine.setTargets(5_000_000L, null, later);
         LiveSnapshot fresh = LiveSnapshot.capture(market.engine, later + 1L, null);
-        assertTrue("the target's Recent starts empty: " + fresh.recent.size(),
-            fresh.recent.stream().noneMatch(row -> !row.open));
-        assertEquals(0L, fresh.market);
+        assertFalse("a Grind target no longer starts a new session",
+            fresh.recent.isEmpty());
+        assertEquals(30L, fresh.market);
     }
 
     @Test
@@ -274,7 +274,7 @@ public class CrossSurfaceConsistencyTest
             engine.startCustom("Trading", now);
             inventory.put(COINS, 100_000L);
             inventory.put(561, 10L);
-            engine.setBaseline(new ContainerSnapshot(inventory));
+            engine.setBaseline(new Snapshot(inventory));
         }
 
         void sell(int slot, int item, int price)
@@ -305,7 +305,7 @@ public class CrossSurfaceConsistencyTest
         {
             now += 600L;
             engine.markDirty();
-            ContainerSnapshot snapshot = new ContainerSnapshot(inventory);
+            Snapshot snapshot = new Snapshot(inventory);
             for (int i = 0; i < 3; i++)
             {
                 engine.processIfDirty(snapshot, now, null);
@@ -318,7 +318,7 @@ public class CrossSurfaceConsistencyTest
         {
             now += 600L;
             OfferSlots.Transition transition = ledger.observe(
-                new OfferSlots.Snapshot(slot, state, item, total, traded, price, spent)).orElse(null);
+                new OfferSlots.Slot(slot, state, item, total, traded, price, spent)).orElse(null);
             if (transition != null)
             {
                 engine.noteGeOffer(transition, "Rune " + item, now);
@@ -328,11 +328,6 @@ public class CrossSurfaceConsistencyTest
 
     private static final class LiveNoop implements LivePage.Actions
     {
-        @Override
-        public void editTarget()
-        {
-        }
-
         @Override public void togglePause() { }
 
         @Override public void openLedger(LedgerData.Entry entry) { }
@@ -349,7 +344,7 @@ public class CrossSurfaceConsistencyTest
             Correction correction, long previewRevision)
         { return LedgerPage.CorrectionOutcome.REFUSED; }
         @Override public void split(String id, java.util.function.BiConsumer<long[], LedgerData.CorrectionPreview> previewed) { }
-        @Override public void undoCorrection() { }
+        @Override public void undoEdit() { }
         @Override public void refresh() { }
     }
 

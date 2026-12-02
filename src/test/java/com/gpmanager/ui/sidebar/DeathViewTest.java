@@ -33,7 +33,7 @@ public class DeathViewTest {
     }
     static Engine pvpPopulated() {
         var e=engine();
-        var death=e.session().addEncounter(false,1500);
+        var death=e.session().addEncounter(false);
         e.session().addTransaction(DeathRowGroupingTest.gear(death),2000,false);
         e.session().addTransaction(DeathRowGroupingTest.bag(death),2000,false);
         e.session().addTransaction(grave(false),2000,false);
@@ -56,7 +56,7 @@ public class DeathViewTest {
         var fee=f.engine.bookDeathFee(500_000,null,f.now());
         assertNotNull(fee);assertEquals(f.id(),fee.flows().get(0).raid);
         f.engine.raids.read(f.id());f.exit();
-        var death=f.engine.session().addEncounter(false,f.now()+1000);
+        var death=f.engine.session().addEncounter(false);
         var row=Tx.of(f.now()+1000,TransactionType.PK_DEATH_LOSS,Context.PK_DEATH,"PvP death",true,
                 List.of(new Flow(995,"Coins",-322_000,1,-322_000,PriceSource.FACE_VALUE)));
         f.engine.session().addTransaction(row,2000,false);
@@ -107,7 +107,7 @@ public class DeathViewTest {
             page.cost.rows.stream().filter(r->r.name.equals("Death: PvP")).findFirst().orElseThrow().open.run();
             SidebarPanelProbe.refresh(panel);assertNotNull(page.data.detail);
             assertEquals(death(),page.data.entry.table);
-            page.actions.selectionChanged(null,null,null);SidebarPanelProbe.refresh(panel);
+            page.actions.select(null,null,null);SidebarPanelProbe.refresh(panel);
             assertNull(page.data.detail);assertEquals(-77_158,page.data.cost.total);
             cell.open.run();SidebarPanelProbe.refresh(panel);
             assertNull(panel.category);assertTrue(panel.live.recent.isVisible());return null;
@@ -118,7 +118,7 @@ public class DeathViewTest {
                 new Flow(999999,"Unknown gear",-1,0,0,PriceSource.UNPRICED));
         e.session().addTransaction(row,2000,false);
         var fee=e.bookDeathFee(100_000,"Zulrah retrieval",4000);
-        e.correctTransaction(fee.id(),Correction.IGNORE,"test");
+        FixtureReads.correct(e, fee.id(),Correction.IGNORE,"test");
         var pvp=LedgerData.capture(e,NOW,category(death()));
         assertEquals(1,pvp.cost.groups.size());assertEquals(0,pvp.cost.total);
         assertTrue(pvp.cost.groups.stream().anyMatch(Semantics.Group::incomplete));
@@ -157,7 +157,7 @@ public class DeathViewTest {
                 GameData.msg("reclaimExpired"),"Death reclaim",false,List.of(),Confidence.CONFIRMED,"Still owned",null);
         e.session().addTransaction(expiry,2000,false);
         var fee=e.bookDeathFee(100_000,"Zulrah retrieval",4000);
-        assertTrue(e.correctTransaction(fee.id(),Correction.REVENUE,"Owner correction"));
+        assertTrue(FixtureReads.correct(e, fee.id(),Correction.REVENUE,"Owner correction"));
         assertTrue(LedgerData.capture(e,NOW,category(death())).cost.groups.isEmpty());
         assertTrue(LedgerData.capture(e,NOW,ledgerLoss()).cost.groups.isEmpty());
         assertTrue(LedgerData.capture(e,NOW,ledgerAll()).cost.groups.isEmpty());
@@ -193,7 +193,7 @@ public class DeathViewTest {
         var grave=engine();grave.session().addTransaction(grave(false),2000,false);
         assertNoPvp(grave,NOW);
         assertTrue(LedgerData.capture(grave,NOW,ledgerAll()).cost.groups.isEmpty());
-        var retry=new RaidHistoryTest();retry.start();retry.engine.setBaseline(new ContainerSnapshot(Map.of(4151,1L)));
+        var retry=new RaidHistoryTest();retry.start();retry.engine.setBaseline(new Snapshot(Map.of(4151,1L)));
         retry.engine.markPvmDeath(10,Map.of(4151,1L),Map.of(),retry.engine.events.owner);
         assertNoPvp(retry.engine,retry.now()+2000);
         assertTrue(retry.engine.session().transactions().isEmpty());

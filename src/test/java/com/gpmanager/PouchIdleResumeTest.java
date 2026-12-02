@@ -97,7 +97,7 @@ public class PouchIdleResumeTest {
                     }
                 });
             plugin.engine = engine; plugin.config = ReviewFixesTest.CONFIG; plugin.client = client;
-            plugin.containers = new ContainerSnapshotFactory(client, null);
+            plugin.containers = new SnapshotFactory(client, null);
             plugin.targets = GpManagerPluginProbe.tracker(client, engine, plugin.config);
             plugin.charges = new ChargeIntake(client, null, plugin.config, engine, null);
             plugin.activity = new ActivityDetector(plugin.config, engine);

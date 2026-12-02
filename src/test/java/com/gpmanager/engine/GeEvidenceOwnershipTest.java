@@ -39,7 +39,7 @@ public class GeEvidenceOwnershipTest
         Engine engine = engine();
         long now = T0;
         engine.startCustom("Trading", now);
-        engine.setBaseline(new ContainerSnapshot(inventory(COINS, 100_000L)));
+        engine.setBaseline(new Snapshot(inventory(COINS, 100_000L)));
 
         OfferSlots ledger = new OfferSlots();
         noteGe(engine, ledger, 0, BUYING, SHARK, 5, 0, 800, 0, now);
@@ -60,7 +60,7 @@ public class GeEvidenceOwnershipTest
         Engine engine = engine();
         long now = T0;
         engine.startCustom("Trading", now);
-        engine.setBaseline(new ContainerSnapshot(inventory(COINS, 100_000L)));
+        engine.setBaseline(new Snapshot(inventory(COINS, 100_000L)));
 
         OfferSlots ledger = new OfferSlots();
         noteGe(engine, ledger, 0, BUYING, SHARK, 5, 0, 800, 0, now);
@@ -78,7 +78,7 @@ public class GeEvidenceOwnershipTest
         Engine engine = engine();
         long now = T0;
         engine.startCustom("Trading", now);
-        engine.setBaseline(new ContainerSnapshot(inventory(COINS, 100_000L)));
+        engine.setBaseline(new Snapshot(inventory(COINS, 100_000L)));
 
         OfferSlots ledger = new OfferSlots();
         noteGe(engine, ledger, 0, BUYING, SHARK, 5, 0, 800, 0, now);
@@ -97,7 +97,7 @@ public class GeEvidenceOwnershipTest
         Engine engine = engine();
         long now = T0;
         engine.startCustom("Trading", now);
-        engine.setBaseline(new ContainerSnapshot(inventory(COINS, 100_000L)));
+        engine.setBaseline(new Snapshot(inventory(COINS, 100_000L)));
 
         OfferSlots ledger = new OfferSlots();
         noteGe(engine, ledger, 0, BUYING, SHARK, 5, 0, 800, 0, now);
@@ -116,7 +116,7 @@ public class GeEvidenceOwnershipTest
         Engine engine = engine();
         long now = T0;
         engine.startCustom("Trading", now);
-        engine.setBaseline(new ContainerSnapshot(inventory(COINS, 100_000L, SHARK, 5L)));
+        engine.setBaseline(new Snapshot(inventory(COINS, 100_000L, SHARK, 5L)));
 
         OfferSlots ledger = new OfferSlots();
         noteGe(engine, ledger, 1, CANCELLED_SELL, SHARK, 5, 0, 800, 0, now);
@@ -134,7 +134,7 @@ public class GeEvidenceOwnershipTest
         Engine engine = engine();
         long now = T0;
         engine.startCustom("Trading", now);
-        engine.setBaseline(new ContainerSnapshot(inventory(COINS, 100_000L)));
+        engine.setBaseline(new Snapshot(inventory(COINS, 100_000L)));
 
         OfferSlots ledger = new OfferSlots();
         noteGe(engine, ledger, 2, CANCELLED_BUY, SHARK, 5, 0, 800, 0, now);
@@ -152,7 +152,7 @@ public class GeEvidenceOwnershipTest
         Engine engine = engine();
         long now = T0;
         engine.startCustom("Trading", now);
-        engine.setBaseline(new ContainerSnapshot(inventory(COINS, 100_000L)));
+        engine.setBaseline(new Snapshot(inventory(COINS, 100_000L)));
 
         OfferSlots ledger = new OfferSlots();
         noteGe(engine, ledger, 0, BUYING, SHARK, 5, 0, 800, 0, now);
@@ -160,7 +160,7 @@ public class GeEvidenceOwnershipTest
 
         engine.restoreProfile("rsprofile.ge-audit-b", new SavedState(), now + 600L);
         engine.startCustom("Trading", now + 700L);
-        engine.setBaseline(new ContainerSnapshot(inventory(COINS, 100_000L)));
+        engine.setBaseline(new Snapshot(inventory(COINS, 100_000L)));
 
         Transaction gain = settle(engine, inventory(COINS, 100_000L, SHARK, 1L), now + 1_200L);
 
@@ -177,7 +177,7 @@ public class GeEvidenceOwnershipTest
         Engine engine = engine();
         long now = T0;
         engine.startCustom("Trading", now);
-        engine.setBaseline(new ContainerSnapshot(inventory(COINS, 100_000L)));
+        engine.setBaseline(new Snapshot(inventory(COINS, 100_000L)));
 
         OfferSlots ledger = new OfferSlots();
         noteGe(engine, ledger, 0, BUYING, SHARK, 5, 0, 800, 0, now);
@@ -185,7 +185,7 @@ public class GeEvidenceOwnershipTest
 
         engine.resetData(now + 600L);
         engine.togglePause(now + 700L);
-        engine.setBaseline(new ContainerSnapshot(inventory(COINS, 100_000L)));
+        engine.setBaseline(new Snapshot(inventory(COINS, 100_000L)));
 
         Transaction gain = settle(engine, inventory(COINS, 100_000L, SHARK, 1L), now + 1_200L);
 
@@ -202,7 +202,7 @@ public class GeEvidenceOwnershipTest
         Engine engine = engine();
         long now = T0;
         engine.startCustom("Trading", now);
-        engine.setBaseline(new ContainerSnapshot(inventory(COINS, 100_000L, SHARK, 5L)));
+        engine.setBaseline(new Snapshot(inventory(COINS, 100_000L, SHARK, 5L)));
 
         OfferSlots ledger = new OfferSlots();
         noteGe(engine, ledger, 3, SELLING, SHARK, 5, 0, 800, 0, now);
@@ -224,7 +224,7 @@ public class GeEvidenceOwnershipTest
         Engine engine = engine();
         long now = T0;
         engine.startCustom("Trading", now);
-        engine.setBaseline(new ContainerSnapshot(inventory(COINS, 100_000L)));
+        engine.setBaseline(new Snapshot(inventory(COINS, 100_000L)));
 
         OfferSlots ledger = new OfferSlots();
         noteGe(engine, ledger, 4, BUYING, SHARK, 5, 0, 800, 0, now);
@@ -245,7 +245,7 @@ public class GeEvidenceOwnershipTest
         Engine engine = engine();
         long now = T0;
         engine.startCustom("Trading", now);
-        engine.setBaseline(new ContainerSnapshot(inventory(COINS, 100_000L)));
+        engine.setBaseline(new Snapshot(inventory(COINS, 100_000L)));
 
         OfferSlots ledger = new OfferSlots();
         noteGe(engine, ledger, 0, BUYING, SHARK, 5, 0, 800, 0, now);
@@ -268,7 +268,7 @@ public class GeEvidenceOwnershipTest
         long at)
     {
         OfferSlots.Transition transition = ledger.observe(
-            new OfferSlots.Snapshot(slot, state, itemId, totalQuantity, quantityTraded, price, spent))
+            new OfferSlots.Slot(slot, state, itemId, totalQuantity, quantityTraded, price, spent))
             .orElse(null);
         if (transition != null)
         {
@@ -279,7 +279,7 @@ public class GeEvidenceOwnershipTest
     private static Transaction settle(Engine engine, Map<Integer, Long> next, long now)
     {
         engine.markDirty();
-        ContainerSnapshot snapshot = new ContainerSnapshot(next);
+        Snapshot snapshot = new Snapshot(next);
         Transaction first = engine.processIfDirty(snapshot, now, null);
         Transaction settled = engine.processIfDirty(snapshot, now + 600L, null);
         return settled == null ? first : settled;

@@ -112,7 +112,7 @@ public class PersistenceHardeningTest
         session.addProperty("futureSessionField", 1);
         session.getAsJsonArray("transactions").get(0).getAsJsonObject().addProperty("futureReceiptField", 42);
 
-        SavedState loaded = SessionRepository.parseState(gson, json);
+        SavedState loaded = gson.fromJson(json, SavedState.class);
         assertFalse((loaded.schemaVersion > SavedState.CURRENT_SCHEMA_VERSION));
         assertTrue(loaded.isSupportedSchema());
         Engine second = engine();
@@ -125,12 +125,12 @@ public class PersistenceHardeningTest
         assertFalse(out.contains("futureReceiptField"));
 
         json.addProperty("schemaVersion", SavedState.CURRENT_SCHEMA_VERSION + 1);
-        SavedState newer = SessionRepository.parseState(gson, json);
+        SavedState newer = gson.fromJson(json, SavedState.class);
         assertTrue((newer.schemaVersion > SavedState.CURRENT_SCHEMA_VERSION));
 
         JsonObject preRelease = new JsonParser().parse(gson.toJson(engine.savedState())).getAsJsonObject();
         preRelease.addProperty("schemaVersion", 23);
-        SavedState preReleaseState = SessionRepository.parseState(gson, preRelease);
+        SavedState preReleaseState = gson.fromJson(preRelease, SavedState.class);
         assertFalse("a pre-release shape is read-only", preReleaseState.isSupportedSchema());
         assertFalse((preReleaseState.schemaVersion > SavedState.CURRENT_SCHEMA_VERSION));
     }
@@ -194,7 +194,7 @@ public class PersistenceHardeningTest
                 return super.save(intent);
             }
         };
-        OrderedPersistenceWriter writer = new OrderedPersistenceWriter(repository);
+        PersistenceWriter writer = new PersistenceWriter(repository);
         writer.start();
         try
         {
@@ -218,7 +218,8 @@ public class PersistenceHardeningTest
     @Test
     public void migrationDegradationFuzz()
     {
-        int seeds = Integer.getInteger("gp.fuzz.seeds", 200);
+        // At least one seed: a forwarded 0 must never turn the fuzz into a silent no-op.
+        int seeds = Math.max(1, Integer.getInteger("gp.fuzz.seeds", 200));
         int[] schemas = {14, 18, 20, 22};
         Set<String> keepState = new HashSet<>(Arrays.asList("history", "generalSession", "customSession", "activeSession", "schemaVersion", "revision"));
         Set<String> xy = new HashSet<>(Arrays.asList("name", "transactions", "id", "startedAtEpochMillis"));
@@ -327,8 +328,8 @@ public class PersistenceHardeningTest
     {
         engine.startCustom(name, startedAt);
         String id = engine.session().id();
-        engine.setBaseline(new ContainerSnapshot(Collections.emptyMap()));
-        settle(engine, new ContainerSnapshot(map(LOGS, logs)), startedAt + 60_000L);
+        engine.setBaseline(new Snapshot(Collections.emptyMap()));
+        settle(engine, new Snapshot(map(LOGS, logs)), startedAt + 60_000L);
         assertTrue(engine.finishCustom(startedAt + length));
         return id;
     }
@@ -353,7 +354,7 @@ public class PersistenceHardeningTest
         }, new TransactionClassifier(), config);
     }
 
-    private static Transaction settle(Engine engine, ContainerSnapshot snapshot, long now)
+    private static Transaction settle(Engine engine, Snapshot snapshot, long now)
     {
         engine.markDirty();
         Transaction first = engine.processIfDirty(snapshot, now, null);

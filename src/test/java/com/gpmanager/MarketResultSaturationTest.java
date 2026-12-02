@@ -19,7 +19,7 @@ public class MarketResultSaturationTest {
         offer.settlementId = ids.get(0); offer.earlierSettlements = " " + ids.get(1) + " " + ids.get(2);
         var result = new MarketRows.Row(offer, parts::get, null);
         assertEquals(Long.MAX_VALUE, result.realizedResultGp);
-        assertTrue(result.realizedResultCorrectionAware);
+        assertTrue(result.resultKnown);
     }
     static Transaction part(long income, long cost) {
         return new Transaction(ProductionRecipeTest.T0, TransactionType.TRADE, Context.MARKET,
@@ -39,7 +39,7 @@ public class MarketResultSaturationTest {
             offer.earlierSettlements = " " + rows.get(1 - first).id();
             var result = new MarketRows.Row(offer, parts::get, null);
             assertEquals(Long.MAX_VALUE - 8000000000000000000L, result.realizedResultGp);
-            assertTrue(result.realizedResultCorrectionAware);
+            assertTrue(result.resultKnown);
         }
     }
 
@@ -49,6 +49,6 @@ public class MarketResultSaturationTest {
         offer.realizedResultGp = 127;
         var result = new MarketRows.Row(offer, id -> id.equals(receipt.id()) ? receipt : null, null);
         assertEquals(127, result.realizedResultGp);
-        assertFalse(result.realizedResultCorrectionAware);
+        assertFalse(result.resultKnown);
     }
 }

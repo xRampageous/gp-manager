@@ -35,9 +35,9 @@ public class EpochUndoProjectionTest {
         var engine = engine();
         row(engine, NOW + 1, 1, scale, true);
         var cost = row(engine, NOW + 10, 1, 4 * scale, true);
-        assertTrue(engine.correctTransaction(cost.id(), Correction.COST, "A prior owner choice"));
+        assertTrue(FixtureReads.correct(engine, cost.id(), Correction.COST, "A prior owner choice"));
         var gain = row(engine, NOW + 20, 1, 4 * scale, false);
-        assertTrue(engine.correctTransaction(gain.id(), Correction.REVENUE, "Another prior owner choice"));
+        assertTrue(FixtureReads.correct(engine, gain.id(), Correction.REVENUE, "Another prior owner choice"));
         assertTrue(engine.correctEntries(List.of(gain.id(), cost.id()), Correction.AUTO));
         row(engine, NOW + 30, 1, scale, true);
         assertEquals(6 * scale, engine.basis.known(ITEM).availableBasisGp);
@@ -53,7 +53,7 @@ public class EpochUndoProjectionTest {
         String beforeRows = gson.toJson(engine.session().transactions());
         String beforeHistory = gson.toJson(engine.session().correctionHistory);
         long revision = engine.revision();
-        boolean undone = engine.undoCorrection();
+        boolean undone = engine.undoEdit();
         System.out.println("mixed undo scale=" + scale + " reload=" + afterReload + " applied=" + undone
                 + " basis=" + engine.basis.known(ITEM).availableBasisGp + " net=" + engine.metrics(NOW + 200).net);
         if (undone) {
@@ -63,8 +63,8 @@ public class EpochUndoProjectionTest {
         } else {
             assertEquals(UNIT, scale);
             assertEquals(beforeNet, engine.metrics(NOW + 200).net);
-            assertEquals(Correction.AUTO, engine.session().findTransaction(cost.id()).correction());
-            assertEquals(Correction.AUTO, engine.session().findTransaction(gain.id()).correction());
+            assertEquals(Correction.AUTO, engine.session().lookup(cost.id()).correction());
+            assertEquals(Correction.AUTO, engine.session().lookup(gain.id()).correction());
             assertFalse(engine.session().latestCorrection().undone);
             assertEquals(beforeBasis, gson.toJson(engine.basis.stock));
             assertEquals(beforeRows, gson.toJson(engine.session().transactions()));
@@ -104,13 +104,13 @@ public class EpochUndoProjectionTest {
             var review = engine.session().transactions().stream().filter(ReviewRules::needsReview).findFirst().get();
             assertTrue(engine.session().canCorrect(review, choice));
             boolean applied = batch ? engine.correctEntries(List.of(review.id()), choice)
-                    : engine.correctTransaction(review.id(), choice, "Old owner decision");
+                    : FixtureReads.correct(engine, review.id(), choice, "Old owner decision");
             assertTrue(applied);
             assertEquals(choice == Correction.COST ? 0 : 200, engine.metrics(NOW + 20).net);
             assertEquals("pre-epoch ownership is unknown, not a sink for newly acquired stock", 1,
                     engine.basis.known(ITEM).availableQty);
             assertEquals(100, engine.basis.known(ITEM).availableBasisGp);
-            assertTrue(engine.undoCorrection());
+            assertTrue(engine.undoEdit());
             assertEquals(Correction.AUTO, review.correction());
             assertEquals(100, engine.metrics(NOW + 20).net);
             assertEquals(1, engine.basis.known(ITEM).availableQty);
@@ -154,7 +154,7 @@ public class EpochUndoProjectionTest {
         var restored = engine();
         restored.restore(saved, NOW);
         row(restored, NOW + 1, 1, 100, true);
-        assertFalse(restored.correctTransaction(old.id(), Correction.REVENUE, "Cannot backfill old ownership"));
+        assertFalse(FixtureReads.correct(restored, old.id(), Correction.REVENUE, "Cannot backfill old ownership"));
         assertEquals(1, restored.basis.known(ITEM).availableQty);
         assertEquals(100, restored.basis.known(ITEM).availableBasisGp);
     }
@@ -162,7 +162,7 @@ public class EpochUndoProjectionTest {
     @Test public void postEpochReviewStillConsumesItsEligibleCoverage() {
         var engine = migrationReview();
         var current = row(engine, NOW + 2, -1, -100, false);
-        assertTrue(engine.correctTransaction(current.id(), Correction.COST, "Current decision"));
+        assertTrue(FixtureReads.correct(engine, current.id(), Correction.COST, "Current decision"));
         assertEquals(0, engine.basis.known(ITEM).availableQty);
         assertEquals(0, engine.basis.known(ITEM).availableBasisGp);
     }
@@ -184,7 +184,7 @@ public class EpochUndoProjectionTest {
 
     @Test public void groupedUndoRestoresBothFlowSnapshotsAtOriginalPrices() {
         var engine = groupedSplits();
-        assertTrue(engine.undoCorrection());
+        assertTrue(engine.undoEdit());
         assertEquals(2, engine.basis.known(ITEM).availableQty);
         assertEquals(200, engine.basis.known(ITEM).availableBasisGp);
         assertEquals(2, engine.basis.known(882).availableQty);
@@ -200,7 +200,7 @@ public class EpochUndoProjectionTest {
         String before = gson.toJson(engine.basis.stock);
         String rows = gson.toJson(engine.session().transactions());
         String history = gson.toJson(engine.session().correctionHistory);
-        assertFalse(engine.undoCorrection());
+        assertFalse(engine.undoEdit());
         assertEquals(before, gson.toJson(engine.basis.stock));
         assertEquals(rows, gson.toJson(engine.session().transactions()));
         assertEquals(history, gson.toJson(engine.session().correctionHistory));
@@ -210,7 +210,7 @@ public class EpochUndoProjectionTest {
         var engine = groupedSplits();
         var restored = engine();
         restored.restore(SaveCopies.copy(engine.savedState()), NOW + 100);
-        assertTrue(restored.undoCorrection());
+        assertTrue(restored.undoEdit());
         assertEquals(600, restored.metrics(NOW + 200).net);
         assertEquals(200, restored.basis.known(ITEM).availableBasisGp);
         assertEquals(400, restored.basis.known(882).availableBasisGp);
@@ -223,7 +223,7 @@ public class EpochUndoProjectionTest {
         var gson = new com.google.gson.Gson();
         String before = gson.toJson(engine.basis.stock);
         String rows = gson.toJson(engine.session().transactions());
-        assertFalse(engine.undoCorrection());
+        assertFalse(engine.undoEdit());
         assertFalse(record.undone);
         assertEquals(before, gson.toJson(engine.basis.stock));
         assertEquals(rows, gson.toJson(engine.session().transactions()));

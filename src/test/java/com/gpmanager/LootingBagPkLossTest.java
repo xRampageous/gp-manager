@@ -49,7 +49,7 @@ public class LootingBagPkLossTest {
     static class Fixture {
         Engine engine;
         Probe plugin = new Probe();
-        boolean carried = true, dangerous = true, arena, pkEnabled = true;
+        boolean carried = true, dangerous = true, arena, pkEnabled = true, detectActivity = true;
         int bagId = ItemID.LOOTING_BAG;
         Map<Integer, Long> pack = Map.of();
         Player local = proxy(Player.class, (method, args) -> "getWorldLocation".equals(method)
@@ -70,6 +70,7 @@ public class LootingBagPkLossTest {
             plugin.engine = engine;
             plugin.config = new GpManagerConfig() {
                 @Override public boolean enablePkTracking() { return pkEnabled; }
+                @Override public boolean autoActivityDetection() { return detectActivity; }
             };
             plugin.client = proxy(Client.class, (method, args) -> {
                 if ("getLocalPlayer".equals(method)) return local;
@@ -83,9 +84,8 @@ public class LootingBagPkLossTest {
             plugin.targets = GpManagerPluginProbe.tracker(plugin.client, engine, plugin.config);
             plugin.idle = new CharacterIdleTracker(null, new CharacterIdleModel());
             plugin.activity = new ActivityDetector(plugin.config, engine);
-            plugin.containers = new ContainerSnapshotFactory(plugin.client, null);
+            plugin.containers = new SnapshotFactory(plugin.client, null);
             plugin.hud = new HudBuilder(plugin.config, null);
-            plugin.filter = new LootPresentationFilterService(GroundItemsPrefs.disabled());
             plugin.combat = 20;
             engine.rememberBag(Map.of(RUNE, 3L));
         }
@@ -96,7 +96,7 @@ public class LootingBagPkLossTest {
         }
         void settle(Map<Integer, Long> items) {
             engine.markDirty();
-            ContainerSnapshot snapshot = new ContainerSnapshot(items);
+            Snapshot snapshot = new Snapshot(items);
             engine.processIfDirty(snapshot, T0 + 5_600, row -> plugin.transactionBooked(row, T0 + 5_600));
             engine.processIfDirty(snapshot, T0 + 6_200, row -> plugin.transactionBooked(row, T0 + 6_200));
         }
@@ -135,7 +135,7 @@ public class LootingBagPkLossTest {
 
     @Test public void packAndBagLossesOfTheSameItemKeepTheirQuantitiesAndEncounter() {
         Fixture f = new Fixture(); f.pack = Map.of(RUNE, 1L);
-        f.engine.setBaseline(new ContainerSnapshot(f.pack));
+        f.engine.setBaseline(new Snapshot(f.pack));
         f.die(); Transaction bag = f.loss();
         assertNotNull(bag);
         f.settle(Map.of());
@@ -161,14 +161,24 @@ public class LootingBagPkLossTest {
     @Test public void directBagRewardIncomeStaysCountedAndTheDeathOffsetsIt() {
         Fixture f = new Fixture(); f.engine.rememberBag(null);
         f.engine.noteBagReward(Map.of(FOOD, 2L), T0 + 1_000);
-        f.engine.settle(new ContainerSnapshot(Map.of(29460, 1L)), T0 + 2_000, ignored -> {});
-        assertEquals(300L, f.engine.metrics(T0 + 3_000).income);
+        f.engine.settle(new Snapshot(Map.of(29460, 1L)), T0 + 2_000, ignored -> {});
+        assertEquals("only the bag's food reward counts", 200L, f.engine.metrics(T0 + 3_000).income);
         f.die();
         assertNotNull(f.loss());
         assertEquals(Map.of(FOOD, -2L), quantities(f.loss()));
-        assertEquals(300L, f.engine.metrics(T0 + 6_000).income);
+        assertEquals(200L, f.engine.metrics(T0 + 6_000).income);
         assertEquals(200L, f.engine.metrics(T0 + 6_000).cost);
-        assertEquals("the pack's ticket remains; the bag's reward is offset", 100L, f.engine.metrics(T0 + 6_000).net);
+        assertEquals("the XP-only ticket contributes nothing", 0L, f.engine.metrics(T0 + 6_000).net);
+    }
+
+    @Test public void aPendingBagAwardIsLostWithTheBagBeforeItSettles() {
+        Fixture f = new Fixture(); f.engine.rememberBag(null);
+        f.engine.noteBagReward(Map.of(FOOD, 2L), T0 + 1_000);
+        f.die();
+        f.settle(Map.of(29460, 1L));
+        assertEquals(0L, f.engine.metrics(T0 + 6_000).income);
+        assertTrue(f.engine.session().transactions().stream()
+            .noneMatch(row -> GameData.msg("bag-reward").equals(row.note())));
     }
 
     @Test public void absentOrBankedBagCannotLoseRememberedContents() {
@@ -271,10 +281,10 @@ public class LootingBagPkLossTest {
         assertFalse(LiveSnapshot.capture(f.engine, T0 + 6_000, null).recent.isEmpty());
         assertEquals(-300L, LedgerData.capture(f.engine, T0 + 6_000, null).net);
         assertFalse("a physical sink retains the existing basis fence",
-            f.engine.correctTransaction(loss.id(), Correction.IGNORE, "test"));
-        assertTrue(f.engine.correctTransaction(loss.id(), Correction.COST, "test"));
+            FixtureReads.correct(f.engine, loss.id(), Correction.IGNORE, "test"));
+        assertTrue(FixtureReads.correct(f.engine, loss.id(), Correction.COST, "test"));
         assertEquals(Correction.COST, loss.correction());
-        f.engine.undoCorrection();
+        f.engine.undoEdit();
         assertEquals(Correction.AUTO, loss.correction());
         assertEquals(-300L, f.engine.metrics(T0 + 8_000).net);
         assertEquals(1, f.engine.session().pk().deaths);

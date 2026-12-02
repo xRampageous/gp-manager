@@ -548,18 +548,18 @@ public class ChargeLoadReviewLifecycleTest
             "Darts: Rune dart x " + darts + ". Scales: " + scales + " (1.0%).");
     }
 
-    private static ContainerSnapshot snapshot(int id, long quantity)
+    private static Snapshot snapshot(int id, long quantity)
     {
         return snapshot(mapOf(id, quantity));
     }
 
-    private static ContainerSnapshot snapshot(Map<Integer, Long> quantities)
+    private static Snapshot snapshot(Map<Integer, Long> quantities)
     {
-        return new ContainerSnapshot(quantities);
+        return new Snapshot(quantities);
     }
 
 
-    private static Transaction settle(Engine engine, ContainerSnapshot next, long firstTick)
+    private static Transaction settle(Engine engine, Snapshot next, long firstTick)
     {
         Transaction result = engine.processIfDirty(next, firstTick, null);
         assertNull(result);

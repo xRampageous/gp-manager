@@ -22,7 +22,7 @@ public class BankBoundaryBurialTest
     {
         Engine engine = engine();
         engine.ensureSession(1000L);
-        ContainerSnapshot bones = new ContainerSnapshot(Collections.singletonMap(526, 1L));
+        Snapshot bones = new Snapshot(Collections.singletonMap(526, 1L));
         engine.setBaseline(bones);
         engine.bankOpened(6);
         engine.processIfDirty(bones, 1000L, null);
@@ -42,7 +42,7 @@ public class BankBoundaryBurialTest
     {
         Engine engine = engine();
         engine.ensureSession(1000L);
-        ContainerSnapshot bones = new ContainerSnapshot(Collections.singletonMap(526, 1L));
+        Snapshot bones = new Snapshot(Collections.singletonMap(526, 1L));
         engine.setBaseline(bones);
         engine.bankOpened(6);
         engine.markDirty();
@@ -62,7 +62,7 @@ public class BankBoundaryBurialTest
     {
         Engine engine = engine();
         engine.ensureSession(1000L);
-        ContainerSnapshot bones = new ContainerSnapshot(Collections.singletonMap(526, 1L));
+        Snapshot bones = new Snapshot(Collections.singletonMap(526, 1L));
         engine.setBaseline(bones);
         engine.markContext(Context.TRANSFER, 6, "Bank container transfer");
         engine.processIfDirty(bones, 1000L, null);

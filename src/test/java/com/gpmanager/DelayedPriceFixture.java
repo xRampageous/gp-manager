@@ -12,8 +12,8 @@ final class DelayedPriceFixture {
    engine=new Engine(service,new TransactionClassifier(),config);
   }
   Transaction sip() {
-   engine.ensureSession(1700000000000L);engine.setBaseline(new ContainerSnapshot(Map.of(2434,1L)));engine.noteConsume(2434,10,false,ActionKind.DRINK, null);engine.markDirty();
-   var after=new ContainerSnapshot(Map.of(139,1L));for(int i=1;i<6;i++)engine.processIfDirty(after,1700000000000L+i*600,null);
+   engine.ensureSession(1700000000000L);engine.setBaseline(new Snapshot(Map.of(2434,1L)));engine.noteConsume(2434,10,false,ActionKind.DRINK, null);engine.markDirty();
+   var after=new Snapshot(Map.of(139,1L));for(int i=1;i<6;i++)engine.processIfDirty(after,1700000000000L+i*600,null);
    return engine.session().transactions().get(0);
   }
   void ready(){prices.putAll(Map.of(2434,3600,139,2600,141,1900,143,1000));}

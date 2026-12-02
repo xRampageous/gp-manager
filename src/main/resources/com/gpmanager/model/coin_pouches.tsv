@@ -1,5 +1,6 @@
 # Untradeable reward containers: deferred claims whose contents book when opened.
 # id <TAB> RuneLite gameval ItemID name
+# The pinned 1.13.3/1.13.6 gameval has no constant for the new Birds and Wasps bag yet.
 22521	PICKPOCKET_COIN_POUCH_CITIZEN
 22522	PICKPOCKET_COIN_POUCH_FARMER
 22523	PICKPOCKET_COIN_POUCH_HAM
@@ -23,3 +24,4 @@
 28822	PICKPOCKET_COIN_POUCH_VARLAMORE_WEALTHY
 32895	PICKPOCKET_COIN_POUCH_PIRATE
 25342	SOUL_WARS_SPOILS
+34791	BEA_SUPPLIES

@@ -123,7 +123,7 @@ public class MarketValuationPolicyTest
     }
 
     @Test
-    public void unsupportedMappingStaysUnpricedDespiteAnAvailableQuote()
+    public void unsupportedFnStaysUnpricedDespiteAnAvailableQuote()
     {
         Valuation service = new Valuation(new GpManagerConfig() {}, id -> null,
             (id, active) -> 5_000, id -> id == 21_341, NORMAL);
@@ -305,7 +305,7 @@ public class MarketValuationPolicyTest
         seam.quote = 6;
         Market market = new Market(service(new GpManagerConfig() {}, seam, NORMAL));
         market.inventory = with(market.inventory, RUNE, 10L);
-        market.engine.setBaseline(new ContainerSnapshot(market.inventory));
+        market.engine.setBaseline(new Snapshot(market.inventory));
 
         market.offer(0, GrandExchangeOfferState.SELLING, RUNE, 10, 0, 7, 0);
         market.settle(with(market.inventory, RUNE, 0L));
@@ -315,7 +315,7 @@ public class MarketValuationPolicyTest
 
         MarketRows.Row row = market.engine.marketRows().get(0);
         assertEquals("reference frozen at the placement quote", 60L, MarketFacts.basisValueGp(MarketFacts.record(market.engine, row)));
-        assertEquals(70L, row.observedSettlementGp);
+        assertEquals(70L, row.cashGp);
         assertEquals("a later quote never reprices the frozen reference", 6L, MarketFacts.record(market.engine, row).basisUnitPrice);
         assertEquals("pre-existing stock is UNKNOWN coverage, never zero",
             MarketRows.Coverage.FULLY_UNKNOWN, row.coverage);
@@ -338,7 +338,7 @@ public class MarketValuationPolicyTest
         seam.failIfAsked = true;
         Market market = new Market(service(config, seam, NORMAL));
         market.inventory = with(market.inventory, RUNE, 10L);
-        market.engine.setBaseline(new ContainerSnapshot(market.inventory));
+        market.engine.setBaseline(new Snapshot(market.inventory));
 
         market.offer(0, GrandExchangeOfferState.SELLING, RUNE, 10, 0, 7, 0);
         market.settle(with(market.inventory, RUNE, 0L));
@@ -367,9 +367,9 @@ public class MarketValuationPolicyTest
         MarketRows.Row row = market.engine.marketRows().get(0);
         assertEquals("the frozen reference stays the placement quote", 37_200L,
             MarketFacts.basisValueGp(MarketFacts.record(market.engine, row)));
-        assertEquals(36_000L, row.observedSettlementGp);
+        assertEquals(36_000L, row.cashGp);
         assertEquals("the asset value is the exact spend", 36_000L,
-            row.trackedBasisConsumedGp);
+            row.basisUsed);
         assertEquals("a NEW BUY is Net-neutral", 0L, row.realizedResultGp);
         assertEquals(0L, market.engine.metrics(market.now).net);
         assertEquals("the acquired quantity becomes known coverage", 200L,
@@ -542,7 +542,7 @@ public class MarketValuationPolicyTest
             engine = new Engine(service, new TransactionClassifier(), config());
             engine.startCustom("Trading", now);
             inventory.put(ItemID.COINS, 100_000L);
-            engine.setBaseline(new ContainerSnapshot(inventory));
+            engine.setBaseline(new Snapshot(inventory));
         }
 
         void offer(int slot, GrandExchangeOfferState state, int item, int total, int traded,
@@ -550,7 +550,7 @@ public class MarketValuationPolicyTest
         {
             now += 600L;
             OfferSlots.Transition transition = ledger.observe(
-                new OfferSlots.Snapshot(slot, state, item, total, traded, price, spent)).orElse(null);
+                new OfferSlots.Slot(slot, state, item, total, traded, price, spent)).orElse(null);
             if (transition != null)
             {
                 engine.noteGeOffer(transition,
@@ -563,7 +563,7 @@ public class MarketValuationPolicyTest
             now += 600L;
             inventory = new HashMap<>(next);
             engine.markDirty();
-            ContainerSnapshot snapshot = new ContainerSnapshot(inventory);
+            Snapshot snapshot = new Snapshot(inventory);
             for (int i = 0; i < 3; i++)
             {
                 engine.processIfDirty(snapshot, now, null);

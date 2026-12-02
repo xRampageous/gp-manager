@@ -94,7 +94,7 @@ public class LedgerSplitScopeTest
 
         assertTrue(ShellProbe.noticeText(fixture.shell()).startsWith("Not split"));
         assertEquals("the viewed receipt is untouched", 2L,
-            fixture.engine.historySession(owner).findTransaction(transaction.id()).quantity(536, true));
+            fixture.engine.saved(owner).lookup(transaction.id()).quantity(536, true));
     }
 
     @Test
@@ -248,6 +248,13 @@ public class LedgerSplitScopeTest
 
         @Override
         synchronized boolean splitItem(String transactionId, int itemId, long keepQuantity,
+            String optionalNote)
+        {
+            return false;
+        }
+
+        @Override
+        synchronized boolean splitItem(String sessionId, String transactionId, int itemId, long keepQuantity,
             String optionalNote)
         {
             return false;

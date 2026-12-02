@@ -30,7 +30,7 @@ public class LifecycleWordTest
         engine.resume(NOW + 3_000L, PauseReason.LIFECYCLE);
         assertEquals("the resume cue takes over", "CALIBRATING",
             LivePage.wordOf(LiveSnapshot.capture(engine, NOW + 3_100L, context(false, false))));
-        assertEquals("then tracking is plainly live", "",
+        assertEquals("then tracking is plainly live", "LIVE",
             LivePage.wordOf(LiveSnapshot.capture(engine, NOW + 6_000L, context(false, false))));
     }
 

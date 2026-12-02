@@ -35,7 +35,7 @@ public class ItemSplitAccountingTest
         assertEquals(priceCapturedAt,
             ModelProbe.activeCorrections(session).get(0).changes().get(0).flowSnapshot().get(0).pricedAt());
 
-        assertTrue(session.undoCorrection());
+        assertTrue(session.undoEdit());
         assertEquals(10L, session.metrics(6_000L).net);
         assertEquals(priceCapturedAt, loot.flows().get(0).pricedAt());
         assertFalse(ItemSplits.splitReason(loot.explanation()));
@@ -57,7 +57,7 @@ public class ItemSplitAccountingTest
         assertTrue(session.splitItem(loot.id(), 526, 0L, null));
         assertEquals(Correction.IGNORE, loot.correction());
         assertEquals(0L, session.metrics(3_000L).net);
-        assertTrue(session.undoCorrection());
+        assertTrue(session.undoEdit());
         assertEquals(Correction.AUTO, loot.correction());
         assertEquals(150L, session.metrics(5_000L).net);
     }

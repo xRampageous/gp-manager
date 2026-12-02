@@ -1,13 +1,18 @@
 package com.gpmanager;
 
 import com.google.gson.Gson;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 import net.runelite.client.util.Filepath;
 
 public final class GeneralProfitSimulation
@@ -36,7 +41,7 @@ public final class GeneralProfitSimulation
         suite.run("Session history summaries preserve financial totals", GeneralProfitSimulation::sessionHistorySummaries);
         suite.run("History renames, corrections, and deletion", GeneralProfitSimulation::historyManagement);
         suite.run("History keeps every finished session, newest first", GeneralProfitSimulation::sessionIntelligenceComplete);
-        suite.run("General simulation exports readable CSV files", () -> exportGeneralExample(output));
+        suite.run("General example keeps its receipts", GeneralProfitSimulation::exportGeneralExample);
 
         suite.finish();
     }
@@ -156,7 +161,7 @@ public final class GeneralProfitSimulation
         SimulationSupport.equal(0L, engine.metrics(start + 3_000L).net, "uncertain net before correction");
 
         SimulationSupport.check(
-            engine.correctTransaction(uncertain.id(), Correction.REVENUE,
+            SimulationSupport.correct(engine, uncertain.id(), Correction.REVENUE,
                 "Manual revenue correction"),
             "manual revenue correction should apply");
         SimulationSupport.equal(112L, engine.metrics(start + 4_000L).net, "corrected gross revenue");
@@ -196,8 +201,8 @@ public final class GeneralProfitSimulation
     {
         Engine engine = SimulationSupport.newEngine(SessionMode.AUTO);
         engine.ensureSession(0L);
-        engine.setDetectedActivity("PvM", 500L);
-        engine.setDetectedActivity("Skilling", 1_000L);
+        engine.setActivity("PvM");
+        engine.setActivity("Skilling");
 
         SimulationSupport.equal("Skilling", engine.metrics(1_000L).activity, "auto activity hint");
 
@@ -211,12 +216,17 @@ public final class GeneralProfitSimulation
         SimulationSupport.equal(3_000L, engine.metrics(9_000L).elapsed, "active time after idle resume");
     }
 
-    private static void crashSafeRestore(Path output) throws Exception
+    private static void crashSafeRestore(Path output) throws IOException
     {
-        Path stateDirectory = output.resolve("state-recovery");
+        // Each run saves into a directory only that run can have written. Reusing one directory
+        // would leave a newer revision on disk, and the repository would correctly refuse a save
+        // that still expects base 0: the case would pass on the previous run's file.
+        String runId = Long.toHexString(System.nanoTime());
+        Path stateDirectory = output.resolve("state-recovery").resolve("run-" + runId);
+        clearRunDirectory(stateDirectory);
         Files.createDirectories(stateDirectory);
         SessionRepository repository = new SessionRepository(new Gson(), Filepath.Unchecked.getRooted(stateDirectory), false);
-        Session session = new Session("Recovered session", 1_000L, SessionMode.GENERAL);
+        Session session = new Session("Recovered session " + runId, 1_000L, SessionMode.GENERAL);
         session.addTransaction(
             Tx.of(
                 2_000L,
@@ -226,18 +236,43 @@ public final class GeneralProfitSimulation
                 true,
                 Collections.singletonList(SimulationSupport.gain(526, 2L))),
             100, false);
-        repository.save(new WriteIntent(null, repository.generation,
-            repository.revision, new SavedState(session, null, Collections.emptyList()), null));
+        SimulationSupport.check(repository.save(new WriteIntent(null, repository.generation,
+            repository.revision, new SavedState(session, null, Collections.emptyList()), null)),
+            "crash-recovery save must commit on this run's fresh directory");
 
         SavedState restored = repository.load();
+        SimulationSupport.equal("", repository.recovery, "restored state must load from this run's primary");
         SimulationSupport.check(SimulationSupport.currentSession(restored) != null, "active session should restore");
-        SimulationSupport.equal("Recovered session", SimulationSupport.currentSession(restored).name(), "restored session name");
+        SimulationSupport.equal("Recovered session " + runId, SimulationSupport.currentSession(restored).name(),
+            "restored session name");
         SimulationSupport.equal(62L, SimulationSupport.currentSession(restored).metrics(3_000L).net, "restored session net");
 
         Engine engine = SimulationSupport.newEngine(SessionMode.GENERAL);
         engine.restore(restored, SafeMath.now());
         SimulationSupport.equal(PauseReason.RECOVERY, engine.session().pauseReason(),
             "interrupted active session waits paused for recovery");
+    }
+
+    /**
+     * Clears only the directory this run owns. Never delete a parent path: a stale save elsewhere
+     * under build/simulation must not decide whether this case can pass.
+     */
+    private static void clearRunDirectory(Path directory) throws IOException
+    {
+        if (!Files.exists(directory))
+        {
+            return;
+        }
+        List<Path> paths = new ArrayList<>();
+        try (Stream<Path> walk = Files.walk(directory))
+        {
+            walk.forEach(paths::add);
+        }
+        paths.sort(Comparator.reverseOrder());
+        for (Path path : paths)
+        {
+            Files.delete(path);
+        }
     }
 
     private static void sessionHistorySummaries()
@@ -338,12 +373,13 @@ public final class GeneralProfitSimulation
         Engine engine = SimulationSupport.newEngine(SessionMode.GENERAL);
         engine.restore(new SavedState(null, null, Arrays.asList(pvm, skilling, trading)), 3_600_000L);
 
-        engine.historySession(pvm.id()).rename("Vorkath");
+        engine.saved(pvm.id()).rename("Vorkath");
+        SimulationSupport.equal("Vorkath", engine.saved(pvm.id()).name(), "renamed history session name");
 
         Metrics before = engine.historyMetrics(trading.id(), 3_600_000L);
         SimulationSupport.equal(-200L, before.net, "historical net before correction");
         SimulationSupport.check(
-            engine.historySession(trading.id()).correctTransaction(
+            SimulationSupport.correct(engine.saved(trading.id()), 
                 tradeLoss.id(), Correction.REVENUE, "Manual correction"),
             "historical correction");
         Metrics after = engine.historyMetrics(trading.id(), 4_000_000L);
@@ -351,6 +387,9 @@ public final class GeneralProfitSimulation
 
         SimulationSupport.check(engine.deleteHistory(skilling.id()), "history deletion");
         SimulationSupport.equal(2, engine.history().size(), "history size after deletion");
+        SimulationSupport.check(
+            engine.history().stream().noneMatch(session -> skilling.id().equals(session.id())),
+            "deleted history session id must be gone");
     }
 
     private static void sessionIntelligenceComplete()
@@ -380,7 +419,7 @@ public final class GeneralProfitSimulation
         return session;
     }
 
-    private static void exportGeneralExample(Path output) throws Exception
+    private static void exportGeneralExample()
     {
         Session session = new Session("General-Simulation", 1_000L, SessionMode.GENERAL);
         session.recordAction("Goblin");

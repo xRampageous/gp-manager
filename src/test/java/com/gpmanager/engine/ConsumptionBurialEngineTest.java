@@ -376,7 +376,7 @@ public class ConsumptionBurialEngineTest
 
         Map<Integer, Long> after = new HashMap<>();
         after.put(139, 1L); // prayer potion(3)
-        Transaction drink = settle(engine, new ContainerSnapshot(after), 1_600L);
+        Transaction drink = settle(engine, new Snapshot(after), 1_600L);
 
         assertEquals(TransactionType.CONSUMPTION, drink.type());
         assertTrue(drink.counts());
@@ -395,7 +395,7 @@ public class ConsumptionBurialEngineTest
 
         Map<Integer, Long> after = new HashMap<>();
         after.put(139, 1L);
-        Transaction drink = settle(engine, new ContainerSnapshot(after), 1_600L);
+        Transaction drink = settle(engine, new Snapshot(after), 1_600L);
 
         assertEquals(TransactionType.CONSUMPTION, drink.type());
         assertTrue(drink.counts());
@@ -456,7 +456,7 @@ public class ConsumptionBurialEngineTest
 
         Map<Integer, Long> after = new HashMap<>();
         after.put(995, 60L);
-        Transaction alchemy = settle(engine, new ContainerSnapshot(after), 1_600L);
+        Transaction alchemy = settle(engine, new Snapshot(after), 1_600L);
 
         assertNotNull(alchemy);
         assertEquals(TransactionType.CONSUMPTION, alchemy.type());
@@ -465,7 +465,7 @@ public class ConsumptionBurialEngineTest
         assertEquals(100L, engine.metrics(4_000L).cost);
         assertEquals(60L, engine.metrics(4_000L).income);
         assertNull("replaying the settled snapshot must not book alchemy twice",
-            engine.processIfDirty(new ContainerSnapshot(after), 2_800L, null));
+            engine.processIfDirty(new Snapshot(after), 2_800L, null));
     }
 
     @Test
@@ -503,7 +503,7 @@ public class ConsumptionBurialEngineTest
         Engine engine = engine();
         engine.ensureSession(1_000L);
         engine.setBaseline(FixtureReads.empty());
-        engine.setDetectedActivity("Farming", 1_100L);
+        engine.setActivity("Farming");
         engine.markDirty();
 
         Transaction harvest = settle(engine, snapshot(1942, 1L), 1_600L); // potato
@@ -527,7 +527,7 @@ public class ConsumptionBurialEngineTest
         before.put(526, 4L); // bones
         before.put(3012, 1L); // energy potion(2)
         before.put(1942, 3L); // potatoes already held
-        engine.setBaseline(new ContainerSnapshot(before));
+        engine.setBaseline(new Snapshot(before));
         engine.noteConsume(-1, 8, false, null, null);
         engine.markDirty();
 
@@ -535,7 +535,7 @@ public class ConsumptionBurialEngineTest
         after.put(526, 2L); // buried ×2
         after.put(3014, 1L); // energy potion(1) leftover
         after.put(1942, 5L); // picked ×2
-        Transaction settled = settle(engine, new ContainerSnapshot(after), 1_600L);
+        Transaction settled = settle(engine, new Snapshot(after), 1_600L);
 
         assertEquals(TransactionType.CONSUMPTION, settled.type());
         assertTrue(settled.counts());
@@ -595,14 +595,14 @@ public class ConsumptionBurialEngineTest
         Map<Integer, Long> before = new HashMap<>();
         before.put(2434, 1L);
         before.put(1942, 1L);
-        engine.setBaseline(new ContainerSnapshot(before));
+        engine.setBaseline(new Snapshot(before));
         engine.noteConsume(-1, 6, false, null, null);
         engine.markDirty();
 
         Map<Integer, Long> after = new HashMap<>();
         after.put(139, 1L);
         after.put(1942, 3L);
-        Transaction drink = settle(engine, new ContainerSnapshot(after), 1_600L);
+        Transaction drink = settle(engine, new Snapshot(after), 1_600L);
 
         assertEquals(TransactionType.CONSUMPTION, drink.type());
         assertTrue(drink.counts());
@@ -621,13 +621,13 @@ public class ConsumptionBurialEngineTest
         Map<Integer, Long> before = new HashMap<>();
         before.put(3012, 1L); // energy potion(2)
         before.put(1942, 1L);
-        engine.setBaseline(new ContainerSnapshot(before));
+        engine.setBaseline(new Snapshot(before));
         engine.markDirty();
 
         Map<Integer, Long> after = new HashMap<>();
         after.put(3014, 1L); // energy potion(1)
         after.put(1942, 4L); // picked ×3
-        Transaction settled = settle(engine, new ContainerSnapshot(after), 1_600L);
+        Transaction settled = settle(engine, new Snapshot(after), 1_600L);
 
         assertEquals(TransactionType.CONSUMPTION, settled.type());
         assertTrue(settled.counts());
@@ -654,7 +654,7 @@ public class ConsumptionBurialEngineTest
         Map<Integer, Long> before = new HashMap<>();
         before.put(526, 2L);
         before.put(1942, 2L);
-        engine.setBaseline(new ContainerSnapshot(before));
+        engine.setBaseline(new Snapshot(before));
         engine.noteConsume(9999, 8, false, null, null); // wrong id (not bones)
         engine.markDirty();
 
@@ -662,7 +662,7 @@ public class ConsumptionBurialEngineTest
         after.put(526, 0L);
         after.put(1942, 5L);
         after.entrySet().removeIf(e -> e.getValue() <= 0L);
-        Transaction settled = settle(engine, new ContainerSnapshot(after), 1_600L);
+        Transaction settled = settle(engine, new Snapshot(after), 1_600L);
 
         assertEquals(TransactionType.CONSUMPTION, settled.type());
         assertTrue(settled.counts());
@@ -679,13 +679,13 @@ public class ConsumptionBurialEngineTest
         Map<Integer, Long> before = new HashMap<>();
         before.put(526, 2L);
         before.put(1942, 1L);
-        engine.setBaseline(new ContainerSnapshot(before));
+        engine.setBaseline(new Snapshot(before));
         engine.extendConsume(12, null);
         engine.markDirty();
 
         Map<Integer, Long> after = new HashMap<>();
         after.put(1942, 3L);
-        Transaction settled = settle(engine, new ContainerSnapshot(after), 1_600L);
+        Transaction settled = settle(engine, new Snapshot(after), 1_600L);
 
         assertEquals(TransactionType.CONSUMPTION, settled.type());
         assertTrue(settled.counts());
@@ -703,7 +703,7 @@ public class ConsumptionBurialEngineTest
         Map<Integer, Long> before = new HashMap<>();
         before.put(3012, 1L);
         before.put(1942, 1L);
-        engine.setBaseline(new ContainerSnapshot(before));
+        engine.setBaseline(new Snapshot(before));
         engine.bankOpened(6); // open once
         engine.noteConsume(-1, 8, false, null, null); // armed while bank open (menu/chat)
         engine.bankOpened(6); // per-tick refresh must keep intent
@@ -713,7 +713,7 @@ public class ConsumptionBurialEngineTest
         Map<Integer, Long> after = new HashMap<>();
         after.put(3014, 1L);
         after.put(1942, 3L);
-        Transaction settled = settle(engine, new ContainerSnapshot(after), 1_600L);
+        Transaction settled = settle(engine, new Snapshot(after), 1_600L);
 
         assertEquals(TransactionType.CONSUMPTION, settled.type());
         assertTrue(settled.counts());
@@ -732,7 +732,7 @@ public class ConsumptionBurialEngineTest
         before.put(526, 2L);
         before.put(3012, 1L);
         before.put(1942, 2L);
-        engine.setBaseline(new ContainerSnapshot(before));
+        engine.setBaseline(new Snapshot(before));
         engine.bankOpened(6);
         engine.noteConsume(-1, 8, false, null, null);
         engine.markDirty();
@@ -742,7 +742,7 @@ public class ConsumptionBurialEngineTest
         after.put(3014, 1L);
         after.put(1942, 5L);
         after.entrySet().removeIf(e -> e.getValue() <= 0L);
-        Transaction settled = settle(engine, new ContainerSnapshot(after), 1_600L);
+        Transaction settled = settle(engine, new Snapshot(after), 1_600L);
 
         assertEquals(TransactionType.CONSUMPTION, settled.type());
         assertTrue(settled.counts());
@@ -758,14 +758,14 @@ public class ConsumptionBurialEngineTest
         Map<Integer, Long> before = new HashMap<>();
         before.put(3012, 1L);
         before.put(1942, 1L);
-        engine.setBaseline(new ContainerSnapshot(before));
+        engine.setBaseline(new Snapshot(before));
         engine.bankOpened(6);
         engine.markDirty();
 
         Map<Integer, Long> after = new HashMap<>();
         after.put(3014, 1L);
         after.put(1942, 4L);
-        Transaction settled = settle(engine, new ContainerSnapshot(after), 1_600L);
+        Transaction settled = settle(engine, new Snapshot(after), 1_600L);
 
         assertEquals(TransactionType.CONSUMPTION, settled.type());
         assertTrue(settled.counts());
@@ -784,7 +784,7 @@ public class ConsumptionBurialEngineTest
         before.put(526, 4L);
         before.put(3012, 1L);
         before.put(1942, 3L);
-        engine.setBaseline(new ContainerSnapshot(before));
+        engine.setBaseline(new Snapshot(before));
 
         engine.noteConsume(-1, 12, false, null, null);
         engine.extendConsume(12, null); // chat: drink / dig+bury
@@ -793,7 +793,7 @@ public class ConsumptionBurialEngineTest
         afterField.put(526, 2L);
         afterField.put(3014, 1L);
         afterField.put(1942, 5L);
-        Transaction field = settle(engine, new ContainerSnapshot(afterField), 1_600L);
+        Transaction field = settle(engine, new Snapshot(afterField), 1_600L);
         assertEquals(TransactionType.CONSUMPTION, field.type());
         assertTrue(field.counts());
 
@@ -804,7 +804,7 @@ public class ConsumptionBurialEngineTest
         afterEat.put(526, 2L);
         afterEat.put(3014, 1L);
         afterEat.put(1942, 4L);
-        Transaction eat = settle(engine, new ContainerSnapshot(afterEat), 3_400L);
+        Transaction eat = settle(engine, new Snapshot(afterEat), 3_400L);
         assertEquals(TransactionType.CONSUMPTION, eat.type());
         assertTrue(eat.counts());
 
@@ -1086,20 +1086,20 @@ public class ConsumptionBurialEngineTest
         return new Engine(named, new TransactionClassifier(), CONFIG);
     }
 
-    private static Transaction settle(Engine engine, ContainerSnapshot snapshot, long firstTick)
+    private static Transaction settle(Engine engine, Snapshot snapshot, long firstTick)
     {
         assertNull(engine.processIfDirty(snapshot, firstTick, null));
         assertNull(engine.processIfDirty(snapshot, firstTick + 600L, null));
         return engine.processIfDirty(snapshot, firstTick + 1_200L, null);
     }
 
-    private static ContainerSnapshot snapshot(int itemId, long quantity)
+    private static Snapshot snapshot(int itemId, long quantity)
     {
         Map<Integer, Long> values = new HashMap<>();
         if (quantity > 0L)
         {
             values.put(itemId, quantity);
         }
-        return new ContainerSnapshot(values);
+        return new Snapshot(values);
     }
 }

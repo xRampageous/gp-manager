@@ -6,6 +6,7 @@ import static com.gpmanager.TargetFreshStartTest.live;
 import static com.gpmanager.TargetFreshStartTest.recentTotal;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -70,7 +71,10 @@ public class LiveSessionTest
 
         engine.setTargets(5_000_000L, null, 2 * HOUR);
         engine.showWholeRun();
-        assertTrue("a running target keeps its session", live(engine, 2 * HOUR).fresh);
+        LiveSnapshot closed = live(engine, 2 * HOUR);
+        assertFalse("End closes a target window", closed.fresh);
+        assertEquals(1_500L, closed.net);
+        assertEquals(0L, closed.goal.current);
         engine.setTargets(null, null, 2 * HOUR);
         engine.showWholeRun();
         assertEquals("after Done it can", 1_500L, live(engine, 2 * HOUR).net);
@@ -85,18 +89,68 @@ public class LiveSessionTest
     }
 
     @Test
-    public void theClockKeepsNewSessionAlongsideTheRateRestart() throws Exception
+    public void theLiveClockEndsOnlyACustomGrindAndKeepsItsHistory() throws Exception
+    {
+        Engine engine = PresentationLifecycleTest.engine();
+        long now = System.currentTimeMillis() - HOUR;
+        engine.startCustom("TEST", now);
+        coins(engine, now + 5L, 500L);
+        SidebarPanel panel = MilestoneTest.onEdt(() ->
+            new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null));
+        MilestoneTest.onEdt(() ->
+        {
+            new GrindsController(panel).newSession();
+            var buttons = ShellProbe.sheetButtonTexts(panel.shell);
+            assertEquals("Grind", ShellProbe.sheetTitle(panel.shell));
+            assertTrue("Grind controls offer the phase Reset", buttons.contains("Reset"));
+            assertFalse("Grind controls have no Target", buttons.contains("Target\u2026"));
+            assertFalse("Grind controls have no New session", buttons.contains("New session"));
+            assertFalse(buttons.contains("Restart GP/h"));
+            assertFalse(buttons.contains("Restore time"));
+            ShellProbe.pressSheet(panel.shell, "Cancel");
+            panel.shell.show(Shell.GRINDS); SidebarPanelProbe.refresh(panel);
+            DirectHeaderControlsTest.find(panel.plans.runLists, "Stop").doClick();
+            return null;
+        });
+        assertFalse("End ends at once", engine.customActive());
+        assertTrue("history keeps the ended Grind", engine.history().stream()
+            .anyMatch(run -> "TEST".equals(run.name()) && run.metrics(now + HOUR).net == 500L));
+
+        Engine free = PresentationLifecycleTest.engine();
+        free.ensureSession(now);
+        SidebarPanel freePanel = MilestoneTest.onEdt(() ->
+            new SidebarPanel(free, PresentationLifecycleTest.config(), null, null, null));
+        assertFalse("Free play keeps Reset and has no End Grind", MilestoneTest.onEdt(() ->
+        {
+            new GrindsController(freePanel).newSession();
+            var buttons = ShellProbe.sheetButtonTexts(freePanel.shell);
+            assertTrue(buttons.contains("Reset"));
+            assertTrue(buttons.contains("Target…"));
+            assertFalse(buttons.contains("New session"));
+            assertFalse(buttons.contains("Restart GP/h"));
+            assertFalse(buttons.contains("Restore time"));
+            assertFalse("End needs an open session", buttons.contains("End session"));
+            ShellProbe.pressSheet(freePanel.shell, "Reset");
+            freePanel.shell.show(Shell.GRINDS); SidebarPanelProbe.refresh(freePanel);
+            assertNotNull("the Free play session row offers End", DirectHeaderControlsTest.find(
+                SidebarPanelProbe.grindsSection(freePanel, "free"), "End"));
+            return buttons.stream().anyMatch(text -> text.startsWith("End ") && !text.equals("End session"));
+        }));
+    }
+
+    @Test
+    public void theClockKeepsTheSimpleReset() throws Exception
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.ensureSession(System.currentTimeMillis() - HOUR);
         SidebarPanel panel = MilestoneTest.onEdt(() -> new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null));
         Shell shell = panel.shell;
         GrindsController grinds = new GrindsController(panel);
-        assertEquals("Session controls", MilestoneTest.onEdt(() ->
+        assertEquals("Session", MilestoneTest.onEdt(() ->
         {
             grinds.newSession();
             String title = ShellProbe.sheetTitle(shell);
-            ShellProbe.pressSheet(shell, "New session");
+            ShellProbe.pressSheet(shell, "Reset");
             return title;
         }));
         assertTrue(engine.session().sessionStartAt != null);

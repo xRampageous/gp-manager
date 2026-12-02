@@ -102,7 +102,7 @@ public class DeathReclaimLifecycleTest
         lifecycle.onPvmDeath(java.util.Collections.singletonMap(WHIP, 1L), false);
         lifecycle.removed(java.util.Collections.singletonList(
             new Flow(WHIP, "Abyssal whip", -1L, 15_000_000, -15_000_000L)));
-        assertTrue(lifecycle.isAwaitingReclaim());
+        assertTrue(lifecycle.isAwaiting());
         assertTrue("a named service is accepted after a local PvM death", lifecycle.noteReclaimIntent(torfinn, 10));
         assertTrue(lifecycle.noteReclaimIntent(chest, 10));
         BossRetrievalCatalogue.Service grave = BossRetrievalCatalogue.serviceFor("Check", "Grave");
@@ -116,9 +116,9 @@ public class DeathReclaimLifecycleTest
         assertTrue("reclaim stays armed through its two-minute minimum", lifecycle.armed());
         lifecycle.tick(false);
         assertFalse("window expires", lifecycle.armed());
-        assertTrue("death still awaits", lifecycle.isAwaitingReclaim());
+        assertTrue("death still awaits", lifecycle.isAwaiting());
         lifecycle.reset();
-        assertFalse(lifecycle.isAwaitingReclaim());
+        assertFalse(lifecycle.isAwaiting());
     }
 
     @Test
@@ -129,7 +129,7 @@ public class DeathReclaimLifecycleTest
 
         assertFalse("no canonical snapshot means no reclaim whitelist",
             lifecycle.wipePending());
-        assertFalse(lifecycle.isAwaitingReclaim());
+        assertFalse(lifecycle.isAwaiting());
         assertTrue(lifecycle.removed(java.util.Collections.singletonList(
             new Flow(WHIP, "Abyssal whip", -1L, 2_000_000, -2_000_000L))).isEmpty());
     }
@@ -152,7 +152,7 @@ public class DeathReclaimLifecycleTest
     @Test
     public void delayedDeathWipeUsesCapturedStacksAfterDeathContextExpiresAndDirectLootIsNeutral()
     {
-        ContainerSnapshot carried = gear(1L, 1L, 0L, 0L);
+        Snapshot carried = gear(1L, 1L, 0L, 0L);
         Engine engine = started(carried);
         engine.markPvmDeath(1, carried.items, Map.of(), engine.events.owner);
 
@@ -188,7 +188,7 @@ public class DeathReclaimLifecycleTest
     @Test
     public void deathWipeOnlyTransfersItemsActuallyHeldAtDeath()
     {
-        ContainerSnapshot baseline = gear(1L, 1L, 0L, 0L);
+        Snapshot baseline = gear(1L, 1L, 0L, 0L);
         Engine engine = started(baseline);
         engine.markPvmDeath(1, gear(1L, 0L, 0L, 0L).items, Map.of(), engine.events.owner);
         engine.markDirty();
@@ -210,7 +210,7 @@ public class DeathReclaimLifecycleTest
     @Test
     public void splitInventoryAndEquipmentLossesBothUseTheRemainingDeathWhitelist()
     {
-        ContainerSnapshot carried = gear(1L, 1L, 0L, 0L);
+        Snapshot carried = gear(1L, 1L, 0L, 0L);
         Engine engine = started(carried);
         engine.markPvmDeath(1, carried.items, Map.of(), engine.events.owner);
 
@@ -234,7 +234,7 @@ public class DeathReclaimLifecycleTest
     @Test
     public void delayedCoinOnlyDeathWipeIsNeutralEvenAfterDeathContextExpires()
     {
-        ContainerSnapshot carried = gear(0L, 0L, 75_000L, 0L);
+        Snapshot carried = gear(0L, 0L, 75_000L, 0L);
         Engine engine = started(carried);
         engine.markPvmDeath(1, carried.items, Map.of(), engine.events.owner);
         for (int i = 0; i < 5; i++)
@@ -255,10 +255,10 @@ public class DeathReclaimLifecycleTest
     @Test
     public void armedReclaimDoesNotMislabelCoinLossAlongsideDelayedDeathWipeAsFee()
     {
-        ContainerSnapshot carried = gear(1L, 0L, 200_000L, 0L);
+        Snapshot carried = gear(1L, 0L, 200_000L, 0L);
         Engine engine = started(carried);
         engine.markPvmDeath(20, carried.items, Map.of(), engine.events.owner);
-        assertTrue(engine.noteReclaimIntent(
+        assertTrue(engine.death.noteReclaimIntent(
             BossRetrievalCatalogue.serviceFor("Talk-to", "Torfinn"), 40));
         engine.markDirty();
 
@@ -286,7 +286,7 @@ public class DeathReclaimLifecycleTest
     @Test
     public void pendingDeathSnapshotCannotHideLaterUnclaimedGeMovement()
     {
-        ContainerSnapshot carried = gear(1L, 0L, 0L, 0L);
+        Snapshot carried = gear(1L, 0L, 0L, 0L);
         Engine engine = started(carried);
         engine.markPvmDeath(1, carried.items, Map.of(), engine.events.owner);
         for (int i = 0; i < 3; i++)
@@ -310,7 +310,7 @@ public class DeathReclaimLifecycleTest
     @Test
     public void confirmedConsumptionOfSameItemOutranksPendingDeathSnapshot()
     {
-        ContainerSnapshot carried = gear(1L, 0L, 0L, 0L);
+        Snapshot carried = gear(1L, 0L, 0L, 0L);
         Engine engine = started(carried);
         engine.markPvmDeath(1, carried.items, Map.of(), engine.events.owner);
         for (int i = 0; i < 3; i++)
@@ -331,7 +331,7 @@ public class DeathReclaimLifecycleTest
     @Test
     public void mixedDeathWipeAndNamedConsumptionPartitionByItemId()
     {
-        ContainerSnapshot carried = gear(1L, 0L, 0L, 1L);
+        Snapshot carried = gear(1L, 0L, 0L, 1L);
         Engine engine = started(carried);
         engine.markPvmDeath(1, carried.items, Map.of(), engine.events.owner);
         engine.noteConsume(SHARK, 30, false, null, null);
@@ -353,7 +353,7 @@ public class DeathReclaimLifecycleTest
     @Test
     public void finalGravestoneReturnSettlingOnExpiryTickWinsBeforeExpiryAudit()
     {
-        ContainerSnapshot carried = gear(1L, 0L, 0L, 0L);
+        Snapshot carried = gear(1L, 0L, 0L, 0L);
         Engine engine = started(carried);
         engine.markPvmDeath(1, carried.items, Map.of(), engine.events.owner);
         engine.markDirty();
@@ -380,14 +380,14 @@ public class DeathReclaimLifecycleTest
     {
         DeathReclaimLifecycle lifecycle = new DeathReclaimLifecycle();
         lifecycle.onPvmDeath(java.util.Collections.singletonMap(WHIP, 1L), false);
-        for (int i = 0; i < DeathReclaimLifecycle.DEATH_WIPE_WINDOW_TICKS - 1; i++)
+        for (int i = 0; i < DeathReclaimLifecycle.DEATH_WIPE_TICKS - 1; i++)
         {
             lifecycle.tick(false);
         }
         assertTrue(lifecycle.wipePending());
         lifecycle.tick(false);
         assertFalse(lifecycle.wipePending());
-        assertFalse(lifecycle.isAwaitingReclaim());
+        assertFalse(lifecycle.isAwaiting());
     }
 
     @Test
@@ -408,7 +408,7 @@ public class DeathReclaimLifecycleTest
                 return true;
             }
         };
-        ContainerSnapshot carried = gear(1L, 0L, 0L, 1L);
+        Snapshot carried = gear(1L, 0L, 0L, 1L);
         Engine engine = started(carried, changingConfig);
         engine.markPvmDeath(1, carried.items, Map.of(), engine.events.owner);
         engine.markDirty();
@@ -418,7 +418,7 @@ public class DeathReclaimLifecycleTest
         stabilization[0] = DeathReclaimLifecycle.AWAIT_TICKS + 100;
         engine.setBaseline(FixtureReads.empty());
         engine.markDirty();
-        ContainerSnapshot changing = new ContainerSnapshot(
+        Snapshot changing = new Snapshot(
             java.util.Collections.singletonMap(99_999, 1L));
         Transaction expired = null;
         Transaction unrelatedGain = null;
@@ -448,7 +448,7 @@ public class DeathReclaimLifecycleTest
     @Test
     public void observedCoinFeeAndReturnedItemsSplitIntoSeparateRows()
     {
-        ContainerSnapshot carried = gear(1L, 0L, 150_000L, 0L);
+        Snapshot carried = gear(1L, 0L, 150_000L, 0L);
         Engine engine = started(carried);
         engine.markPvmDeath(1, carried.items, Map.of(), engine.events.owner);
         engine.markDirty();
@@ -460,7 +460,7 @@ public class DeathReclaimLifecycleTest
         assertEquals(TransactionType.TRANSFER, keptCash.type());
         assertFalse(keptCash.counts());
 
-        assertTrue(engine.noteReclaimIntent(
+        assertTrue(engine.death.noteReclaimIntent(
             BossRetrievalCatalogue.serviceFor("Loot", "Gravestone"), 1));
         assertTrue(FixtureReads.deathStatus(engine).armed);
         engine.markDirty();
@@ -498,7 +498,7 @@ public class DeathReclaimLifecycleTest
                 return true;
             }
         };
-        ContainerSnapshot carried = gear(0L, 0L, 0L, 1L);
+        Snapshot carried = gear(0L, 0L, 0L, 1L);
         Engine engine = started(carried, minimum);
         engine.markPvmDeath(1, carried.items, Map.of(), engine.events.owner);
         engine.markDirty();
@@ -521,7 +521,7 @@ public class DeathReclaimLifecycleTest
     @Test
     public void partialLootReportsOutstandingItemsThenExpiresWithoutGuessingLoss()
     {
-        ContainerSnapshot carried = gear(1L, 1L, 0L, 0L);
+        Snapshot carried = gear(1L, 1L, 0L, 0L);
         Engine engine = started(carried);
         engine.markPvmDeath(1, carried.items, Map.of(), engine.events.owner);
         engine.markDirty();
@@ -536,7 +536,7 @@ public class DeathReclaimLifecycleTest
         assertEquals(1L, FixtureReads.deathStatus(engine).items);
 
         Transaction expired = null;
-        ContainerSnapshot afterPartialReturn = gear(1L, 0L, 0L, 0L);
+        Snapshot afterPartialReturn = gear(1L, 0L, 0L, 0L);
         for (int i = 0; i < DeathReclaimLifecycle.AWAIT_TICKS; i++)
         {
             Transaction tick = engine.processIfDirty(afterPartialReturn, 6_000L + i * 600L, null);
@@ -558,7 +558,7 @@ public class DeathReclaimLifecycleTest
 
         // Review 2026-10-09: the expired items wait at Death's Office, so collecting them there
         // later is no income.
-        assertTrue(engine.noteReclaimIntent(BossRetrievalCatalogue.serviceFor("Talk-to", "Death"), 40));
+        assertTrue(engine.death.noteReclaimIntent(BossRetrievalCatalogue.serviceFor("Talk-to", "Death"), 40));
         engine.markDirty();
         Transaction collected = settle(engine, gear(1L, 1L, 0L, 0L), 1_000_000L);
         assertNotNull(collected);
@@ -570,13 +570,13 @@ public class DeathReclaimLifecycleTest
     @Test
     public void secondDeathMergesOutstandingItemsIntoNewGravestone()
     {
-        ContainerSnapshot firstHeld = gear(1L, 0L, 0L, 0L);
+        Snapshot firstHeld = gear(1L, 0L, 0L, 0L);
         Engine engine = started(firstHeld);
         engine.markPvmDeath(1, firstHeld.items, Map.of(), engine.events.owner);
         engine.markDirty();
         assertNotNull(settle(engine, FixtureReads.empty(), 1_600L));
 
-        ContainerSnapshot secondHeld = gear(0L, 1L, 0L, 0L);
+        Snapshot secondHeld = gear(0L, 1L, 0L, 0L);
         engine.setBaseline(secondHeld);
         engine.markPvmDeath(1, secondHeld.items, Map.of(), engine.events.owner);
         engine.markDirty();
@@ -618,7 +618,7 @@ public class DeathReclaimLifecycleTest
         assertFalse(keptCash.counts());
 
         // Reclaim at Zul-Gwenwynig: 100k leaves, whip + torture return in the same settle.
-        assertTrue(engine.noteReclaimIntent(
+        assertTrue(engine.death.noteReclaimIntent(
             BossRetrievalCatalogue.serviceFor("Talk-to", "Priestess Zul-Gwenwynig"), 40));
         engine.markDirty();
         Transaction fee = settle(engine, gear(1L, 1L, 50_000L, 0L), 6_000L);
@@ -660,7 +660,7 @@ public class DeathReclaimLifecycleTest
         Transaction wipe = settle(engine, FixtureReads.empty(), 1_600L);
         assertNotNull(wipe);
         engine.setBaseline(gear(0L, 0L, 0L, 2L));
-        assertTrue(engine.noteReclaimIntent(BossRetrievalCatalogue.serviceFor("Talk-to", "Torfinn"), 40));
+        assertTrue(engine.death.noteReclaimIntent(BossRetrievalCatalogue.serviceFor("Talk-to", "Torfinn"), 40));
         engine.noteConsume(SHARK, 6, false, null, null);
         engine.markDirty();
 
@@ -683,7 +683,7 @@ public class DeathReclaimLifecycleTest
         assertEquals(TransactionType.TRANSFER, wipe.type());
         assertTrue(EngineProbe.isAwaitingDeathReclaim(engine));
 
-        assertTrue(engine.noteReclaimIntent(BossRetrievalCatalogue.serviceFor("Talk-to", "Torfinn"), 40));
+        assertTrue(engine.death.noteReclaimIntent(BossRetrievalCatalogue.serviceFor("Talk-to", "Torfinn"), 40));
         engine.markDirty();
         Transaction loot = settle(engine, gear(0L, 0L, 150_000L, 1L), 4_000L);
 
@@ -722,7 +722,7 @@ public class DeathReclaimLifecycleTest
         engine.markDirty();
         Transaction wipe = settle(engine, FixtureReads.empty(), 1_600L);
         assertNotNull(wipe);
-        assertTrue(engine.noteReclaimIntent(
+        assertTrue(engine.death.noteReclaimIntent(
             BossRetrievalCatalogue.serviceFor("Talk-to", "Torfinn"), 40));
 
         engine.markLoot(
@@ -745,14 +745,14 @@ public class DeathReclaimLifecycleTest
         engine.markPvmDeath(20, gear(1L, 0L, 0L, 0L).items, Map.of(), engine.events.owner);
         engine.markDirty();
         assertNotNull(settle(engine, FixtureReads.empty(), 1_600L));
-        assertTrue(engine.noteReclaimIntent(
+        assertTrue(engine.death.noteReclaimIntent(
             BossRetrievalCatalogue.serviceFor("Talk-to", "Torfinn"), 40));
 
         engine.markLoot(
             java.util.Collections.singletonMap(WHIP, 1L), 20, "Loot from Dragon", "Dragon");
         engine.markDirty();
         Transaction loot = settle(engine,
-            new ContainerSnapshot(java.util.Collections.singletonMap(WHIP, 2L)), 4_000L);
+            new Snapshot(java.util.Collections.singletonMap(WHIP, 2L)), 4_000L);
 
         assertNotNull(loot);
         assertEquals("only the source-backed quantity is a counted drop", TransactionType.LOOT, loot.type());
@@ -779,7 +779,7 @@ public class DeathReclaimLifecycleTest
     {
         Engine engine = started(gear(0L, 0L, 150_000L, 0L));
         engine.markPvmDeath(20, gear(0L, 0L, 150_000L, 0L).items, Map.of(), engine.events.owner);
-        assertTrue(engine.noteReclaimIntent(
+        assertTrue(engine.death.noteReclaimIntent(
             BossRetrievalCatalogue.serviceFor("Talk-to", "Torfinn"), 40));
         engine.markContext(Context.TRANSFER, 20, "Bank deposit");
         engine.markDirty();
@@ -825,7 +825,7 @@ public class DeathReclaimLifecycleTest
         assertNotNull(wipe);
         assertTrue(EngineProbe.isAwaitingDeathReclaim(engine));
 
-        assertTrue(engine.noteReclaimIntent(BossRetrievalCatalogue.serviceFor("Talk-to", "Torfinn"), 40));
+        assertTrue(engine.death.noteReclaimIntent(BossRetrievalCatalogue.serviceFor("Talk-to", "Torfinn"), 40));
         engine.markDirty();
         Transaction loot = settle(engine, gear(1L, 0L, 150_000L, 1L), 4_000L);
 
@@ -856,7 +856,7 @@ public class DeathReclaimLifecycleTest
     }
 
     @Test
-    public void unclassifiedLocalDeathClearsEarlierReclaimEvidence()
+    public void unclassifiedLocalDeathKeepsProvenOutstandingReclaim()
     {
         Engine engine = started(gear(1L, 0L, 150_000L, 0L));
         engine.markPvmDeath(20, gear(1L, 0L, 150_000L, 0L).items, Map.of(), engine.events.owner);
@@ -867,15 +867,19 @@ public class DeathReclaimLifecycleTest
 
         engine.markUnknownDeath();
 
-        assertFalse(EngineProbe.isAwaitingDeathReclaim(engine));
-        assertFalse("unclassified death must not arm retrieval accounting", engine.noteReclaimIntent(
+        assertTrue("an unclassified death cannot destroy proven grave contents",
+            EngineProbe.isAwaitingDeathReclaim(engine));
+        assertTrue("the reclaim can still be armed", engine.death.noteReclaimIntent(
             BossRetrievalCatalogue.serviceFor("Talk-to", "Torfinn"), 40));
         engine.markDirty();
         Transaction returned = settle(engine, gear(1L, 0L, 150_000L, 0L), 4_000L);
 
         assertNotNull(returned);
-        assertEquals(TransactionType.GAIN, returned.type());
-        assertTrue(returned.counts());
+        assertEquals("the owned return is a reclaim transfer, never fresh income",
+            "Death reclaim: items recovered", returned.note());
+        assertEquals(TransactionType.TRANSFER, returned.type());
+        assertFalse(returned.counts());
+        assertEquals("no phantom GAIN", 0L, engine.metrics(8_000L).net);
     }
 
     @Test
@@ -888,7 +892,7 @@ public class DeathReclaimLifecycleTest
         assertNotNull(wipe);
         assertTrue(EngineProbe.isAwaitingDeathReclaim(engine));
 
-        assertTrue(engine.noteReclaimIntent(BossRetrievalCatalogue.serviceFor("Talk-to", "Torfinn"), 40));
+        assertTrue(engine.death.noteReclaimIntent(BossRetrievalCatalogue.serviceFor("Talk-to", "Torfinn"), 40));
         engine.markDirty();
         Transaction firstReturn = settle(engine, gear(1L, 0L, 150_000L, 0L), 4_000L);
         assertNotNull(firstReturn);
@@ -919,7 +923,7 @@ public class DeathReclaimLifecycleTest
 
         assertFalse("account restore cannot retain another owner's death whitelist",
             EngineProbe.isAwaitingDeathReclaim(engine));
-        assertFalse(engine.noteReclaimIntent(
+        assertFalse(engine.death.noteReclaimIntent(
             BossRetrievalCatalogue.serviceFor("Talk-to", "Torfinn"), 40));
         engine.markDirty();
         Transaction newOwnerGain = settle(engine, gear(1L, 0L, 0L, 0L), 5_000L);
@@ -945,7 +949,7 @@ public class DeathReclaimLifecycleTest
         engine.setBaseline(FixtureReads.empty());
         assertTrue("pause must not discard same-owner death ownership evidence",
             EngineProbe.isAwaitingDeathReclaim(engine));
-        assertTrue(engine.noteReclaimIntent(
+        assertTrue(engine.death.noteReclaimIntent(
             BossRetrievalCatalogue.serviceFor("Talk-to", "Torfinn"), 40));
 
         engine.markDirty();
@@ -978,7 +982,7 @@ public class DeathReclaimLifecycleTest
         restarted.resume(11_000L, PauseReason.IDLE, PauseReason.RECOVERY);
         restarted.setBaseline(FixtureReads.empty());
         assertTrue("a restart restores the pending reclaim", EngineProbe.isAwaitingDeathReclaim(restarted));
-        assertTrue(restarted.noteReclaimIntent(
+        assertTrue(restarted.death.noteReclaimIntent(
             BossRetrievalCatalogue.serviceFor("Talk-to", "Torfinn"), 40));
 
         restarted.markDirty();
@@ -996,7 +1000,7 @@ public class DeathReclaimLifecycleTest
     @Test
     public void persistedDeathEvidenceBeforeWipeSurvivesRestart()
     {
-        ContainerSnapshot carried = gear(1L, 0L, 0L, 0L);
+        Snapshot carried = gear(1L, 0L, 0L, 0L);
         Engine first = started(carried);
         first.markPvmDeath(20, carried.items, Map.of(), first.events.owner);
 
@@ -1023,7 +1027,7 @@ public class DeathReclaimLifecycleTest
         first.markPvmDeath(20, gear(1L, 1L, 0L, 0L).items, Map.of(), first.events.owner);
         first.markDirty();
         assertNotNull(settle(first, FixtureReads.empty(), 1_600L));
-        assertTrue(first.noteReclaimIntent(
+        assertTrue(first.death.noteReclaimIntent(
             BossRetrievalCatalogue.serviceFor("Talk-to", "Torfinn"), 40));
         first.markDirty();
         Transaction partial = settle(first, gear(1L, 0L, 0L, 0L), 3_000L);
@@ -1040,7 +1044,7 @@ public class DeathReclaimLifecycleTest
         restarted.resume(11_000L, PauseReason.IDLE, PauseReason.RECOVERY);
         restarted.setBaseline(gear(1L, 0L, 0L, 0L));
         assertEquals(1L, FixtureReads.deathStatus(restarted).items);
-        assertTrue(restarted.noteReclaimIntent(
+        assertTrue(restarted.death.noteReclaimIntent(
             BossRetrievalCatalogue.serviceFor("Talk-to", "Torfinn"), 40));
         restarted.markDirty();
         Transaction remainder = settle(restarted, gear(1L, 1L, 0L, 0L), 12_000L);
@@ -1059,7 +1063,7 @@ public class DeathReclaimLifecycleTest
         first.markPvmDeath(20, gear(1L, 0L, 0L, 0L).items, Map.of(), first.events.owner);
         first.markDirty();
         assertNotNull(settle(first, FixtureReads.empty(), 1_600L));
-        assertTrue(first.noteReclaimIntent(
+        assertTrue(first.death.noteReclaimIntent(
             BossRetrievalCatalogue.serviceFor("Talk-to", "Torfinn"), 40));
         first.markDirty();
         assertNotNull(settle(first, gear(1L, 0L, 0L, 0L), 3_000L));
@@ -1070,7 +1074,7 @@ public class DeathReclaimLifecycleTest
         restarted.resume(11_000L, PauseReason.IDLE, PauseReason.RECOVERY);
         restarted.setBaseline(FixtureReads.empty());
         assertFalse(EngineProbe.isAwaitingDeathReclaim(restarted));
-        assertFalse("closed reclaim evidence cannot arm again", restarted.noteReclaimIntent(
+        assertFalse("closed reclaim evidence cannot arm again", restarted.death.noteReclaimIntent(
             BossRetrievalCatalogue.serviceFor("Talk-to", "Torfinn"), 40));
 
         restarted.markDirty();
@@ -1116,7 +1120,7 @@ public class DeathReclaimLifecycleTest
         restarted.restore(roundTrip(first.savedState()), 10_000L);
         restarted.resume(11_000L, PauseReason.IDLE, PauseReason.RECOVERY);
         restarted.setBaseline(gear(0L, 0L, 150_000L, 0L));
-        assertTrue(restarted.noteReclaimIntent(
+        assertTrue(restarted.death.noteReclaimIntent(
             BossRetrievalCatalogue.serviceFor("Talk-to", "Priestess Zul-Gwenwynig"), 40));
         restarted.markDirty();
         Transaction fee = settle(restarted, gear(1L, 0L, 50_000L, 0L), 12_000L);
@@ -1140,12 +1144,12 @@ public class DeathReclaimLifecycleTest
         return gson.fromJson(gson.toJson(state), SavedState.class);
     }
 
-    private Engine started(ContainerSnapshot baseline)
+    private Engine started(Snapshot baseline)
     {
         return started(baseline, CONFIG);
     }
 
-    private Engine started(ContainerSnapshot baseline, GpManagerConfig config)
+    private Engine started(Snapshot baseline, GpManagerConfig config)
     {
         Engine engine = new Engine(valuator, new TransactionClassifier(), config);
         engine.ensureSession(1_000L);
@@ -1153,7 +1157,7 @@ public class DeathReclaimLifecycleTest
         return engine;
     }
 
-    private static ContainerSnapshot gear(long whip, long torture, long coins, long sharks)
+    private static Snapshot gear(long whip, long torture, long coins, long sharks)
     {
         Map<Integer, Long> values = new HashMap<>();
         if (whip > 0L)
@@ -1172,10 +1176,10 @@ public class DeathReclaimLifecycleTest
         {
             values.put(SHARK, sharks);
         }
-        return new ContainerSnapshot(values);
+        return new Snapshot(values);
     }
 
-    private static Transaction settle(Engine engine, ContainerSnapshot snapshot, long firstTick)
+    private static Transaction settle(Engine engine, Snapshot snapshot, long firstTick)
     {
         assertNull(engine.processIfDirty(snapshot, firstTick, null));
         assertNull(engine.processIfDirty(snapshot, firstTick + 600L, null));

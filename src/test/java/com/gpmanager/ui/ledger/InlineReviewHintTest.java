@@ -19,7 +19,7 @@ public class InlineReviewHintTest {
         var untouched = book(engine, TransactionType.UNCERTAIN, false, new Flow(4, "Other review", 1, 400, 400));
         String saved = JsonCodec.gson().toJson(engine.session());
         long revision = engine.revision();
-        var row = Engine.reviewRow(engine.session(), target, NOW);
+        var row = Engine.reviewRow(engine.session(), target);
         var nets = engine.reviewNets(target.id());
         String hint = LedgerPage.netPreview(row, nets);
         assertEquals("reading a hint must not edit receipts, quotes, history or Undo", saved,
@@ -30,7 +30,7 @@ public class InlineReviewHintTest {
         assertEquals("the hint keeps the exact total before compact formatting", expected,
                 nets.get(correction == Correction.REVENUE ? Decision.GAIN : Decision.COST).longValue());
         assertEquals("the other Review remains undecided", Correction.AUTO, untouched.correction());
-        String prefix = correction == Correction.REVENUE ? "If counted as a gain: Net " : " · as a cost: Net ";
+        String prefix = correction == Correction.REVENUE ? "If counted as a gain: Net " : " · as a loss: Net ";
         assertTrue("hint must show applied " + correction + " Net " + expected + ": " + hint,
                 hint.contains(prefix + Fmt.signed(expected)));
     }
@@ -78,7 +78,7 @@ public class InlineReviewHintTest {
     @Test public void compactedMoneyRemainsInTheHint() {
         var engine = ReviewFixesTest.engine();
         book(engine, TransactionType.GAIN, true, new Flow(1, "Prior gain", 1, Long.MAX_VALUE - 100, Long.MAX_VALUE - 100));
-        engine.session().evict(1);
+        engine.session().compactBefore(NOW + 1, null);
         var target = book(engine, TransactionType.UNCERTAIN, false, new Flow(2, "Gain", 1, 200, 200));
         matchesApplied(engine, target, Correction.REVENUE, Long.MAX_VALUE);
     }
@@ -94,7 +94,7 @@ public class InlineReviewHintTest {
     @Test public void unpricedRowsHaveNoForecast() {
         var engine = ReviewFixesTest.engine();
         var target = book(engine, TransactionType.UNCERTAIN, false, new Flow(2, "Unknown price", 1, 0, 0));
-        var row = Engine.reviewRow(engine.session(), target, NOW);
+        var row = Engine.reviewRow(engine.session(), target);
         assertTrue(engine.reviewNets(target.id()).isEmpty());
         assertEquals("", LedgerPage.netPreview(row, engine.reviewNets(target.id())));
     }
@@ -108,9 +108,9 @@ public class InlineReviewHintTest {
     }
 
     @Test public void onlyAllowedChoicesRenderAndAnExactZeroStillRenders() {
-        var row = new ReviewRow("id", "run", NOW, 0, List.of(), 200, "why",
+        var row = new ReviewRow("id", "run", NOW, List.of(), 200, "why",
                 java.util.EnumSet.of(Decision.COST));
-        assertEquals("If counted as a cost: Net " + Fmt.signed(0), LedgerPage.netPreview(row,
+        assertEquals("If counted as a loss: Net " + Fmt.signed(0), LedgerPage.netPreview(row,
                 java.util.Map.of(Decision.GAIN, 400L, Decision.COST, 0L)));
     }
 
@@ -124,7 +124,7 @@ public class InlineReviewHintTest {
         };
         var panel = SwingTestSupport.onEdt(() -> new SidebarPanel(engine, new GpManagerConfig() {},
                 null, null, storage));
-        var row = Engine.reviewRow(engine.session(), target, NOW);
+        var row = Engine.reviewRow(engine.session(), target);
         String saved = JsonCodec.gson().toJson(engine.session());
         long revision = engine.revision();
         String hint = SwingTestSupport.onEdt(() -> {

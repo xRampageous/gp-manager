@@ -104,12 +104,12 @@ public class GeCollectRecheckTest
     {
         Engine engine = engine();
         engine.startCustom("Zilyana", T0);
-        engine.setBaseline(new ContainerSnapshot(new HashMap<>(Map.of(COINS, 0L))));
+        engine.setBaseline(new Snapshot(new HashMap<>(Map.of(COINS, 0L))));
         engine.markDirty();
         List<Transaction> booked = new ArrayList<>();
         for (int i = 0; i < 3; i++)
         {
-            Transaction settled = engine.processIfDirty(new ContainerSnapshot(new HashMap<>(Map.of(COINS, quantity))),
+            Transaction settled = engine.processIfDirty(new Snapshot(new HashMap<>(Map.of(COINS, quantity))),
                 T0 + 600L + i * 600L, booked::add);
             if (settled != null) booked.add(settled);
         }

@@ -106,7 +106,7 @@ public class TargetFreshStartTest
         engine.setTargets(5_000_000L, null, HOUR);
         coins(engine, 10L, 700L);
         assertEquals(0L, live(engine, HOUR + MINUTE).net);
-        assertEquals(0L, engine.session().targetProgress(engine.metrics(HOUR + MINUTE).net));
+        assertEquals(0L, engine.session().progress(engine.metrics(HOUR + MINUTE).net));
         assertEquals("the run counts it", 1_700L, engine.metrics(HOUR + MINUTE).net);
     }
 
@@ -118,9 +118,8 @@ public class TargetFreshStartTest
         coins(engine, 5L, 1_000L);
         engine.setTargets(5_000_000L, null, HOUR);
         coins(engine, HOUR + 5L, 500L);
-        assertEquals(500L, live(engine, 2 * HOUR).net);
-        assertEquals("the Grind's own numbers (best run, average GP/h) keep the whole run",
-            1_500L, engine.session().metrics(2 * HOUR).net);
+        assertEquals("a Grind target no longer resets the Live window", 1_500L, live(engine, 2 * HOUR).net);
+        assertEquals("the Grind's own numbers keep the whole run", 1_500L, engine.session().metrics(2 * HOUR).net);
     }
 
     @Test
@@ -148,18 +147,4 @@ public class TargetFreshStartTest
         assertEquals(30L * MINUTE, live.goal.remaining);
     }
 
-    /** Engine.restartTarget (Again) starts a new session with the same target. */
-    @Test
-    public void againAndResetStartTheTargetFresh()
-    {
-        Engine engine = engine();
-        engine.setTargets(5_000_000L, 10L * MINUTE, 0L);
-        coins(engine, 5L, 1_000L);
-        assertTrue(engine.restartTarget(HOUR));
-        assertEquals(0L, live(engine, HOUR).net);
-        coins(engine, HOUR + 5L, 400L);
-        assertTrue(engine.restartTarget(2 * HOUR));
-        assertEquals(0L, live(engine, 2 * HOUR).net);
-        assertEquals(1_400L, engine.metrics(2 * HOUR).net);
-    }
 }

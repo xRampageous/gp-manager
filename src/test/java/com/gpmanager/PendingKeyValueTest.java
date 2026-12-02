@@ -48,8 +48,8 @@ public class PendingKeyValueTest
     public void theObservedChestPricesExactly()
     {
         Engine engine = engine();
-        engine.setChestVisible(true);
-        engine.observeKeyContainer(KEY, mapOf(FANG, 1L, RING, 1L));
+        engine.claims.setLootChestVisible(true);
+        engine.claims.observeKeyContents(KEY, mapOf(FANG, 1L, RING, 1L));
         assertEquals(
                 "the exact manifest sum, never rounded to a million",
                 FANG_PRICE + RING_PRICE,
@@ -61,7 +61,7 @@ public class PendingKeyValueTest
     {
         Engine engine = engine();
         assertEquals(0L, engine.pendingKeyValue(KEY, T0));
-        engine.setChestVisible(true);
+        engine.claims.setLootChestVisible(true);
         assertEquals(0L, engine.pendingKeyValue(KEY, T0));
     }
 
@@ -69,17 +69,17 @@ public class PendingKeyValueTest
     public void aClosedOrEmptiedChestShowsNothing()
     {
         Engine engine = engine();
-        engine.setChestVisible(true);
-        engine.observeKeyContainer(KEY, mapOf(FANG, 1L, RING, 1L));
+        engine.claims.setLootChestVisible(true);
+        engine.claims.observeKeyContents(KEY, mapOf(FANG, 1L, RING, 1L));
         assertEquals(FANG_PRICE + RING_PRICE, engine.pendingKeyValue(KEY, T0));
 
         // The loot taken: the emptied container is the last thing seen.
-        engine.observeKeyContainer(KEY, Collections.emptyMap());
+        engine.claims.observeKeyContents(KEY, Collections.emptyMap());
         assertEquals(0L, engine.pendingKeyValue(KEY, T0));
 
         // A closed chest keeps no stale worth either (reopening starts fresh).
-        engine.observeKeyContainer(KEY, mapOf(FANG, 1L, RING, 1L));
-        engine.setChestVisible(false);
+        engine.claims.observeKeyContents(KEY, mapOf(FANG, 1L, RING, 1L));
+        engine.claims.setLootChestVisible(false);
         assertEquals(0L, engine.pendingKeyValue(KEY, T0));
     }
 
@@ -89,9 +89,9 @@ public class PendingKeyValueTest
         Engine engine = engine();
         engine.markPkLoot(mapOf(KEY, 1L, KEY1, 1L), 50, T0);
         assertNotNull(settle(engine, mapOf(KEY, 1L, KEY1, 1L), T0 + 600L));
-        engine.setChestVisible(true);
-        engine.observeKeyContainer(KEY, mapOf(FANG, 1L));
-        engine.observeKeyContainer(KEY1, mapOf(RING, 3L));
+        engine.claims.setLootChestVisible(true);
+        engine.claims.observeKeyContents(KEY, mapOf(FANG, 1L));
+        engine.claims.observeKeyContents(KEY1, mapOf(RING, 3L));
         assertEquals(FANG_PRICE + 3L * RING_PRICE, engine.pendingKeysValue(T0 + 10_000L));
     }
 
@@ -103,8 +103,8 @@ public class PendingKeyValueTest
         assertNotNull(settle(engine, mapOf(KEY, 1L), T0 + 600L));
         engine.markPkLoot(mapOf(KEY, 1L), 50, T0 + 5_000L);
         assertNotNull(settle(engine, mapOf(KEY, 2L), T0 + 5_600L));
-        engine.setChestVisible(true);
-        engine.observeKeyContainer(KEY, mapOf(FANG, 1L, RING, 1L));
+        engine.claims.setLootChestVisible(true);
+        engine.claims.observeKeyContents(KEY, mapOf(FANG, 1L, RING, 1L));
 
         List<LedgerData.PendingItem> items =
                 LedgerData.pendingItems(engine, LedgerData.Entry.current(), T0 + 10_000L);
@@ -125,8 +125,8 @@ public class PendingKeyValueTest
     public void anUnpricedPartShowsNothing()
     {
         Engine engine = engine();
-        engine.setChestVisible(true);
-        engine.observeKeyContainer(KEY, mapOf(FANG, 1L, 123456, 1L));
+        engine.claims.setLootChestVisible(true);
+        engine.claims.observeKeyContents(KEY, mapOf(FANG, 1L, 123456, 1L));
         assertEquals(
                 "one part without a quote fails the whole manifest closed",
                 0L,
@@ -142,8 +142,8 @@ public class PendingKeyValueTest
         assertFalse("and opens a pending claim", engine.pendingClaims().isEmpty());
         assertEquals(2L, engine.pendingClaims().get(0).quantity());
 
-        engine.setChestVisible(true);
-        engine.observeKeyContainer(KEY, mapOf(FANG, 1L, RING, 1L));
+        engine.claims.setLootChestVisible(true);
+        engine.claims.observeKeyContents(KEY, mapOf(FANG, 1L, RING, 1L));
         assertEquals(
                 "two keys of one type take one chest's contents once",
                 FANG_PRICE + RING_PRICE,
@@ -159,7 +159,7 @@ public class PendingKeyValueTest
     private static Transaction settle(Engine engine, Map<Integer, Long> quantities, long now)
     {
         engine.markDirty();
-        ContainerSnapshot snapshot = new ContainerSnapshot(quantities);
+        Snapshot snapshot = new Snapshot(quantities);
         Transaction result = engine.processIfDirty(snapshot, now, null);
         return result != null ? result : engine.processIfDirty(snapshot, now + 1L, null);
     }
@@ -168,7 +168,7 @@ public class PendingKeyValueTest
     {
         Engine engine = new Engine(PendingKeyValueTest::flows, new TransactionClassifier(), CONFIG);
         engine.ensureSession(T0);
-        engine.setBaseline(new ContainerSnapshot(new HashMap<>()));
+        engine.setBaseline(new Snapshot(new HashMap<>()));
         return engine;
     }
 

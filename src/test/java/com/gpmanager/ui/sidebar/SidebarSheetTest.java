@@ -45,7 +45,7 @@ public class SidebarSheetTest
         engine.finishCustom(System.currentTimeMillis());
 
         // What Free play is doing now is offered first.
-        engine.setDetectedActivity("Vorkath", System.currentTimeMillis());
+        engine.setActivity("Vorkath");
         onEdt(() ->
         {
             grinds.newGrind();

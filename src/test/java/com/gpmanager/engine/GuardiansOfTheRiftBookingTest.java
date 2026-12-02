@@ -52,12 +52,12 @@ public class GuardiansOfTheRiftBookingTest
         Map<Integer, Long> before, Map<Integer, Long> after, String custodyNote)
     {
         Engine engine = engine();
-        engine.setBaseline(new ContainerSnapshot(new HashMap<>(before)));
+        engine.setBaseline(new Snapshot(new HashMap<>(before)));
         if (custodyNote != null) engine.markContext(Context.TRANSFER, 6, custodyNote);
         engine.markDirty();
         for (int tick = 1; tick <= 5; tick++)
         {
-            engine.processIfDirty(new ContainerSnapshot(new HashMap<>(after)), 1_000_000L + tick * 600L, null);
+            engine.processIfDirty(new Snapshot(new HashMap<>(after)), 1_000_000L + tick * 600L, null);
         }
         return engine;
     }
@@ -78,23 +78,23 @@ public class GuardiansOfTheRiftBookingTest
     @Test
     public void thePouchEmptyItselfStaysNeutral()
     {
-        // Pure essence has no minigame strip: the custody removal itself keeps the move neutral.
-        Engine engine = settle(Map.of(), Map.of(PURE_ESSENCE, 28L), POUCH_CUSTODY);
+        // Captured pouch stock moves into the pack: the same 28 pure essence stays owned.
+        Engine engine = settle(Map.of(PURE_ESSENCE, 28L), Map.of(PURE_ESSENCE, 28L), POUCH_CUSTODY);
         assertTrue(engine.session().transactions().toString(),
             engine.session().transactions().isEmpty());
         assertEquals(0L, engine.metrics(1_010_000L).net);
     }
 
     @Test
-    public void aMergedEmptyAndCraftSplitsIntoTheRunesOnly()
+    public void aMergedEmptyAndCraftCountsThePaidEssenceOnce()
     {
-        // Empty (28 essence) and craft (24 essence used) inside one window: the net essence +4 is
-        // the pouch's own leftover and stays neutral; the runes are the craft's real gain.
-        Engine engine = settle(Map.of(), Map.of(PURE_ESSENCE, 4L, FIRE_RUNE, 96L), POUCH_CUSTODY);
+        // Captured pouch stock starts at 28; Empty plus craft leaves 4. The measured 24 lost
+        // essence is the craft cost, and the 96 runes are the gain.
+        Engine engine = settle(Map.of(PURE_ESSENCE, 28L), Map.of(PURE_ESSENCE, 4L, FIRE_RUNE, 96L), POUCH_CUSTODY);
         List<Transaction> rows = engine.session().transactions();
         assertEquals(rows.toString(), 1, rows.size());
-        assertTrue(rows.get(0).counts());
-        assertEquals(96L * 5L, engine.metrics(1_010_000L).net);
+        assertTrue(rows.toString(), rows.get(0).counts());
+        assertEquals((96L - 24L) * 5L, engine.metrics(1_010_000L).net);
     }
 
     @Test

@@ -13,7 +13,7 @@ public class LiveDeathFeedbackTest {
 
     @Test public void automaticViewFollowsActualDangerWithoutChangingRecordedStats() throws Exception {
         SwingTestSupport.onEdt(()->{
-            var e=DeathViewTest.populated();e.session().addEncounter(false,2000);
+            var e=DeathViewTest.populated();e.session().addEncounter(false);
             var page=MilestoneTest.page();var snapshot=LiveSnapshot.capture(e,NOW,null);
             assertTrue(snapshot.pvp);
             assertFalse(labels(page,snapshot).contains("DEATHS"));

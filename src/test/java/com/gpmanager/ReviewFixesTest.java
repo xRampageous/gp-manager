@@ -53,8 +53,8 @@ public class ReviewFixesTest {
             put("getGameState", GameState.LOGIN_SCREEN);
             put("getLocalPlayer", proxy(Player.class, Collections.singletonMap("getWorldLocation", new WorldPoint(100, 100, 0))));
         }});
-        p.containers = new ContainerSnapshotFactory(p.client, null) {
-            @Override ContainerSnapshot capture(boolean equipment, boolean pouch) { return FixtureReads.empty(); }
+        p.containers = new SnapshotFactory(p.client, null) {
+            @Override Snapshot capture(boolean equipment, boolean pouch) { return FixtureReads.empty(); }
             @Override boolean bagOpen() { return true; }
         };
         p.storage = new Persistence(p.client, null, null, null, engine);

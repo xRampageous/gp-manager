@@ -17,7 +17,7 @@ public class ToaPickaxeCustodyTest {
         for(int item:PICKS)for(int source:new int[]{45468,49567}){
             var f=fixture();f.nativeRaids.menu(RaidSupplyLoanTest.tool(source,"Take-pickaxe",false),f.now());
             settle(f,Map.of(item,1L));assertTrue("Pickaxe "+item+" from "+source,f.engine.session().transactions().isEmpty());
-            assertTrue(f.engine.raids.state.supplies.isEmpty());assertTrue(f.engine.getReviewRows(f.now()).isEmpty());
+            assertTrue(f.engine.raids.state.supplies.isEmpty());assertTrue(f.engine.getReviewRows().isEmpty());
         }
     }
     @Test public void depositingAndTakingAnOwnedPickaxePreservesItsExactBasis() {
@@ -62,7 +62,7 @@ public class ToaPickaxeCustodyTest {
         }
     }
     @Test public void aTakeCannotHideADepositAndARefusedClickCannotHideLaterLoot() {
-        var f=fixture();f.engine.setBaseline(new ContainerSnapshot(Map.of(1275,1L)));
+        var f=fixture();f.engine.setBaseline(new Snapshot(Map.of(1275,1L)));
         f.nativeRaids.menu(RaidSupplyLoanTest.tool(45468,"Take-pickaxe",false),f.now());settle(f,Map.of());
         assertEquals(100,f.engine.metrics(f.now()).cost);
         f=fixture();f.nativeRaids.menu(RaidSupplyLoanTest.tool(45468,"Take-pickaxe",false),f.now());

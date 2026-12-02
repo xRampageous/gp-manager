@@ -12,38 +12,38 @@ public class NeutralZoneTrackerTest
     @Test
     public void gauntletInstancesAreNeutralAndTheLobbyIsNot()
     {
-        assertTrue(MinigameRegionHints.isNeutralZoneRegion(7512));
-        assertTrue(MinigameRegionHints.isNeutralZoneRegion(7768));
-        assertFalse("reward chest is claimed in the lobby", MinigameRegionHints.isNeutralZoneRegion(12127));
-        assertFalse(MinigameRegionHints.isNeutralZoneRegion(12850)); // Lumbridge
-        assertFalse(MinigameRegionHints.isNeutralZoneRegion(0));
+        assertTrue(MinigameHints.isNeutralZoneRegion(7512));
+        assertTrue(MinigameHints.isNeutralZoneRegion(7768));
+        assertFalse("reward chest is claimed in the lobby", MinigameHints.isNeutralZoneRegion(12127));
+        assertFalse(MinigameHints.isNeutralZoneRegion(12850)); // Lumbridge
+        assertFalse(MinigameHints.isNeutralZoneRegion(0));
     }
 
     @Test
     public void insideEveryTickThenExactlyOneLeaveSignal()
     {
-        NeutralZoneTracker tracker = new NeutralZoneTracker();
-        assertEquals(NeutralZoneTracker.Signal.NONE, tracker.onRegion(12127, false));
-        assertEquals(NeutralZoneTracker.Signal.ENTERED, tracker.onRegion(7512, false));
-        assertEquals(NeutralZoneTracker.Signal.INSIDE, tracker.onRegion(7512, false));
+        ZoneTracker tracker = new ZoneTracker();
+        assertEquals(ZoneTracker.Signal.NONE, tracker.onRegion(12127, false));
+        assertEquals(ZoneTracker.Signal.ENTERED, tracker.onRegion(7512, false));
+        assertEquals(ZoneTracker.Signal.INSIDE, tracker.onRegion(7512, false));
         assertTrue(tracker.isInside());
-        assertEquals(NeutralZoneTracker.Signal.LEFT, tracker.onRegion(12127, false));
+        assertEquals(ZoneTracker.Signal.LEFT, tracker.onRegion(12127, false));
         assertFalse(tracker.isInside());
-        assertEquals(NeutralZoneTracker.Signal.NONE, tracker.onRegion(12127, false));
+        assertEquals(ZoneTracker.Signal.NONE, tracker.onRegion(12127, false));
     }
 
     @Test
     public void unknownRegionDuringLoadingKeepsStateWithoutSignalling()
     {
-        NeutralZoneTracker tracker = new NeutralZoneTracker();
+        ZoneTracker tracker = new ZoneTracker();
         tracker.onRegion(7768, false);
-        assertEquals(NeutralZoneTracker.Signal.NONE, tracker.onRegion(0, false));
+        assertEquals(ZoneTracker.Signal.NONE, tracker.onRegion(0, false));
         assertTrue(tracker.isInside());
-        assertEquals(NeutralZoneTracker.Signal.LEFT, tracker.onRegion(12127, false));
+        assertEquals(ZoneTracker.Signal.LEFT, tracker.onRegion(12127, false));
         tracker.onRegion(7768, false);
         tracker.reset();
         assertFalse(tracker.isInside());
-        assertEquals(NeutralZoneTracker.Signal.NONE, tracker.onRegion(12127, false));
+        assertEquals(ZoneTracker.Signal.NONE, tracker.onRegion(12127, false));
     }
 
     @Test
@@ -60,11 +60,11 @@ public class NeutralZoneTrackerTest
         java.util.Map<Integer, Long> gear = new java.util.HashMap<>();
         gear.put(4151, 1L);
         gear.put(11802, 1L);
-        engine.setBaseline(new ContainerSnapshot(gear));
+        engine.setBaseline(new Snapshot(gear));
 
         // Entering the instance: the tick marks the zone, then the gear vanishes.
-        NeutralZoneTracker tracker = new NeutralZoneTracker();
-        assertEquals(NeutralZoneTracker.Signal.ENTERED, tracker.onRegion(7512, false));
+        ZoneTracker tracker = new ZoneTracker();
+        assertEquals(ZoneTracker.Signal.ENTERED, tracker.onRegion(7512, false));
         engine.beginNeutralZone();
         engine.markTransfer("Neutral zone instance", config.stabilizationTicks() + 4);
         engine.markDirty();
@@ -75,12 +75,12 @@ public class NeutralZoneTrackerTest
         assertTrue(stored.explanation().startsWith("Ownership-neutral transfer: Neutral zone"));
 
         // Leaving: one closing window, then the gear comes back.
-        assertEquals(NeutralZoneTracker.Signal.LEFT, tracker.onRegion(12127, false));
+        assertEquals(ZoneTracker.Signal.LEFT, tracker.onRegion(12127, false));
         engine.endNeutralZone(20);
         engine.markDirty();
         java.util.Map<Integer, Long> lobbyItems = new java.util.HashMap<>(gear);
         lobbyItems.put(526, 1L); // reward chest item arriving beside the restored gear
-        Transaction loot = settle(engine, new ContainerSnapshot(lobbyItems), 4_000L);
+        Transaction loot = settle(engine, new Snapshot(lobbyItems), 4_000L);
         assertEquals(TransactionType.GAIN, loot.type());
         assertTrue("unmatched lobby chest loot remains counted", loot.counts());
         assertEquals(526, loot.flows().get(0).item);
@@ -114,7 +114,7 @@ public class NeutralZoneTrackerTest
         gear.put(4151, 1L);
         gear.put(11802, 1L);
         gear.put(385, 2L); // in-zone supplies must not be captured as entry gear forever
-        engine.setBaseline(new ContainerSnapshot(gear));
+        engine.setBaseline(new Snapshot(gear));
 
         engine.beginNeutralZone();
         engine.markTransfer("Neutral zone instance", config.stabilizationTicks() + 4);
@@ -123,7 +123,7 @@ public class NeutralZoneTrackerTest
         firstBatchItems.put(11802, 1L);
         firstBatchItems.put(385, 2L);
         Transaction firstStore = settle(
-            engine, new ContainerSnapshot(firstBatchItems), 1_600L);
+            engine, new Snapshot(firstBatchItems), 1_600L);
         assertFalse(firstStore.counts());
 
         // Equipment and inventory callbacks can report separate stable removals.
@@ -132,20 +132,20 @@ public class NeutralZoneTrackerTest
         java.util.Map<Integer, Long> secondBatchItems = new java.util.HashMap<>();
         secondBatchItems.put(385, 2L);
         Transaction secondStore = settle(
-            engine, new ContainerSnapshot(secondBatchItems), 3_400L);
+            engine, new Snapshot(secondBatchItems), 3_400L);
         assertFalse(secondStore.counts());
 
         // The bounded capture expires even though the tracker continues to mark
         // every in-zone sample as TRANSFER. A later supply loss cannot join the
         // set of entry-stored items.
-        engine.processIfDirty(new ContainerSnapshot(secondBatchItems), 4_600L, null);
-        engine.processIfDirty(new ContainerSnapshot(secondBatchItems), 5_200L, null);
+        engine.processIfDirty(new Snapshot(secondBatchItems), 4_600L, null);
+        engine.processIfDirty(new Snapshot(secondBatchItems), 5_200L, null);
         engine.markTransfer("Neutral zone instance", config.stabilizationTicks() + 4);
         engine.markDirty();
         java.util.Map<Integer, Long> afterSupplyUse = new java.util.HashMap<>();
         afterSupplyUse.put(385, 1L);
         Transaction supplyUse = settle(
-            engine, new ContainerSnapshot(afterSupplyUse), 5_800L);
+            engine, new Snapshot(afterSupplyUse), 5_800L);
         assertFalse(supplyUse.counts());
 
         engine.endNeutralZone(20);
@@ -156,7 +156,7 @@ public class NeutralZoneTrackerTest
         restoredPlusLoot.put(526, 1L); // unrelated lobby reward
         restoredPlusLoot.put(385, 2L); // a later supply gain is outside the entry capture
         Transaction gain = settle(
-            engine, new ContainerSnapshot(restoredPlusLoot), 7_600L);
+            engine, new Snapshot(restoredPlusLoot), 7_600L);
 
         assertEquals(TransactionType.GAIN, gain.type());
         assertTrue("same-id excess and unrelated reward remain counted", gain.counts());
@@ -182,7 +182,7 @@ public class NeutralZoneTrackerTest
         assertEquals(300_000L, engine.metrics(11_000L).net);
     }
 
-    private static Transaction settle(Engine engine, ContainerSnapshot snapshot, long firstTick)
+    private static Transaction settle(Engine engine, Snapshot snapshot, long firstTick)
     {
         engine.processIfDirty(snapshot, firstTick, null);
         engine.processIfDirty(snapshot, firstTick + 600L, null);

@@ -46,7 +46,7 @@ public class PartialSaleRecentTest
     public void aSaleCollectedInPartsIsOneMarketRowWithTheRunningResult()
     {
         engine.startCustom("Trading", now);
-        engine.setBaseline(new ContainerSnapshot(new HashMap<>(inventory)));
+        engine.setBaseline(new Snapshot(new HashMap<>(inventory)));
         offer(SELLING, 0, 0);
         move(ETHER, -1_927L);
 
@@ -88,7 +88,7 @@ public class PartialSaleRecentTest
     {
         now += 1_000L;
         boolean empty = state == EMPTY;
-        OfferSlots.Transition transition = ledger.observe(new OfferSlots.Snapshot(0, state, empty ? 0 : ETHER,
+        OfferSlots.Transition transition = ledger.observe(new OfferSlots.Slot(0, state, empty ? 0 : ETHER,
             empty ? 0 : 1_927, traded, empty ? 0 : 174, spent)).orElse(null);
         if (transition != null)
         {
@@ -109,7 +109,7 @@ public class PartialSaleRecentTest
         inventory.values().removeIf(quantity -> quantity == 0L);
         now += 600L;
         engine.markDirty();
-        engine.processIfDirty(new ContainerSnapshot(new HashMap<>(inventory)), now, null);
-        engine.processIfDirty(new ContainerSnapshot(new HashMap<>(inventory)), now + 1L, null);
+        engine.processIfDirty(new Snapshot(new HashMap<>(inventory)), now, null);
+        engine.processIfDirty(new Snapshot(new HashMap<>(inventory)), now + 1L, null);
     }
 }

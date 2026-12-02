@@ -17,7 +17,7 @@ public class ReviewConfirmationEligibilityTest {
         JsonCodec.bind(new com.google.gson.Gson());
         var engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), new GpManagerConfig() {});
         engine.startCustom("Review confirmation", NOW);
-        engine.setBaseline(new ContainerSnapshot(Map.of(995, 1_000_000L)));
+        engine.setBaseline(new Snapshot(Map.of(995, 1_000_000L)));
         return engine;
     }
 
@@ -101,7 +101,7 @@ public class ReviewConfirmationEligibilityTest {
         assertEquals(2, engine.applyDecision(preview));
         assertEquals(800, engine.metrics(NOW).net);
         assertEquals(history + 1, engine.session().correctionHistory.size());
-        assertTrue(engine.undoCorrection());
+        assertTrue(engine.undoEdit());
         assertEquals(0, engine.metrics(NOW).net);
         assertEquals(Correction.AUTO, first.correction());
         assertEquals(Correction.AUTO, second.correction());
@@ -154,7 +154,7 @@ public class ReviewConfirmationEligibilityTest {
         open(panel, review, Decision.COST);
         assertTrue(SwingTestSupport.onEdt(() -> ShellProbe.sheetButtonTexts(panel.shell)).contains("Apply"));
         long revision = engine.revision();
-        engine.session().ownedValueObserver.reserve(LOGS, 1);
+        engine.session().basis.reserve(LOGS, 1);
         String saved = JsonCodec.gson().toJson(engine.session());
         assertEquals("the basis guard, rather than the revision fence, refuses this edit", revision, engine.revision());
         press(panel, "Apply");
@@ -174,7 +174,7 @@ public class ReviewConfirmationEligibilityTest {
         assertEquals(-500, engine.metrics(NOW).net);
         assertEquals(Correction.COST, review.correction());
         assertEquals(1, saves.get());
-        assertTrue(engine.undoCorrection());
+        assertTrue(engine.undoEdit());
         assertEquals(0, engine.metrics(NOW).net);
     }
 

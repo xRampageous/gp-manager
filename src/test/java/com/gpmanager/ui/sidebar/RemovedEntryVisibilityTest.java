@@ -15,7 +15,7 @@ public class RemovedEntryVisibilityTest {
                         new Flow(19564, "Royal seed pod", 1, 12, 12)));
         engine.add(row, false);
         assertEquals(612, engine.metrics(NOW + 2).net);
-        assertTrue(engine.correctTransaction(row.id(), Correction.IGNORE, "Removed by player"));
+        assertTrue(FixtureReads.correct(engine, row.id(), Correction.IGNORE, "Removed by player"));
         assertEquals(0, engine.metrics(NOW + 2).net);
         assertTrue("removed entries must not become neutral Recent rows",
                 LiveSnapshot.capture(engine, NOW + 2, LiveContext.NONE).recent.isEmpty());
@@ -29,7 +29,7 @@ public class RemovedEntryVisibilityTest {
         assertNull(LedgerData.capture(engine, NOW + 2,
                 LedgerData.Entry.current().withSelection(row.id(), null, null)).detail);
         assertTrue("original receipts stay available for Undo", engine.session().transactions().contains(row));
-        assertTrue(engine.undoCorrection());
+        assertTrue(engine.undoEdit());
         assertEquals(612, engine.metrics(NOW + 2).net);
         assertEquals(2, row.flows().size());
         assertEquals(600, row.flows().get(0).unitPrice);
@@ -41,7 +41,7 @@ public class RemovedEntryVisibilityTest {
         var fixture = new RaidHistoryTest();
         var row = fixture.claimed();
         String attempt = fixture.id();
-        assertTrue(fixture.engine.correctTransaction(row.id(), Correction.IGNORE, "Removed by player"));
+        assertTrue(FixtureReads.correct(fixture.engine, row.id(), Correction.IGNORE, "Removed by player"));
         var gson = new com.google.gson.Gson();
         var saved = gson.fromJson(gson.toJson(fixture.engine.exportState()), SavedState.class);
         var restored = ReviewFixesTest.engine();
@@ -53,7 +53,7 @@ public class RemovedEntryVisibilityTest {
                     raid.view().scope(List.of(raid.session)).groups.groups.isEmpty());
         }
         assertNotNull(restored.raids.find(attempt));
-        assertTrue(restored.undoCorrection());
+        assertTrue(restored.undoEdit());
         assertEquals(5_000, restored.raids.read("all").session.metrics(fixture.now()).net);
     }
 
@@ -69,7 +69,7 @@ public class RemovedEntryVisibilityTest {
         engine.add(first, false);
         engine.add(second, false);
         engine.add(transfer, false);
-        assertTrue(engine.correctTransaction(second.id(), Correction.IGNORE, "Removed by player"));
+        assertTrue(FixtureReads.correct(engine, second.id(), Correction.IGNORE, "Removed by player"));
         var snapshot = LiveSnapshot.capture(engine, NOW + 4, LiveContext.NONE);
         assertEquals(100, snapshot.net);
         assertTrue(snapshot.recent.stream().noneMatch(entry -> entry.receiptId.equals(second.id())));

@@ -33,12 +33,12 @@ public class PipePickupTest
                 Collections.singletonList(dartsSpent(1)), ReviewFixesTest.T0 + 100L + shot);
         }
         ReviewFixesTest.Plugin p = ReviewFixesTest.plugin(engine, tick);
-        p.containers = new ContainerSnapshotFactory(p.client, null)
+        p.containers = new SnapshotFactory(p.client, null)
         {
             @Override
-            ContainerSnapshot capture(boolean equipment, boolean pouch)
+            Snapshot capture(boolean equipment, boolean pouch)
             {
-                return new ContainerSnapshot(Collections.singletonMap(DART, packAfterPickup));
+                return new Snapshot(Collections.singletonMap(DART, packAfterPickup));
             }
 
             @Override

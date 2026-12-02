@@ -14,7 +14,7 @@ public class MilestoneHudTest {
         engine.ensureSession(now - 60_000L);
         engine.setMilestone(100_000L);
         coins(engine, now - 10_000L, 90_000L);
-        HudBuilder hud = new HudBuilder(HudBuilderTest.config(false, 4), null);
+        HudBuilder hud = new HudBuilder(HudBuilderTest.config(false), null);
         SidebarPanel panel = onEdt(() -> new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null));
         onEdt(() -> { panel.active = false; panel.bindHud(hud); panel.refreshNow(); return null; });
         assertEquals("", hud.current.context);
@@ -29,7 +29,7 @@ public class MilestoneHudTest {
         Engine engine = TargetFreshStartTest.engine();
         coins(engine, 5L, 120_000L);
         engine.setMilestone(100_000L);
-        HudBuilder hud = new HudBuilder(HudBuilderTest.config(false, 4), null);
+        HudBuilder hud = new HudBuilder(HudBuilderTest.config(false), null);
         assertEquals("Milestone reached · 100k", hud.update(live(engine, 10L), f -> true, 10L).context);
         engine.setMilestone(200_000L);
         assertEquals("", hud.update(live(engine, 20L), f -> true, 20L).context);
@@ -49,7 +49,7 @@ public class MilestoneHudTest {
         Engine engine = TargetFreshStartTest.engine();
         coins(engine, 5L, 100_000L); engine.setMilestone(100_000L);
         LiveSnapshot snapshot = live(engine, 10L);
-        HudBuilder hud = new HudBuilder(HudBuilderTest.config(false, 4), null);
+        HudBuilder hud = new HudBuilder(HudBuilderTest.config(false), null);
         snapshot.reviews = 1;
         assertEquals("(!) 1 item needs review", hud.contextLine(snapshot));
         snapshot.reviews = 0;

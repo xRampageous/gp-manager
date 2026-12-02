@@ -60,7 +60,7 @@ public final class LedgerPageProbe
      */
     public static String netContributionText(MarketRows.Row market, boolean corrected)
     {
-        if (!market.realizedResultCorrectionAware)
+        if (!market.resultKnown)
         {
             return "0 · not counted";
         }
@@ -68,23 +68,38 @@ public final class LedgerPageProbe
         {
             return Fmt.exactSigned(market.realizedResultGp) + " gp · corrected";
         }
-        if (market.knownCostOnly)
+        if (market.costOnly)
         {
             return Fmt.exactSigned(market.realizedResultGp) + " gp · GE tax";
         }
         boolean knownResult = market.coverage != MarketRows.Coverage.FULLY_UNKNOWN
-            || market.manualFinancialResult;
+            || market.manualResult;
         return knownResult && market.settledQty > 0L
             ? Fmt.exactSigned(market.realizedResultGp) + " gp · Result"
             : "0 · not counted";
+    }
+
+    /** The production row title probe, kept test-side after the one-use helper was inlined. */
+    public static String receiptTitle(Receipt receipt)
+    {
+        var market = receipt.market;
+        return MarketText.realized(receipt) && market.settledQty > 1
+            ? receipt.name + "  " + Fmt.times(market.settledQty) : receipt.name;
+    }
+
+    /** The production receipt cash probe, kept test-side after the one-use helper was inlined. */
+    public static long receiptPrimary(Receipt receipt)
+    {
+        var market = receipt.market;
+        return !MarketText.realized(receipt) ? 0 : MarketText.settlementCash(market, market.side == GeOffer.Side.SELL);
     }
 
     /** One rendered Market receipt row as "title|sub|value". */
     public static String marketReceiptRowText(Receipt receipt, long capturedAt)
     {
         boolean realized = MarketText.realized(receipt);
-        return MarketText.receiptTitle(receipt) + "|" + MarketText.receiptSub(receipt, capturedAt) + "|"
-            + (realized ? Fmt.exactSigned(MarketText.receiptPrimary(receipt)) + " gp"
+        return receiptTitle(receipt) + "|" + MarketText.receiptSub(receipt, capturedAt) + "|"
+            + (realized ? Fmt.exactSigned(receiptPrimary(receipt)) + " gp"
                 : MarketText.stateWord(receipt.market));
     }
 
@@ -131,7 +146,7 @@ public final class LedgerPageProbe
             }
             return;
         }
-        for (LedgerData.Card card : LedgerData.cards(p.data.detail.group))
+        for (LedgerDetailProbe.Card card : LedgerDetailProbe.cards(p.data.detail.group))
         {
             if (card.transaction.equals(transactionId))
             {
@@ -158,7 +173,7 @@ public final class LedgerPageProbe
             }
             else
             {
-                for (LedgerData.Card card : LedgerData.cards(p.data.detail.group))
+                for (LedgerDetailProbe.Card card : LedgerDetailProbe.cards(p.data.detail.group))
                 {
                     ids.add(card.transaction);
                 }
@@ -183,7 +198,7 @@ public final class LedgerPageProbe
             }
             return texts;
         }
-        for (LedgerData.Card card : LedgerData.cards(group))
+        for (LedgerDetailProbe.Card card : LedgerDetailProbe.cards(group))
         {
             texts.add(group.name + "|" + card.summaryText() + "|"
                 + (card.incomplete ? "—" : Fmt.exactSigned(card.value) + " gp"));
@@ -194,7 +209,7 @@ public final class LedgerPageProbe
     /** The detail's one Back: straight to the Ledger overview. */
     public static void back(LedgerPage p)
     {
-        p.actions.selectionChanged(null, null, null);
+        p.actions.select(null, null, null);
     }
 
     public static void preview(LedgerPage p, LedgerData.CorrectionPreview preview, Correction correction)
@@ -207,7 +222,7 @@ public final class LedgerPageProbe
 
     public static void select(LedgerPage p, String transactionId)
     {
-        p.actions.selectionChanged(transactionId == null || transactionId.isEmpty() ? null : transactionId, null, null);
+        p.actions.select(transactionId == null || transactionId.isEmpty() ? null : transactionId, null, null);
     }
 
     public static String marketRowSemantics(LedgerPage p, String groupId)

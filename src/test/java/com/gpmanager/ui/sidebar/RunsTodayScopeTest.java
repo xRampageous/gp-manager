@@ -9,6 +9,7 @@ import javax.swing.SwingUtilities;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 /** Owner 2026-10-01 (F03): Runs today is whole runs that started today in the profile zone. */
@@ -88,10 +89,10 @@ public class RunsTodayScopeTest
         });
 
         assertEquals("Runs today ⌄", panel.ledger.scope.getText());
-        assertTrue("the tooltip names the membership",
-            panel.ledger.scope.getToolTipText().contains("runs started today"));
-        assertTrue("the note names the membership too",
-            containsText(panel.ledger.body, "Runs today"));
+        assertEquals("the tooltip stays a plain name", "Runs today",
+            panel.ledger.scope.getToolTipText());
+        assertFalse("the membership explainer is gone",
+            containsText(panel.ledger.body, "runs started today"));
     }
 
     private static boolean containsText(java.awt.Container parent, String needle)

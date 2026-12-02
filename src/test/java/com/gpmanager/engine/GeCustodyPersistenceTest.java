@@ -73,7 +73,7 @@ public class GeCustodyPersistenceTest
         Engine engine = engine();
         long now = T0;
         engine.startCustom("Trading", now);
-        engine.setBaseline(new ContainerSnapshot(inventory(COINS, 100_000L, RUNE, 10L)));
+        engine.setBaseline(new Snapshot(inventory(COINS, 100_000L, RUNE, 10L)));
 
         OfferSlots ledger = new OfferSlots();
         noteGe(engine, ledger, 0, SELLING, RUNE, 10, 0, 7, 0, now);
@@ -105,7 +105,7 @@ public class GeCustodyPersistenceTest
             GeOffer record = new GeOffer();
             record.setConfidence(held);
             ledger.now = 5_000L;
-            ledger.resume(record, new OfferSlots.Snapshot(0,
+            ledger.resume(record, new OfferSlots.Slot(0,
                 net.runelite.api.GrandExchangeOfferState.SELLING, 554, 10, 0, 100L, 0L));
             assertEquals(held + " survives the login seed", held, record.getConfidence());
         }
@@ -117,7 +117,7 @@ public class GeCustodyPersistenceTest
         Engine engine = engine();
         long now = T0;
         engine.startCustom("Trading", now);
-        engine.setBaseline(new ContainerSnapshot(inventory(COINS, 100_000L, RUNE, 10L)));
+        engine.setBaseline(new Snapshot(inventory(COINS, 100_000L, RUNE, 10L)));
         gain(engine, RUNE, 10L, 60L, now - 60_000L);
 
         OfferSlots ledger = new OfferSlots();
@@ -131,9 +131,9 @@ public class GeCustodyPersistenceTest
         restored.resume(now + 2_500L, PauseReason.IDLE, PauseReason.RECOVERY);
         prime(restored, inventory(COINS, 100_000L), now + 2_600L);
         // Login seed resumes the same offer; while-away progress is adopted as exact cumulative.
-        Map<Integer, OfferSlots.Snapshot> slots = new HashMap<>();
-        slots.put(0, new OfferSlots.Snapshot(0, SOLD, RUNE, 10, 10, 7, 70));
-        restored.seedGeSlots(slots, now + 2_500L);
+        Map<Integer, OfferSlots.Slot> slots = new HashMap<>();
+        slots.put(0, new OfferSlots.Slot(0, SOLD, RUNE, 10, 10, 7, 70));
+        restored.seedGeSlots(slots, now + 2_500L, id -> "");
 
         Transaction settlement = settle(restored, inventory(COINS, 100_070L), now + 3_500L);
 
@@ -162,7 +162,7 @@ public class GeCustodyPersistenceTest
             Engine engine = engine(210L);
             long now = T0;
             engine.startCustom("Trading", now);
-            engine.setBaseline(new ContainerSnapshot(inventory(COINS, 100_000L, RUNE, 26L)));
+            engine.setBaseline(new Snapshot(inventory(COINS, 100_000L, RUNE, 26L)));
             OfferSlots ledger = new OfferSlots();
             noteGe(engine, ledger, 0, SELLING, RUNE, 26, 0, 210, 0, now);
             settle(engine, inventory(COINS, 100_000L, RUNE, 0L), now + 200L);
@@ -177,16 +177,16 @@ public class GeCustodyPersistenceTest
             restored.restore(state, tomorrow);
             restored.resume(tomorrow, PauseReason.IDLE, PauseReason.RECOVERY);
             prime(restored, inventory(COINS, 100_000L), tomorrow);
-            Map<Integer, OfferSlots.Snapshot> slots = new HashMap<>();
-            slots.put(0, new OfferSlots.Snapshot(0, SOLD, RUNE, 26, 26, 210, 5_460));
-            restored.seedGeSlots(slots, tomorrow + 2_000L);
+            Map<Integer, OfferSlots.Slot> slots = new HashMap<>();
+            slots.put(0, new OfferSlots.Slot(0, SOLD, RUNE, 26, 26, 210, 5_460));
+            restored.seedGeSlots(slots, tomorrow + 2_000L, id -> "");
 
             restored.noteGeCollect(tomorrow + 60_000L);
             settle(restored, inventory(COINS, 105_356L), tomorrow + 60_000L);
             OfferSlots live = new OfferSlots();
-            live.observe(new OfferSlots.Snapshot(0, SOLD, RUNE, 26, 26, 210, 5_460));
+            live.observe(new OfferSlots.Slot(0, SOLD, RUNE, 26, 26, 210, 5_460));
             OfferSlots.Transition cleared = live.observe(
-                new OfferSlots.Snapshot(0, EMPTY, 0, 0, 0, 0, 0)).orElse(null);
+                new OfferSlots.Slot(0, EMPTY, 0, 0, 0, 0, 0)).orElse(null);
             if (cleared != null)
             {
                 restored.noteGeOffer(cleared, "", tomorrow + 60_600L);
@@ -218,7 +218,7 @@ public class GeCustodyPersistenceTest
             Engine engine = engine(210L);
             long now = T0;
             engine.startCustom("Trading", now);
-            engine.setBaseline(new ContainerSnapshot(inventory(COINS, 100_000L, RUNE, 26L)));
+            engine.setBaseline(new Snapshot(inventory(COINS, 100_000L, RUNE, 26L)));
             OfferSlots ledger = new OfferSlots();
             noteGe(engine, ledger, 0, SELLING, RUNE, 26, 0, 210, 0, now);
             settle(engine, inventory(COINS, 100_000L, RUNE, 0L), now + 200L);
@@ -236,15 +236,15 @@ public class GeCustodyPersistenceTest
             // The seed only saw the login EMPTY placeholders.
             OfferSlots live = new OfferSlots();
             live.beginSeed();
-            Map<Integer, OfferSlots.Snapshot> slots = new HashMap<>();
+            Map<Integer, OfferSlots.Slot> slots = new HashMap<>();
             for (int slot = 0; slot < 8; slot++)
             {
-                OfferSlots.Snapshot empty = new OfferSlots.Snapshot(slot, EMPTY, 0, 0, 0, 0, 0);
+                OfferSlots.Slot empty = new OfferSlots.Slot(slot, EMPTY, 0, 0, 0, 0, 0);
                 live.observe(empty);
                 slots.put(slot, empty);
             }
             live.finishSeed();
-            restored.seedGeSlots(slots, tomorrow + 2_000L);
+            restored.seedGeSlots(slots, tomorrow + 2_000L, id -> "");
             // The server's restored offer arrives a few ticks later.
             noteGe(restored, live, 0, SOLD, RUNE, 26, 26, 210, 5_460, tomorrow + 4_000L);
 
@@ -280,7 +280,7 @@ public class GeCustodyPersistenceTest
             long now = T0;
             engine.startCustom("Mining", now);
             Map<Integer, Long> held = inventory(COINS, 100_000L);
-            engine.setBaseline(new ContainerSnapshot(new HashMap<>(held)));
+            engine.setBaseline(new Snapshot(new HashMap<>(held)));
             OfferSlots ledger = new OfferSlots();
             for (int slot = 0; slot < 2; slot++)
             {
@@ -338,11 +338,11 @@ public class GeCustodyPersistenceTest
         Engine engine = engine();
         long now = T0;
         engine.startCustom("Trading", now);
-        engine.setBaseline(new ContainerSnapshot(inventory(COINS, 100_000L, RUNE, 10L)));
+        engine.setBaseline(new Snapshot(inventory(COINS, 100_000L, RUNE, 10L)));
 
-        Map<Integer, OfferSlots.Snapshot> slots = new HashMap<>();
-        slots.put(0, new OfferSlots.Snapshot(0, SELLING, RUNE, 10, 4, 7, 28));
-        engine.seedGeSlots(slots, now);
+        Map<Integer, OfferSlots.Slot> slots = new HashMap<>();
+        slots.put(0, new OfferSlots.Slot(0, SELLING, RUNE, 10, 4, 7, 28));
+        engine.seedGeSlots(slots, now, id -> "");
 
         List<GeOffer> records = engine.exchange.records();
         assertEquals(1, records.size());
@@ -364,7 +364,7 @@ public class GeCustodyPersistenceTest
         Engine engine = engine();
         long now = T0;
         engine.startCustom("Trading", now);
-        engine.setBaseline(new ContainerSnapshot(inventory(COINS, 100_000L, RUNE, 10L)));
+        engine.setBaseline(new Snapshot(inventory(COINS, 100_000L, RUNE, 10L)));
 
         OfferSlots ledger = new OfferSlots();
         noteGe(engine, ledger, 0, SELLING, RUNE, 10, 0, 7, 0, now);
@@ -424,7 +424,8 @@ false, engine.exchange.records().get(0).hasFrozenBasis());
         Engine engine = engine();
         engine.restore(state, T0);
         GeOffer restored = engine.exchange.records().get(0);
-        assertEquals("an unknown side reads as BUY, as before", GeOffer.Side.BUY, restored.getSide());
+        assertEquals("an unknown side fails closed instead of assuming a buy",
+            GeOffer.Side.AMBIGUOUS, restored.getSide());
         assertEquals(GeOffer.Stage.OPEN, restored.getStage());
         assertEquals(GeOffer.CustodyConfidence.CONFIRMED, restored.getConfidence());
         assertEquals(0L, restored.getFilledQty());
@@ -438,7 +439,7 @@ false, engine.exchange.records().get(0).hasFrozenBasis());
         Engine engine = engine();
         long now = T0;
         engine.startCustom("Grind A", now);
-        engine.setBaseline(new ContainerSnapshot(inventory(COINS, 100_000L, RUNE, 10L)));
+        engine.setBaseline(new Snapshot(inventory(COINS, 100_000L, RUNE, 10L)));
 
         OfferSlots ledger = new OfferSlots();
         noteGe(engine, ledger, 0, SELLING, RUNE, 10, 0, 7, 0, now);
@@ -448,7 +449,7 @@ false, engine.exchange.records().get(0).hasFrozenBasis());
         // A different Grind becomes current before the collection arrives.
         engine.finishCustom(now + 1_000L);
         engine.startCustom("Grind B", now + 1_100L);
-        engine.setBaseline(new ContainerSnapshot(inventory(COINS, 100_000L)));
+        engine.setBaseline(new Snapshot(inventory(COINS, 100_000L)));
 
         Transaction settlement = settle(engine, inventory(COINS, 100_070L), now + 2_000L);
         assertNotNull(settlement);
@@ -469,7 +470,7 @@ false, engine.exchange.records().get(0).hasFrozenBasis());
         Engine engine = engine();
         long now = T0;
         engine.startCustom("Trading", now);
-        engine.setBaseline(new ContainerSnapshot(inventory(COINS, 100_000L, RUNE, 20L)));
+        engine.setBaseline(new Snapshot(inventory(COINS, 100_000L, RUNE, 20L)));
         gain(engine, RUNE, 20L, 120L, now - 60_000L);
 
         OfferSlots ledger = new OfferSlots();
@@ -508,7 +509,7 @@ false, engine.exchange.records().get(0).hasFrozenBasis());
         engine.startCustom("Trading", now);
         Map<Integer, Long> held = inventory(COINS, 100_000L, CHAOS_RUNE, 1_000L, OAK_LOGS, 50L,
             DIAMOND_BOLTS_E, 10L, SAPPHIRE_DRAGON_BOLTS_E, 50L);
-        engine.setBaseline(new ContainerSnapshot(held));
+        engine.setBaseline(new Snapshot(held));
 
         OfferSlots ledger = new OfferSlots();
         int[] items = {CHAOS_RUNE, OAK_LOGS, DIAMOND_BOLTS_E, SAPPHIRE_DRAGON_BOLTS_E};
@@ -546,20 +547,20 @@ false, engine.exchange.records().get(0).hasFrozenBasis());
             int slot = slotByItem.get(row.itemId);
             rows++;
             assertEquals("Received is the actual after-tax cash", received[slot],
-                row.observedSettlementGp);
+                row.cashGp);
             assertEquals("actual tax is decomposed, never booked", -tax[slot],
-                row.settlementAdjustmentGp);
-            assertEquals(tax[slot], row.inferredGeTaxGp);
+                row.adjustGp);
+            assertEquals(tax[slot], row.taxGp);
             assertEquals(gross[slot], MarketFacts.realizedGrossGp(MarketFacts.record(engine, row)));
             assertEquals(MarketRows.Coverage.FULLY_UNKNOWN, row.coverage);
             assertEquals(0L, MarketFacts.trackedQtyConsumed(MarketFacts.record(engine, row)));
             assertEquals(quantity[slot], MarketFacts.unknownQtyRealized(MarketFacts.record(engine, row)));
             assertEquals(MarketRows.Lifecycle.REALIZED, row.lifecycle);
-            assertFalse(row.manualFinancialResult);
+            assertFalse(row.manualResult);
             assertEquals(grossReference[slot], MarketFacts.grossGeReferenceGp(MarketFacts.record(engine, row)));
             grossTotal += MarketFacts.realizedGrossGp(MarketFacts.record(engine, row));
-            taxTotal += -row.settlementAdjustmentGp;
-            receivedTotal += row.observedSettlementGp;
+            taxTotal += -row.adjustGp;
+            receivedTotal += row.cashGp;
         }
         assertEquals(4, rows);
         assertEquals(240_960L, grossTotal);
@@ -591,7 +592,7 @@ false, engine.exchange.records().get(0).hasFrozenBasis());
         long now = T0;
         engine.startCustom("Trading", now);
         Map<Integer, Long> held = ownerBatchInventory(100_000L);
-        engine.setBaseline(new ContainerSnapshot(held));
+        engine.setBaseline(new Snapshot(held));
 
         OfferSlots ledger = new OfferSlots();
         placeOwnerBatch(engine, ledger, held, now, true);
@@ -610,7 +611,7 @@ false, engine.exchange.records().get(0).hasFrozenBasis());
         long now = T0;
         engine.startCustom("Trading", now);
         Map<Integer, Long> held = ownerBatchInventory(100_000L);
-        engine.setBaseline(new ContainerSnapshot(held));
+        engine.setBaseline(new Snapshot(held));
 
         OfferSlots ledger = new OfferSlots();
         // Placements observed; the offers have not reported any fill or terminal evidence yet.
@@ -638,7 +639,7 @@ false, engine.exchange.records().get(0).hasFrozenBasis());
         long now = T0;
         engine.startCustom("Trading", now);
         Map<Integer, Long> held = inventory(COINS, 100_000L, RUNE, 26L);
-        engine.setBaseline(new ContainerSnapshot(held));
+        engine.setBaseline(new Snapshot(held));
 
         OfferSlots ledger = new OfferSlots();
         noteGe(engine, ledger, 0, SELLING, RUNE, 26, 0, 210, 0, now);
@@ -654,9 +655,9 @@ false, engine.exchange.records().get(0).hasFrozenBasis());
         // The SOLD evidence completes the exact sale.
         noteGe(engine, ledger, 0, SOLD, RUNE, 26, 26, 210, 5_460, now + 2_000L);
         MarketRows.Row row = engine.marketRows().get(0);
-        assertEquals(5_356L, row.observedSettlementGp);
-        assertEquals(-104L, row.settlementAdjustmentGp);
-        assertEquals(104L, row.inferredGeTaxGp);
+        assertEquals(5_356L, row.cashGp);
+        assertEquals(-104L, row.adjustGp);
+        assertEquals(104L, row.taxGp);
         assertEquals(MarketRows.Lifecycle.REALIZED, row.lifecycle);
         assertEquals("the proven tax is the only unknown-basis contribution", -104L,
             engine.metrics(now + 3_000L).net);
@@ -670,7 +671,7 @@ false, engine.exchange.records().get(0).hasFrozenBasis());
         long now = T0;
         engine.startCustom("Trading", now);
         Map<Integer, Long> held = ownerBatchInventory(100_000L);
-        engine.setBaseline(new ContainerSnapshot(held));
+        engine.setBaseline(new Snapshot(held));
 
         OfferSlots ledger = new OfferSlots();
         placeOwnerBatch(engine, ledger, held, now, false);
@@ -701,7 +702,7 @@ false, engine.exchange.records().get(0).hasFrozenBasis());
         long now = T0;
         engine.startCustom("Trading", now);
         Map<Integer, Long> held = ownerBatchInventory(100_000L);
-        engine.setBaseline(new ContainerSnapshot(held));
+        engine.setBaseline(new Snapshot(held));
 
         OfferSlots ledger = new OfferSlots();
         placeOwnerBatch(engine, ledger, held, now, false);
@@ -738,7 +739,7 @@ false, engine.exchange.records().get(0).hasFrozenBasis());
         long now = T0;
         engine.startCustom("Trading", now);
         Map<Integer, Long> held = ownerBatchInventory(100_000L);
-        engine.setBaseline(new ContainerSnapshot(held));
+        engine.setBaseline(new Snapshot(held));
 
         OfferSlots ledger = new OfferSlots();
         placeOwnerBatch(engine, ledger, held, now, true);
@@ -754,7 +755,7 @@ false, engine.exchange.records().get(0).hasFrozenBasis());
         {
             int slot = slotByItem.get(row.itemId);
             assertEquals("gross execution is retained, not split",
-                OWNER_BATCH_EXECUTION[slot], row.observedSettlementGp);
+                OWNER_BATCH_EXECUTION[slot], row.cashGp);
             assertEquals(MarketRows.Lifecycle.AMBIGUOUS, row.lifecycle);
         }
         assertEquals("the unexplained gap stays one uncounted Coins row", 1,
@@ -769,7 +770,7 @@ false, engine.exchange.records().get(0).hasFrozenBasis());
         long now = T0;
         engine.startCustom("Trading", now);
         Map<Integer, Long> held = ownerBatchInventory(100_000L);
-        engine.setBaseline(new ContainerSnapshot(held));
+        engine.setBaseline(new Snapshot(held));
 
         OfferSlots ledger = new OfferSlots();
         placeOwnerBatch(engine, ledger, held, now, true);
@@ -797,7 +798,7 @@ false, engine.exchange.records().get(0).hasFrozenBasis());
             int slot = slotByItem.get(row.itemId);
             assertEquals(MarketRows.Lifecycle.AMBIGUOUS, row.lifecycle);
             assertEquals("gross evidence is preserved, never split to fit",
-                OWNER_BATCH_EXECUTION[slot], row.observedSettlementGp);
+                OWNER_BATCH_EXECUTION[slot], row.cashGp);
         }
         assertEquals("the unexplained movement stays its own uncounted row", 1,
             countUncertainCoinRows(engine));
@@ -823,7 +824,7 @@ false, engine.exchange.records().get(0).hasFrozenBasis());
         long now = T0;
         engine.startCustom("Trading", now);
         Map<Integer, Long> held = ownerBatchInventory(100_000L);
-        engine.setBaseline(new ContainerSnapshot(held));
+        engine.setBaseline(new Snapshot(held));
 
         OfferSlots ledger = new OfferSlots();
         placeOwnerBatch(engine, ledger, held, now, true);
@@ -849,7 +850,7 @@ false, engine.exchange.records().get(0).hasFrozenBasis());
         long now = T0;
         engine.startCustom("Trading", now);
         Map<Integer, Long> held = inventory(COINS, 100_000L, RUNE, 10L);
-        engine.setBaseline(new ContainerSnapshot(held));
+        engine.setBaseline(new Snapshot(held));
 
         OfferSlots ledger = new OfferSlots();
         noteGe(engine, ledger, 0, SELLING, RUNE, 10, 0, 7, 0, now);
@@ -875,7 +876,7 @@ false, engine.exchange.records().get(0).hasFrozenBasis());
         Engine engine = engine();
         long now = T0;
         engine.startCustom("Trading", now);
-        engine.setBaseline(new ContainerSnapshot(inventory(COINS, 100_000L)));
+        engine.setBaseline(new Snapshot(inventory(COINS, 100_000L)));
 
         engine.noteGeCollect(now + 1_000L);
         engine.markContext(Context.MARKET, 10, "Grand Exchange collect");
@@ -895,7 +896,7 @@ false, engine.exchange.records().get(0).hasFrozenBasis());
         Engine engine = engine(210L);
         long now = T0;
         engine.startCustom("Trading", now);
-        engine.setBaseline(new ContainerSnapshot(inventory(COINS, 100_000L, RUNE, 26L)));
+        engine.setBaseline(new Snapshot(inventory(COINS, 100_000L, RUNE, 26L)));
         OfferSlots ledger = new OfferSlots();
         noteGe(engine, ledger, 0, SELLING, RUNE, 26, 0, 210, 0, now);
         settle(engine, inventory(COINS, 100_000L, RUNE, 0L), now + 200L);
@@ -905,9 +906,9 @@ false, engine.exchange.records().get(0).hasFrozenBasis());
         MarketRows.Row row = engine.marketRows().get(0);
         assertEquals(5_460L, MarketFacts.realizedGrossGp(MarketFacts.record(engine, row)));
         assertEquals("the receipt shows actual after-tax cash", 5_356L,
-            row.observedSettlementGp);
-        assertEquals(-104L, row.settlementAdjustmentGp);
-        assertEquals(104L, row.inferredGeTaxGp);
+            row.cashGp);
+        assertEquals(-104L, row.adjustGp);
+        assertEquals(104L, row.taxGp);
         assertEquals(5_460L, MarketFacts.grossGeReferenceGp(MarketFacts.record(engine, row)));
         assertEquals(MarketRows.Coverage.FULLY_UNKNOWN, row.coverage);
         assertEquals("unknown liquidation contributes exactly the proven tax", -104L,
@@ -920,7 +921,7 @@ false, engine.exchange.records().get(0).hasFrozenBasis());
         Engine engine = engine(210L);
         long now = T0;
         engine.startCustom("Trading", now);
-        engine.setBaseline(new ContainerSnapshot(inventory(COINS, 100_000L, RUNE, 26L)));
+        engine.setBaseline(new Snapshot(inventory(COINS, 100_000L, RUNE, 26L)));
         gain(engine, RUNE, 26L, 5_000L, now - 60_000L);
         OfferSlots ledger = new OfferSlots();
         noteGe(engine, ledger, 0, SELLING, RUNE, 26, 0, 210, 0, now);
@@ -932,7 +933,7 @@ false, engine.exchange.records().get(0).hasFrozenBasis());
         assertTrue(settlement.counts());
         MarketRows.Row row = engine.marketRows().get(0);
         assertEquals(MarketRows.Coverage.FULLY_KNOWN, row.coverage);
-        assertEquals(5_000L, row.trackedBasisConsumedGp);
+        assertEquals(5_000L, row.basisUsed);
         assertEquals(5_356L, MarketFacts.knownProceedsGp(MarketFacts.record(engine, row)));
         assertEquals("Result = after-tax Received - proven tracked basis", 356L,
             row.realizedResultGp);
@@ -946,7 +947,7 @@ false, engine.exchange.records().get(0).hasFrozenBasis());
         Engine engine = engine();
         long now = T0;
         engine.startCustom("Trading", now);
-        engine.setBaseline(new ContainerSnapshot(inventory(COINS, 100_000L, RUNE, 20L)));
+        engine.setBaseline(new Snapshot(inventory(COINS, 100_000L, RUNE, 20L)));
         OfferSlots ledger = new OfferSlots();
         noteGe(engine, ledger, 0, SELLING, RUNE, 10, 0, 7, 0, now);
         settle(engine, inventory(COINS, 100_000L, RUNE, 10L), now);
@@ -961,7 +962,7 @@ false, engine.exchange.records().get(0).hasFrozenBasis());
         {
             assertEquals(MarketRows.Lifecycle.AMBIGUOUS, row.lifecycle);
             assertEquals("unexplained gross evidence is retained, not split",
-                70L, row.observedSettlementGp);
+                70L, row.cashGp);
         }
         for (Transaction transaction : engine.session().transactions())
         {
@@ -1012,7 +1013,7 @@ false, engine.exchange.records().get(0).hasFrozenBasis());
         int spent, long at)
     {
         OfferSlots.Transition transition = ledger.observe(
-            new OfferSlots.Snapshot(slot, state, itemId, totalQuantity, quantityTraded, price, spent))
+            new OfferSlots.Slot(slot, state, itemId, totalQuantity, quantityTraded, price, spent))
             .orElse(null);
         if (transition != null)
         {
@@ -1082,30 +1083,30 @@ false, engine.exchange.records().get(0).hasFrozenBasis());
             }
             rows++;
             assertEquals("Received is the actual after-tax cash",
-                OWNER_BATCH_RECEIVED[slot], row.observedSettlementGp);
+                OWNER_BATCH_RECEIVED[slot], row.cashGp);
             assertEquals("the actual tax is decomposed, never booked",
-                -OWNER_BATCH_TAX[slot], row.settlementAdjustmentGp);
-            assertEquals(OWNER_BATCH_TAX[slot], row.inferredGeTaxGp);
+                -OWNER_BATCH_TAX[slot], row.adjustGp);
+            assertEquals(OWNER_BATCH_TAX[slot], row.taxGp);
             assertEquals(OWNER_BATCH_EXECUTION[slot], MarketFacts.realizedGrossGp(MarketFacts.record(engine, row)));
             assertEquals("the actual after-tax unit value is exact",
-                OWNER_BATCH_RECEIVED[slot] / 5L, row.receivedEachGp);
+                OWNER_BATCH_RECEIVED[slot] / 5L, row.eachGp);
             assertEquals(MarketRows.Coverage.FULLY_UNKNOWN, row.coverage);
             assertEquals(MarketRows.Lifecycle.REALIZED, row.lifecycle);
-            assertFalse(row.manualFinancialResult);
+            assertFalse(row.manualResult);
             if (OWNER_BATCH_TAX[slot] > 0L)
             {
                 assertTrue("every taxed unknown-basis receipt books exactly its proven tax",
-                    row.knownCostOnly);
+                    row.costOnly);
                 assertEquals(-OWNER_BATCH_TAX[slot], row.realizedResultGp);
             }
             else
             {
-                assertFalse("the exempt sale is never KNOWN_COST_ONLY", row.knownCostOnly);
+                assertFalse("the exempt sale is never KNOWN_COST_ONLY", row.costOnly);
                 assertEquals(0L, row.realizedResultGp);
             }
             grossTotal += MarketFacts.realizedGrossGp(MarketFacts.record(engine, row));
-            taxTotal += -row.settlementAdjustmentGp;
-            receivedTotal += row.observedSettlementGp;
+            taxTotal += -row.adjustGp;
+            receivedTotal += row.cashGp;
         }
         assertEquals(7, rows);
         assertEquals(OWNER_BATCH_GROSS_TOTAL, grossTotal);
@@ -1194,7 +1195,7 @@ false, engine.exchange.records().get(0).hasFrozenBasis());
     /** Production login priming: feed the stable baseline until the engine is ready to book. */
     private static void prime(Engine engine, Map<Integer, Long> inventory, long now)
     {
-        ContainerSnapshot snapshot = new ContainerSnapshot(inventory);
+        Snapshot snapshot = new Snapshot(inventory);
         for (int i = 0; i < 20 && EngineProbe.isBaselinePriming(engine); i++)
         {
             engine.processIfDirty(snapshot, now + i * 600L, null);
@@ -1204,7 +1205,7 @@ false, engine.exchange.records().get(0).hasFrozenBasis());
     private static Transaction settle(Engine engine, Map<Integer, Long> next, long now)
     {
         engine.markDirty();
-        ContainerSnapshot snapshot = new ContainerSnapshot(next);
+        Snapshot snapshot = new Snapshot(next);
         Transaction result = null;
         for (int i = 0; i < 3; i++)
         {

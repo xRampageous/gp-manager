@@ -17,9 +17,6 @@ public class PresentationWiringTest
     {
         GpManagerPlugin plugin = new GpManagerPlugin();
         set(plugin, "clientToolbar", null);
-        set(plugin, "filter",
-            new LootPresentationFilterService(
-                GroundItemsPrefs.disabled()));
         invoke(plugin, "installPresentation", new Class<?>[0]);
         assertNull("a missing toolbar leaves no panel bound", get(plugin, "sidebar"));
     }
@@ -56,7 +53,7 @@ public class PresentationWiringTest
                 Collections.emptyList()), 1L);
         invoke(plugin, "lootObserved", new Class<?>[] {boolean.class, String.class,
             java.util.Collection.class, int.class, long.class}, false, "Test", Collections.emptyList(), 1, 1L);
-        invoke(plugin, "refreshPresentation", new Class<?>[0]);
+        invoke(plugin, "refreshUi", new Class<?>[0]);
         SwingUtilities.invokeAndWait(() -> {});
         SwingUtilities.invokeAndWait(() -> {});
         assertNotNull("signals reach the sidebar read model", SidebarPanelProbe.live(panel));
@@ -71,7 +68,7 @@ public class PresentationWiringTest
     {
         GpManagerPlugin plugin = new GpManagerPlugin();
         invoke(plugin, "pulse", new Class<?>[0]);
-        invoke(plugin, "refreshPresentation", new Class<?>[0]);
+        invoke(plugin, "refreshUi", new Class<?>[0]);
         invoke(plugin, "ownerScopeChanged", new Class<?>[] {String.class}, (Object) null);
         invoke(plugin, "interactionChanged", new Class<?>[] {String.class, boolean.class}, "Goblin", true);
         invoke(plugin, "transactionBooked", new Class<?>[] {Transaction.class, long.class}, null, 1L);

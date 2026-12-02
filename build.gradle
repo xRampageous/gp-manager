@@ -22,7 +22,7 @@ def pluginMainClass = devTools ? 'com.gpmanager.DevLauncher' : 'com.gpmanager.Gp
 
 group = 'com.gpmanager'
 // Plugin metadata and build version must agree; development identity is generated below.
-version = '1.7.0'
+version = '1.8.0'
 
 
 
@@ -80,10 +80,13 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 test {
-    useJUnit()
+    useJUnit {
+        // Timing probes only measure; they assert no budget. Run them explicitly with perfTest.
+        excludeCategories 'com.gpmanager.PerformanceBudget'
+    }
     maxParallelForks = 2
     failOnNoDiscoveredTests = true
-    // Forward local gp.* switches (goldens, fuzz seeds, perf multiplier) to the test JVM.
+    // Forward local gp.* switches (fuzz seeds and similar) to the test JVM.
     System.properties.each { k, v -> if (k.toString().startsWith('gp.')) systemProperty k.toString(), v.toString() }
     // Test temp files stay under build/ and are emptied each run, not left in the system temp folder.
     def testTemp = layout.buildDirectory.dir('tmp/test-temp').get().asFile
@@ -95,6 +98,59 @@ test {
     testLogging {
         events 'passed', 'skipped', 'failed'
         exceptionFormat = 'full'
+    }
+}
+
+// Opt-in timing measurements: prints median/p99, asserts no threshold. Kept out of test/check/
+// releaseCheck so the ordinary gate never becomes a multi-minute soak; run it explicitly.
+tasks.register('perfTest', Test) {
+    group = 'verification'
+    description = 'Prints the heavy-profile and long-history timings; sets GP_PERF=1 for one forked JVM.'
+    dependsOn 'testClasses'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnit { includeCategories 'com.gpmanager.PerformanceBudget' }
+    // The uncapped single-session ceiling probe has its own bounded-heap task below.
+    filter { excludeTestsMatching 'com.gpmanager.UnlimitedHistoryPerformanceTest' }
+    maxParallelForks = 1
+    failOnNoDiscoveredTests = true
+    environment 'GP_PERF', '1'
+    // Same local gp.* switches as test (e.g. gp.historyGrowth for the long-history growth probe).
+    System.properties.each { k, v -> if (k.toString().startsWith('gp.')) systemProperty k.toString(), v.toString() }
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        exceptionFormat = 'full'
+    }
+}
+
+// Opt-in ceiling probe for whole-state JSON persistence: one uncapped live session at each
+// requested size on an explicit 512 MiB heap. Kept out of test/check/releaseCheck; it writes
+// build/reports/perf/unlimited-history.txt and records an OOM as a result instead of failing.
+tasks.register('perfUnlimited', Test) {
+    group = 'verification'
+    description = 'Measures whole-state JSON save/load at growing uncapped sessions on a 512 MiB heap.'
+    dependsOn 'testClasses'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnit { includeCategories 'com.gpmanager.PerformanceBudget' }
+    filter { includeTestsMatching 'com.gpmanager.UnlimitedHistoryPerformanceTest' }
+    maxHeapSize = '512m'
+    maxParallelForks = 1
+    failOnNoDiscoveredTests = true
+    environment 'GP_PERF', '1'
+    // Same gp.* forwarding as test; the default list is the full measured curve.
+    System.properties.each { k, v -> if (k.toString().startsWith('gp.')) systemProperty k.toString(), v.toString() }
+    systemProperty 'gp.perf.rows', System.getProperty('gp.perf.rows') ?: '30000,50000,100000,200000,500000'
+    def perfTemp = layout.buildDirectory.dir('tmp/perf-unlimited-temp').get().asFile
+    systemProperty 'java.io.tmpdir', perfTemp.path
+    doFirst {
+        project.delete(perfTemp)
+        perfTemp.mkdirs()
+    }
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        exceptionFormat = 'full'
+        showStandardStreams = true
     }
 }
 
@@ -114,6 +170,37 @@ tasks.register('panelPreview', JavaExec) {
     // SidebarPreview realizes an off-screen JFrame so Swing accessibility uses
     // a valid component tree while the real sidebar is painted to PNGs.
     systemProperty 'java.awt.headless', 'false'
+}
+
+// Maintenance task: rewrites the label-table golden from the current switch tables. The ordinary
+// test always reads and compares; its golden switch sits outside the forwarded gp.* namespace.
+tasks.register('labelTablesWrite', Test) {
+    group = 'verification'
+    description = 'Rewrites src/test/resources/com/gpmanager/label-tables.txt from the current label tables.'
+    dependsOn 'testClasses'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    include '**/LabelTablesTest.class'
+    useJUnit()
+    maxParallelForks = 1
+    failOnNoDiscoveredTests = true
+    systemProperty 'golden.write', 'true'
+    testLogging { events 'passed', 'skipped', 'failed'; exceptionFormat = 'full' }
+}
+
+// Writes the production row PNGs under build/, so a plain test run never produces artifacts.
+tasks.register('productionRowPreview', Test) {
+    group = 'verification'
+    description = 'Writes the production item-row PNGs at 213/225/300 px under build/production-row-preview.'
+    dependsOn 'testClasses'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    include '**/ProductionRowLayoutTest.class'
+    useJUnit()
+    maxParallelForks = 1
+    failOnNoDiscoveredTests = true
+    systemProperty 'production.preview', layout.buildDirectory.dir('production-row-preview').get().asFile.path
+    testLogging { events 'passed', 'skipped', 'failed'; exceptionFormat = 'full' }
 }
 
 tasks.register('shadowJar', Jar) {

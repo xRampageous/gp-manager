@@ -45,7 +45,7 @@ public class GpManagerPluginResumeBaselineTest
         assertTrue("the session is idle-paused", harness.engine.isIdlePaused());
 
         Method activity = GpManagerPlugin.class.getDeclaredMethod(
-            "markGameplayActivity", boolean.class);
+            "markPlay", boolean.class);
         activity.setAccessible(true);
         activity.invoke(harness.plugin, false);
 
@@ -76,7 +76,7 @@ public class GpManagerPluginResumeBaselineTest
             set(plugin, "client", client);
             set(plugin, "config", config);
             set(plugin, "engine", engine);
-            set(plugin, "containers", new ContainerSnapshotFactory(client, null));
+            set(plugin, "containers", new SnapshotFactory(client, null));
             set(plugin, "activity", new ActivityDetector(config, engine));
         }
 
@@ -84,7 +84,7 @@ public class GpManagerPluginResumeBaselineTest
         {
             long now = System.currentTimeMillis();
             engine.markDirty();
-            ContainerSnapshot potato = new ContainerSnapshot(Collections.singletonMap(1942, 1L));
+            Snapshot potato = new Snapshot(Collections.singletonMap(1942, 1L));
             assertNull("the gain still stabilizes", engine.processIfDirty(potato, now + 600L, null));
             Transaction gain = engine.processIfDirty(potato, now + 1_200L, null);
 

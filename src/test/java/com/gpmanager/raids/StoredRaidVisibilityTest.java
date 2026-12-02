@@ -36,7 +36,10 @@ public class StoredRaidVisibilityTest {
             assertEquals(4, panel.shell.tabs.getComponentCount());
             assertEquals(Shell.LIVE, panel.shell.current);
             panel.shell.show(Shell.RAIDS); panel.refreshNow();
-            assertTrue(panel.raids.history.rows.stream().anyMatch(row -> row.name.equals("Tombs of Amascut")));
+            var labels = new ArrayList<String>();
+            RaidHistoryUiTest.labels(panel.raids.overview, labels);
+            assertTrue("the tagged fee reveals its family card", labels.contains("Tombs of Amascut"));
+            assertTrue("no attempt row is invented", panel.raids.history.rows.isEmpty());
         });
     }
 

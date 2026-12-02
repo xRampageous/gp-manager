@@ -64,6 +64,29 @@ public final class TableRows
         return false;
     }
 
+    /** The first matching row under a table title prefix, or null. */
+    public static Table.Row row(Component root, String title, String key)
+    {
+        for (Table table : tables(root, title))
+        {
+            for (Table.Row row : rows(table))
+            {
+                if (row.key.equals(key))
+                {
+                    return row;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** The first table whose title starts with {@code title}, or null. */
+    public static Table table(Component root, String title)
+    {
+        List<Table> found = tables(root, title);
+        return found.isEmpty() ? null : found.get(0);
+    }
+
     /** Row components actually built and visible in every table under {@code root}. */
     public static int visibleRows(Component root)
     {

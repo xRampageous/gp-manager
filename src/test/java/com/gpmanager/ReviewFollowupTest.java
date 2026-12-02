@@ -92,7 +92,7 @@ public class ReviewFollowupTest {
         JsonCodec.bind(new Gson());
         Engine e = ReviewFixesTest.engine();
         SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(temporary.newFolder().toPath()), false);
-        OrderedPersistenceWriter writer = new OrderedPersistenceWriter(repository);
+        PersistenceWriter writer = new PersistenceWriter(repository);
         TrackingIdentity alice = new TrackingIdentity("rsprofile.alice", TrackingIdentity.ACCOUNT_HASH_INVALID);
         TrackingIdentity bob = new TrackingIdentity("rsprofile.bob", TrackingIdentity.ACCOUNT_HASH_INVALID);
         AtomicReference<TrackingIdentity> current = new AtomicReference<>(alice);
@@ -100,7 +100,7 @@ public class ReviewFollowupTest {
         AtomicReference<String> resetOwner = new AtomicReference<>();
         CountDownLatch backupFinished = new CountDownLatch(1);
         Persistence c = new Persistence(null, null, repository, writer, e) {
-            @Override TrackingIdentity resolveCurrentIdentity() { return current.get(); }
+            @Override TrackingIdentity currentIdentity() { return current.get(); }
             @Override Filepath writeBackup(long now) throws java.io.IOException {
                 backedUpOwner.set(account());
                 Filepath result = super.writeBackup(now);

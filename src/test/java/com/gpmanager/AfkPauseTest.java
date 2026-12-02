@@ -44,10 +44,10 @@ public class AfkPauseTest
     {
         ReviewFixesTest.Plugin p = plugin(engine(), new int[] {11});
         p.inactive = 150;
-        p.markActivity();
+        p.active();
         assertEquals(0, p.inactive);
         p.inactive = 150;
-        p.markGameplayActivity();
+        p.markPlay();
         assertEquals(0, p.inactive);
     }
 

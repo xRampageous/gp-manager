@@ -16,15 +16,9 @@ public class PkTallyTest
             Collections.singletonList(new Flow(2, "Loot", 1L, (int) gp, gp)));
     }
 
-    private static Transaction filler(long at)
-    {
-        return Tx.of(at, TransactionType.ADJUSTMENT, Context.GENERIC, "", false,
-            Collections.emptyList());
-    }
-
     private static Transaction kill(Session session, long at, long gp, int limit)
     {
-        String id = session.addEncounter(true, at);
+        String id = session.addEncounter(true);
         Transaction loot = loot(at, gp);
         session.addTransaction(loot, limit, false);
         session.attachToEncounter(loot.id(), id, false);
@@ -50,7 +44,7 @@ public class PkTallyTest
     public void aKillSplitAcrossCompactionCountsItsWholeNetOnce()
     {
         Session session = new Session("PK", 0L, SessionMode.AUTO);
-        String id = session.addEncounter(true, 1_000L);
+        String id = session.addEncounter(true);
         Transaction first = loot(1_000L, 400L);
         Transaction second = loot(1_100L, 500L);
         session.addTransaction(first, 3, false);
@@ -59,12 +53,11 @@ public class PkTallyTest
         session.attachToEncounter(second.id(), id, false);
         assertEquals(900L, session.bestKill());
 
-        session.addTransaction(filler(2_000L), 3, false);
-        session.addTransaction(filler(3_000L), 3, false);
+        session.compactBefore(1_050L, null);
         assertEquals("one receipt compacted, one live", 900L, session.bestKill());
         assertEquals(1, session.pk().compactedKillNet.size());
 
-        session.addTransaction(filler(4_000L), 3, false);
+        session.compactBefore(1_150L, null);
         assertEquals(900L, session.bestKill());
         assertTrue("the kill folds once its last receipt goes", session.pk().compactedKillNet.isEmpty());
     }
@@ -73,7 +66,7 @@ public class PkTallyTest
     public void deathsAndOtherEncounterIdsNeverReachTheBestKill()
     {
         Session session = new Session("PK", 0L, SessionMode.AUTO);
-        String death = session.addEncounter(false, 1_000L);
+        String death = session.addEncounter(false);
         Transaction lost = Tx.of(1_000L, TransactionType.PK_DEATH_LOSS, Context.PK_DEATH, "", true,
             Collections.singletonList(new Flow(2, "Loot", -1L, 900, -900L)));
         session.addTransaction(lost, 10, false);
@@ -93,7 +86,7 @@ public class PkTallyTest
     {
         Session session = new Session("PK", 0L, SessionMode.AUTO);
         kill(session, 1_000L, 300L, 10);
-        session.addEncounter(false, 2_000L);
+        session.addEncounter(false);
 
         Gson gson = new Gson();
         Session restored = gson.fromJson(gson.toJson(session), Session.class);

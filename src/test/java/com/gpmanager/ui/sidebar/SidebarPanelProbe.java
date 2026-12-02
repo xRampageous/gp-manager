@@ -72,13 +72,6 @@ public final class SidebarPanelProbe
         return p.live;
     }
 
-    public static void openGrindsDetail(SidebarPanel p, @javax.annotation.Nullable String sessionId)
-    {
-        p.selection = sessionId;
-        p.shell.show(Shell.GRINDS);
-        p.refresh();
-    }
-
     public static JPopupMenu dataMenu(SidebarPanel p)
     {
         return new GrindsController(p).dataMenu();
@@ -92,5 +85,54 @@ public final class SidebarPanelProbe
     public static void openLedger(SidebarPanel p, LedgerData.Entry entry)
     {
         p.openEntry(entry);
+    }
+
+    public static GrindsData.Recent currentRun(GrindsData.Activity activity)
+    {
+        for (GrindsData.Recent run : activity.runs) if (run.live || run.paused) return run;
+        return null;
+    }
+
+    public static GrindsData.Activity activity(GrindsData data, String id)
+    {
+        for (GrindsData.Activity activity : data.activities)
+            if (activity.id.equals(id)) return activity;
+        return null;
+    }
+
+    /** The Grinds Activity section for an id; each section carries its Activity id as its name. */
+    public static Table.Row previousRow(SidebarPanel p, String key)
+    {
+        Table.Row row = TableRows.row(p.plans.previous, "", key);
+        if (row != null) return row;
+        for (GrindsData.Activity activity : p.plans.data.activities)
+            for (GrindsData.Recent run : activity.runs)
+                if (run.session.equals(key))
+                {
+                    Table.Row group = TableRows.row(p.plans.previous, "", "group:" + run.name);
+                    if (group != null && group.open != null)
+                    {
+                        group.open.run();
+                        return TableRows.row(p.plans.previous, "", key);
+                    }
+                }
+        return null;
+    }
+
+    public static JComponent grindsSection(SidebarPanel p, String id)
+    {
+        for (JComponent header : grindsSections(p)) if (id.equals(header.getName())) return header;
+        return null;
+    }
+
+    public static java.util.List<JComponent> grindsSections(SidebarPanel p)
+    {
+        java.util.List<JComponent> out = new java.util.ArrayList<>();
+        for (java.awt.Component component : p.plans.runLists.getComponents()) {
+            if (component instanceof JComponent && component.getName() != null) out.add((JComponent) component);
+            else if (component instanceof Table) for (java.awt.Component child : ((Table) component).body.getComponents())
+                if (child instanceof JComponent && child.getName() != null) out.add((JComponent) child);
+        }
+        return out;
     }
 }

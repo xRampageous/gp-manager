@@ -45,7 +45,7 @@ public class TrackedBasisKnownCoverageTest
     {
         Harness h = new Harness(159);
         h.inventory = with(h.inventory, LOGS, 5L);
-        h.engine.setBaseline(new ContainerSnapshot(h.inventory));
+        h.engine.setBaseline(new Snapshot(h.inventory));
 
         h.offer(0, SELLING, LOGS, 5, 0, 159, 0);
         h.settle(with(h.inventory, LOGS, 0L));
@@ -62,7 +62,7 @@ public class TrackedBasisKnownCoverageTest
         assertEquals(5L, MarketFacts.unknownQtyRealized(MarketFacts.record(h.engine, row)));
         assertEquals(0L, MarketFacts.knownProceedsGp(MarketFacts.record(h.engine, row)));
         assertEquals("received cash is liquidation evidence", 790L, MarketFacts.unknownLiquidationGp(MarketFacts.record(h.engine, row)));
-        assertEquals(790L, Math.abs(row.observedSettlementGp));
+        assertEquals(790L, Math.abs(row.cashGp));
         assertEquals(MarketRows.Coverage.FULLY_UNKNOWN, row.coverage);
         assertEquals("frozen gross reference 5 x 159", 795L, MarketFacts.grossGeReferenceGp(MarketFacts.record(h.engine, row)));
 
@@ -87,7 +87,7 @@ public class TrackedBasisKnownCoverageTest
         assertEquals(5L, MarketFacts.trackedQtyConsumed(MarketFacts.record(h.engine, row)));
         assertEquals(0L, MarketFacts.unknownQtyRealized(MarketFacts.record(h.engine, row)));
         assertEquals(790L, MarketFacts.knownProceedsGp(MarketFacts.record(h.engine, row)));
-        assertEquals(0L, row.trackedBasisConsumedGp);
+        assertEquals(0L, row.basisUsed);
         assertEquals(790L, row.realizedResultGp);
     }
 
@@ -116,7 +116,7 @@ public class TrackedBasisKnownCoverageTest
         assertEquals("earlier counted value plus sale result", 775L + 15L, h.net());
         MarketRows.Row row = h.rows().get(0);
         assertEquals(MarketRows.Coverage.FULLY_KNOWN, row.coverage);
-        assertEquals(775L, row.trackedBasisConsumedGp);
+        assertEquals(775L, row.basisUsed);
         assertEquals(790L, MarketFacts.knownProceedsGp(MarketFacts.record(h.engine, row)));
         assertEquals(15L, row.realizedResultGp);
         assertEquals(0L, MarketFacts.unknownLiquidationGp(MarketFacts.record(h.engine, row)));
@@ -140,7 +140,7 @@ public class TrackedBasisKnownCoverageTest
         Harness h = new Harness(100);
         h.gain(LOGS, 4L, 380L, h.now - 60_000L);
         h.inventory = with(h.inventory, LOGS, 10L);
-        h.engine.setBaseline(new ContainerSnapshot(h.inventory));
+        h.engine.setBaseline(new Snapshot(h.inventory));
 
         h.offer(0, SELLING, LOGS, 10, 0, 100, 0);
         h.settle(with(h.inventory, LOGS, 0L));
@@ -152,7 +152,7 @@ public class TrackedBasisKnownCoverageTest
         assertEquals(MarketRows.Coverage.PARTIALLY_KNOWN, row.coverage);
         assertEquals(4L, MarketFacts.trackedQtyConsumed(MarketFacts.record(h.engine, row)));
         assertEquals(6L, MarketFacts.unknownQtyRealized(MarketFacts.record(h.engine, row)));
-        assertEquals(380L, row.trackedBasisConsumedGp);
+        assertEquals(380L, row.basisUsed);
         assertEquals("floor share of the settlement", 400L, MarketFacts.knownProceedsGp(MarketFacts.record(h.engine, row)));
         assertEquals("unknown remainder is liquidation", 600L, MarketFacts.unknownLiquidationGp(MarketFacts.record(h.engine, row)));
         assertEquals(20L, row.realizedResultGp);
@@ -174,7 +174,7 @@ public class TrackedBasisKnownCoverageTest
             .filter(candidate -> candidate.side == GeOffer.Side.SELL)
             .findFirst().orElseThrow(AssertionError::new);
         assertEquals(MarketRows.Coverage.FULLY_KNOWN, row.coverage);
-        assertEquals(700L, row.trackedBasisConsumedGp);
+        assertEquals(700L, row.basisUsed);
         assertEquals(150L, row.realizedResultGp);
     }
 
@@ -208,7 +208,7 @@ public class TrackedBasisKnownCoverageTest
         Harness h = new Harness(100);
         h.gain(LOGS, 100L, 10_000L, h.now - 60_000L);
         h.inventory = with(h.inventory, LOGS, 120L);
-        h.engine.setBaseline(new ContainerSnapshot(h.inventory));
+        h.engine.setBaseline(new Snapshot(h.inventory));
 
         h.offer(0, SELLING, LOGS, 60, 0, 100, 0);
         h.settle(with(h.inventory, LOGS, 60L));
@@ -240,7 +240,7 @@ public class TrackedBasisKnownCoverageTest
         Harness h = new Harness(100);
         h.gain(LOGS, 100L, 10_000L, h.now - 60_000L);
         h.inventory = with(h.inventory, LOGS, 200L);
-        h.engine.setBaseline(new ContainerSnapshot(h.inventory));
+        h.engine.setBaseline(new Snapshot(h.inventory));
 
         h.offer(0, SELLING, LOGS, 200, 0, 100, 0);
         h.settle(with(h.inventory, LOGS, 0L));
@@ -289,7 +289,7 @@ public class TrackedBasisKnownCoverageTest
         Harness h = new Harness(100);
         h.gain(LOGS, 100L, 10_000L, h.now - 60_000L);
         h.inventory = with(h.inventory, LOGS, 60L);
-        h.engine.setBaseline(new ContainerSnapshot(h.inventory));
+        h.engine.setBaseline(new Snapshot(h.inventory));
         h.offer(0, SELLING, LOGS, 60, 0, 100, 0);
         h.settle(with(h.inventory, LOGS, 0L));
         assertEquals(60L, EngineProbe.reservedQty(h.engine, LOGS));
@@ -298,10 +298,10 @@ public class TrackedBasisKnownCoverageTest
         assertEquals(110, state.schemaVersion);
         Engine restarted = engine(new int[] {100});
         restarted.restore(state, h.now);
-        restarted.setBaseline(new ContainerSnapshot(with(h.inventory, LOGS, 0L)));
+        restarted.setBaseline(new Snapshot(with(h.inventory, LOGS, 0L)));
         restarted.session().resume(h.now);
         restarted.seedGeSlots(Collections.singletonMap(0,
-            new OfferSlots.Snapshot(0, SELLING, LOGS, 60, 0, 100, 0)), h.now + 500L);
+            new OfferSlots.Slot(0, SELLING, LOGS, 60, 0, 100, 0)), h.now + 500L, id -> "");
 
         assertEquals("available coverage survives restart", 40L, EngineProbe.knownCoverageQty(restarted, LOGS)
             - EngineProbe.reservedQty(restarted, LOGS));
@@ -313,11 +313,11 @@ public class TrackedBasisKnownCoverageTest
 
         OfferSlots ledger = new OfferSlots();
         OfferSlots.Transition cancel = ledger.observe(
-            new OfferSlots.Snapshot(0, CANCELLED_SELL, LOGS, 60, 0, 100, 0)).orElse(null);
+            new OfferSlots.Slot(0, CANCELLED_SELL, LOGS, 60, 0, 100, 0)).orElse(null);
         assertNotNull(cancel);
         restarted.noteGeOffer(cancel, "Logs", h.now + 1_000L);
         restarted.markDirty();
-        ContainerSnapshot back = new ContainerSnapshot(with(h.inventory, LOGS, 60L));
+        Snapshot back = new Snapshot(with(h.inventory, LOGS, 60L));
         for (int i = 0; i < 3; i++)
         {
             restarted.processIfDirty(back, h.now + 1_000L + i * 600L, null);
@@ -392,7 +392,7 @@ public class TrackedBasisKnownCoverageTest
             engine = engine(quote);
             engine.startCustom("Trading", now);
             inventory.put(COINS, 1_000_000L);
-            engine.setBaseline(new ContainerSnapshot(inventory));
+            engine.setBaseline(new Snapshot(inventory));
         }
 
         void gain(int item, long qty, long value, long at)
@@ -448,7 +448,7 @@ public class TrackedBasisKnownCoverageTest
         void sell(int slot, int item, long qty, int limit, long cash)
         {
             inventory = with(inventory, item, qty);
-            engine.setBaseline(new ContainerSnapshot(inventory));
+            engine.setBaseline(new Snapshot(inventory));
             offer(slot, SELLING, item, (int) qty, 0, limit, 0);
             inventory = with(inventory, item, 0L);
             settle(inventory);
@@ -472,7 +472,7 @@ public class TrackedBasisKnownCoverageTest
         {
             now += 600L;
             OfferSlots.Transition transition = ledger.observe(
-                new OfferSlots.Snapshot(slot, state, item, total, traded, price, spent)).orElse(null);
+                new OfferSlots.Slot(slot, state, item, total, traded, price, spent)).orElse(null);
             if (transition != null)
             {
                 engine.noteGeOffer(transition, name(transition.current.item), now);
@@ -484,7 +484,7 @@ public class TrackedBasisKnownCoverageTest
             now += 600L;
             inventory = new HashMap<>(next);
             engine.markDirty();
-            ContainerSnapshot snapshot = new ContainerSnapshot(inventory);
+            Snapshot snapshot = new Snapshot(inventory);
             Transaction result = null;
             for (int i = 0; i < 3; i++)
             {

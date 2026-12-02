@@ -38,7 +38,7 @@ public class LedgerDetailSaturationTest {
         assertEquals(-Long.MAX_VALUE,row.net());
         var result=SemanticProbe.capture(List.of(row),List.of(),"",null);
         assertEquals(1,result.groups.size());
-        var card=LedgerData.cards(result.groups.get(0)).get(0);
+        var card=LedgerDetailProbe.cards(result.groups.get(0)).get(0);
         System.out.println("row="+row.net()+" entryCard="+card.value+" known="+card.knownSubtotal);
         assertEquals("the exact entry must not promise a positive gain",-Long.MAX_VALUE,card.value);
         assertEquals(-Long.MAX_VALUE,card.knownSubtotal);
@@ -51,10 +51,10 @@ public class LedgerDetailSaturationTest {
         return SemanticProbe.capture(List.of(transaction),List.of(),"",null).groups.get(0).entries.get(0);
     }
 
-    private static LedgerData.Card card(Semantics.Receipt... receipts) {
+    private static LedgerDetailProbe.Card card(Semantics.Receipt... receipts) {
         var total=new LedgerData.ReceiptCard(receipts[0]);
         for(var receipt:receipts)total.add(receipt);
-        return total.card();
+        return LedgerDetailProbe.card(total);
     }
 
     @Test public void mixedEntryTotalsClampIncomeAndCostBeforeSubtractingInEveryOrder() {
@@ -108,6 +108,22 @@ public class LedgerDetailSaturationTest {
         assertEquals(-30,second.value);
     }
 
+    @Test public void productionSummaryKeepsSortedMergedResourcesAndOriginalMetadata() {
+        var first = receipt(100, false, 2); first.name = "zebra";
+        var second = receipt(-30, false, 1); second.item = 555; second.name = "Alpha";
+        var repeated = receipt(0, true, 1); repeated.name = "Later name";
+        var card = new LedgerData.ReceiptCard(first);
+        for (var entry : List.of(first, second, repeated)) card.add(entry);
+        assertEquals("Alpha · zebra ×3", card.summaryText());
+        assertEquals(LedgerDetailProbe.card(card).summaryText(), card.summaryText());
+        assertEquals(first.id, card.representative);
+        assertEquals(70, card.value());
+        assertEquals(70, card.known());
+        assertTrue(card.incomplete);
+        assertEquals("Later name", repeated.name);
+        assertEquals(100, first.value);
+    }
+
     @Test public void groupedResourcesKeepNewestMetadataAndDoNotMutateTheirReceipts() {
         var engine=ReviewFixesTest.engine();engine.startCustom("Grouped casts",NOW);
         for(int i=0;i<2;i++) {
@@ -121,7 +137,7 @@ public class LedgerDetailSaturationTest {
         var group=data.cost.groups.get(0);
         for(var receipt:group.entries)receipt.uses=receipt.at==NOW?"older":"newer";
         long revision=engine.revision();
-        var first=LedgerData.itemTotals(group);var second=LedgerData.itemTotals(group);
+        var first=LedgerDetailProbe.itemTotals(group);var second=LedgerDetailProbe.itemTotals(group);
         assertEquals(List.of("Blood rune","Water rune"),first.stream().map(item->item.name)
                 .collect(java.util.stream.Collectors.toList()));
         assertEquals(List.of("newer","newer"),first.stream().map(item->item.uses)

@@ -11,7 +11,7 @@ public class MilestoneExpiryTest {
         coins(engine, 20L, 400_000L);
         engine.setMilestone(400_000L);
         engine.tickMilestone(100L);
-        HudBuilder hud = new HudBuilder(HudBuilderTest.config(false, 4), null);
+        HudBuilder hud = new HudBuilder(HudBuilderTest.config(false), null);
         assertEquals("Milestone reached · 400k", hud.update(live(engine, 100L), f -> true, 100L).context);
         assertEquals(255, hud.current.contextColor.getAlpha());
         engine.tickMilestone(7_600L);
@@ -63,7 +63,7 @@ public class MilestoneExpiryTest {
         Engine other = engine(); other.setMilestone(500_000L);
         engine.restoreProfile("other", other.savedState(), 1_000L);
         assertEquals(0L, live(engine, 1_000L).targetUntil);
-        HudBuilder hud = new HudBuilder(HudBuilderTest.config(false, 4), null);
+        HudBuilder hud = new HudBuilder(HudBuilderTest.config(false), null);
         assertEquals("", hud.update(live(engine, 1_000L), f -> true, 1_000L).context);
         engine.tickMilestone(10_000L);
         assertEquals(Long.valueOf(500_000L), engine.freePlay().milestoneGp);

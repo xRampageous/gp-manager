@@ -49,12 +49,12 @@ public class ChargeLoadAnyItemTest
         assertTrue(ChargeCheck.isLoadComponent(ChargeCheck.ChargedItem.BRYOPHYTA, ItemID.NATURERUNE, "Nature rune"));
         Engine engine = HudBuilderTest.engine();
         engine.ensureSession(T0);
-        engine.setBaseline(new ContainerSnapshot(new HashMap<>(Map.of(ItemID.NATURERUNE, 6_766L, ItemID.NATURE_STAFF_UNCHARGED, 1L))));
+        engine.setBaseline(new Snapshot(new HashMap<>(Map.of(ItemID.NATURERUNE, 6_766L, ItemID.NATURE_STAFF_UNCHARGED, 1L))));
         engine.markChargeLoad(ChargeCheck.ChargedItem.BRYOPHYTA, ItemID.NATURERUNE, "Nature rune", "149:1:22368:BRYOPHYTA", ChargeIntake.LOAD_TICKS);
         engine.markDirty();
         for (int tick = 1; tick <= 5; tick++)
         {
-            engine.processIfDirty(new ContainerSnapshot(new HashMap<>(Map.of(ItemID.NATURERUNE, 5_766L, ItemID.NATURE_STAFF_CHARGED, 1L))), T0 + tick * 600L, null);
+            engine.processIfDirty(new Snapshot(new HashMap<>(Map.of(ItemID.NATURERUNE, 5_766L, ItemID.NATURE_STAFF_CHARGED, 1L))), T0 + tick * 600L, null);
         }
         assertEquals("charging the staff is not a cost", 0L, engine.metrics(T0 + 10_000L).net);
         assertTrue("nor Review", engine.session().transactions().stream().noneMatch(ReviewRules::needsReview));
@@ -71,18 +71,18 @@ public class ChargeLoadAnyItemTest
     {
         Engine engine = HudBuilderTest.engine();
         engine.ensureSession(T0);
-        engine.setBaseline(new ContainerSnapshot(new HashMap<>(Map.of(ItemID.BLOODRUNE, 1_000L, ItemID.VIAL_BLOOD, 5L))));
+        engine.setBaseline(new Snapshot(new HashMap<>(Map.of(ItemID.BLOODRUNE, 1_000L, ItemID.VIAL_BLOOD, 5L))));
         Widget scythe = widget(ItemID.SCYTHE_OF_VITUR, 149 << 16, 3);
         Client client = (Client) Proxy.newProxyInstance(Client.class.getClassLoader(), new Class<?>[]{Client.class},
             (proxy, method, args) -> "getSelectedWidget".equals(method.getName()) ? scythe
                 : "getTickCount".equals(method.getName()) ? 10 : null);
-        ChargeIntake intake = new ChargeIntake(client, null, HudBuilderTest.config(true, 4), engine, null);
+        ChargeIntake intake = new ChargeIntake(client, null, HudBuilderTest.config(true), engine, null);
         intake.armLoad(click(MenuAction.WIDGET_TARGET_ON_GAME_OBJECT, "Use", null), "use");
         intake.armLoad(click(MenuAction.WIDGET_CONTINUE, "Continue", null), "continue");
         engine.markDirty();
         for (int tick = 1; tick <= 5; tick++)
         {
-            engine.processIfDirty(new ContainerSnapshot(new HashMap<>(Map.of(ItemID.BLOODRUNE, 800L, ItemID.VIAL_BLOOD, 4L))), T0 + tick * 600L, null);
+            engine.processIfDirty(new Snapshot(new HashMap<>(Map.of(ItemID.BLOODRUNE, 800L, ItemID.VIAL_BLOOD, 4L))), T0 + tick * 600L, null);
         }
         assertEquals("charging the scythe is not a cost", 0L, engine.metrics(T0 + 10_000L).net);
     }
@@ -91,7 +91,7 @@ public class ChargeLoadAnyItemTest
     {
         Engine engine = HudBuilderTest.engine();
         engine.ensureSession(T0);
-        engine.setBaseline(new ContainerSnapshot(new HashMap<>(Map.of(ItemID.PRIF_CRYSTAL_SHARD, 500L))));
+        engine.setBaseline(new Snapshot(new HashMap<>(Map.of(ItemID.PRIF_CRYSTAL_SHARD, 500L))));
         if (loaded)
         {
             engine.markChargeLoad(ChargeCheck.ChargedItem.CRYSTAL_BOW, ItemID.PRIF_CRYSTAL_SHARD, "Crystal shard", "149:0:23983:CRYSTAL_BOW",
@@ -100,7 +100,7 @@ public class ChargeLoadAnyItemTest
         engine.markDirty();
         for (int tick = 1; tick <= 5; tick++)
         {
-            engine.processIfDirty(new ContainerSnapshot(new HashMap<>(Map.of(ItemID.PRIF_CRYSTAL_SHARD, 400L))), T0 + tick * 600L, null);
+            engine.processIfDirty(new Snapshot(new HashMap<>(Map.of(ItemID.PRIF_CRYSTAL_SHARD, 400L))), T0 + tick * 600L, null);
         }
         return engine;
     }

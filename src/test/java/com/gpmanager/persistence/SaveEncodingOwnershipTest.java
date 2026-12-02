@@ -28,7 +28,7 @@ public class SaveEncodingOwnershipTest {
         JsonCodec.bind(gson);
         Path directory = Files.createTempDirectory(Path.of("build"), "backup-encoding-");
         SessionRepository repository = new SessionRepository(gson, FilepathTestSupport.root(directory), false);
-        Persistence disk = new Persistence(null, null, repository, new OrderedPersistenceWriter(repository, null), engine);
+        Persistence disk = new Persistence(null, null, repository, new PersistenceWriter(repository, null), engine);
         ExecutorService workers = Executors.newFixedThreadPool(2);
         Future<net.runelite.client.util.Filepath> backup = workers.submit(() -> disk.writeBackup(1_700_000_000_000L));
         try {
@@ -75,7 +75,7 @@ public class SaveEncodingOwnershipTest {
             return plain.toJsonTree(value);
         }).create();
         SessionRepository repository=new SessionRepository(gson,FilepathTestSupport.root(Files.createTempDirectory(Path.of("build"),"worker-probe-")),false);
-        OrderedPersistenceWriter writer=new OrderedPersistenceWriter(repository);
+        PersistenceWriter writer=new PersistenceWriter(repository);
         Persistence disk=new Persistence(null,null,repository,writer,engine);
         try {
             writer.submit(disk.currentIntent());

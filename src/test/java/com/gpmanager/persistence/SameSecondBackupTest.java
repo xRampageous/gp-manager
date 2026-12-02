@@ -20,7 +20,7 @@ public class SameSecondBackupTest
     {
         SessionRepository repository = new SessionRepository(JsonCodec.gson(),
             FilepathTestSupport.root(Files.createTempDirectory("gp-same-second")), false);
-        Persistence persistence = new Persistence(null, null, repository, new OrderedPersistenceWriter(repository, null),
+        Persistence persistence = new Persistence(null, null, repository, new PersistenceWriter(repository, null),
             PresentationLifecycleTest.engine());
         long now = 1_791_500_000_000L;
         Filepath first = persistence.writeBackup(now);

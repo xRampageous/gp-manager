@@ -92,7 +92,7 @@ public class UnpricedRecentTest {
         var ledger=LedgerData.capture(engine,NOW+100,LedgerData.Entry.current());
         assertEquals(1,ledger.cost.groups.size());
         assertTrue(ledger.cost.groups.get(0).incomplete());assertEquals(-7,ledger.cost.total);
-        assertEquals(-7,LedgerData.cards(ledger.cost.groups.get(0)).get(0).knownSubtotal);
+        assertEquals(-7,LedgerDetailProbe.cards(ledger.cost.groups.get(0)).get(0).knownSubtotal);
         assertEquals(PriceSource.UNPRICED,cast.flows().get(1).source());
     }
 }

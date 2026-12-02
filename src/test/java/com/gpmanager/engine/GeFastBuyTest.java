@@ -87,14 +87,14 @@ public class GeFastBuyTest
     private static void offer(Engine engine, OfferSlots ledger, int slot, GrandExchangeOfferState state, int itemId,
         int total, int price, int traded, int spent, long at)
     {
-        ledger.observe(new OfferSlots.Snapshot(slot, state, itemId, total, traded, price, spent))
+        ledger.observe(new OfferSlots.Slot(slot, state, itemId, total, traded, price, spent))
             .ifPresent(transition -> engine.noteGeOffer(transition, "Item " + itemId, at));
     }
 
     private static void settle(Engine engine, Map<Integer, Long> inventory, long at)
     {
         engine.markDirty();
-        ContainerSnapshot snapshot = new ContainerSnapshot(new HashMap<>(inventory));
+        Snapshot snapshot = new Snapshot(new HashMap<>(inventory));
         engine.processIfDirty(snapshot, at, null);
         engine.processIfDirty(snapshot, at + 1L, null);
     }
@@ -121,7 +121,7 @@ public class GeFastBuyTest
             }
         });
         engine.startCustom("Trading", T0);
-        engine.setBaseline(new ContainerSnapshot(new HashMap<>(inventory)));
+        engine.setBaseline(new Snapshot(new HashMap<>(inventory)));
         return engine;
     }
 }

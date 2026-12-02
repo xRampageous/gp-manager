@@ -58,7 +58,7 @@ public class InboxMoneyTest
         engine.death.ticks = 10;
         engine.stored.put(BONES, 1L);
         engine.events.owner(1001L);
-        assertTrue(engine.death.isAwaitingReclaim());
+        assertTrue(engine.death.isAwaiting());
         assertEquals(Long.valueOf(2L), engine.death.held.get(BONES));
         assertEquals(0, engine.death.ticks);
         assertTrue(engine.stored.isEmpty());
@@ -69,12 +69,12 @@ public class InboxMoneyTest
     {
         Engine engine = engine();
         Persistence persistence = new Persistence(null, null, null, null, engine);
-        persistence.activeIdentity = new TrackingIdentity("A", 1);
+        persistence.owner = new TrackingIdentity("A", 1);
         persistence.fence();
         Observation fee = engine.events.add(Inbox.FEE, -1, 500L, 10, "Reclaim fee (bank)");
-        persistence.activeIdentity = new TrackingIdentity("B", 2);
+        persistence.owner = new TrackingIdentity("B", 2);
         persistence.fence();
-        persistence.activeIdentity = new TrackingIdentity("A", 1);
+        persistence.owner = new TrackingIdentity("A", 1);
         persistence.fence();
         assertEquals(3L, persistence.request.get());
         assertEquals(1003L, engine.events.owner);

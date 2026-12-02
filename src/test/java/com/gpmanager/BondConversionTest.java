@@ -97,7 +97,7 @@ public class BondConversionTest {
     @Test public void aTrackingOrOwnerFenceCannotApplyAnOldQuote() {
         for(boolean owner:new boolean[]{false,true}) {
             var f=new Fixture(0);f.accept();
-            if(owner)f.f.engine.events.owner(1);else f.f.engine.resetTracking(false);
+            if(owner)f.f.engine.events.owner(1);else f.f.engine.resetSignals(false);
             f.inventory.clear();f.inventory.put(NEW,1L);f.accept();
             assertEquals(0,f.f.live().net);
         }
@@ -111,12 +111,12 @@ public class BondConversionTest {
         var share=f.f.engine.basis.reserve(NEW,1);
         assertEquals(1,share.trackedQty);assertEquals(1_200_000,share.basisGp);
         assertEquals(0,f.f.engine.basis.reserve(OLD,1).trackedQty);
-        assertFalse(f.f.engine.correctTransaction(acquired.id(),Correction.TRANSFER,"old basis cannot duplicate"));
+        assertFalse(FixtureReads.correct(f.f.engine, acquired.id(),Correction.TRANSFER,"old basis cannot duplicate"));
     }
 
     @Test public void aBatchUsesItsAcceptedTotalAndTheFeeKeepsOrdinaryRemoveUndoAndReload() {
         var f=new Fixture(0);f.inventory.put(OLD,2L);
-        f.f.engine.setBaseline(new ContainerSnapshot(f.inventory));
+        f.f.engine.setBaseline(new Snapshot(f.inventory));
         f.count="2";f.quoted="999,991 coins";f.accept();
         f.inventory.clear();f.inventory.put(NEW,2L);f.f.become(f.inventory);f.fee(999991);
         var fee=f.f.engine.session().transactions().stream().filter(Transaction::counts).findFirst().get();
@@ -124,13 +124,13 @@ public class BondConversionTest {
         assertTrue(f.f.engine.correctEntries(List.of(fee.id()),Correction.IGNORE));
         assertEquals(0,f.f.live().net);
         var restored=ProductionRecipeTest.engine();restored.restore(SaveCopies.copy(f.f.engine.savedState()),f.f.at);
-        assertTrue(restored.undoCorrection());assertEquals(-999991,restored.metrics(f.f.at+1).net);
-        assertEquals(prices,JsonCodec.gson().toJson(restored.session().findTransaction(fee.id()).flows()));
+        assertTrue(restored.undoEdit());assertEquals(-999991,restored.metrics(f.f.at+1).net);
+        assertEquals(prices,JsonCodec.gson().toJson(restored.session().lookup(fee.id()).flows()));
     }
 
     @Test public void partialOrUnquotedTransitionsAndUnexplainedCashCannotProveTheFee() {
         var partial=new Fixture(0);partial.inventory.put(OLD,2L);partial.count="2";
-        partial.f.engine.setBaseline(new ContainerSnapshot(partial.inventory));partial.accept();
+        partial.f.engine.setBaseline(new Snapshot(partial.inventory));partial.accept();
         partial.inventory.put(OLD,1L);partial.inventory.put(NEW,1L);partial.accept();
         assertEquals(0,partial.f.live().net);
         var absent=new Fixture(0);absent.inventory.clear();absent.inventory.put(NEW,1L);absent.f.become(absent.inventory);
@@ -184,7 +184,7 @@ public class BondConversionTest {
 
     /** Reshape 2026-11-06: the fee books in the settle that measures the pair. A reset before that settle drops the transient quote, so no fee is invented. */
     @Test public void aResetBeforeTheSettleInventsNoFee() {
-        var f=new Fixture(0);f.accept();f.f.engine.resetTracking(false);f.converted(0);
+        var f=new Fixture(0);f.accept();f.f.engine.resetSignals(false);f.converted(0);
         assertEquals(0,f.f.live().net);
         assertTrue(f.f.engine.session().transactions().stream().noneMatch(t->GameData.msg("bond-fee").equals(t.note())));
     }
@@ -192,7 +192,7 @@ public class BondConversionTest {
     /** Reshape 2026-11-06: a second Accept replaces the first quote, so two overlapping conversions settling together go to Review instead of a guessed shared fee. */
     @Test public void overlappingConversionsInOneSettleGoToReviewWithoutAFee() {
         var f=new Fixture(1_000_000);f.inventory.put(OLD,2L);
-        f.f.engine.setBaseline(new ContainerSnapshot(f.inventory));f.accept();
+        f.f.engine.setBaseline(new Snapshot(f.inventory));f.accept();
         f.inventory.put(OLD,1L);f.accept();
         f.inventory.remove(OLD);f.inventory.put(NEW,2L);f.inventory.put(995,285754L);
         f.f.become(f.inventory);
@@ -218,7 +218,7 @@ public class BondConversionTest {
 
     @Test public void knownPartialAndUnknownBasisHandoff() {
         var partial=new Fixture(0);partial.inventory.put(OLD,3L);
-        partial.f.engine.setBaseline(new ContainerSnapshot(partial.inventory));
+        partial.f.engine.setBaseline(new Snapshot(partial.inventory));
         var acquired=new Transaction(partial.f.at,TransactionType.GAIN,Context.GENERIC,"","",true,
             List.of(new Flow(OLD,"Old school bond (untradeable)",2,600_000,1_200_000,PriceSource.HIGH_ALCHEMY)),Confidence.CONFIRMED,"",null);
         partial.f.engine.session().addTransaction(acquired,0,false);
@@ -252,7 +252,7 @@ public class BondConversionTest {
         for (long held : new long[] {0, 100_000, 1_000_000}) {
             var fixture = new Fixture(held);
             fixture.accept();
-            fixture.f.engine.setBaseline(new ContainerSnapshot(fixture.inventory));
+            fixture.f.engine.setBaseline(new Snapshot(fixture.inventory));
             fixture.converted(Math.max(0, held - 357123));
             fixture.fee(357123);
             fixture.f.become(fixture.inventory);
@@ -267,7 +267,7 @@ public class BondConversionTest {
         fixture.accept();
         fixture.inventory.clear();
         fixture.inventory.put(NEW, 1L);
-        fixture.f.engine.setBaseline(new ContainerSnapshot(fixture.inventory));
+        fixture.f.engine.setBaseline(new Snapshot(fixture.inventory));
         fixture.f.become(fixture.inventory);
         assertEquals(0, fixture.f.live().net);
         fixture.f.engine.events.tick(fixture.f.engine.events.now + 51);

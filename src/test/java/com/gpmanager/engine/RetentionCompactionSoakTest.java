@@ -176,6 +176,16 @@ public class RetentionCompactionSoakTest
                     row.timestamp >= cutoff || ReviewRules.needsReview(row));
             }
             compacted += session.compactedTransactionCount;
+            long itemValue = 0L;
+            if (session.compactedItems != null)
+            {
+                for (long[] item : session.compactedItems.values())
+                {
+                    itemValue = SafeMath.sum(itemValue, item[1]);
+                }
+            }
+            assertEquals(session.name() + " compacted item totals (" + days + "d)",
+                SafeMath.subtract(session.retainedRevenue, session.retainedCosts), itemValue);
         }
         assertEquals("retained + compacted = every fixture row (" + days + "d)", truth.transactions, retained + compacted);
         assertTrue(days + "d window compacted nothing", compacted > 0L);
@@ -271,9 +281,8 @@ public class RetentionCompactionSoakTest
             assertTrue(session.compactedTransactionCount > 0L);
             Metrics metrics = session.metrics(NOW);
             assertEquals(truth.sessionMoney.get(name)[2], metrics.net);
-            Session.CompactedContribution compacted = session.compactedContribution();
-            long revenue = compacted.income;
-            long costs = compacted.cost;
+            long revenue = session.retainedRevenue;
+            long costs = session.retainedCosts;
             for (Transaction row : session.transactions())
             {
                 Accounting.Amounts amounts = Accounting.transaction(row);
@@ -392,8 +401,8 @@ public class RetentionCompactionSoakTest
             session.addTransaction(row(start + 10 * 60_000L, TransactionType.LOOT, Context.LOOT,
                 "Woodcutting", true, Confidence.LIKELY,
                 new Flow(UNPRICED, "Abyssal whip", 1L, 0, 0L)), 100_000, false);
-            if (day % 3 == 0) assertTrue(session.correctTransaction(ignoreTarget, Correction.IGNORE, "Not mine"));
-            if (day % 3 == 1) assertTrue(session.correctTransaction(ignoreTarget, Correction.COST, "Bought"));
+            if (day % 3 == 0) assertTrue(FixtureReads.correct(session, ignoreTarget, Correction.IGNORE, "Not mine"));
+            if (day % 3 == 1) assertTrue(FixtureReads.correct(session, ignoreTarget, Correction.COST, "Bought"));
             if (day % 3 == 2) assertTrue(session.splitItem(splitTarget, LOGS, logsQuantity / 2, "half"));
             if (day == 3)
             {
@@ -414,13 +423,13 @@ public class RetentionCompactionSoakTest
             if (pk)
             {
                 long killAt = start + 20 * 60_000L;
-                String kill = session.addEncounter(true, killAt);
+                String kill = session.addEncounter(true);
                 Transaction loot = row(killAt + 1_000L, TransactionType.PK_LOOT, Context.PK_LOOT, "PKing", true,
                     Confidence.CONFIRMED, new Flow(COINS, "Coins", 50_000L + (DAYS - day) * 10L, 1, 50_000L + (DAYS - day) * 10L));
                 session.addTransaction(loot, 100_000, false);
                 session.attachToEncounter(loot.id(), kill, false);
                 long deathAt = start + 12L * 3_600_000L;
-                String death = session.addEncounter(false, deathAt);
+                String death = session.addEncounter(false);
                 Transaction loss = row(deathAt + 1_000L, TransactionType.PK_DEATH_LOSS, Context.PK_DEATH, "PKing", true,
                     Confidence.CONFIRMED, new Flow(SHARK, "Shark", -(80L + day % 7), 385, -(80L + day % 7) * 385L));
                 session.addTransaction(loss, 100_000, false);

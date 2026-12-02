@@ -36,7 +36,7 @@ public class DropPickupTest
     {
         Engine engine = new Engine(valuator, new TransactionClassifier(), CONFIG);
         engine.ensureSession(1_000L);
-        engine.setBaseline(new ContainerSnapshot(Collections.singletonMap(BOLTS, 3L)));
+        engine.setBaseline(new Snapshot(Collections.singletonMap(BOLTS, 3L)));
         engine.noteDrop(BOLTS, 6);
         Transaction drop = settle(engine, snapshot(3L - bolts), 1_600L);
         assertEquals("Dropped", drop.note());
@@ -114,7 +114,7 @@ public class DropPickupTest
     {
         Engine engine = blowpipeShot();
         engine.markDirty();
-        settle(engine, new ContainerSnapshot(Collections.singletonMap(DART, 1L)), 2_000L);
+        settle(engine, new Snapshot(Collections.singletonMap(DART, 1L)), 2_000L);
         List<Transaction> rows = engine.session().transactions();
         assertEquals("no gain row for the dart", 1, rows.size());
         assertTrue(rows.get(0).counts());
@@ -129,7 +129,7 @@ public class DropPickupTest
     {
         Engine engine = blowpipeShot();
         engine.markDirty();
-        settle(engine, new ContainerSnapshot(Collections.singletonMap(DART, 1L)), 2_000L);
+        settle(engine, new Snapshot(Collections.singletonMap(DART, 1L)), 2_000L);
         ChargeDelta delta = new ChargeDelta(ChargeCheck.ChargedItem.BLOWPIPE,
             Arrays.asList(new ChargeDelta.ComponentDelta(DART, -1L),
                 new ChargeDelta.ComponentDelta(SCALES, -1L)), ChargeDelta.CheckResult.SPEND);
@@ -152,7 +152,7 @@ public class DropPickupTest
         assertEquals("the Check found no dart used", 0L, shot.quantity(DART, false));
 
         engine.markDirty();
-        Transaction gain = settle(engine, new ContainerSnapshot(Collections.singletonMap(DART, 1L)), 2_000L);
+        Transaction gain = settle(engine, new Snapshot(Collections.singletonMap(DART, 1L)), 2_000L);
         assertEquals(TransactionType.GAIN, gain.type());
         assertEquals(10L, gain.revenue());
         assertEquals(10L, engine.metrics(4_000L).cost);
@@ -163,17 +163,17 @@ public class DropPickupTest
     {
         Engine engine = blowpipeShot();
         engine.markDirty();
-        Transaction gain = settle(engine, new ContainerSnapshot(Collections.singletonMap(SCALES, 1L)), 2_000L);
+        Transaction gain = settle(engine, new Snapshot(Collections.singletonMap(SCALES, 1L)), 2_000L);
         assertEquals(TransactionType.GAIN, gain.type());
         assertEquals(20L, engine.metrics(4_000L).cost);
     }
 
-    private static ContainerSnapshot snapshot(long bolts)
+    private static Snapshot snapshot(long bolts)
     {
-        return new ContainerSnapshot(Collections.singletonMap(BOLTS, bolts));
+        return new Snapshot(Collections.singletonMap(BOLTS, bolts));
     }
 
-    private static Transaction settle(Engine engine, ContainerSnapshot snapshot, long firstTick)
+    private static Transaction settle(Engine engine, Snapshot snapshot, long firstTick)
     {
         assertNull(engine.processIfDirty(snapshot, firstTick, null));
         assertNull(engine.processIfDirty(snapshot, firstTick + 600L, null));

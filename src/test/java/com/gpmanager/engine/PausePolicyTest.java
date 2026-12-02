@@ -69,22 +69,18 @@ public class PausePolicyTest
     }
 
     @Test
-    public void recoveredPauseResumesOnActivityOrExplicitResume()
+    public void aManualPauseSurvivesRestoreAndOnlyTheOwnerResumesIt()
     {
         Engine engine = engine(true);
         engine.ensureSession(1_000L);
         engine.togglePause(2_000L);
         engine.restore(engine.savedState(), SafeMath.now());
-        assertEquals(PauseReason.RECOVERY, engine.session().pauseReason());
+        assertEquals("a restart keeps who paused the run", PauseReason.MANUAL,
+            engine.session().pauseReason());
         engine.resume(2_500L, PauseReason.LIFECYCLE);
-        assertTrue("Login must not clear Recovery", engine.session().paused);
+        assertTrue("Login must not clear Manual", engine.session().paused);
         engine.resume(3_000L, PauseReason.IDLE, PauseReason.RECOVERY);
-        assertFalse(engine.session().paused);
-
-        engine = engine(true);
-        engine.ensureSession(1_000L);
-        engine.togglePause(2_000L);
-        engine.restore(engine.savedState(), SafeMath.now());
+        assertTrue("the gameplay resume policy never lifts a manual pause", engine.session().paused);
         engine.togglePause(4_000L);
         assertFalse(engine.session().paused);
     }
@@ -109,12 +105,12 @@ public class PausePolicyTest
         Map<Integer, Long> empty = new HashMap<>();
         Map<Integer, Long> logs = new HashMap<>();
         logs.put(1511, 5L);
-        engine.setBaseline(new ContainerSnapshot(empty));
+        engine.setBaseline(new Snapshot(empty));
         engine.togglePause(2_000L);
-        assertNull(engine.processIfDirty(new ContainerSnapshot(logs), 3_000L, null));
+        assertNull(engine.processIfDirty(new Snapshot(logs), 3_000L, null));
         assertEquals(0L, engine.metrics(3_000L).net);
         engine.togglePause(4_000L);
-        assertNull(engine.processIfDirty(new ContainerSnapshot(logs), 5_000L, null));
+        assertNull(engine.processIfDirty(new Snapshot(logs), 5_000L, null));
         assertEquals(0L, engine.metrics(5_000L).net);
     }
 
@@ -138,16 +134,16 @@ public class PausePolicyTest
         Map<Integer, Long> empty = new HashMap<>();
         Map<Integer, Long> logs = new HashMap<>();
         logs.put(1511, 5L);
-        engine.setBaseline(new ContainerSnapshot(empty));
+        engine.setBaseline(new Snapshot(empty));
         engine.session().pause(2_000L, PauseReason.IDLE);
         assertTrue(engine.session().paused);
         assertEquals(PauseReason.IDLE, engine.session().pauseReason());
         // The pause aligns its baseline on the next tick; then the action's gain settles
         // while still paused, and that gain is what wakes the session.
-        engine.processIfDirty(new ContainerSnapshot(empty), 2_500L, null);
-        engine.processIfDirty(new ContainerSnapshot(logs), 3_000L, null);
+        engine.processIfDirty(new Snapshot(empty), 2_500L, null);
+        engine.processIfDirty(new Snapshot(logs), 3_000L, null);
         assertFalse("the resuming gain wakes the session", engine.session().paused);
-        engine.processIfDirty(new ContainerSnapshot(logs), 4_000L, null);
+        engine.processIfDirty(new Snapshot(logs), 4_000L, null);
         assertEquals("the action that resumed the session counts", 195L,
             engine.metrics(4_000L).net);
     }
@@ -158,7 +154,7 @@ public class PausePolicyTest
         Engine disabled = engine(false);
         assertFalse(disabled.autoStart(1_000L));
         assertNull(disabled.session());
-        assertNull(disabled.processIfDirty(new ContainerSnapshot(Collections.emptyMap()), 1_100L, null));
+        assertNull(disabled.processIfDirty(new Snapshot(Collections.emptyMap()), 1_100L, null));
 
         Engine enabled = engine(true);
         assertTrue(enabled.autoStart(1_000L));

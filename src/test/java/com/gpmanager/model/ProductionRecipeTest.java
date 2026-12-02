@@ -44,7 +44,7 @@ public class ProductionRecipeTest
         assertEquals("no verb or method subtitle", row.qty == null ? "" : row.qty, LivePage.metaOf(row));
         assertEquals(1, row.receipts.size());
         assertEquals(snapshot.net, row.net());
-        LedgerData detail = LedgerData.capture(engine, T0 + 3_000, LivePage.entryFor(row));
+        FixtureReads.LedgerView detail = FixtureReads.ledger(engine, T0 + 3_000, LivePage.entryFor(row));
         assertNotNull(detail.detail);
         assertEquals(transaction.flows().size(), detail.detail.group.entries.size());
         assertEquals(count, detail.detail.group.quantity);
@@ -194,7 +194,7 @@ public class ProductionRecipeTest
         assertTrue(e.correctEntries(ids,Correction.IGNORE));
         assertEquals(0,e.metrics(T0+3000).net);
         Engine restored=engine();restored.restore(SaveCopies.copy(e.savedState()),T0+3000);
-        assertTrue(restored.undoCorrection());
+        assertTrue(restored.undoEdit());
         assertEquals(live.net,restored.metrics(T0+3001).net);
         assertEquals(original,JsonCodec.gson().toJson(restored.session().transactions()));
         assertEquals(1,LiveSnapshot.capture(restored,T0+3001,LiveContext.NONE).recent.size());

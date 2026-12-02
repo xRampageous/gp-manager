@@ -24,7 +24,7 @@ final class StoredChargeFixture {
         return engine;
     }
 
-    static ContainerSnapshotFactory factory(Map<Integer, Long> inventory, Map<Integer, Integer> bits) {
+    static SnapshotFactory factory(Map<Integer, Long> inventory, Map<Integer, Integer> bits) {
         Item[] items = inventory.entrySet().stream().map(entry -> new Item(entry.getKey(),
                 Math.toIntExact(entry.getValue()))).toArray(Item[]::new);
         var container = (ItemContainer) Proxy.newProxyInstance(ItemContainer.class.getClassLoader(),
@@ -40,16 +40,16 @@ final class StoredChargeFixture {
                     if (method.getReturnType() == long.class) return 0L;
                     return null;
                 });
-        return new ContainerSnapshotFactory(client, null);
+        return new SnapshotFactory(client, null);
     }
 
-    static ContainerSnapshot snapshot(int item, int varbit, int charges, Map<Integer, Long> loose) {
+    static Snapshot snapshot(int item, int varbit, int charges, Map<Integer, Long> loose) {
         var inventory = new HashMap<>(loose);
         if (item > 0) inventory.merge(item, 1L, Long::sum);
         return factory(inventory, Map.of(varbit, charges)).capture(true, false);
     }
 
-    static void settle(Engine engine, ContainerSnapshot next, long at) {
+    static void settle(Engine engine, Snapshot next, long at) {
         engine.markDirty();
         for (int tick = 0; tick < 8; tick++) engine.processIfDirty(next, at + tick * 600L, null);
     }

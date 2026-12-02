@@ -28,13 +28,14 @@ public class LmsBorrowedItemsTest {
         expected.putAll(manifest("lms-loans-20261024.tsv"));
         expected.putAll(manifest("raid-loans-20261025.tsv"));
         expected.putAll(manifest("minigame-supplies-20261107.tsv"));
+        expected.putAll(manifest("minigame-currencies-20261119.tsv"));
         for (var row : expected.entrySet())
             assertEquals(row.getValue(), row.getKey().intValue(), ItemID.class.getField(row.getValue()).getInt(null));
-        assertEquals(expected.keySet(), MinigameItems.IDS);
-        assertFalse(MinigameItems.isMinigameOnly(ItemID.BR_DEADMAN_BODY));
-        assertFalse(MinigameItems.isMinigameOnly(ItemID.BR_CAPE_1000));
-        assertFalse(MinigameItems.isMinigameOnly(ItemID.BLIGHTED_4DOSE2RESTORE));
-        assertFalse(MinigameItems.isMinigameOnly(ItemID.AGS));
+        assertEquals(expected.keySet(), Catalogue.MINIGAME);
+        assertFalse(Catalogue.isMinigameOnly(ItemID.BR_DEADMAN_BODY));
+        assertFalse(Catalogue.isMinigameOnly(ItemID.BR_CAPE_1000));
+        assertFalse(Catalogue.isMinigameOnly(ItemID.BLIGHTED_4DOSE2RESTORE));
+        assertFalse(Catalogue.isMinigameOnly(ItemID.AGS));
         for (var row : GameData.rows("minigame_items")) {
             var ids=row[0].split("-"); var names=row[1].split("\\.\\.");
             assertTrue(ids.length <= 2);
@@ -54,12 +55,12 @@ public class LmsBorrowedItemsTest {
         settle(engine, used, 3000);
         settle(engine, Map.of(), 4000);
         assertTrue(engine.session().transactions().isEmpty());
-        assertTrue(engine.getReviewRows(5000).isEmpty());
+        assertTrue(engine.getReviewRows().isEmpty());
         assertEquals(0, engine.metrics(5000).net);
     }
     @Test public void lastingRewardsCountOnceBesideLoanedExitItems() {
         var engine = engine();
-        engine.setBaseline(new ContainerSnapshot(Map.of(ItemID.BR_AGS, 1L)));
+        engine.setBaseline(new Snapshot(Map.of(ItemID.BR_AGS, 1L)));
         var rewards = Map.of(ItemID.BLIGHTED_4DOSE2RESTORE, 4L, ItemID.BR_CAPE_1, 1L);
         settle(engine, rewards, 2000);
         settle(engine, rewards, 3000);
@@ -70,7 +71,7 @@ public class LmsBorrowedItemsTest {
     }
     @Test public void entryAndExitPreserveOwnGearWithoutHidingAClaimedReward() {
         var engine = engine();
-        engine.setBaseline(new ContainerSnapshot(Map.of(ItemID.AGS,1L)));
+        engine.setBaseline(new Snapshot(Map.of(ItemID.AGS,1L)));
         final boolean[] playing = {true};
         var plugin = new GpManagerPlugin(); plugin.engine=engine; plugin.config=engine.config;
         plugin.client=LootingBagMovementTest.proxy(Client.class, (m,a) ->
@@ -99,6 +100,6 @@ public class LmsBorrowedItemsTest {
     }
     static void settle(Engine engine, Map<Integer,Long> held, long at) {
         engine.markDirty();
-        for(int i=0;i<3;i++) engine.processIfDirty(new ContainerSnapshot(held),at+i,null);
+        for(int i=0;i<3;i++) engine.processIfDirty(new Snapshot(held),at+i,null);
     }
 }

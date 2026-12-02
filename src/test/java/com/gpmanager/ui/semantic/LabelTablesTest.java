@@ -63,7 +63,9 @@ public class LabelTablesTest
     public void labelsMatchTheGolden() throws java.io.IOException
     {
         String now = snapshot();
-        if (Boolean.getBoolean("gp.golden.write"))
+        // Maintenance only: ./gradlew labelTablesWrite sets this. The ordinary suite never sees it
+        // because it is outside the forwarded gp.* namespace and always compares.
+        if (Boolean.getBoolean("golden.write"))
         {
             Files.createDirectories(GOLDEN.getParent());
             Files.write(GOLDEN, now.getBytes(StandardCharsets.UTF_8));

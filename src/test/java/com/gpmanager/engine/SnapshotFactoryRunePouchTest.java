@@ -9,6 +9,7 @@ import net.runelite.api.EnumID;
 import net.runelite.api.Item;
 import net.runelite.api.ItemContainer;
 import net.runelite.api.gameval.InventoryID;
+import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.VarbitID;
 import org.junit.Test;
 
@@ -23,7 +24,7 @@ import static org.junit.Assert.assertTrue;
  * a visible cost. Looting bag / seed box are not merged: the client only syncs those
  * containers when the bag is opened.
  */
-public class ContainerSnapshotFactoryRunePouchTest
+public class SnapshotFactoryRunePouchTest
 {
     private static final int FIRE_RUNE = 554;
     private static final int CHAOS_RUNE = 562;
@@ -42,10 +43,10 @@ public class ContainerSnapshotFactoryRunePouchTest
         runeEnum.put(4, FIRE_RUNE);
         runeEnum.put(10, CHAOS_RUNE);
         Client client = client(varbits, runeEnum, new Item(FIRE_RUNE, 20), new Item(995, 100));
-        ContainerSnapshotFactory factory = new ContainerSnapshotFactory(client, null);
+        SnapshotFactory factory = new SnapshotFactory(client, null);
 
-        ContainerSnapshot with = factory.capture(false, true);
-        ContainerSnapshot without = factory.capture(false, false);
+        Snapshot with = factory.capture(false, true);
+        Snapshot without = factory.capture(false, false);
 
         assertEquals(1_520L, with.quantity(FIRE_RUNE));
         assertEquals(40L, with.quantity(CHAOS_RUNE));
@@ -53,7 +54,21 @@ public class ContainerSnapshotFactoryRunePouchTest
         assertEquals(20L, without.quantity(FIRE_RUNE));
         assertEquals(0L, without.quantity(CHAOS_RUNE));
         // Empty slot with a stale quantity contributes nothing.
-        assertEquals(3, with.diff(new ContainerSnapshot(new HashMap<>())).size());
+        assertEquals(3, with.diff(new Snapshot(new HashMap<>())).size());
+    }
+
+    @Test
+    public void essencePouchStockJoinsInventoryWhenEnabled()
+    {
+        Map<Integer, Integer> varbits = new HashMap<>();
+        varbits.put(VarbitID.SMALL_ESSENCE_POUCH, 28);
+        varbits.put(VarbitID.COLOSSAL_ESSENCE_POUCH, 3);
+        Snapshot with = new SnapshotFactory(
+            client(varbits, new HashMap<>(), new Item(995, 7)), null).capture(false, true);
+        Snapshot without = new SnapshotFactory(
+            client(varbits, new HashMap<>(), new Item(995, 7)), null).capture(false, false);
+        assertEquals(31L, with.quantity(ItemID.BLANKRUNE_HIGH));
+        assertEquals(0L, without.quantity(ItemID.BLANKRUNE_HIGH));
     }
 
     @Test
@@ -62,7 +77,7 @@ public class ContainerSnapshotFactoryRunePouchTest
         Map<Integer, Integer> varbits = new HashMap<>();
         varbits.put(VarbitID.RUNE_POUCH_TYPE_1, 4);
         varbits.put(VarbitID.RUNE_POUCH_QUANTITY_1, 0);
-        ContainerSnapshotFactory factory = new ContainerSnapshotFactory(
+        SnapshotFactory factory = new SnapshotFactory(
             client(varbits, new HashMap<>(), new Item(995, 7)), null);
 
         assertEquals(0L, factory.capture(false, true).quantity(FIRE_RUNE));
@@ -76,18 +91,18 @@ public class ContainerSnapshotFactoryRunePouchTest
         varbits.put(VarbitID.RUNE_POUCH_QUANTITY_1, 100);
         Map<Integer, Integer> runeEnum = new HashMap<>();
         runeEnum.put(4, FIRE_RUNE);
-        ContainerSnapshot before = new ContainerSnapshotFactory(
+        Snapshot before = new SnapshotFactory(
             client(varbits, runeEnum, new Item(FIRE_RUNE, 50)), null).capture(false, true);
 
         // Fill: 50 runes move from the inventory into the pouch.
         varbits.put(VarbitID.RUNE_POUCH_QUANTITY_1, 150);
-        ContainerSnapshot filled = new ContainerSnapshotFactory(client(varbits, runeEnum), null)
+        Snapshot filled = new SnapshotFactory(client(varbits, runeEnum), null)
             .capture(false, true);
         assertTrue("fill nets to zero", filled.diff(before).isEmpty());
 
         // Cast: five runes leave the pouch with no inventory change at all.
         varbits.put(VarbitID.RUNE_POUCH_QUANTITY_1, 145);
-        ContainerSnapshot cast = new ContainerSnapshotFactory(client(varbits, runeEnum), null)
+        Snapshot cast = new SnapshotFactory(client(varbits, runeEnum), null)
             .capture(false, true);
         assertEquals(Long.valueOf(-5L), cast.diff(filled).get(FIRE_RUNE));
     }
@@ -95,10 +110,10 @@ public class ContainerSnapshotFactoryRunePouchTest
     @Test
     public void onlyPouchVarbitsAreRecognised()
     {
-        assertTrue(ContainerSnapshotFactory.isPouchVarbit(VarbitID.RUNE_POUCH_TYPE_1));
-        assertTrue(ContainerSnapshotFactory.isPouchVarbit(VarbitID.RUNE_POUCH_QUANTITY_6));
-        assertFalse(ContainerSnapshotFactory.isPouchVarbit(VarbitID.LOOTINGBAG_USEALLITEMS));
-        assertFalse(ContainerSnapshotFactory.isPouchVarbit(-1));
+        assertTrue(SnapshotFactory.isPouchVarbit(VarbitID.RUNE_POUCH_TYPE_1));
+        assertTrue(SnapshotFactory.isPouchVarbit(VarbitID.RUNE_POUCH_QUANTITY_6));
+        assertFalse(SnapshotFactory.isPouchVarbit(VarbitID.LOOTINGBAG_USEALLITEMS));
+        assertFalse(SnapshotFactory.isPouchVarbit(-1));
     }
 
     @Test
@@ -107,10 +122,10 @@ public class ContainerSnapshotFactoryRunePouchTest
         Map<Integer, Integer> varbits = new HashMap<>();
         varbits.put(VarbitID.RUNE_POUCH_TYPE_1, 4);
         varbits.put(VarbitID.RUNE_POUCH_QUANTITY_1, 100);
-        ContainerSnapshot snapshot = new ContainerSnapshotFactory(
+        Snapshot snapshot = new SnapshotFactory(
             client(varbits, null, new Item(995, 7)), null).capture(false, true);
         assertEquals(7L, snapshot.quantity(995));
-        assertNull(snapshot.diff(new ContainerSnapshot(new HashMap<>())).get(FIRE_RUNE));
+        assertNull(snapshot.diff(new Snapshot(new HashMap<>())).get(FIRE_RUNE));
     }
 
     @Test
@@ -136,9 +151,9 @@ public class ContainerSnapshotFactoryRunePouchTest
             }
             return null;
         });
-        ContainerSnapshotFactory factory = new ContainerSnapshotFactory(client, null);
+        SnapshotFactory factory = new SnapshotFactory(client, null);
 
-        ContainerSnapshot withEquipment = factory.captureDeathHeld();
+        Snapshot withEquipment = factory.captureDeathHeld();
 
         assertEquals(20L, withEquipment.quantity(FIRE_RUNE));
         assertEquals(50L, withEquipment.quantity(995));

@@ -22,11 +22,11 @@ public class PvmBagRecoveryTest {
             @Override public int stabilizationTicks(){return 0;}
         });e.ensureSession(1000);
         var held=Map.of(7946,27L,8013,9L);
-        e.setBaseline(new ContainerSnapshot(held));mark(e,held,Map.of());
+        e.setBaseline(new Snapshot(held));mark(e,held,Map.of());
         for(int i=0;i<3;i++)e.bankClosed();
         PvpGravestoneTest.settle(e,Map.of(8013,3L),3000);
         assertEquals(33,FixtureReads.deathStatus(e).items);
-        assertTrue(e.noteReclaimIntent(BossRetrievalCatalogue.serviceFor("Loot","Grave"),20));
+        assertTrue(e.death.noteReclaimIntent(BossRetrievalCatalogue.serviceFor("Loot","Grave"),20));
         PvpGravestoneTest.settle(e,Map.of(8013,9L),4000);
         assertEquals(27,FixtureReads.deathStatus(e).items);
         for(int i=1;i<=27;i++){
@@ -46,14 +46,14 @@ public class PvmBagRecoveryTest {
         assertEquals(0,e.session().pk().deaths);
     }
     @Test public void sameItemInBagAndPackSupportsPartialReturnsAndRestart() {
-        var e=engine();e.setBaseline(new ContainerSnapshot(Map.of(1079,1L)));
+        var e=engine();e.setBaseline(new Snapshot(Map.of(1079,1L)));
         mark(e,Map.of(1079,1L),BAG);PvpGravestoneTest.settle(e,Map.of(),3000);
         PvpGravestoneTest.settle(e,Map.of(1079,2L),4000);
         assertEquals(696,FixtureReads.deathStatus(e).items);
         var gson=new Gson();var state=gson.fromJson(gson.toJson(e.savedState()),SavedState.class);
         var next=engine();next.restore(state,5000);next.resume(5100,PauseReason.IDLE,PauseReason.RECOVERY);
-        next.setBaseline(new ContainerSnapshot(Map.of(1079,2L)));
-        assertTrue(next.noteReclaimIntent(BossRetrievalCatalogue.serviceFor("Loot","Grave"),20));
+        next.setBaseline(new Snapshot(Map.of(1079,2L)));
+        assertTrue(next.death.noteReclaimIntent(BossRetrievalCatalogue.serviceFor("Loot","Grave"),20));
         var all=new HashMap<>(BAG);all.put(1079,3L);PvpGravestoneTest.settle(next,all,6000);
         assertEquals(0,next.metrics(7000).net);assertNull(next.savedState().pendingDeathReclaim);
     }
@@ -72,15 +72,15 @@ public class PvmBagRecoveryTest {
     }
     @Test public void observedFeeStaysLossWhileBagReturnsStayNeutral() {
         var e=engine();mark(e,Map.of(),Map.of(1079,2L));
-        e.setBaseline(new ContainerSnapshot(Map.of(995,100_000L)));
-        assertTrue(e.noteReclaimIntent(BossRetrievalCatalogue.serviceFor("Loot","Grave"),20));
+        e.setBaseline(new Snapshot(Map.of(995,100_000L)));
+        assertTrue(e.death.noteReclaimIntent(BossRetrievalCatalogue.serviceFor("Loot","Grave"),20));
         PvpGravestoneTest.settle(e,Map.of(1079,2L,995,50_000L),3000);
         assertEquals(-50_000,e.metrics(4000).net);
         assertEquals(0,e.metrics(4000).income);
         assertEquals(e.metrics(4000).cost,e.metrics(4000).other);
     }
     @Test public void physicalBagIsDestroyedWhileItsContentsRemainOwned() {
-        var e=engine();e.setBaseline(new ContainerSnapshot(Map.of(11941,1L)));
+        var e=engine();e.setBaseline(new Snapshot(Map.of(11941,1L)));
         mark(e,Map.of(11941,1L),BAG);PvpGravestoneTest.settle(e,Map.of(),3000);
         assertEquals(-6,e.metrics(4000).net);
         assertFalse(e.death.items.containsKey(11941));
@@ -99,7 +99,7 @@ public class PvmBagRecoveryTest {
         assertFalse(FixtureReads.deathStatus(e).pending);
         mark(e,Map.of(),Map.of(24595,2L));
         assertEquals(4,FixtureReads.deathStatus(e).items);
-        assertTrue(e.noteReclaimIntent(BossRetrievalCatalogue.serviceFor("Loot","Grave"),20));
+        assertTrue(e.death.noteReclaimIntent(BossRetrievalCatalogue.serviceFor("Loot","Grave"),20));
         PvpGravestoneTest.settle(e,Map.of(1079,2L,24595,2L),3000);
         assertEquals(0,e.metrics(4000).income);
     }
@@ -107,7 +107,7 @@ public class PvmBagRecoveryTest {
         for(boolean wilderness:new boolean[]{true,false}) {
             var f=new LootingBagPkLossTest.Fixture();f.dangerous=wilderness;f.plugin.combat=0;
             f.plugin.targets.ready();f.plugin.targets.npc=true;f.engine.rememberBag(BAG);
-            f.engine.setBaseline(new ContainerSnapshot(Map.of(f.bagId,1L)));
+            f.engine.setBaseline(new Snapshot(Map.of(f.bagId,1L)));
             f.die();
             assertEquals(wilderness?697:0,FixtureReads.deathStatus(f.engine).items);
             assertTrue(f.engine.bagStock().isEmpty());
@@ -123,7 +123,7 @@ public class PvmBagRecoveryTest {
         for(int i=0;i<DeathReclaimLifecycle.AWAIT_TICKS;i++)e.death.tick(false);
         e.markPkDeath(3000,Map.of(),Map.of(),e.events.owner);
         assertEquals(2,FixtureReads.deathStatus(e).items);
-        assertTrue(e.noteReclaimIntent(BossRetrievalCatalogue.serviceFor("Loot","Grave"),20));
+        assertTrue(e.death.noteReclaimIntent(BossRetrievalCatalogue.serviceFor("Loot","Grave"),20));
         PvpGravestoneTest.settle(e,Map.of(1079,2L),4000);
         assertEquals(0,e.metrics(5000).income);assertEquals(1,e.session().pk().deaths);
     }

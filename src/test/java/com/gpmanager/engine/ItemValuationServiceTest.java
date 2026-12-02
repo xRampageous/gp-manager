@@ -393,18 +393,18 @@ public class ItemValuationServiceTest
         Flow essence = service.value(Collections.singletonMap(ItemID.BLOOD_ESSENCE_ACTIVE, 1L)).get(0);
         assertEquals(PriceSource.NO_VALUE, essence.source());
         assertEquals(0L, essence.value);
-        service.alch = true;
-        assertEquals("nor for an ironman's alch values", 0L,
+        assertEquals("an unalchable no-use item stays worth nothing", 0L,
             service.value(Collections.singletonMap(ItemID.BLESSED_BONE_SHARD, 500L)).get(0).value);
-        assertEquals("a crystal shard keeps its alch value (owner rule)", 60_000L,
-            service.value(Collections.singletonMap(ItemID.PRIF_CRYSTAL_SHARD, 1L)).get(0).value);
+        assertEquals("an alch-currency crystal shard keeps its own alch value (owner rule)", 60_000L,
+            service.value(Collections.singletonMap(ItemID.GAUNTLET_CRYSTAL_SHARD, 1L)).get(0).value);
     }
 
-    @Test public void minigameCurrenciesTakeTheirAlchValue()
+    @Test public void activityCurrenciesStayStrippedAndUnpriced()
     {
-        // Owner 2026-11-03: abyssal pearls, stardust, unidentified minerals, golden nuggets and
-        // hallowed marks buy rewards in their own shops, so they keep the alch value the currency
-        // catalogue used to hide; a platform item mapping still never prices them.
+        // Owner 2026-11-19 (reversing 2026-11-03): abyssal pearls, stardust, unidentified
+        // minerals, golden nuggets and hallowed marks are stripped activity currencies; a
+        // direct valuation never invents a price for them and a platform item mapping or
+        // market quote still never reaches them.
         Map<Integer, Integer> alch = new LinkedHashMap<>();
         alch.put(ItemID.ABYSSAL_PEARL, 30);
         alch.put(ItemID.STAR_DUST, 30);
@@ -413,12 +413,12 @@ public class ItemValuationServiceTest
         alch.put(ItemID.HALLOWED_MARK_3, 2_880);
         Valuation service = ModelProbe.valuation(new GpManagerConfig() { },
             id -> composition("Minigame currency", alch.getOrDefault(id, 0)),
-            id -> { fail("a currency must never take a market quote"); return 0; });
+            id -> { fail("a stripped currency must never take a market quote"); return 0; });
         for (Map.Entry<Integer, Integer> entry : alch.entrySet())
         {
             Flow flow = service.value(Collections.singletonMap(entry.getKey(), 1L)).get(0);
-            assertEquals(PriceSource.HIGH_ALCHEMY, flow.source());
-            assertEquals(entry.getKey().toString(), entry.getValue().longValue(), flow.unitPrice);
+            assertEquals(entry.getKey().toString(), PriceSource.UNPRICED, flow.source());
+            assertEquals(entry.getKey().toString(), 0L, flow.unitPrice);
         }
     }
 
@@ -472,7 +472,7 @@ public class ItemValuationServiceTest
             GpManagerConfig config = new GpManagerConfig() { };
             Engine engine = new Engine(potionService(config), new TransactionClassifier(), config);
             engine.ensureSession(1_000L);
-            engine.setBaseline(new ContainerSnapshot(Map.of(2434, 1L)));
+            engine.setBaseline(new Snapshot(Map.of(2434, 1L)));
             int[] ids = {2434, 139, 141, 143};
             for (int i = 0; i < ids.length; i++)
             {
@@ -500,7 +500,7 @@ public class ItemValuationServiceTest
         };
         Engine engine = new Engine(potionService(config), new TransactionClassifier(), config);
         engine.ensureSession(1_000L);
-        engine.setBaseline(new ContainerSnapshot(Map.of(2434, 1L)));
+        engine.setBaseline(new Snapshot(Map.of(2434, 1L)));
         engine.noteConsume(2434, 6, false, ActionKind.DRINK, null);
         Transaction sip = settleDrink(engine, Map.of(139, 1L), 2_000L);
         assertEquals(TransactionType.UNCERTAIN, sip.type());
@@ -518,13 +518,13 @@ public class ItemValuationServiceTest
         };
         Engine engine = new Engine(potionService(config), new TransactionClassifier(), config);
         engine.ensureSession(1_000L);
-        engine.setBaseline(new ContainerSnapshot(Map.of(2434, 1L)));
+        engine.setBaseline(new Snapshot(Map.of(2434, 1L)));
         OfferSlots offers = new OfferSlots();
         for (net.runelite.api.GrandExchangeOfferState state : List.of(
             net.runelite.api.GrandExchangeOfferState.BUYING, net.runelite.api.GrandExchangeOfferState.BOUGHT))
         {
             boolean filled = state == net.runelite.api.GrandExchangeOfferState.BOUGHT;
-            OfferSlots.Transition transition = offers.observe(new OfferSlots.Snapshot(
+            OfferSlots.Transition transition = offers.observe(new OfferSlots.Slot(
                 0, state, 139, 1, filled ? 1 : 0, 5000, filled ? 5000 : 0)).orElse(null);
             engine.noteGeOffer(transition, "Prayer potion(3)", filled ? 1_600L : 1_300L);
         }
@@ -543,7 +543,7 @@ public class ItemValuationServiceTest
     static Transaction settleDrink(Engine engine, Map<Integer, Long> inventory, long now)
     {
         engine.markDirty();
-        ContainerSnapshot snapshot = new ContainerSnapshot(inventory);
+        Snapshot snapshot = new Snapshot(inventory);
         assertNull(engine.processIfDirty(snapshot, now, null));
         assertNull(engine.processIfDirty(snapshot, now + 600L, null));
         Transaction sip = engine.processIfDirty(snapshot, now + 1_200L, null);

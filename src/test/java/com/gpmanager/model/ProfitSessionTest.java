@@ -19,17 +19,17 @@ public class ProfitSessionTest
         Transaction transaction = Tx.of(1_100L, TransactionType.LOOT, Context.LOOT,
             "Loot", true, Collections.singletonList(new Flow(526, "Bones", 4L, 100, 400L)));
         session.addTransaction(transaction, 100, false);
-        assertTrue(session.correctTransaction(transaction.id(), Correction.REVENUE, "First reason"));
-        assertTrue(session.correctTransaction(transaction.id(), Correction.COST, "Second reason"));
+        assertTrue(FixtureReads.correct(session, transaction.id(), Correction.REVENUE, "First reason"));
+        assertTrue(FixtureReads.correct(session, transaction.id(), Correction.COST, "Second reason"));
         session = new Gson().fromJson(new Gson().toJson(session), Session.class);
-        assertTrue(session.undoCorrection());
-        transaction = session.findTransaction(transaction.id());
+        assertTrue(session.undoEdit());
+        transaction = session.lookup(transaction.id());
         assertEquals("First reason", transaction.correctionReason());
         assertTrue(session.splitItem(transaction.id(), 526, 2L, "Sharing"));
-        assertTrue(session.undoCorrection());
+        assertTrue(session.undoEdit());
         assertEquals("First reason", transaction.correctionReason());
         assertEquals(400L, session.metrics(1_600L).net);
-        assertTrue(session.undoCorrection());
+        assertTrue(session.undoEdit());
         assertEquals("", transaction.correctionReason());
         assertEquals(Correction.AUTO, transaction.correction());
     }
@@ -42,14 +42,14 @@ public class ProfitSessionTest
         Transaction transaction = Tx.of(1_100L, TransactionType.LOOT, Context.LOOT,
             "Loot", true, Collections.singletonList(new Flow(526, "Bones", 1L, 100, 100L)));
         session.addTransaction(transaction, 100, false);
-        assertTrue(session.correctTransaction(transaction.id(), Correction.REVENUE, "A"));
-        assertTrue(session.correctTransaction(transaction.id(), Correction.REVENUE, "B"));
-        assertTrue(session.correctTransaction(transaction.id(), Correction.COST, "C"));
+        assertTrue(FixtureReads.correct(session, transaction.id(), Correction.REVENUE, "A"));
+        assertTrue(FixtureReads.correct(session, transaction.id(), Correction.REVENUE, "B"));
+        assertTrue(FixtureReads.correct(session, transaction.id(), Correction.COST, "C"));
         session = new Gson().fromJson(new Gson().toJson(session), Session.class);
-        assertTrue(session.undoCorrection());
-        transaction = session.findTransaction(transaction.id());
+        assertTrue(session.undoEdit());
+        transaction = session.lookup(transaction.id());
         assertEquals("B", transaction.correctionReason());
-        assertTrue(session.undoCorrection());
+        assertTrue(session.undoEdit());
         assertEquals("A", transaction.correctionReason());
         assertEquals(100L, session.metrics(1_600L).net);
     }
@@ -117,7 +117,7 @@ public class ProfitSessionTest
     }
 
     @Test
-    public void boundsTransactionHistory()
+    public void liveRowsAreNotCapped()
     {
         Session session = new Session("Test", 0L, SessionMode.GENERAL);
         for (int index = 0; index < 5; index++)
@@ -133,11 +133,10 @@ public class ProfitSessionTest
                 3, false);
         }
 
-        assertEquals(3, session.transactions().size());
-        assertTrue(session.transactions().get(0).timestamp >= 2L);
+        assertEquals("the live window is bounded only by detail retention", 5, session.transactions().size());
         assertEquals(5L, session.metrics(5_000L).net);
-        assertEquals("three rows held, two compacted", 3, SessionCounts.counted(session));
-        assertEquals(2L, session.compactedTransactionCount);
+        assertEquals(5, SessionCounts.counted(session));
+        assertEquals(0L, session.compactedTransactionCount);
     }
 
     @Test
@@ -148,13 +147,14 @@ public class ProfitSessionTest
             Context.GENERIC, "Review", false,
             Collections.singletonList(new Flow(1, "Loot", 1, 100, 100)));
         session.addTransaction(corrected, 1, false);
-        session.correctTransaction(corrected.id(), Correction.REVENUE, "Manual correction");
+        FixtureReads.correct(session, corrected.id(), Correction.REVENUE, "Manual correction");
         session.addTransaction(Tx.of(3L, TransactionType.CONSUMPTION,
             Context.GENERIC, "Cost", true,
             Collections.singletonList(new Flow(2, "Food", -1, 25, -25))), 1, false);
         session.addTransaction(Tx.of(4L, TransactionType.TRANSFER,
             Context.TRANSFER, "Bank", false,
             Collections.singletonList(new Flow(3, "Coins", 1000, 1, 1000))), 1, false);
+        session.compactBefore(4L, null);
 
         com.google.gson.Gson gson = new com.google.gson.Gson();
         Session restored = gson.fromJson(gson.toJson(session), Session.class);
@@ -176,7 +176,8 @@ public class ProfitSessionTest
             Context.GENERIC, "Manual cost", true,
             Collections.singletonList(new Flow(1, "Item", 1, 50, 50L)));
         session.addTransaction(correctedGain, 1, false);
-        assertTrue(session.correctTransaction(correctedGain.id(), Correction.COST, "Owner correction"));
+        assertTrue(FixtureReads.correct(session, correctedGain.id(), Correction.COST, "Owner correction"));
+        session.compactBefore(2L, null);
         session.addTransaction(Tx.of(3L, TransactionType.LOOT,
             Context.LOOT, "Later gain", true,
             Collections.singletonList(new Flow(2, "Later item", 1, 1, 1L))), 1, false);
@@ -211,6 +212,7 @@ public class ProfitSessionTest
         session.addTransaction(cost(TransactionType.PK_DEATH_LOSS, "Death", 3, -300L), 1, false);
         session.addTransaction(cost(TransactionType.CONSUMPTION, "Death reclaim", 4, -25L), 1, false);
         session.addTransaction(cost(TransactionType.CONSUMPTION, "Food", 5, -50L), 1, false);
+        session.compactBefore(5L, null);
         com.google.gson.Gson gson = new com.google.gson.Gson();
         session = gson.fromJson(gson.toJson(session), Session.class);
 
@@ -283,13 +285,13 @@ public class ProfitSessionTest
             Collections.singletonList(new Flow(1, "Item", -1, 500, -500)));
         session.addTransaction(transaction, 10, false);
 
-        session.correctTransaction(transaction.id(), Correction.REVENUE, "Manual correction");
+        FixtureReads.correct(session, transaction.id(), Correction.REVENUE, "Manual correction");
         assertEquals(500L, session.metrics(3_000L).net);
         assertEquals(1, ModelProbe.activeCorrections(session).size());
         assertEquals("Manual correction", transaction.correctionReason());
         assertEquals("Manual correction", ModelProbe.activeCorrections(session).get(0).reason());
 
-        session.correctTransaction(transaction.id(), Correction.AUTO, "Rechecked against loot timeline");
+        FixtureReads.correct(session, transaction.id(), Correction.AUTO, "Rechecked against loot timeline");
         assertEquals(-500L, session.metrics(5_000L).net);
         assertEquals(2, ModelProbe.activeCorrections(session).size());
         assertEquals("Rechecked against loot timeline", transaction.correctionReason());
@@ -308,9 +310,9 @@ public class ProfitSessionTest
             true,
             Collections.singletonList(new Flow(1, "Item", -1, 500, -500)));
         session.addTransaction(transaction, 10, false);
-        session.correctTransaction(transaction.id(), Correction.REVENUE, "Audit fix");
+        FixtureReads.correct(session, transaction.id(), Correction.REVENUE, "Audit fix");
 
-        assertTrue(session.undoCorrection());
+        assertTrue(session.undoEdit());
         assertEquals(-500L, session.metrics(4_000L).net);
         assertEquals(0, ModelProbe.activeCorrections(session).size());
         assertEquals(1, session.correctionHistory.size());
@@ -320,7 +322,7 @@ public class ProfitSessionTest
         Session restored = new Gson().fromJson(new Gson().toJson(session), Session.class);
         assertEquals(1, restored.correctionHistory.size());
         assertTrue(restored.correctionHistory.get(0).undone);
-        assertFalse("an undone decision is never undone twice", restored.undoCorrection());
+        assertFalse("an undone decision is never undone twice", restored.undoEdit());
     }
 
     /** A saved split decision reloads and undoes back to the full gain. */
@@ -341,10 +343,10 @@ public class ProfitSessionTest
 
         Gson gson = new Gson();
         Session restored = gson.fromJson(gson.toJson(session), Session.class);
-        assertTrue(restored.undoCorrection());
+        assertTrue(restored.undoEdit());
         assertEquals("the saved flow snapshot restores the full gain", 1_000L,
             restored.metrics(5_000L).net);
-        assertEquals(10L, restored.findTransaction(transaction.id()).quantity(1, true));
+        assertEquals(10L, restored.lookup(transaction.id()).quantity(1, true));
     }
 
     @Test
@@ -359,12 +361,12 @@ public class ProfitSessionTest
             true,
             Collections.singletonList(new Flow(1, "Item", -1, 500, -500)));
         session.addTransaction(transaction, 10, false);
-        session.correctTransaction(transaction.id(), Correction.REVENUE, "First");
-        session.correctTransaction(transaction.id(), Correction.IGNORE, "Second");
+        FixtureReads.correct(session, transaction.id(), Correction.REVENUE, "First");
+        FixtureReads.correct(session, transaction.id(), Correction.IGNORE, "Second");
 
-        assertTrue(session.undoCorrection());
+        assertTrue(session.undoEdit());
         assertEquals(Correction.REVENUE, transaction.correction());
-        assertTrue(session.undoCorrection());
+        assertTrue(session.undoEdit());
         assertEquals(Correction.AUTO, transaction.correction());
         assertEquals(0, ModelProbe.activeCorrections(session).size());
         assertEquals(2, session.correctionHistory.size());
@@ -414,7 +416,7 @@ public class ProfitSessionTest
     }
 
     @Test
-    public void undoHistoryIsBoundedAndRestoreRespectsTransactionCapacity()
+    public void undoHistoryIsBoundedAndRestoreAddsTheRemovedTransaction()
     {
         Session session = new Session("Test", 0L, SessionMode.GENERAL);
         for (int index = 0; index < 40; index++)
@@ -441,13 +443,12 @@ public class ProfitSessionTest
         bounded.undoTransaction();
         bounded.addTransaction(second, 1, false);
         assertEquals(first.id(), bounded.restoreUndo().id());
-        assertEquals(1, bounded.transactions().size());
-        assertEquals(first.id(), bounded.transactions().get(0).id());
-        // Restoring into a full ledger displaces the newer retained row. It
-        // must remain in full-session totals through compaction.
+        assertEquals(2, bounded.transactions().size());
+        assertEquals(second.id(), bounded.transactions().get(0).id());
+        assertEquals(first.id(), bounded.transactions().get(1).id());
         assertEquals(30L, bounded.metrics(54_000L).net);
-        assertEquals("one row held, one compacted", 1, SessionCounts.counted(bounded));
-        assertEquals(1L, bounded.compactedTransactionCount);
+        assertEquals(2, SessionCounts.counted(bounded));
+        assertEquals(0L, bounded.compactedTransactionCount);
     }
 
     @Test
@@ -463,7 +464,7 @@ public class ProfitSessionTest
             Collections.singletonList(new Flow(1, "Food", -1, 100, -100)));
         session.addTransaction(supply, 10, false);
 
-        String encounter = session.addEncounter(true, 2_000L);
+        String encounter = session.addEncounter(true);
         session.attachRecentCosts(encounter, 2_000L, 10_000L);
 
         Transaction loot = Tx.of(
@@ -481,7 +482,7 @@ public class ProfitSessionTest
         assertEquals(1, session.pk().kills);
         assertEquals(0, session.pk().deaths);
         assertEquals("loot less the attached food", 900L, session.bestKill());
-        assertEquals("PKing", session.activityHint());
+        assertEquals("PKing", session.activity());
         assertEquals(TransactionType.PK_SUPPLY_COST, supply.original());
     }
 
@@ -497,14 +498,14 @@ public class ProfitSessionTest
             Collections.singletonList(new Flow(2, "Loot", 1L, 1_000, 1_000L)));
         session.addTransaction(food, 2, false);
         session.addTransaction(loot, 2, false);
-        String kill = session.addEncounter(true, 2_100L);
+        String kill = session.addEncounter(true);
         session.attachToEncounter(food.id(), kill, true);
         session.attachToEncounter(loot.id(), kill, false);
 
         assertEquals(900L, session.bestKill());
-        assertTrue(session.correctTransaction(loot.id(), Correction.IGNORE, "Correction regression"));
+        assertTrue(FixtureReads.correct(session, loot.id(), Correction.IGNORE, "Correction regression"));
         assertEquals("a losing kill is never the best", 0L, session.bestKill());
-        assertTrue(session.undoCorrection());
+        assertTrue(session.undoEdit());
         assertEquals(900L, session.bestKill());
 
         Transaction fillerOne = Tx.of(5_000L, TransactionType.ADJUSTMENT,
@@ -528,14 +529,14 @@ public class ProfitSessionTest
     public void pkStreakIsSignedAndResetsAtEncounterTypeChanges()
     {
         Session session = new Session("PK streak", 1L, SessionMode.AUTO);
-        session.addEncounter(true, 10L);
-        session.addEncounter(true, 20L);
-        session.addEncounter(false, 30L);
-        session.addEncounter(false, 40L);
-        session.addEncounter(false, 50L);
+        session.addEncounter(true);
+        session.addEncounter(true);
+        session.addEncounter(false);
+        session.addEncounter(false);
+        session.addEncounter(false);
         assertEquals(-3, session.pk().streak);
 
-        session.addEncounter(true, 60L);
+        session.addEncounter(true);
         assertEquals(1, session.pk().streak);
         assertEquals(2, session.pk().bestStreak);
     }

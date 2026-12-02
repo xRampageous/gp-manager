@@ -14,9 +14,10 @@ public class FirstUseCopyTest
     public void theEmptyCardNamesWhatStartsTracking() throws Exception
     {
         SidebarPanel automatic = panel(new GpManagerConfig() {});
+        onEdt(() -> { automatic.shell.show(Shell.GRINDS); return null; });
         refresh(automatic);
         assertEquals("Tracking starts with your first gameplay", automatic.live.recent.emptyText);
-        assertNotNull("starting remains available on Grinds", DirectHeaderControlsTest.find(automatic.plans.bar, "Start Grind"));
+        assertNotNull("starting remains available on Grinds", DirectHeaderControlsTest.find(automatic.plans.runLists, "Start"));
 
         SidebarPanel manual = panel(new GpManagerConfig()
         {

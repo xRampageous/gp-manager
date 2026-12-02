@@ -130,7 +130,7 @@ public class WearAndCurrencyTest
     private void start()
     {
         engine.startCustom("Barrows", now);
-        engine.setBaseline(new ContainerSnapshot(new HashMap<>(inventory)));
+        engine.setBaseline(new Snapshot(new HashMap<>(inventory)));
     }
 
     private Transaction change(Object... idsAndDeltas)
@@ -142,8 +142,8 @@ public class WearAndCurrencyTest
         inventory.values().removeIf(quantity -> quantity == 0L);
         int before = engine.session().transactions().size();
         now += 3_000L;
-        engine.processIfDirty(new ContainerSnapshot(new HashMap<>(inventory)), now, null);
-        engine.processIfDirty(new ContainerSnapshot(new HashMap<>(inventory)), now + 600L, null);
+        engine.processIfDirty(new Snapshot(new HashMap<>(inventory)), now, null);
+        engine.processIfDirty(new Snapshot(new HashMap<>(inventory)), now + 600L, null);
         List<Transaction> all = engine.session().transactions();
         return all.size() > before ? all.get(all.size() - 1) : null;
     }

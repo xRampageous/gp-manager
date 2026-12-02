@@ -24,10 +24,10 @@ public class ProductionCustodyRecipeTest {
             });return flows;
         };
         var slots=new OfferSlots();
-        f.engine.noteGeOffer(slots.observe(new OfferSlots.Snapshot(0,BUYING,561,1,0,100,0)).get(),"Nature rune",f.at);
+        f.engine.noteGeOffer(slots.observe(new OfferSlots.Slot(0,BUYING,561,1,0,100,0)).get(),"Nature rune",f.at);
         f.become(coins(before,900));
         assertEquals(0,f.live().net);
-        f.engine.noteGeOffer(slots.observe(new OfferSlots.Snapshot(0,CANCELLED_BUY,561,1,0,100,0)).get(),"Nature rune",f.at);
+        f.engine.noteGeOffer(slots.observe(new OfferSlots.Slot(0,CANCELLED_BUY,561,1,0,100,0)).get(),"Nature rune",f.at);
         f.engine.noteGeCollect(f.at);
         return f;
     }
@@ -53,7 +53,7 @@ public class ProductionCustodyRecipeTest {
             var f=refund(DOUGH_BEFORE);
             if(inventoryFirst) {
                 f.engine.markDirty();
-                assertNull(f.engine.processIfDirty(new ContainerSnapshot(coins(DOUGH_AFTER,1000)),f.at+=600,null));
+                assertNull(f.engine.processIfDirty(new Snapshot(coins(DOUGH_AFTER,1000)),f.at+=600,null));
             }
             f.use(false);
             recipe(f,f.become(coins(DOUGH_AFTER,1000)),DOUGH_BEFORE,DOUGH_AFTER);
@@ -82,7 +82,7 @@ public class ProductionCustodyRecipeTest {
             if(boundary.equals("expired"))f.engine.events.tick(100);
             if(boundary.equals("owner"))f.engine.events.owner(1);
             if(boundary.equals("tracking")) {
-                f.engine.resetTracking(false);f.engine.setBaseline(new ContainerSnapshot(coins(DOUGH_BEFORE,900)));
+                f.engine.resetSignals(false);f.engine.setBaseline(new Snapshot(coins(DOUGH_BEFORE,900)));
             }
             assertNotEquals(boundary,TransactionType.PROCESSING,f.become(coins(DOUGH_AFTER,1000)).type());
         }
@@ -117,8 +117,8 @@ public class ProductionCustodyRecipeTest {
         assertTrue(f.engine.correctEntries(f.live().recent.get(0).receipts,Correction.IGNORE));
         assertEquals(0,f.live().net);
         var restored=ProductionRecipeTest.engine();restored.restore(SaveCopies.copy(f.engine.savedState()),f.at);
-        assertTrue(restored.undoCorrection());
+        assertTrue(restored.undoEdit());
         assertEquals(73,restored.metrics(f.at+1).net);
-        assertEquals(original,JsonCodec.gson().toJson(restored.session().findTransaction(made.id()).flows()));
+        assertEquals(original,JsonCodec.gson().toJson(restored.session().lookup(made.id()).flows()));
     }
 }

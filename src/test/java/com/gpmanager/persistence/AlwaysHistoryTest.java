@@ -30,7 +30,7 @@ public class AlwaysHistoryTest {
             assertNotNull("stored history must be loaded despite the old off preference", h.engine.session());
             assertEquals("Saved earlier", h.engine.session().name());
             assertEquals(500, h.engine.metrics(NOW).net);
-            assertEquals(ALICE, h.disk.activeIdentity);
+            assertEquals(ALICE, h.disk.owner);
             assertTrue(h.disk.isTrackingReady());
         }
     }
@@ -63,7 +63,7 @@ public class AlwaysHistoryTest {
     private static class Harness implements AutoCloseable {
         final Engine engine = TargetFreshStartTest.engine();
         final SessionRepository repository;
-        final OrderedPersistenceWriter writer;
+        final PersistenceWriter writer;
         final Persistence disk;
         final GpManagerPlugin plugin;
         final GpManagerConfig config;
@@ -79,9 +79,9 @@ public class AlwaysHistoryTest {
             seed.session().rename("Saved earlier");
             TargetFreshStartTest.coins(seed, NOW, 500);
             assertTrue(repository.save(new WriteIntent(ALICE, repository.generation, 0, seed.exportState(), null)));
-            writer = new OrderedPersistenceWriter(repository);
+            writer = new PersistenceWriter(repository);
             disk = new Persistence(null, null, repository, writer, engine) {
-                @Override TrackingIdentity resolveCurrentIdentity() { return ALICE; }
+                @Override TrackingIdentity currentIdentity() { return ALICE; }
                 @Override void syncIdentityAsync() {
                     assertTrue(switchIdentity(ALICE, true));
                 }

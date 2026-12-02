@@ -113,7 +113,7 @@ public class ValuationGapFixTest {
         }
     }
 
-    @Test public void manualAndIronmanPrioritiesStayAheadOfIdentityFallback() {
+    @Test public void manualOverridesStayAheadOfIdentityFallback() {
         int id = ItemID.SAILORS_AMULET_EMPTY, parent = ItemID.SAILORS_AMULET;
         var definitions = Map.of(id, definition(id, "Inert amulet", 210, false),
                 parent, definition(parent, "Charged amulet", 17, false));
@@ -123,10 +123,6 @@ public class ValuationGapFixTest {
                 candidate -> false, Valuation.Economy.NORMAL);
         assertEquals(999, value(manual, id).unitPrice);
         assertEquals(PriceSource.MANUAL_OVERRIDE, value(manual, id).source());
-        var iron = service(definitions, Map.of());
-        iron.alch = true;
-        assertEquals(210, value(iron, id).unitPrice);
-        assertEquals(PriceSource.HIGH_ALCHEMY, value(iron, id).source());
     }
 
     @Test public void verifiedCurrencyFallbacksUseOwnHaOrKnownZero() {
@@ -138,11 +134,14 @@ public class ValuationGapFixTest {
         }
     }
 
-    @Test public void theFiveExistingCurrencyRatesAndZeroExceptionsAreUnchanged() {
+    @Test public void theFiveActivityCurrenciesAreStrippedAndUnpriced() {
+        // Owner 2026-11-19 (reversing 2026-11-03): these are stripped activity currencies; a
+        // direct valuation stays unpriced and a platform mapping never reaches them.
         for (var entry : Map.of(26792, 30, 25527, 30, 21341, 30, 12012, 60, 24711, 2880).entrySet()) {
             int id = entry.getKey();
-            assertEquals(entry.getValue().longValue(),
-                    value(service(Map.of(id, definition(id, "Existing currency", entry.getValue(), false)), Map.of()), id).unitPrice);
+            var flow = value(service(Map.of(id, definition(id, "Existing currency", entry.getValue(), false)), Map.of()), id);
+            assertEquals(PriceSource.UNPRICED, flow.source());
+            assertEquals(0, flow.unitPrice);
         }
         for (int id : Valuation.WORTHLESS) {
             var flow = value(service(Map.of(id, definition(id, "Existing zero exception", 60_000, false)), Map.of()), id);
@@ -176,8 +175,8 @@ public class ValuationGapFixTest {
         });
         JsonCodec.bind(new com.google.gson.Gson());
         engine.startCustom("Zero proxy", NOW);
-        engine.setBaseline(new ContainerSnapshot(Map.of()));
-        var next = new ContainerSnapshot(Map.of(ItemID.SPIRIT_FLAKES, 2L));
+        engine.setBaseline(new Snapshot(Map.of()));
+        var next = new Snapshot(Map.of(ItemID.SPIRIT_FLAKES, 2L));
         engine.processIfDirty(next, NOW + 3000, null);
         engine.processIfDirty(next, NOW + 3600, null);
         assertEquals(1, engine.session().transactions().size());
@@ -187,14 +186,13 @@ public class ValuationGapFixTest {
         assertEquals(0, engine.metrics(NOW + 4000).net);
     }
 
-    @Test public void spoilsOfWarIsADeferredContainerEvenWithAlchemyAndOverride() {
+    @Test public void spoilsOfWarIsADeferredContainerEvenWithOverride() {
         int id = ItemID.SOUL_WARS_SPOILS;
         var service = new Valuation(new GpManagerConfig() {
             @Override public String manualPriceOverrides() { return id + "=999"; }
         }, candidate -> definition(candidate, "Spoils of War", 100, false),
                 (candidate, active) -> { fail("a deferred container never queries market"); return 0; },
                 candidate -> false, Valuation.Economy.NORMAL);
-        service.alch = true;
         assertEquals(PriceSource.DEFERRED_CLAIM, value(service, id).source());
         assertEquals(0, value(service, id).value);
     }
@@ -207,8 +205,8 @@ public class ValuationGapFixTest {
         });
         JsonCodec.bind(new com.google.gson.Gson());
         engine.startCustom("Soul Wars", NOW);
-        engine.setBaseline(new ContainerSnapshot(Map.of(id, 1L)));
-        var next = new ContainerSnapshot(Map.of(ItemID.COINS, 1250L));
+        engine.setBaseline(new Snapshot(Map.of(id, 1L)));
+        var next = new Snapshot(Map.of(ItemID.COINS, 1250L));
         engine.processIfDirty(next, NOW + 3000, null);
         engine.processIfDirty(next, NOW + 3600, null);
         var rows = engine.session().transactions();

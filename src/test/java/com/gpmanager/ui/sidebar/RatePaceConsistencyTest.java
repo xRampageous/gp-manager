@@ -28,7 +28,7 @@ public class RatePaceConsistencyTest
         assertEquals("Calculating…", LivePage.rateText(live.ready, live.rate));
 
         GrindsData grinds =
-            GrindsData.capture(engine, now, false, null);
+            GrindsData.capture(engine, now);
         assertFalse("Grinds must agree with Live", grinds.ready);
         assertEquals("—  GP/h", GrindsPage.rateLine(
             grinds.ready, grinds.rate));
@@ -52,7 +52,7 @@ public class RatePaceConsistencyTest
         assertEquals("0/h", LivePage.rateText(live.ready, live.rate));
 
         GrindsData grinds =
-            GrindsData.capture(engine, now, false, null);
+            GrindsData.capture(engine, now);
         assertTrue(grinds.ready);
         assertEquals("0/h", GrindsPage.rateLine(
             grinds.ready, grinds.rate));
@@ -150,7 +150,7 @@ public class RatePaceConsistencyTest
         engine.session().addTransaction(gain(now - 4 * 60_000L, 1_000L), 2_000, false);
         long net = engine.metrics(now).net;
         long revision = engine.revision();
-        GrindsData.capture(engine, now, false, null);
+        GrindsData.capture(engine, now);
         GrindsData.pace(1_000_000L, 3L * 3_600_000L, net, true, -1L, 300_000L);
         assertEquals("estimates never book", net, engine.metrics(now).net);
         assertEquals("estimates never revise", revision, engine.revision());
@@ -167,7 +167,7 @@ public class RatePaceConsistencyTest
         for (int i = 0; i < 5; i++)
         {
             LiveSnapshot.capture(engine, now, LiveContext.NONE);
-            GrindsData.capture(engine, now, false, null);
+            GrindsData.capture(engine, now);
         }
         assertEquals("derivation never books", net, engine.metrics(now).net);
         assertEquals("derivation never revises", revision, engine.revision());

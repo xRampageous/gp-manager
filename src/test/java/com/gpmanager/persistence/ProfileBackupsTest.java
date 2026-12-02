@@ -24,12 +24,12 @@ public class ProfileBackupsTest
     {
         Path root = temporary.newFolder().toPath();
         SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(root), true);
-        OrderedPersistenceWriter writer = new OrderedPersistenceWriter(repository);
+        PersistenceWriter writer = new PersistenceWriter(repository);
         Engine engine = new Engine(d -> Collections.emptyList(),
             new TransactionClassifier(), new GpManagerConfig() {});
         Persistence coordinator = new Persistence(null, null, repository, writer, engine)
         {
-            @Override TrackingIdentity resolveCurrentIdentity() { return ALICE; }
+            @Override TrackingIdentity currentIdentity() { return ALICE; }
         };
         try
         {

@@ -67,7 +67,7 @@ public class GeRingAuthorityTest
     {
         Harness h = new Harness(7);
         h.inventory = with(h.inventory, RUNE, 10L);
-        h.engine.setBaseline(new ContainerSnapshot(h.inventory));
+        h.engine.setBaseline(new Snapshot(h.inventory));
 
         h.offer(0, SELLING, RUNE, 10, 0, 7, 0);
         h.settle(with(h.inventory, RUNE, 0L));
@@ -126,7 +126,7 @@ public class GeRingAuthorityTest
         h.gain(LOGS, 5L, 775L, h.now - 60_000L);
 
         h.inventory = with(h.inventory, LOGS, 5L);
-        h.engine.setBaseline(new ContainerSnapshot(h.inventory));
+        h.engine.setBaseline(new Snapshot(h.inventory));
         h.offer(0, SELLING, LOGS, 5, 0, 159, 0);
         h.settle(with(h.inventory, LOGS, 0L));
         h.offer(0, SOLD, LOGS, 5, 5, 159, 790);
@@ -159,7 +159,7 @@ public class GeRingAuthorityTest
             engine = engine(quote);
             engine.startCustom("Trading", now);
             inventory.put(COINS, 1_000_000L);
-            engine.setBaseline(new ContainerSnapshot(inventory));
+            engine.setBaseline(new Snapshot(inventory));
         }
 
         void gain(int item, long qty, long value, long at)
@@ -176,7 +176,7 @@ public class GeRingAuthorityTest
         {
             now += 600L;
             OfferSlots.Transition transition = ledger.observe(
-                new OfferSlots.Snapshot(slot, state, item, total, traded, price, spent)).orElse(null);
+                new OfferSlots.Slot(slot, state, item, total, traded, price, spent)).orElse(null);
             if (transition != null)
             {
                 engine.noteGeOffer(transition, name(transition.current.item), now);
@@ -188,7 +188,7 @@ public class GeRingAuthorityTest
             now += 600L;
             inventory = new HashMap<>(next);
             engine.markDirty();
-            ContainerSnapshot snapshot = new ContainerSnapshot(inventory);
+            Snapshot snapshot = new Snapshot(inventory);
             Transaction result = null;
             for (int i = 0; i < 3; i++)
             {

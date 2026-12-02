@@ -36,7 +36,7 @@ public class KeyChestClaimTest
         assertEquals("Brimstone chest", received.activityName());
         assertEquals(PriceSource.DEFERRED_CLAIM, received.flows().get(0).source());
 
-        engine.observeChest("Open", "Brimstone chest");
+        engine.claims.chestClick("Open", "Brimstone chest");
         assertNull("menu click alone is not a claim",
             engine.processIfDirty(snapshot(ItemID.KONAR_KEY, 1L), 2_800L, null));
         PendingClaim pending = engine.pendingClaims().get(0);
@@ -46,7 +46,7 @@ public class KeyChestClaimTest
 
         Map<Integer, Long> afterOpen = new HashMap<>();
         afterOpen.put(CONTENTS_ITEM, 1L);
-        Transaction contents = settle(engine, new ContainerSnapshot(afterOpen), 3_400L);
+        Transaction contents = settle(engine, new Snapshot(afterOpen), 3_400L);
 
         assertNotNull(contents);
         assertEquals(TransactionType.LOOT, contents.type());
@@ -79,12 +79,12 @@ public class KeyChestClaimTest
         Engine engine = engine(FixtureReads.empty());
         Transaction received = settle(engine,
             snapshot(ItemID.KONAR_KEY, 1L), 1_000L);
-        engine.observeChest("Unlock", "Brimstone chest");
+        engine.claims.chestClick("Unlock", "Brimstone chest");
 
         Map<Integer, Long> contentsSnapshot = new HashMap<>();
         contentsSnapshot.put(ItemID.KONAR_KEY, 1L);
         contentsSnapshot.put(CONTENTS_ITEM, 1L);
-        Transaction contents = settle(engine, new ContainerSnapshot(contentsSnapshot), 3_400L);
+        Transaction contents = settle(engine, new Snapshot(contentsSnapshot), 3_400L);
 
         assertNotNull(contents);
         assertEquals(TransactionType.GAIN, contents.type());
@@ -109,10 +109,10 @@ public class KeyChestClaimTest
         reloaded.togglePause(2_100L);
         reloaded.setBaseline(snapshot(ItemID.KONAR_KEY, 1L));
 
-        reloaded.observeChest("Open", "Brimstone chest");
+        reloaded.claims.chestClick("Open", "Brimstone chest");
         Map<Integer, Long> afterOpen = new HashMap<>();
         afterOpen.put(CONTENTS_ITEM, 1L);
-        Transaction contents = settle(reloaded, new ContainerSnapshot(afterOpen), 3_400L);
+        Transaction contents = settle(reloaded, new Snapshot(afterOpen), 3_400L);
 
         assertNotNull(contents);
         assertEquals(received.id(), contents.claimId());
@@ -126,11 +126,11 @@ public class KeyChestClaimTest
     public void crystalKeyUseKeepsGeOpportunityCostAndNeverCreatesDeferredRow()
     {
         Engine engine = engine(snapshot(ItemID.CRYSTAL_KEY, 1L));
-        engine.observeChest("Unlock", "Crystal chest");
+        engine.claims.chestClick("Unlock", "Crystal chest");
         Map<Integer, Long> afterOpen = new HashMap<>();
         afterOpen.put(CONTENTS_ITEM, 1L);
 
-        Transaction contents = settle(engine, new ContainerSnapshot(afterOpen), 1_600L);
+        Transaction contents = settle(engine, new Snapshot(afterOpen), 1_600L);
 
         assertNotNull(contents);
         assertEquals(TransactionType.LOOT, contents.type());
@@ -181,11 +181,11 @@ public class KeyChestClaimTest
         assertEquals("one audit row carries the full held quantity", audit.id(), claim.claimId());
         assertEquals(2L, claim.quantity());
 
-        engine.observeChest("Open", "Brimstone chest");
+        engine.claims.chestClick("Open", "Brimstone chest");
         Map<Integer, Long> afterFirstOpen = new HashMap<>();
         afterFirstOpen.put(ItemID.KONAR_KEY, 1L);
         afterFirstOpen.put(CONTENTS_ITEM, 1L);
-        Transaction partial = settle(engine, new ContainerSnapshot(afterFirstOpen), 3_400L);
+        Transaction partial = settle(engine, new Snapshot(afterFirstOpen), 3_400L);
 
         assertNotNull(partial);
         assertEquals(CONTENTS_PRICE, partial.net());
@@ -215,10 +215,10 @@ public class KeyChestClaimTest
 
         reloaded.togglePause(4_100L);
         reloaded.setBaseline(snapshot(ItemID.KONAR_KEY, 1L));
-        reloaded.observeChest("Open", "Brimstone chest");
+        reloaded.claims.chestClick("Open", "Brimstone chest");
         Map<Integer, Long> afterSecondOpen = new HashMap<>();
         afterSecondOpen.put(CONTENTS_ITEM, 1L);
-        Transaction closed = settle(reloaded, new ContainerSnapshot(afterSecondOpen), 5_200L);
+        Transaction closed = settle(reloaded, new Snapshot(afterSecondOpen), 5_200L);
 
         assertNotNull(closed);
         assertEquals("the reaching-zero settlement carries the claim id", audit.id(), closed.claimId());
@@ -226,7 +226,7 @@ public class KeyChestClaimTest
         assertEquals(2L * CONTENTS_PRICE, reloaded.metrics(5_800L).net);
 
         assertNull("replaying the already settled snapshot books nothing",
-            settle(reloaded, new ContainerSnapshot(afterSecondOpen), 6_600L));
+            settle(reloaded, new Snapshot(afterSecondOpen), 6_600L));
 
         SavedState closedCopy = gson.fromJson(gson.toJson(reloaded.savedState()), SavedState.class);
         Engine afterClose = engine(FixtureReads.empty());
@@ -328,7 +328,7 @@ public class KeyChestClaimTest
         assertEquals(ItemID.KONAR_KEY, state.pendingClaims().get(0).itemOrKeyId);
     }
 
-    private static Engine engine(ContainerSnapshot baseline)
+    private static Engine engine(Snapshot baseline)
     {
         GpManagerConfig config = new GpManagerConfig()
         {
@@ -357,7 +357,7 @@ public class KeyChestClaimTest
         return engine;
     }
 
-    private static Transaction settle(Engine engine, ContainerSnapshot snapshot, long now)
+    private static Transaction settle(Engine engine, Snapshot snapshot, long now)
     {
         engine.markDirty();
         Transaction first = engine.processIfDirty(snapshot, now, null);
@@ -365,9 +365,9 @@ public class KeyChestClaimTest
         return settled == null ? first : settled;
     }
 
-    private static ContainerSnapshot snapshot(int itemId, long quantity)
+    private static Snapshot snapshot(int itemId, long quantity)
     {
-        return new ContainerSnapshot(Collections.singletonMap(itemId, quantity));
+        return new Snapshot(Collections.singletonMap(itemId, quantity));
     }
 
     private static Flow flow(Transaction transaction, int itemId)

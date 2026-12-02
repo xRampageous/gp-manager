@@ -21,7 +21,7 @@ public class LivePolishTest {
             LiveSnapshot snapshot = target(true, false);
             page.apply(snapshot);
             for (int room : new int[]{1, 8, 20}) {
-                page.target.setSize(14 + page.top.getPreferredSize().width + room, 100);
+                page.target.setSize(14 + room, 100);
                 page.apply(snapshot);
                 assertEquals("TARGET", page.heading.getToolTipText());
                 assertFalse("a narrow title keeps an ellipsis", page.heading.getText().isEmpty());
@@ -38,8 +38,7 @@ public class LivePolishTest {
                 LiveSnapshot snapshot = target(time, reached);
                 page.apply(snapshot);
                 String tooltip = page.heading.getToolTipText();
-                int controls = page.top.isVisible() ? page.top.getPreferredSize().width : 0;
-                for (int width : new int[]{213, 225, 300, controls + 15}) {
+                for (int width : new int[]{213, 225, 300, 15}) {
                     page.target.setSize(width, 100);
                     page.apply(snapshot);
                     assertEquals(tooltip, page.heading.getToolTipText());
@@ -54,7 +53,7 @@ public class LivePolishTest {
     @Test public void loadingHidesAllOldOwnerDetailsUntilTheNextSnapshot() throws Exception {
         onEdt(() -> {
             Engine engine = engine();
-            engine.startCustom("Old owner", 10L);
+            engine.ensureSession(10L);
             coins(engine, 11L, 500L);
             engine.setTargets(1_000L, null, 20L);
             SidebarPanel panel = new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null);
@@ -141,7 +140,7 @@ public class LivePolishTest {
             SidebarPanel panel = new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null);
             panel.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(panel);
-            assertTrue(visible(panel.plans.running, panel));
+            assertTrue(visible(panel.plans.runLists, panel));
             panel.suspend();
             for (String tab : new String[]{Shell.GRINDS, Shell.LEDGER, Shell.LIVE}) {
                 panel.shell.show(tab);
@@ -157,9 +156,13 @@ public class LivePolishTest {
             panel.shell.show(Shell.GRINDS);
             assertFalse("Grinds waits for its new snapshot", visible(panel.plans.body, panel));
             SidebarPanelProbe.refresh(panel);
-            assertTrue(visible(panel.plans.running, panel));
-            assertTrue(panel.plans.caption.getText().contains("Zulrah"));
-            assertFalse(panel.plans.caption.getText().contains("Old owner"));
+            assertTrue(visible(panel.plans.runLists, panel));
+            javax.swing.JComponent section = SidebarPanelProbe.grindsSection(panel, "other");
+            assertNotNull("the new owner's live header is shown", section);
+            assertTrue("the live header names the new owner's run",
+                DirectHeaderControlsTest.anyLabelTooltip(section, "Zulrah"));
+            assertFalse("the old owner is gone",
+                DirectHeaderControlsTest.anyLabelTooltip(section, "Old owner"));
             return null;
         });
     }

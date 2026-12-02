@@ -62,7 +62,7 @@ public class SaveFailureQuietTest
             }
         };
         // Each failed request has used its three bounded attempts; only the request counts.
-        OrderedPersistenceWriter writer = new OrderedPersistenceWriter(repository)
+        PersistenceWriter writer = new PersistenceWriter(repository)
         {
             @Override boolean retryLater(long millis)
             {
@@ -94,7 +94,7 @@ public class SaveFailureQuietTest
     }
 
     /** 1.7.0: a flush reports durability, so a deliberately failed write is no longer acknowledged. */
-    private static void save(OrderedPersistenceWriter writer, SessionRepository repository, long revision,
+    private static void save(PersistenceWriter writer, SessionRepository repository, long revision,
         boolean durable)
     {
         SavedState state = new SavedState();

@@ -60,7 +60,7 @@ public class DeathRowGroupingTest {
         assertTrue(groups.stream().noneMatch(group -> group.ids.contains(gear.id())));
         assertTrue(groups.get(0).ids.contains(bag.id()));
         assertEquals(Correction.IGNORE, gear.correction());
-        assertEquals(-76437, Semantics.summarize(groups).cost);
+        assertEquals(-76437, FixtureReads.summarize(groups).cost);
     }
 
     @Test public void graveMovementsNeverBecomeRows() {

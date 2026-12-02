@@ -26,14 +26,14 @@ public class GeOfferBaselineTest
     private final GeCustodyLedger custody = new GeCustodyLedger();
     private long now = 1_000L;
 
-    private static OfferSlots.Snapshot snap(int slot, GrandExchangeOfferState state, int item,
+    private static OfferSlots.Slot snap(int slot, GrandExchangeOfferState state, int item,
         int total, int traded, int price, int spent)
     {
-        return new OfferSlots.Snapshot(slot, state, item, total, traded, price, spent);
+        return new OfferSlots.Slot(slot, state, item, total, traded, price, spent);
     }
 
     /** Feed one snapshot through the offer ledger into custody; returns any Review handoffs. */
-    private List<Transaction> step(OfferSlots.Snapshot snapshot)
+    private List<Transaction> step(OfferSlots.Slot snapshot)
     {
         now += 600L;
         OfferSlots.Transition transition = offers.observe(snapshot).orElse(null);
@@ -180,7 +180,7 @@ public class GeOfferBaselineTest
         offers.beginSeed();
         offers.observe(snap(0, SELLING, 10, 100, 40, 7, 280));
         offers.finishSeed();
-        custody.seedSlots(offers.snapshots(), now, "s1");
+        custody.seedSlots(offers.snapshots(), now, "s1", id -> "");
         assertEquals(40L, record(0).getFilledQty());
 
         step(snap(0, SELLING, 10, 100, 45, 7, 315));

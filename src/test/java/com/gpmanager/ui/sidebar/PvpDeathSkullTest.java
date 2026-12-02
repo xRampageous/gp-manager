@@ -155,7 +155,7 @@ public class PvpDeathSkullTest {
                 var data = LedgerData.capture(engine, LiveCategoryLayoutTest.NOW,
                         LiveCategoryLayoutTest.category(Semantics.Table.DEATH));
                 var red = data.cost.groups.stream().filter(g -> g.value == -9000000).findFirst().orElseThrow();
-                panel.categoryPage.actions.selectionChanged(null, null, red.id);
+                panel.cat.actions.select(null, null, red.id);
                 shot(panel, frame, out, "detail", width);
             } finally { frame.dispose(); }
         }
@@ -163,7 +163,7 @@ public class PvpDeathSkullTest {
     }
     static void shot(SidebarPanel panel, JFrame frame, File out, String state, int width) throws java.io.IOException {
         for (int i = 0; i < 2; i++) { SidebarPanelProbe.refresh(panel); frame.validate(); }
-        if (state.equals("detail")) assertNotNull(panel.categoryPage.data.detail);
+        if (state.equals("detail")) assertNotNull(panel.cat.data.detail);
         var image = new BufferedImage(width, 560, BufferedImage.TYPE_INT_RGB);
         var g = image.createGraphics(); panel.printAll(g); g.dispose();
         javax.imageio.ImageIO.write(image, "png", new File(out, "pvp-skulls-" + state + "-" + width + ".png"));

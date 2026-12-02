@@ -34,7 +34,7 @@ public class RateRestartTest {
                 assertEquals(expectedRates[i], next.rate);
                 assertEquals(566_329L, next.net);
                 assertEquals(566_329L, recentTotal(next));
-                HudFrame hud = new HudBuilder(HudBuilderTest.config(false, 4), null)
+                HudFrame hud = new HudBuilder(HudBuilderTest.config(false), null)
                         .update(next, f -> true, HOUR + activeMillis[i]);
                 assertEquals(LivePage.rateText(true, expectedRates[i]), hud.rate);
             }
@@ -64,7 +64,7 @@ public class RateRestartTest {
             Engine engine = engine();
             coins(engine, 5L, 500_000L);
             Session run = engine.session();
-            ContainerSnapshot baseline = FixtureReads.empty();
+            Snapshot baseline = FixtureReads.empty();
             engine.baseline = baseline;
             restart(engine, HOUR);
             assertSame("a rate reset cannot re-prime inventory or lose pending movement", baseline, engine.baseline);
@@ -85,11 +85,11 @@ public class RateRestartTest {
             assertEquals(2, run.transactions().size());
             assertTrue(engine.history().isEmpty());
             assertEquals(550_000L, engine.summary().metrics(run, HOUR + HOUR / 2L).net);
-            HudFrame hud = new HudBuilder(HudBuilderTest.config(false, 4), null)
+            HudFrame hud = new HudBuilder(HudBuilderTest.config(false), null)
                     .update(next, f -> true, HOUR + HOUR / 2L);
             assertEquals(Fmt.signed(next.net), hud.net);
             assertEquals(LivePage.rateText(true, next.rate), hud.rate);
-            assertEquals(new HudBuilder(HudBuilderTest.config(false, 4), null).timer(next.elapsed), hud.timer);
+            assertEquals(new HudBuilder(HudBuilderTest.config(false), null).timer(next.elapsed), hud.timer);
             return null;
         });
     }
@@ -243,7 +243,7 @@ public class RateRestartTest {
             restart(engine, HOUR);
             coins(engine, HOUR + 5L, 500L);
             assertEquals(1_500L, live(engine, 2L * HOUR).rate);
-            assertEquals(750L, GrindsData.capture(engine, 2L * HOUR, false, null).rate);
+            assertEquals(750L, GrindsData.capture(engine, 2L * HOUR).rate);
             engine.finishCustom(2L * HOUR);
             assertEquals(750L, engine.history().get(0).metrics(2L * HOUR).rate);
             engine.startCustom("Zulrah", 2L * HOUR);
@@ -298,15 +298,15 @@ public class RateRestartTest {
         });
     }
 
-    @Test public void cancelAndNoActiveRunNeverStartOrResetAnything() throws Exception {
+    @Test public void cancelAndNoActiveRunNeverStartAnything() throws Exception {
         onEdt(() -> {
             Engine engine = engine();
             coins(engine, 5L, 1_000L);
             SafeMath.clock = () -> HOUR;
             SidebarPanel panel = panel(engine);
             new GrindsController(panel).newSession();
-            assertTrue(ShellProbe.sheetButtonTexts(panel.shell).contains("Restart GP/h"));
-            assertTrue(ShellProbe.sheetButtonTexts(panel.shell).contains("New session"));
+            assertTrue(ShellProbe.sheetButtonTexts(panel.shell).contains("Reset"));
+            assertTrue(ShellProbe.sheetButtonTexts(panel.shell).contains("Target\u2026"));
             ShellProbe.pressSheet(panel.shell, "Cancel");
             assertEquals(HOUR, live(engine, HOUR).elapsed);
             assertEquals(1_000L, live(engine, HOUR).rate);
@@ -323,11 +323,7 @@ public class RateRestartTest {
 
     static void restart(Engine engine, long at) {
         SafeMath.clock = () -> at;
-        SidebarPanel panel = panel(engine);
-        DirectHeaderControlsTest.click(panel.live.hero.clock);
-        assertTrue("clock offers a rate-only restart", ShellProbe.sheetButtonTexts(panel.shell).contains("Restart GP/h"));
-        ShellProbe.pressSheet(panel.shell, "Restart GP/h");
-        assertEquals("", panel.shell.heading);
+        EngineProbe.restartRate(engine, at, true);
     }
 
     static Engine load(JsonObject json, long at) {

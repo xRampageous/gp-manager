@@ -5,6 +5,8 @@ import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -27,12 +29,12 @@ public class ClosedRateReadinessTest
         book(session, NOW - 30_000L, 1_000_000L);
         fixture.engine.finishCustom(NOW);
 
-        Session closed = fixture.engine.historySession(id);
+        Session closed = fixture.engine.saved(id);
         closed.compactBefore(NOW - 30_000L, null);
-        GrindsData data = GrindsData.capture(fixture.engine, NOW, false, id);
-        assertTrue("the closed detail rate is established", data.detail.ready);
-        assertEquals("on the full-session basis", 2_000_000L, data.detail.rate);
-        assertEquals("the money stays exact", 2_000_000L, data.detail.net);
+        var run = fixture.engine.summary().run(fixture.engine, closed, NOW);
+        assertNotNull("the closed detail rate is established", run.rate);
+        assertEquals("on the full-session basis", 2_000_000L, run.rate.longValue());
+        assertEquals("the money stays exact", 2_000_000L, run.metrics.net);
     }
 
     @Test
@@ -44,10 +46,10 @@ public class ClosedRateReadinessTest
         book(session, NOW - HOUR + 60_000L, 1_000_000L);
         book(session, NOW - 30_000L, 1_000_000L);
         session.compactBefore(NOW - 30_000L, null);
-        GrindsData data = GrindsData.capture(fixture.engine, NOW, false, session.id());
+        Metrics metrics = fixture.engine.summary().metrics(session, NOW);
         assertTrue("compaction never hides the live rate: it is Net over active time",
-            data.detail.ready);
-        assertEquals(2_000_000L, data.detail.rate);
+            RateReadiness.isEstablished(metrics.elapsed));
+        assertEquals(2_000_000L, metrics.rate);
     }
 
     @Test
@@ -58,25 +60,25 @@ public class ClosedRateReadinessTest
         book(under.session(), NOW - 58_000L, 60_000L);
         String underId = under.session().id();
         under.finishCustom(NOW);
-        assertFalse("under a minute has no rate",
-            GrindsData.capture(under, NOW, false, underId).detail.ready);
+        assertNull("under a minute has no rate",
+            under.summary().run(under, under.saved(underId), NOW).rate);
 
         Engine exact = engine();
         exact.startCustom("Vorkath", NOW - 60_000L);
         book(exact.session(), NOW - 59_000L, 60_000L);
         String exactId = exact.session().id();
         exact.finishCustom(NOW);
-        GrindsData closed = GrindsData.capture(exact, NOW, false, exactId);
-        assertTrue("exactly a minute qualifies", closed.detail.ready);
-        assertEquals(3_600_000L, closed.detail.rate);
+        var closed = exact.summary().run(exact, exact.saved(exactId), NOW);
+        assertNotNull("exactly a minute qualifies", closed.rate);
+        assertEquals(3_600_000L, closed.rate.longValue());
 
         Engine zero = engine();
         zero.startCustom("Vorkath", NOW - 120_000L);
         String zeroId = zero.session().id();
         zero.finishCustom(NOW);
-        GrindsData empty = GrindsData.capture(zero, NOW, false, zeroId);
-        assertTrue("a real zero is not unavailable", empty.detail.ready);
-        assertEquals(0L, empty.detail.rate);
+        var empty = zero.summary().run(zero, zero.saved(zeroId), NOW);
+        assertNotNull("a real zero is not unavailable", empty.rate);
+        assertEquals(0L, empty.rate.longValue());
     }
 
     private static void book(Session session, long at, long value)

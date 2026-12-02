@@ -74,6 +74,14 @@ public class ChargeCatalogueTest
             ints(ItemID.VENATOR_BOW_ORNAMENT, ItemID.VENATOR_BOW_ORNAMENT_UNCHARGED));
         row(checked, ChargedItem.EYE_OF_AYAK, "Eye of Ayak", true, "EYE", ActionKind.CAST, 1, NONE, NONE,
             new Object[]{ItemID.DEMON_TEAR, 1L}, null, List.of(), ints(ItemID.EYE_OF_AYAK, ItemID.EYE_OF_AYAK_UNCHARGED));
+        row(checked, ChargedItem.ZORYA, "Zorya's tome", true, "TOME", ActionKind.CAST, 1,
+            ints(SpotanimID.VFX_ZORYA_TOME_STANDARD_SPOTANIM, SpotanimID.VFX_ZORYA_TOME_STANDARD_SPOTANIM_FEMALE,
+                SpotanimID.VFX_ZORYA_TOME_SPEC_SPOTANIM, SpotanimID.VFX_ZORYA_TOME_SPEC_SPOTANIM_FEMALE),
+            ints(AnimationID.TFA_HUMAN_ZORYA_TOME_ATTACK, AnimationID.TFA_HUMAN_ZORYA_TOME_ATTACK_FEMALE,
+                AnimationID.TFA_HUMAN_ZORYA_TOME_SPECIAL_ATTACK,
+                AnimationID.TFA_HUMAN_ZORYA_TOME_SPECIAL_ATTACK_FEMALE),
+            new Object[]{ItemID.ASTRALRUNE, 3L, ItemID.NATURERUNE, 2L}, null, List.of(),
+            ints(ItemID.ZORYAS_TOME, ItemID.ZORYAS_TOME_UNCHARGED));
         row(checked, ChargedItem.SCYTHE, "Scythe of vitur", true, "NONE", ActionKind.SUPPLIES, 1, NONE, NONE,
             new Object[]{ItemID.BLOODRUNE, 2L}, new long[]{ItemID.VIAL_BLOOD, 1L, 100L}, List.of(),
             ints(ItemID.SCYTHE_OF_VITUR, ItemID.SCYTHE_OF_VITUR_UNCHARGED, ItemID.SCYTHE_OF_VITUR_OR,
@@ -220,6 +228,12 @@ public class ChargeCatalogueTest
             List.of("dizana's quiver (l)", "dizana's quiver (uncharged)", "dizana's quiver (l) (uncharged)"),
             ints(ItemID.DIZANAS_QUIVER_UNCHARGED, ItemID.DIZANAS_QUIVER_UNCHARGED_TROUVER,
                 ItemID.DIZANAS_QUIVER_CHARGED, ItemID.DIZANAS_QUIVER_CHARGED_TROUVER));
+        row(checked, ChargedItem.ENDURANCE, "Ring of endurance", true, "ENDURANCE", ActionKind.SUPPLIES, 1, NONE, NONE,
+            new Object[]{ItemID._4DOSESTAMINA, 1L, ItemID._3DOSESTAMINA, 1L, ItemID._2DOSESTAMINA, 1L,
+                ItemID._1DOSESTAMINA, 1L, ItemID._4DOSE2STAMINA, 1L, ItemID._3DOSE2STAMINA, 1L,
+                ItemID._2DOSE2STAMINA, 1L, ItemID._1DOSE2STAMINA, 1L, ItemID.BRUTAL_2DOSESTAMINA, 1L,
+                ItemID.BRUTAL_1DOSESTAMINA, 1L}, null, List.of("ring of endurance (uncharged)"),
+            ints(ItemID.RING_OF_ENDURANCE, ItemID.RING_OF_ENDURANCE_NOCHARGES));
         assertEquals("every family has exactly one checked row", Arrays.asList(ChargedItem.values()), checked);
     }
 
@@ -230,6 +244,7 @@ public class ChargeCatalogueTest
         {
             boolean special = variant == ChargedItem.BLOWPIPE
                 || variant == ChargedItem.EYE_OF_AYAK
+                || variant == ChargedItem.ZORYA
                 || variant.isCommittedLoad();
             if (special)
             {
@@ -253,6 +268,7 @@ public class ChargeCatalogueTest
                 || variant == ChargedItem.CRYSTAL_LEGS
                 || variant == ChargedItem.CRYSTAL_SHIELD
                 || variant == ChargedItem.SUFFERING
+                || variant == ChargedItem.ENDURANCE
                 || variant == ChargedItem.ETHEREUM
                 || variant == ChargedItem.CRYSTAL_AXE
                 || variant == ChargedItem.CRYSTAL_PICKAXE

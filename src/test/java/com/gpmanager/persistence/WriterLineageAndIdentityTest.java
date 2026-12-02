@@ -61,7 +61,7 @@ public class WriterLineageAndIdentityTest
                 return super.save(intent);
             }
         };
-        OrderedPersistenceWriter writer = new OrderedPersistenceWriter(repository);
+        PersistenceWriter writer = new PersistenceWriter(repository);
         try
         {
             SavedState first = named("First", 1L);
@@ -92,7 +92,7 @@ public class WriterLineageAndIdentityTest
     {
         Path directory = temporary.newFolder().toPath();
         SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), false);
-        OrderedPersistenceWriter writer = new OrderedPersistenceWriter(repository);
+        PersistenceWriter writer = new PersistenceWriter(repository);
         try
         {
             long generation = repository.generation;
@@ -123,7 +123,7 @@ public class WriterLineageAndIdentityTest
             1L,
             named("External", 2L), null)));
 
-        OrderedPersistenceWriter writer = new OrderedPersistenceWriter(shared);
+        PersistenceWriter writer = new PersistenceWriter(shared);
         try
         {
             writer.resetRevision(1L);
@@ -148,7 +148,7 @@ public class WriterLineageAndIdentityTest
     {
         Path root = temporary.newFolder().toPath();
         SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(root), true);
-        OrderedPersistenceWriter writer = new OrderedPersistenceWriter(repository)
+        PersistenceWriter writer = new PersistenceWriter(repository)
         {
             @Override
             public boolean flush(Duration timeout)
@@ -171,7 +171,7 @@ public class WriterLineageAndIdentityTest
         assertEquals("Alice live", engine.session().name());
 
         assertFalse(coordinator.switchIdentity(bob, true));
-        assertEquals(alice, coordinator.getActiveIdentity());
+        assertEquals(alice, coordinator.getOwner());
         assertEquals("Alice live", engine.session().name());
         assertNotNull(PersistenceProbe.identityBlockReason(coordinator));
     }
@@ -224,7 +224,7 @@ public class WriterLineageAndIdentityTest
             }
         }).create();
         SessionRepository repository = new SessionRepository(recording, FilepathTestSupport.root(root), true);
-        OrderedPersistenceWriter writer = new OrderedPersistenceWriter(repository);
+        PersistenceWriter writer = new PersistenceWriter(repository);
         Persistence coordinator = new Persistence(
             null, null, repository, writer, engine);
         try
@@ -241,7 +241,7 @@ public class WriterLineageAndIdentityTest
                 Collections.singletonList(false), locked);
             assertEquals(1, encodingThreads.size());
             assertFalse("encoding is off the capture thread", caller == encodingThreads.get(0));
-            String disk = SessionRepository.readText(repository.bound.state);
+            String disk = java.nio.file.Files.readString(FilepathTestSupport.path(repository.bound.state));
             SavedState reread = new Gson().fromJson(disk, SavedState.class);
             assertEquals("the file retains the captured schema and values", new Gson().toJson(reread), disk);
         }
@@ -256,7 +256,7 @@ public class WriterLineageAndIdentityTest
     {
         Path root = temporary.newFolder().toPath();
         SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(root), true);
-        OrderedPersistenceWriter writer = new OrderedPersistenceWriter(repository);
+        PersistenceWriter writer = new PersistenceWriter(repository);
         Engine engine = new Engine(
             deltas -> Collections.emptyList(),
             new TransactionClassifier(),
@@ -270,7 +270,7 @@ public class WriterLineageAndIdentityTest
             assertTrue(coordinator.switchIdentity(alice, true));
             engine.ensureSession(1_000L);
             assertTrue(coordinator.switchIdentity(bob, true));
-            assertEquals(bob, coordinator.getActiveIdentity());
+            assertEquals(bob, coordinator.getOwner());
             assertTrue(EngineProbe.isBaselinePriming(engine));
         }
         finally
@@ -284,7 +284,7 @@ public class WriterLineageAndIdentityTest
     {
         Path root = temporary.newFolder().toPath();
         SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(root), true);
-        OrderedPersistenceWriter writer = new OrderedPersistenceWriter(repository);
+        PersistenceWriter writer = new PersistenceWriter(repository);
         Engine engine = new Engine(
             deltas -> Collections.emptyList(),
             new TransactionClassifier(),
@@ -299,7 +299,7 @@ public class WriterLineageAndIdentityTest
             engine.ensureSession(1_000L);
             engine.session().rename("Alice ephemeral");
             assertTrue(coordinator.switchIdentity(bob, true));
-            assertEquals(bob, coordinator.getActiveIdentity());
+            assertEquals(bob, coordinator.getOwner());
             // New account gets a fresh empty restore, not Alice's live session.
             assertTrue(engine.session() == null
                 || !"Alice ephemeral".equals(engine.session().name()));

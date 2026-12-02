@@ -73,7 +73,7 @@ public class PartialCollectReceiptTest
         assertEquals("the market group owns exactly its sale receipt", 1, data.detail.entries.size());
         Semantics.Receipt receipt = data.detail.entries.get(0);
         assertEquals("never the Coins leg", BOLT, receipt.item);
-        assertEquals("Bolt of linen", MarketText.receiptTitle(receipt));
+        assertEquals("Bolt of linen", LedgerPageProbe.receiptTitle(receipt));
         assertFalse("the group never lists an unclaimed Coins receipt",
             data.detail.entries.stream().anyMatch(candidate -> candidate.item == COINS));
 
@@ -203,13 +203,13 @@ public class PartialCollectReceiptTest
             });
             engine.startCustom("Trading", now);
             inventory.put(COINS, 1_000_000L);
-            engine.setBaseline(new ContainerSnapshot(inventory));
+            engine.setBaseline(new Snapshot(inventory));
         }
 
         void placeAndSell(int slot, int item, long qty, long gross, long at)
         {
             inventory.put(item, qty);
-            engine.setBaseline(new ContainerSnapshot(inventory));
+            engine.setBaseline(new Snapshot(inventory));
             offer(slot, SELLING, item, (int) qty, 0, (int) reference(item), 0, at);
             inventory.put(item, 0L);
             settleAt(at + 100L);
@@ -241,7 +241,7 @@ public class PartialCollectReceiptTest
             int price, int spent, long at)
         {
             OfferSlots.Transition transition = ledger.observe(
-                new OfferSlots.Snapshot(slot, state, item, total, traded, price, spent))
+                new OfferSlots.Slot(slot, state, item, total, traded, price, spent))
                 .orElse(null);
             if (transition != null)
             {
@@ -252,7 +252,7 @@ public class PartialCollectReceiptTest
         private void settleAt(long at)
         {
             engine.markDirty();
-            ContainerSnapshot snapshot = new ContainerSnapshot(inventory);
+            Snapshot snapshot = new Snapshot(inventory);
             engine.processIfDirty(snapshot, at, null);
             engine.processIfDirty(snapshot, at + 1L, null);
         }
@@ -270,18 +270,18 @@ public class PartialCollectReceiptTest
         }
 
         /** Resolve the market detail by its settlement transaction (the ambiguous row's anchor). */
-        LedgerData capture(String transactionId, String contributionId)
+        LedgerData capture(String transactionId, String contribId)
         {
             LedgerData data = LedgerData.capture(engine, now + 20_000L,
                 new LedgerData.Entry(LedgerData.Scope.CURRENT_GRIND, null, null,
-                    LedgerData.CostView.SUPPLIES, "", transactionId, contributionId, null, null));
+                    LedgerData.CostView.SUPPLIES, "", transactionId, contribId, null, null));
             assertNotNull(data.detail);
             return data;
         }
 
-        LedgerPage auy(String transactionId, String contributionId) throws Exception
+        LedgerPage auy(String transactionId, String contribId) throws Exception
         {
-            LedgerData data = capture(transactionId, contributionId);
+            LedgerData data = capture(transactionId, contribId);
             assertNotNull(data.detail.exact);
             return onEdt(() ->
             {
@@ -330,7 +330,7 @@ public class PartialCollectReceiptTest
             return LedgerPage.CorrectionOutcome.REFUSED;
         }
         @Override public void split(String id, java.util.function.BiConsumer<long[], LedgerData.CorrectionPreview> previewed) { }
-        @Override public void undoCorrection() { }
+        @Override public void undoEdit() { }
         @Override public void refresh() { }
     }
 }

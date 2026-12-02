@@ -2,11 +2,16 @@ name: build
 
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
@@ -15,12 +20,20 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
+      - uses: actions/setup-python@v5
+        if: ${{ hashFiles('tools/requirements.txt') != '' }}
+        with:
+          python-version: '3.12'
+      - name: Install Python tooling dependencies
+        if: ${{ hashFiles('tools/requirements.txt') != '' }}
+        run: python -m pip install -r tools/requirements.txt
       - uses: gradle/actions/setup-gradle@v4
       - name: Verify Linux virtual display
         if: runner.os == 'Linux'
@@ -37,11 +50,15 @@ jobs:
         shell: pwsh
         run: .\gradlew.bat clean releaseCheck --console=plain
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: failure()
         with:
           name: validation-${{ matrix.os }}
+          retention-days: 7
+          if-no-files-found: ignore
           path: |
             build/reports/tests/test/
             build/test-results/test/
+            build/reports/tests/devTest/
+            build/test-results/devTest/
             build/simulation/
             build/libs/*.jar

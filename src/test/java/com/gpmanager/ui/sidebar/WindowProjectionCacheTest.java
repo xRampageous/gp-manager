@@ -15,12 +15,12 @@ public class WindowProjectionCacheTest {
 
     static class CountedSession extends Session {
         int windowFolds;
-        CountedSession(){super(DURABLE_OWNER_NAME,0,SessionMode.GENERAL);}
+        CountedSession(){super(OWNER_NAME,0,SessionMode.GENERAL);}
         @Override Metrics metrics(List<Transaction> rows,long elapsed){windowFolds++;return super.metrics(rows,elapsed);}
     }
     static Engine engine(){
         var e=new Engine(d->List.of(),new TransactionClassifier(),new GpManagerConfig(){});
-        var run=new CountedSession();e.general=e.current=run;e.attachListeners(run);return e;
+        var run=new CountedSession();e.general=e.current=run;e.wire(run);return e;
     }
     static Transaction gain(Engine e,long at,int id,long amount){
         var row=new Transaction(at,TransactionType.GAIN,Context.GENERIC,"","Test",true,
@@ -58,7 +58,7 @@ public class WindowProjectionCacheTest {
     @Test public void aNewBookingAndCorrectionsInvalidateTheWindowTogether(){
         var e=window();live(e,NOW);var added=gain(e,NOW+5,2002,200);
         var next=live(e,NOW+600);assertEquals(700,next.net);assertEquals(2,next.recent.size());
-        assertTrue(e.correctTransaction(added.id(),Correction.IGNORE,"Test"));
+        assertTrue(FixtureReads.correct(e, added.id(),Correction.IGNORE,"Test"));
         var corrected=live(e,NOW+800);assertEquals(500,corrected.net);
         assertEquals(3,run(e).windowFolds);
         assertEquals(500,LedgerData.capture(e,NOW+800,LedgerData.Entry.current().live(Semantics.Table.GAINS)).net);
@@ -70,14 +70,14 @@ public class WindowProjectionCacheTest {
         assertEquals(revision,e.revision());assertEquals(2,run(e).windowFolds);
     }
     @Test public void restartPauseAndRestoreOnlyChangeTheLiveClock(){
-        var e=window();live(e,NOW);e.restartRate(NOW, true);var reset=live(e,NOW);
+        var e=window();live(e,NOW);EngineProbe.restartRate(e, NOW, true);var reset=live(e,NOW);
         assertEquals(0,reset.elapsed);assertEquals(500,reset.net);
         e.togglePause(NOW+10_000);assertEquals(10_000,live(e,NOW+20_000).elapsed);
-        e.restoreRate(NOW+20_000);assertEquals(60_000,live(e,NOW+30_000).elapsed);
+        EngineProbe.restoreRate(e, NOW+20_000);assertEquals(60_000,live(e,NOW+30_000).elapsed);
         assertEquals(500,live(e,NOW+30_000).net);assertEquals(1500,e.metrics(NOW+30_000).net);
     }
     @Test public void aNewRunAndOwnerCannotReuseThePreviousWindow(){
-        var e=window();live(e,NOW);e.startCustom("Vorkath",NOW);gain(e,NOW+5,2003,300);
+        var e=window();live(e,NOW);gain(e,NOW+5,2003,300);
         e.newLive(NOW+10);gain(e,NOW+15,2004,400);
         var next=live(e,NOW+60_000);assertEquals(400,next.net);assertEquals(1,next.recent.size());
         e.restoreProfile("another",new SavedState(),NOW+70_000);e.ensureSession(NOW+70_000);
@@ -102,7 +102,7 @@ public class WindowProjectionCacheTest {
             var row=LiveCategoryLayoutTest.marketRow(e);row.presentationId=names[i];row.itemName=names[i];
             row.timestampEpochMillis=i+10;row.lifecycle=states[i];
             row.settlementId=i==3||i==4?current.id():i==0||i==5?"":old.id();
-            row.earlierSettlements="";if(i==5)row.scopeSessionId="other-owner";
+            row.earlierSettlements="";if(i==5)row.scopeId="other-owner";
             markets.add(row);
         }
         var snapshot=live(e,NOW);var namesSeen=new ArrayList<String>();

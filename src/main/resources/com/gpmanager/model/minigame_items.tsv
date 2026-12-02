@@ -1,10 +1,10 @@
-# Minigame-only items: ids that cannot legally exist outside their minigame, so their grant
-#   and exit strip are both non-economic and vanish before any settle stage (Coinflow
-#   MinigameQuarantine evidence, Muse review, owner 2026-10-12). Persistent rewards stay
-#   tracked: Castle Wars tickets and decorative armour, Soul Wars spoils, Barbarian Assault
-#   penance rewards, tithe reward gear, and the Guardians of the Rift Rewards-Guardian items
-#   (the crafted runes book too).
-# Castle Wars supplies, arena ammunition and team colours (tickets and decorative armour stay tracked).
+# Non-economic activity items and minigame-only items. Their grant and exit strip are both
+#   non-economic and vanish before any settle stage (Coinflow MinigameQuarantine evidence,
+#   Muse review, owner 2026-10-12). Persistent rewards stay tracked: Soul Wars spoils,
+#   Barbarian Assault penance rewards, tithe reward gear, and the Guardians of the Rift
+#   Rewards-Guardian items (the crafted runes book too).
+# Castle Wars supplies, arena ammunition and team colours stay tracked. Castle Wars tickets
+# and decorative reward gear are non-GP activity items in no_gp_items.tsv.
 4049	CASTLEWARS_BANDAGES
 4053	CASTLEWARS_BARRICADE
 4051	CASTLEWARS_TOOLKIT
@@ -201,6 +201,28 @@
 #   sorted drops book, the raw salvage never does (owner 2026-10-13). The cargo hold is readable
 #   (InventoryID.SAILING_BOAT_1..5_CARGOHOLD) but the client syncs it through the interface only,
 #   so it is not merged; one live session settles the design (owner 2026-10-13 review).
+# Motherlode Mine: pay-dirt is the hopper's input token; the cleaned ore remains tracked.
+12011	PAYDIRT
+# Activity currencies exist only inside their earn-to-spend loop (owner 2026-11-19, reversing
+#   the 2026-11-03 alch pricing): stardust, unidentified minerals, golden nuggets, abyssal
+#   pearls and hallowed marks (all six mark rows) never book; the shop reward does.
+25527	STAR_DUST
+21341	MGUILD_MINERALS
+12012	MOTHERLODE_NUGGET
+26792	ABYSSAL_PEARL
+24711	HALLOWED_MARK
+24713	HALLOWED_MARK_2
+24714	HALLOWED_MARK_3
+24715	HALLOWED_MARK_4
+24716	HALLOWED_MARK_5
+24717	HALLOWED_MARK_25
+# Camdozaal and the daeyalt essence mine: the mined intermediates never book; the barronite
+#   mace and the crafted runes do (owner 2026-11-19). The unpinned barronite shard variants
+#   (CAMDOZAAL_BARRONITE_SHARD_2.._7) stay out until their identity is pinned.
+25676	CAMDOZAAL_BARRONITE_SHARD
+25684	CAMDOZAAL_BARRONITE_DEPOSIT
+24706	DAEYALT_SHARD
+24704	BLANKRUNE_DAEYALT
 32847	SAILING_SMALL_SHIPWRECK_SALVAGE
 32849	SAILING_FISHERMAN_SHIPWRECK_SALVAGE
 32851	SAILING_BARRACUDA_SHIPWRECK_SALVAGE

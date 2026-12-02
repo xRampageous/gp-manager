@@ -8,7 +8,7 @@ import static org.junit.Assert.*;
 
 public class BasisDeltaTrimContractTest {
     @Test public void signedDeltasKeepOrderAbsentZeroPairsAndDetachedArrays() {
-        var basis = new TrackedBasisLedger();
+        var basis = new BasisLedger();
         var before = new LinkedHashMap<Integer, long[]>();
         before.put(1, new long[]{2, 200});
         before.put(2, new long[]{1, 0});
@@ -39,7 +39,7 @@ public class BasisDeltaTrimContractTest {
         after.put(1, new long[]{0, Long.MAX_VALUE});
         after.put(2, new long[]{Long.MAX_VALUE, 0});
         after.put(3, new long[]{Long.MAX_VALUE, Long.MAX_VALUE});
-        var delta = new TrackedBasisLedger().deltas(before, after);
+        var delta = new BasisLedger().deltas(before, after);
         assertEquals(List.of(1, 2), new ArrayList<>(delta.keySet()));
         assertArrayEquals(new long[]{-Long.MAX_VALUE, Long.MAX_VALUE}, delta.get(1));
         assertArrayEquals(new long[]{Long.MAX_VALUE, -Long.MAX_VALUE}, delta.get(2));
@@ -50,10 +50,10 @@ public class BasisDeltaTrimContractTest {
         var after = new LinkedHashMap<Integer, long[]>();
         before.put(1, new long[]{1, 100});
         after.put(1, null);
-        assertArrayEquals(new long[]{-1, -100}, new TrackedBasisLedger().deltas(before, after).get(1));
+        assertArrayEquals(new long[]{-1, -100}, new BasisLedger().deltas(before, after).get(1));
         after.put(2, null);
         try {
-            new TrackedBasisLedger().deltas(before, after);
+            new BasisLedger().deltas(before, after);
             fail("an absent key with a null delta vector remains invalid");
         } catch (NullPointerException expected) {
             assertEquals(1, before.get(1)[0]);
@@ -73,7 +73,7 @@ public class BasisDeltaTrimContractTest {
         String basis = gson.toJson(engine.basis.stock);
         String receipts = gson.toJson(engine.session().transactions());
         String history = gson.toJson(engine.session().correctionHistory);
-        assertFalse(engine.undoCorrection());
+        assertFalse(engine.undoEdit());
         assertEquals(basis, gson.toJson(engine.basis.stock));
         assertEquals(receipts, gson.toJson(engine.session().transactions()));
         assertEquals(history, gson.toJson(engine.session().correctionHistory));

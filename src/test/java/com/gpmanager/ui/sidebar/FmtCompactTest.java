@@ -20,6 +20,14 @@ public class FmtCompactTest
     }
 
     @Test
+    public void ageNeverShowsZeroMinutes()
+    {
+        assertEquals("just now", Fmt.age(45_000L));
+        assertEquals("just now", Fmt.age(59_999L));
+        assertEquals("1m ago", Fmt.age(60_000L));
+    }
+
+    @Test
     public void quantityMarkersUseTheSharedExactFormatter()
     {
         assertEquals("×0", Fmt.times(0L));

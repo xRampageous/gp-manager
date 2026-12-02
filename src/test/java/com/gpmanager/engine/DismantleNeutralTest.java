@@ -42,7 +42,7 @@ public class DismantleNeutralTest
             return flows;
         }, new TransactionClassifier(), config);
         engine.ensureSession(1_000_000L);
-        engine.setBaseline(new ContainerSnapshot(new HashMap<>(before)));
+        engine.setBaseline(new Snapshot(new HashMap<>(before)));
         engine.markDirty();
         if (clicked > 0)
         {
@@ -50,7 +50,7 @@ public class DismantleNeutralTest
         }
         for (int tick = 1; tick <= 5; tick++)
         {
-            engine.processIfDirty(new ContainerSnapshot(new HashMap<>(after)), 1_000_000L + tick * 600L, null);
+            engine.processIfDirty(new Snapshot(new HashMap<>(after)), 1_000_000L + tick * 600L, null);
         }
         return engine;
     }

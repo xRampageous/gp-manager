@@ -3,6 +3,7 @@
 # Rows named by an item show it: minus its item id (owner 2026-10-09).
 # A third column lists the item ids a spell makes (coins, fruit): its own product, never a pickup.
 Chugging barrel	-30000
+Zorya's tome	-34725
 Wind Strike	15
 Water Strike	17
 Earth Strike	19

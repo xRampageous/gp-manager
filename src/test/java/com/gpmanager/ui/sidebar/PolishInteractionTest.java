@@ -27,7 +27,7 @@ public class PolishInteractionTest {
             field(shell, "netField").setText("lots");
             field(shell, "timeField").setText("1h 30m");
             ShellProbe.pressSheet(shell, "Start");
-            assertEquals("Start Grind", shell.heading);
+            assertEquals("Start Grind", ShellProbe.sheetTitle(shell));
             assertEquals("Wilderness route", field(shell, "nameField").getText());
             assertEquals("lots", field(shell, "netField").getText());
             assertEquals("1h 30m", field(shell, "timeField").getText());
@@ -36,7 +36,7 @@ public class PolishInteractionTest {
             assertEquals(8, panel.engine.plans(true).size());
             field(shell, "netField").setText("5m");
             ShellProbe.pressSheet(shell, "Start");
-            assertEquals("", shell.heading);
+            assertEquals("", ShellProbe.sheetTitle(shell));
             assertEquals("Wilderness route", panel.engine.session().name());
             assertEquals(Long.valueOf(5_000_000L), panel.engine.session().targetGp());
             assertEquals(Long.valueOf(5_400_000L), panel.engine.session().timeTargetMillis());
@@ -56,7 +56,7 @@ public class PolishInteractionTest {
             field(shell, "timeField").setText("3h");
             field(shell, "milestoneField").setText("many");
             ShellProbe.pressSheet(shell, "Save");
-            assertEquals("Set a Target", shell.heading);
+            assertEquals("Set a Target", ShellProbe.sheetTitle(shell));
             assertEquals("2m", field(shell, "netField").getText());
             assertEquals("3h", field(shell, "timeField").getText());
             assertEquals("many", field(shell, "milestoneField").getText());
@@ -66,7 +66,7 @@ public class PolishInteractionTest {
             assertEquals(500L, panel.engine.metrics(NOW + 2L).net);
             field(shell, "milestoneField").setText("500k");
             ShellProbe.pressSheet(shell, "Save");
-            assertEquals("", shell.heading);
+            assertEquals("", ShellProbe.sheetTitle(shell));
             assertEquals(Long.valueOf(2_000_000L), panel.engine.session().targetGp());
             assertEquals(Long.valueOf(10_800_000L), panel.engine.session().timeTargetMillis());
             assertEquals(Long.valueOf(500_000L), panel.engine.session().milestoneGp);
@@ -75,7 +75,7 @@ public class PolishInteractionTest {
             field(shell, "netField").setText("bad");
             ShellProbe.pressSheet(shell, "Save");
             ShellProbe.pressSheet(shell, "Cancel");
-            assertEquals("", shell.heading);
+            assertEquals("", ShellProbe.sheetTitle(shell));
             assertEquals(Long.valueOf(2_000_000L), panel.engine.session().targetGp());
             return null;
         });
@@ -88,11 +88,11 @@ public class PolishInteractionTest {
             field(panel.shell, "nameField").setText("Previous owner route");
             field(panel.shell, "netField").setText("invalid");
             ShellProbe.pressSheet(panel.shell, "Start");
-            assertEquals("Start Grind", panel.shell.heading);
+            assertEquals("Start Grind", ShellProbe.sheetTitle(panel.shell));
             panel.suspend();
             panel.engine.restoreProfile("next-owner", new SavedState(), NOW);
             panel.resume();
-            assertEquals("", panel.shell.heading);
+            assertEquals("", ShellProbe.sheetTitle(panel.shell));
             new GrindsController(panel).newGrind();
             assertFalse(field(panel.shell, "nameField").getText().contains("Previous owner"));
             assertEquals("", field(panel.shell, "netField").getText());
@@ -111,7 +111,7 @@ public class PolishInteractionTest {
             field(shell, "netField").setText("5m");
             field(shell, "timeField").setText("forever");
             ShellProbe.pressSheet(shell, "Save");
-            assertEquals("Edit Zulrah", shell.heading);
+            assertEquals("Edit Zulrah", ShellProbe.sheetTitle(shell));
             assertEquals("Zulrah bowfa", field(shell, "nameField").getText());
             assertEquals("5m", field(shell, "netField").getText());
             assertEquals("forever", field(shell, "timeField").getText());
@@ -119,44 +119,13 @@ public class PolishInteractionTest {
             assertEquals(Long.valueOf(1_000L), saved.targetGp());
             field(shell, "timeField").setText("2h");
             ShellProbe.pressSheet(shell, "Save");
-            assertEquals("", shell.heading);
+            assertEquals("", ShellProbe.sheetTitle(shell));
             assertEquals("Zulrah bowfa", saved.name());
             assertEquals(Long.valueOf(5_000_000L), saved.targetGp());
             assertEquals(Long.valueOf(7_200_000L), saved.timeTargetMillis());
             assertTrue(saved.favorite);
             return null;
         });
-    }
-
-    @Test public void archiveAndUnarchiveMenusFollowTheSavedStateWithArchivedVisible() throws Exception {
-        onEdt(() -> {
-            SidebarPanel panel = DirectHeaderControlsTest.panel();
-            SavedState.SavedGrind saved = panel.engine.saveGrind("Zulrah", null, null, false);
-            TargetFreshStartTest.coins(panel.engine, NOW, 500L);
-            panel.shell.show(Shell.GRINDS);
-            panel.archived = true;
-            SidebarPanelProbe.refresh(panel);
-            menu(panel, "Archive").doClick();
-            assertEquals("Archive Grind", panel.shell.heading);
-            ShellProbe.pressSheet(panel.shell, "Archive");
-            SidebarPanelProbe.refresh(panel);
-            assertTrue(saved.archived);
-            menu(panel, "Unarchive").doClick();
-            SidebarPanelProbe.refresh(panel);
-            assertFalse(saved.archived);
-            assertNotNull(menu(panel, "Archive"));
-            assertEquals(500L, panel.engine.metrics(NOW + 1L).net);
-            assertEquals(1, panel.engine.plans(true).size());
-            return null;
-        });
-    }
-
-    static JMenuItem menu(SidebarPanel panel, String text) {
-        JComponent row = (JComponent) panel.plans.mine.body.getComponent(0);
-        for (Component item : row.getComponentPopupMenu().getComponents()) {
-            if (item instanceof JMenuItem && text.equals(((JMenuItem) item).getText())) return (JMenuItem) item;
-        }
-        throw new AssertionError("missing row command " + text);
     }
 
     static JTextField field(Shell shell, String key) {

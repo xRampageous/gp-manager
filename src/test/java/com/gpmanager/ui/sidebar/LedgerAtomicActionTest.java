@@ -157,7 +157,7 @@ public class LedgerAtomicActionTest
         fixture.runClientThread();
         assertFalse("applied on the client thread", receipt.counts());
         assertEquals("saved at once, like other sidebar edits", 1, fixture.saves.get());
-        assertTrue("and undoable", fixture.engine.undoCorrection());
+        assertTrue("and undoable", fixture.engine.undoEdit());
         assertTrue(receipt.counts());
     }
 
@@ -185,12 +185,12 @@ public class LedgerAtomicActionTest
     {
         Fixture fixture = new Fixture();
         Transaction receipt = fixture.book(new Flow(536, "Dragon bones", 2L, 2_000, 4_000L));
-        assertTrue(fixture.engine.correctTransaction(receipt.id(), Correction.IGNORE, "test"));
+        assertTrue(FixtureReads.correct(fixture.engine, receipt.id(), Correction.IGNORE, "test"));
         fixture.panel.scope = LedgerData.Entry.current();
         onEdt(() ->
         {
             fixture.panel.ledger.apply(LedgerData.capture(fixture.engine, NOW + 3_000L, fixture.panel.scope));
-            fixture.panel.ledger.corrections(receipt.id(), receipt.id(), false).get("Undo latest correction").run();
+            fixture.panel.ledger.corrections(receipt.id(), receipt.id(), false, false).get("Undo latest correction").run();
             return null;
         });
         assertTrue("the receipt's own Undo restores it", receipt.counts());
@@ -202,9 +202,9 @@ public class LedgerAtomicActionTest
         for (boolean queued : new boolean[] {false, true}) {
             Fixture fixture = new Fixture();
             Transaction old = fixture.book(new Flow(536, "Dragon bones", 2L, 2_000, 4_000L));
-            fixture.engine.correctTransaction(old.id(), Correction.IGNORE, "old");
+            FixtureReads.correct(fixture.engine, old.id(), Correction.IGNORE, "old");
             fixture.panel.scope = LedgerData.Entry.current();
-            Runnable undo = onEdt(() -> fixture.panel.ledger.corrections(old.id(), old.id(), false)
+            Runnable undo = onEdt(() -> fixture.panel.ledger.corrections(old.id(), old.id(), false, false)
                 .get("Undo latest correction"));
             if (queued) {
                 fixture.queueMutations();
@@ -213,7 +213,7 @@ public class LedgerAtomicActionTest
             assertTrue(fixture.engine.finishCustom(NOW + 3_000L));
             fixture.engine.startCustom("Next Grind", NOW + 3_001L);
             Transaction next = fixture.book(new Flow(536, "Dragon bones", 1L, 2_000, 2_000L));
-            fixture.engine.correctTransaction(next.id(), Correction.IGNORE, "new");
+            FixtureReads.correct(fixture.engine, next.id(), Correction.IGNORE, "new");
             if (queued) fixture.runClientThread();
             else onEdt(() -> { undo.run(); return null; });
             assertFalse("stale receipt Undo must not alter the new Grind, queued=" + queued, next.counts());
@@ -274,12 +274,12 @@ public class LedgerAtomicActionTest
         assertEquals(4_000L, FixtureReads.money(engine.raids, "0")[0]);
         long net = engine.metrics(NOW + 2_000L).net;
 
-        assertTrue(engine.correctTransaction(receipt.id(), Correction.IGNORE, "test"));
+        assertTrue(FixtureReads.correct(engine, receipt.id(), Correction.IGNORE, "test"));
         engine.raids.read("all");
         assertEquals("All raids follows the correction", 0L, FixtureReads.money(engine.raids, "0")[0]);
         assertEquals(net - 4_000L, engine.metrics(NOW + 2_000L).net);
 
-        assertTrue(engine.undoCorrection());
+        assertTrue(engine.undoEdit());
         engine.raids.read("all");
         assertEquals("and the Undo, without a second booking", 4_000L, FixtureReads.money(engine.raids, "0")[0]);
         assertEquals(net, engine.metrics(NOW + 2_000L).net);

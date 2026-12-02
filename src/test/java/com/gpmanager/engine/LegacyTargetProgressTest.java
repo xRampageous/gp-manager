@@ -91,8 +91,8 @@ public class LegacyTargetProgressTest {
     @Test public void positiveAndMissingLegacyBaselinesKeepTheirOrdinaryMeaning() {
         var session = new Session("Audit", 0, SessionMode.GENERAL);
         session.setNetTarget(100L, 100, 0);
-        assertEquals(50, session.targetProgress(150));
+        assertEquals(50, session.progress(150));
         session.profitTargetSetNet = null;
-        assertEquals(50, session.targetProgress(50));
+        assertEquals(50, session.progress(50));
     }
 }

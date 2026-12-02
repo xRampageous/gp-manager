@@ -160,7 +160,7 @@ public class StoredChargesTest
         Map<Integer, Integer> counters = Map.of(VarbitID.CHARGES_SOUL_BEARER_QUANTITY, 30,
             VarbitID.CHARGES_CIRCLET_OF_WATER_QUANTITY, 12, VarbitID.CHARGES_HORN_OF_PLENTY_QUANTITY, 40,
             VarbitID.CHARGES_XERICS_TALISMAN_QUANTITY, 25, VarbitID.CHARGES_CELESTIAL_RING_QUANTITY, 900);
-        ContainerSnapshot carried = capture(Map.of(InventoryID.INV, items(ItemID.ARCEUUS_SOULBEARER, 1,
+        Snapshot carried = capture(Map.of(InventoryID.INV, items(ItemID.ARCEUUS_SOULBEARER, 1,
             ItemID.HORN_OF_PLENTY, 1, ItemID.XERIC_TALISMAN, 1), InventoryID.WORN, items(ItemID.WATER_CIRCLET_CHARGED, 1,
             ItemID.CELESTIAL_SIGNET_CHARGED, 1)), counters);
         assertEquals(30L, carried.quantity(ItemID.BLOODRUNE));
@@ -169,14 +169,14 @@ public class StoredChargesTest
         assertEquals(40L, carried.quantity(ItemID.GRYPHON_FEATHER));
         assertEquals(25L, carried.quantity(ItemID.LIZARDMAN_FANG));
         assertEquals("the signet shares the ring's counter", 900L, carried.quantity(ItemID.STAR_DUST));
-        ContainerSnapshot uncharged = capture(Map.of(InventoryID.INV, items(ItemID.HORN_OF_PLENTY_UNCHARGED, 1,
+        Snapshot uncharged = capture(Map.of(InventoryID.INV, items(ItemID.HORN_OF_PLENTY_UNCHARGED, 1,
             ItemID.XERIC_TALISMAN_EMPTY, 1, ItemID.CELESTIAL_RING, 1)), counters);
         assertEquals(0L, uncharged.quantity(ItemID.GRYPHON_FEATHER));
         assertEquals(0L, uncharged.quantity(ItemID.LIZARDMAN_FANG));
         assertEquals(0L, uncharged.quantity(ItemID.STAR_DUST));
         for (int varbit : counters.keySet())
         {
-            assertTrue(String.valueOf(varbit), ContainerSnapshotFactory.storedCharges(varbit));
+            assertTrue(String.valueOf(varbit), SnapshotFactory.storedCharges(varbit));
         }
     }
 
@@ -186,7 +186,7 @@ public class StoredChargesTest
         Map<Integer, Integer> stored = Map.of(VarbitID.PLANK_SACK_OAK, 10, VarbitID.PLANK_SACK_MAHOGANY, 5,
             VarbitID.BOOKOFSCROLLS_NARDAH, 7, VarbitID.BOOKOFSCROLLS_CHASMOFFIRE, 3,
             VarbitID.BOWSTRING_SPOOL_CHARGES, 250, VarbitID.RING_OF_THE_ELEMENTS_CHARGES, 40);
-        ContainerSnapshot carried = capture(Map.of(InventoryID.INV, items(ItemID.PLANK_SACK, 1,
+        Snapshot carried = capture(Map.of(InventoryID.INV, items(ItemID.PLANK_SACK, 1,
             ItemID.BOOKOFSCROLLS_CHARGED, 1, ItemID.BOWSTRING_SPOOL, 1, ItemID.PLANK_OAK, 2),
             InventoryID.WORN, items(ItemID.RING_OF_ELEMENTS_CHARGED, 1)), stored);
         assertEquals("10 in the sack, 2 loose", 12L, carried.quantity(ItemID.PLANK_OAK));
@@ -198,7 +198,7 @@ public class StoredChargesTest
         {
             assertEquals("a worn ring holds one of each rune a charge", 40L, carried.quantity(rune));
         }
-        ContainerSnapshot banked = capture(Map.of(InventoryID.INV, items(ItemID.PLANK_OAK, 2)), stored);
+        Snapshot banked = capture(Map.of(InventoryID.INV, items(ItemID.PLANK_OAK, 2)), stored);
         assertEquals(2L, banked.quantity(ItemID.PLANK_OAK));
         assertEquals(0L, banked.quantity(ItemID.TELEPORTSCROLL_NARDAH));
         assertEquals(0L, banked.quantity(ItemID.LAWRUNE));
@@ -211,7 +211,7 @@ public class StoredChargesTest
             VarbitID.BOOKOFSCROLLS_NARDAH, VarbitID.BOOKOFSCROLLS_ARDEAGLAIS, VarbitID.BOWSTRING_SPOOL_CHARGES,
             VarbitID.RING_OF_THE_ELEMENTS_CHARGES})
         {
-            assertTrue(String.valueOf(varbit), ContainerSnapshotFactory.storedCharges(varbit));
+            assertTrue(String.valueOf(varbit), SnapshotFactory.storedCharges(varbit));
         }
     }
 
@@ -284,17 +284,17 @@ public class StoredChargesTest
     @Test
     public void carriedItemsCountTheirChargesAsComponents()
     {
-        ContainerSnapshot obligator = capture(Map.of(InventoryID.WORN, items(ItemID.OBLIGATOR, 1),
+        Snapshot obligator = capture(Map.of(InventoryID.WORN, items(ItemID.OBLIGATOR, 1),
             InventoryID.INV, items(ItemID.NATURERUNE, 5)), Map.of(VarbitID.CHARGES_OBLIGATOR_QUANTITY, 1_234));
         assertEquals("1,234 charges hold 123 whole shards", 123L, obligator.quantity(ItemID.ASCENSION_SHARDS));
         assertEquals("two nature runes a charge, plus 5 loose", 2_473L, obligator.quantity(ItemID.NATURERUNE));
         assertEquals(2_468L, obligator.quantity(ItemID.DEATHRUNE));
 
-        ContainerSnapshot folio = capture(Map.of(InventoryID.INV, items(ItemID.ARCHIVISTS_FOLIO, 1)),
+        Snapshot folio = capture(Map.of(InventoryID.INV, items(ItemID.ARCHIVISTS_FOLIO, 1)),
             Map.of(VarbitID.CHARGES_ARCHIVISTS_FOLIO_QUANTITY, 12));
         assertEquals("five teleports a shard", 2L, folio.quantity(ItemID.ASCENSION_SHARDS));
 
-        ContainerSnapshot tome = capture(Map.of(InventoryID.WORN, items(ItemID.ZORYAS_TOME, 1)),
+        Snapshot tome = capture(Map.of(InventoryID.WORN, items(ItemID.ZORYAS_TOME, 1)),
             Map.of(VarbitID.CHARGES_ZORYAS_TOME_QUANTITY, 100));
         assertEquals(300L, tome.quantity(ItemID.ASTRALRUNE));
         assertEquals(200L, tome.quantity(ItemID.NATURERUNE));
@@ -305,10 +305,10 @@ public class StoredChargesTest
     {
         Map<Integer, Integer> charges = Map.of(VarbitID.CHARGES_OBLIGATOR_QUANTITY, 500,
             VarbitID.CHARGES_ZORYAS_TOME_QUANTITY, 500, VarbitID.CHARGES_ARCHIVISTS_FOLIO_QUANTITY, 500);
-        ContainerSnapshot banked = capture(Map.of(InventoryID.INV, items(ItemID.DEATHRUNE, 40)), charges);
+        Snapshot banked = capture(Map.of(InventoryID.INV, items(ItemID.DEATHRUNE, 40)), charges);
         assertEquals(40L, banked.quantity(ItemID.DEATHRUNE));
         assertEquals(0L, banked.quantity(ItemID.ASCENSION_SHARDS));
-        ContainerSnapshot uncharged = capture(Map.of(InventoryID.WORN, items(ItemID.OBLIGATOR_UNCHARGED, 1,
+        Snapshot uncharged = capture(Map.of(InventoryID.WORN, items(ItemID.OBLIGATOR_UNCHARGED, 1,
             ItemID.ZORYAS_TOME_UNCHARGED, 1), InventoryID.INV, items(ItemID.ARCHIVISTS_FOLIO_EMPTY, 1)), charges);
         assertEquals(0L, uncharged.quantity(ItemID.NATURERUNE));
         assertEquals(0L, uncharged.quantity(ItemID.ASCENSION_SHARDS));
@@ -321,7 +321,7 @@ public class StoredChargesTest
             VarbitID.CHARGES_ARCHIVISTS_FOLIO_QUANTITY, VarbitID.CHARGES_ZORYAS_TOME_QUANTITY,
             VarbitID.CHARGES_COWBELL_AMULET_QUANTITY})
         {
-            assertTrue(String.valueOf(varbit), ContainerSnapshotFactory.storedCharges(varbit));
+            assertTrue(String.valueOf(varbit), SnapshotFactory.storedCharges(varbit));
         }
     }
 
@@ -365,14 +365,14 @@ public class StoredChargesTest
         engine.setBaseline(capture(both, Map.of(VarbitID.CHARGES_CELESTIAL_RING_QUANTITY, 900)));
         engine.markDirty();
         settle(engine, capture(both, Map.of(VarbitID.CHARGES_CELESTIAL_RING_QUANTITY, 899)), now);
-        assertEquals("one charge, one stardust at the fixture's 100 gp", -100L, engine.metrics(now + 20_000).net);
-        ContainerSnapshot two = capture(Map.of(InventoryID.INV, items(ItemID.PLANK_SACK, 1)),
+        assertEquals("the stardust charge-up books nothing (owner 2026-11-19)", 0L, engine.metrics(now + 20_000).net);
+        Snapshot two = capture(Map.of(InventoryID.INV, items(ItemID.PLANK_SACK, 1)),
             Map.of(VarbitID.PLANK_SACK_OAK, 4, VarbitID.PLANK_SACK_TEAK, 3));
         assertEquals("other stores keep their own counters", 4L, two.quantity(ItemID.PLANK_OAK));
         assertEquals(3L, two.quantity(ItemID.PLANK_TEAK));
     }
 
-    private static Transaction settle(Engine engine, ContainerSnapshot next, long at)
+    private static Transaction settle(Engine engine, Snapshot next, long at)
     {
         Transaction booked = null;
         for (int tick = 0; tick < 8 && booked == null; tick++)
@@ -392,7 +392,7 @@ public class StoredChargesTest
         return items;
     }
 
-    private static ContainerSnapshot capture(Map<Integer, Item[]> containers, Map<Integer, Integer> varbits)
+    private static Snapshot capture(Map<Integer, Item[]> containers, Map<Integer, Integer> varbits)
     {
         Map<Integer, ItemContainer> byId = new HashMap<>();
         containers.forEach((id, items) -> byId.put(id, (ItemContainer) Proxy.newProxyInstance(
@@ -410,6 +410,6 @@ public class StoredChargesTest
                         return null;
                 }
             });
-        return new ContainerSnapshotFactory(client, null).capture(true, false);
+        return new SnapshotFactory(client, null).capture(true, false);
     }
 }

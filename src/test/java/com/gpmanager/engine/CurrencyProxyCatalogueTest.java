@@ -22,16 +22,18 @@ public class CurrencyProxyCatalogueTest
     }
 
     @Test
-    public void minigameCurrenciesKeepTheirIdentityAndTakeAlch()
+    public void activityCurrenciesStayGuardedButNeverPriced()
     {
-        // Owner 2026-11-03: these stay currencies (no market mapping), but are worth their alch
-        // value rather than "?".
+        // Owner 2026-11-19 (reversing 2026-11-03): these stay guarded currencies (a platform
+        // item mapping or market quote never reaches them) but are stripped activity
+        // currencies in minigame_items.tsv, never alch-priced.
         for (int id : new int[]{ItemID.ABYSSAL_PEARL, ItemID.STAR_DUST, ItemID.MGUILD_MINERALS,
             ItemID.MOTHERLODE_NUGGET, ItemID.HALLOWED_MARK, ItemID.HALLOWED_MARK_2, ItemID.HALLOWED_MARK_3,
             ItemID.HALLOWED_MARK_4, ItemID.HALLOWED_MARK_5, ItemID.HALLOWED_MARK_25})
         {
-            assertTrue("currency " + id, CurrencyProxyCatalogue.CURRENCIES.contains(id));
-            assertTrue("alch currency " + id, CurrencyProxyCatalogue.ALCH_CURRENCIES.contains(id));
+            assertTrue("guarded " + id, CurrencyProxyCatalogue.CURRENCIES.contains(id));
+            assertFalse("never priced " + id, CurrencyProxyCatalogue.ALCH_CURRENCIES.contains(id));
+            assertTrue("stripped " + id, Catalogue.isMinigameOnly(id));
         }
         assertFalse("tokkul reads at its onyx proxy, not alch",
             CurrencyProxyCatalogue.ALCH_CURRENCIES.contains(ItemID.TZHAAR_TOKEN));

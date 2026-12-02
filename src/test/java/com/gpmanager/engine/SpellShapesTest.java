@@ -58,17 +58,17 @@ public class SpellShapesTest
     {
         Engine engine = engine();
         engine.startCustom("Magic", T0);
-        engine.setBaseline(new ContainerSnapshot(new HashMap<>(Map.of(TABLET, 5L, BONES, 3L, PEACH, 1L))));
+        engine.setBaseline(new Snapshot(new HashMap<>(Map.of(TABLET, 5L, BONES, 3L, PEACH, 1L))));
         engine.noteConsume(TABLET, 10, false, ActionReader.verbOf("break"), ActionLabel.of(Spells.named("bones to peaches")));
         Map<Integer, Long> broken = Map.of(TABLET, 4L, BONES, 0L, PEACH, 4L);
         engine.markDirty();
         List<Transaction> booked = new ArrayList<>();
-        Transaction first = engine.processIfDirty(new ContainerSnapshot(new HashMap<>(broken)), T0 + 600L, booked::add);
+        Transaction first = engine.processIfDirty(new Snapshot(new HashMap<>(broken)), T0 + 600L, booked::add);
         assertNull("the break is still settling when the Eat is clicked", first);
         engine.noteConsume(PEACH, 10, false, ActionKind.EAT, null);
         for (int i = 1; i < 4; i++)
         {
-            Transaction settled = engine.processIfDirty(new ContainerSnapshot(new HashMap<>(broken)), T0 + 600L + i * 600L, booked::add);
+            Transaction settled = engine.processIfDirty(new Snapshot(new HashMap<>(broken)), T0 + 600L + i * 600L, booked::add);
             if (settled != null) booked.add(settled);
         }
         Transaction tablet = booked.stream().filter(t -> t.flows().stream().anyMatch(f -> f.item == TABLET))
@@ -81,7 +81,7 @@ public class SpellShapesTest
         engine.markDirty();
         for (int i = 0; i < 3; i++)
         {
-            Transaction settled = engine.processIfDirty(new ContainerSnapshot(new HashMap<>(eaten)), T0 + 4_000L + i * 600L, booked::add);
+            Transaction settled = engine.processIfDirty(new Snapshot(new HashMap<>(eaten)), T0 + 4_000L + i * 600L, booked::add);
             if (settled != null) booked.add(settled);
         }
         Transaction bite = booked.stream().filter(t -> t.flows().size() == 1 && t.flows().get(0).item == PEACH)
@@ -174,13 +174,13 @@ public class SpellShapesTest
     {
         Engine engine = engine();
         engine.startCustom("Magic", T0);
-        engine.setBaseline(new ContainerSnapshot(new HashMap<>(Map.of(TABLET, 5L, BONES, 3L, PEACH, 0L, DART, 0L))));
+        engine.setBaseline(new Snapshot(new HashMap<>(Map.of(TABLET, 5L, BONES, 3L, PEACH, 0L, DART, 0L))));
         engine.noteConsume(TABLET, 10, false, ActionReader.verbOf("break"), ActionLabel.of(Spells.named("bones to peaches")));
         engine.markDirty();
         List<Transaction> booked = new ArrayList<>();
         for (int i = 0; i < 3; i++)
         {
-            Transaction settled = engine.processIfDirty(new ContainerSnapshot(new HashMap<>(
+            Transaction settled = engine.processIfDirty(new Snapshot(new HashMap<>(
                 Map.of(TABLET, 4L, BONES, 0L, PEACH, 3L, DART, 39L))), T0 + 600L + i * 600L, booked::add);
             if (settled != null) booked.add(settled);
         }
@@ -245,13 +245,13 @@ public class SpellShapesTest
     {
         Engine engine = last = engine();
         engine.startCustom("Magic", T0);
-        engine.setBaseline(new ContainerSnapshot(new HashMap<>(before)));
+        engine.setBaseline(new Snapshot(new HashMap<>(before)));
         if (verb != null) engine.noteConsume(clicked, 10, false, verb, label);
         engine.markDirty();
         List<Transaction> booked = new ArrayList<>();
         for (int i = 0; i < 3; i++)
         {
-            Transaction settled = engine.processIfDirty(new ContainerSnapshot(new HashMap<>(after)),
+            Transaction settled = engine.processIfDirty(new Snapshot(new HashMap<>(after)),
                 T0 + 600L + i * 600L, booked::add);
             if (settled != null) booked.add(settled);
         }

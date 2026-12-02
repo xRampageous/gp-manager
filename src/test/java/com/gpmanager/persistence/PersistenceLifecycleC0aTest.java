@@ -100,7 +100,7 @@ public class PersistenceLifecycleC0aTest
                 return super.save(intent);
             }
         };
-        OrderedPersistenceWriter writer = new OrderedPersistenceWriter(repository);
+        PersistenceWriter writer = new PersistenceWriter(repository);
         ExecutorService caller = Executors.newSingleThreadExecutor();
         CountDownLatch shutdownReturned = new CountDownLatch(1);
         try
@@ -157,7 +157,7 @@ public class PersistenceLifecycleC0aTest
                 return super.load();
             }
         };
-        OrderedPersistenceWriter writer = new OrderedPersistenceWriter(repository);
+        PersistenceWriter writer = new PersistenceWriter(repository);
         Engine engine = new Engine(
             deltas -> Collections.emptyList(), new TransactionClassifier(), new GpManagerConfig() {});
         Persistence coordinator = new Persistence(
@@ -169,7 +169,7 @@ public class PersistenceLifecycleC0aTest
             coordinator.start();
             caller.execute(() ->
             {
-                coordinator.switchIdentityAsync(ALICE);
+                coordinator.switchProfile(ALICE);
                 requestReturned.countDown();
             });
             assertTrue(requestReturned.await(1, TimeUnit.SECONDS));
@@ -178,7 +178,7 @@ public class PersistenceLifecycleC0aTest
             release.countDown();
             assertTrue(String.valueOf(PersistenceProbe.identityBlockReason(coordinator)),
                 coordinator.switchIdentity(ALICE, true));
-            assertEquals(ALICE, coordinator.getActiveIdentity());
+            assertEquals(ALICE, coordinator.getOwner());
         }
         finally
         {
@@ -218,7 +218,7 @@ public class PersistenceLifecycleC0aTest
                 return super.load();
             }
         };
-        OrderedPersistenceWriter writer = new OrderedPersistenceWriter(repository);
+        PersistenceWriter writer = new PersistenceWriter(repository);
         Engine engine = new Engine(
             deltas -> Collections.emptyList(), new TransactionClassifier(), new GpManagerConfig() {});
         Persistence coordinator = new Persistence(
@@ -231,7 +231,7 @@ public class PersistenceLifecycleC0aTest
             assertTrue(coordinator.switchIdentity(ALICE, true));
 
             gateLoad.set(true);
-            coordinator.switchIdentityAsync(bob);
+            coordinator.switchProfile(bob);
             assertTrue(entered.await(5, TimeUnit.SECONDS));
 
             CountDownLatch requestReturned = new CountDownLatch(1);
@@ -286,7 +286,7 @@ public class PersistenceLifecycleC0aTest
             }
         };
         CountDownLatch writerShutdown = new CountDownLatch(1);
-        OrderedPersistenceWriter writer = new OrderedPersistenceWriter(repository)
+        PersistenceWriter writer = new PersistenceWriter(repository)
         {
             @Override
             public void shutdown(Duration timeout)
@@ -310,7 +310,7 @@ public class PersistenceLifecycleC0aTest
             assertTrue(coordinator.saveNow());
 
             gateLoad.set(true);
-            coordinator.switchIdentityAsync(bob);
+            coordinator.switchProfile(bob);
             assertTrue(entered.await(5, TimeUnit.SECONDS));
 
             engine.pauseForLifecycle(2_000L);
@@ -326,7 +326,7 @@ public class PersistenceLifecycleC0aTest
             assertTrue("deferred shutdown must fence the writer after its snapshot",
                 writerShutdown.await(10, TimeUnit.SECONDS));
             assertTrue(writer.flush(Duration.ofSeconds(10)));
-            assertEquals(ALICE, coordinator.getActiveIdentity());
+            assertEquals(ALICE, coordinator.getOwner());
             assertTrue(repository.isBound());
             assertTrue(FixtureReads.currentSession(repository.load()).paused);
             assertEquals("Alice", FixtureReads.currentSession(repository.load()).name());
@@ -344,7 +344,7 @@ public class PersistenceLifecycleC0aTest
     {
         Path directory = temporary.newFolder().toPath();
         SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), true);
-        OrderedPersistenceWriter writer = new OrderedPersistenceWriter(repository);
+        PersistenceWriter writer = new PersistenceWriter(repository);
         Engine engine = new Engine(
             deltas -> Collections.emptyList(), new TransactionClassifier(), new GpManagerConfig() {});
         Persistence coordinator = new Persistence(
@@ -363,7 +363,7 @@ public class PersistenceLifecycleC0aTest
             assertTrue(coordinator.saveNow());
 
             assertTrue(coordinator.switchIdentity(ALICE, true));
-            assertEquals(ALICE, coordinator.getActiveIdentity());
+            assertEquals(ALICE, coordinator.getOwner());
             assertEquals("Alice", engine.freePlay().name());
             assertTrue(coordinator.switchIdentity(bob, true));
             assertEquals("Bob", engine.freePlay().name());
@@ -381,7 +381,7 @@ public class PersistenceLifecycleC0aTest
         CountDownLatch entered = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
         FailingRepository repository = new FailingRepository(directory, entered, release);
-        OrderedPersistenceWriter writer = new OrderedPersistenceWriter(repository);
+        PersistenceWriter writer = new PersistenceWriter(repository);
         Engine engine = new Engine(
             deltas -> Collections.emptyList(), new TransactionClassifier(), new GpManagerConfig() {});
         Persistence coordinator = new Persistence(
@@ -410,7 +410,7 @@ public class PersistenceLifecycleC0aTest
             assertTrue(writer.flush(Duration.ofSeconds(10)));
             assertEquals(bobStatus.state, writer.status().state);
             assertSame("the stale completion leaves Bob's status alone", bobStatus, writer.status());
-            assertEquals(bob, coordinator.getActiveIdentity());
+            assertEquals(bob, coordinator.getOwner());
             assertFalse("old-owner failure must not create Bob's file", Files.exists(bobPrimary));
             assertEquals("Bob", engine.freePlay().name());
         }

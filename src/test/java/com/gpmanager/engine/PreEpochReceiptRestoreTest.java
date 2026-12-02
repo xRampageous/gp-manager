@@ -101,7 +101,7 @@ public class PreEpochReceiptRestoreTest {
         add(engine, NOW + 1, 5, 500, PriceSource.GRAND_EXCHANGE);
         engine.basis.reserve(ITEM, 4);
         engine.basis.fenceRealized(ITEM, NOW + 2);
-        engine.basis.openReservationLookup = id -> NOW + 2;
+        engine.basis.reservationLookup = id -> NOW + 2;
         var gson = new com.google.gson.Gson();
         String before = gson.toJson(engine.basis.stock);
         var restored = engine.restoreUndo();
@@ -127,7 +127,7 @@ public class PreEpochReceiptRestoreTest {
         var engine = engine();
         add(engine, NOW, 1, 100, PriceSource.GRAND_EXCHANGE);
         assertNotNull(engine.undoTransaction());
-        engine.basis.openReservationLookup = id -> NOW + 1;
+        engine.basis.reservationLookup = id -> NOW + 1;
         assertNull(engine.restoreUndo());
         assertEquals(0, engine.metrics(NOW + 2).net);
         assertEquals(0, engine.basis.known(ITEM).availableQty);

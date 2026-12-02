@@ -91,7 +91,7 @@ public class SessionRepositoryRecoveryTest
     }
 
     @Test
-    public void longSessionSaveReloadPreservesTotalsAfterCompaction() throws Exception
+    public void longSessionSaveReloadPreservesTotals() throws Exception
     {
         Path directory = temporary.newFolder().toPath();
         Session session = new Session("Soak", 1_000L, SessionMode.GENERAL);
@@ -111,10 +111,10 @@ public class SessionRepositoryRecoveryTest
             SavedState reloaded = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), false).load();
             session = FixtureReads.currentSession(reloaded);
             assertEquals((i + 1L) * 50L, session.metrics(20_000L).net);
-            assertTrue(session.transactions().size() <= 100);
+            assertEquals((i + 1L) * 50L, session.transactions().size());
             assertEquals(SavedState.CURRENT_SCHEMA_VERSION, reloaded.schemaVersion);
         }
-        assertEquals(9_900L, session.compactedTransactionCount);
+        assertEquals(0L, session.compactedTransactionCount);
     }
 
     @Test

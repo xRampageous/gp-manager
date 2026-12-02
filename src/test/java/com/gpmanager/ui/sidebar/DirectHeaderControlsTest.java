@@ -19,7 +19,7 @@ public class DirectHeaderControlsTest {
     @Before public void fixedClock() { clock = SafeMath.clock; SafeMath.clock = () -> NOW; }
     @After public void restoreClock() { SafeMath.clock = clock; }
 
-    @Test public void liveHasNoGrindButtonsOrEmptyToolbarInAnyState() throws Exception {
+    @Test public void liveHasNoCustomEnd() throws Exception {
         onEdt(() -> {
             Engine engine = TargetFreshStartTest.engine();
             LivePage page = MilestoneTest.page();
@@ -30,8 +30,8 @@ public class DirectHeaderControlsTest {
                 snapshot.offline = state == 3;
                 page.apply(snapshot);
                 assertNull("Live needs no permanent action toolbar", page.pageBar());
-                assertNull(find(page.body(), "Grind"));
-                assertNull(find(page.body(), "End"));
+                assertNull("Live never shows Grind", find(page.body(), "Grind"));
+                assertNull("Live never shows End", find(page.recent.header, "End"));
                 assertSame("no empty badge row before the hero", page.hero, firstVisible(page.body()));
             }
             return null;
@@ -117,31 +117,6 @@ public class DirectHeaderControlsTest {
         });
     }
 
-    @Test public void archivedIsADirectFilterThatSurvivesRefresh() throws Exception {
-        onEdt(() -> {
-            SidebarPanel panel = panel();
-            panel.engine.saveGrind("Visible route", null, null, false);
-            panel.engine.saveGrind("Archived route", null, null, false).archived = true;
-            panel.shell.show(Shell.GRINDS);
-            SidebarPanelProbe.refresh(panel);
-            AbstractButton archived = find(panel.plans.bar, "Archived");
-            assertNotNull("Archived is directly available", archived);
-            assertFalse(archived.isSelected());
-            assertFalse(rows(panel.plans).contains("Archived route"));
-            archived.doClick();
-            SidebarPanelProbe.refresh(panel);
-            assertTrue(archived.isSelected());
-            assertTrue(rows(panel.plans).contains("Archived route"));
-            SidebarPanelProbe.refresh(panel);
-            assertTrue(archived.isSelected());
-            archived.doClick();
-            SidebarPanelProbe.refresh(panel);
-            assertFalse(rows(panel.plans).contains("Archived route"));
-            assertEquals(0L, panel.engine.metrics(NOW).net);
-            return null;
-        });
-    }
-
     @Test public void longRunningNamesKeepNetAndEndReadable() throws Exception {
         onEdt(() -> {
             SidebarPanel panel = panel();
@@ -152,21 +127,95 @@ public class DirectHeaderControlsTest {
             SidebarPanelProbe.refresh(panel);
             GrindsPage page = panel.plans;
             for (int width : new int[]{213, 225, 300, 213}) {
-                size(page.bar, width);
-                Rectangle start = bounds(find(page.bar, "Start Grind"), page.bar);
-                Rectangle archived = bounds(find(page.bar, "Archived"), page.bar);
-                assertTrue("Start and Archived do not overlap", start.getMaxX() <= archived.x);
-                assertTrue("Archived stays visible", archived.getMaxX() <= width);
-                size(page.running, width);
-                resize(page.caption);
-                Rectangle title = bounds(page.caption, page.running), end = bounds(find(page.running, "End"), page.running);
-                assertTrue("name has its own row", title.getMaxY() <= end.y);
-                assertTrue("End stays visible", end.getMaxX() <= width);
-                assertTrue(page.caption.getToolTipText().contains(panel.engine.session().name()));
-                assertTrue("name fits", page.caption.getFontMetrics(page.caption.getFont()).stringWidth(page.caption.getText()) <= page.caption.getWidth());
-                assertTrue("readable minimum", page.caption.getFont().getSize2D() >= 10f);
-                assertEquals("+500", page.runningNet.getText());
+                assertNull("Grinds has no page bar", page.pageBar());
+                java.awt.Component section = SidebarPanelProbe.grindsSection(panel, "other");
+                assertNotNull("the live custom section is present", section);
+                size((JComponent) section, width);
+                AbstractButton grind = find(section, "Grind");
+                assertNotNull("the live custom header keeps Grind", grind);
+                assertTrue("Grind stays visible", bounds(grind, (JComponent) section).getMaxX() <= width);
+                assertNotNull("Stop stays in the CURRENT section", find(page.runLists, "Stop"));
+                assertTrue("Net is on the header", anyLabel(section, Fmt.signed(500L)));
+                assertTrue("the full name stays in the tooltip",
+                    anyLabelTooltip(section, name));
+                assertTrue("readable minimum", grind.getFont().getSize2D() >= 10f);
             }
+            return null;
+        });
+    }
+
+    @Test public void aCurrentHeaderKeepsItsActionsAtEveryWidth() throws Exception {
+        onEdt(() -> {
+            SidebarPanel panel = panel();
+            SavedState.SavedGrind saved = panel.engine.saveGrind("TEST", null, null, false);
+            panel.engine.startGrind("TEST", saved.id(), null, null, NOW);
+            panel.shell.show(Shell.GRINDS);
+            SidebarPanelProbe.refresh(panel);
+            for (int width : new int[]{213, 225, 300}) {
+                java.awt.Component section = SidebarPanelProbe.grindsSection(panel, saved.id());
+                assertNotNull(section);
+                size((JComponent) section, width);
+                JComponent header = (JComponent) section;
+                JLabel name = labelContaining(header, "TEST");
+                AbstractButton grind = find(header, "Grind"), menu = find(header, "\u00b7\u00b7\u00b7");
+                assertNotNull("the short name is on the header", name);
+                assertNotNull("Grind stays on the header", grind);
+                assertNull("the duplicate End is gone", find(header, "End"));
+                assertNull("the custom header no longer says Session", find(header, "Session"));
+                assertNotNull("the Activity menu stays on the header", menu);
+                for (java.awt.Component control : new java.awt.Component[]{grind, menu}) {
+                    Rectangle box = bounds(control, header);
+                    assertTrue("control stays inside " + width + ": " + box,
+                        box.x >= 0 && box.getMaxX() <= header.getWidth());
+                }
+                assertTrue("the current header stays compact at " + width + ": " + header.getHeight(),
+                    header.getHeight() <= 2 * 22 + 5);
+                assertFalse("current-only TEST hides Previous", panel.plans.previous.isVisible());
+            }
+            return null;
+        });
+    }
+
+    @Test public void currentHeadersOpenTheSessionSheetForCustomAndFreePlay() throws Exception {
+        onEdt(() -> {
+            SidebarPanel panel = panel();
+            panel.engine.ensureSession(NOW - 60_000L);
+            TargetFreshStartTest.coins(panel.engine, NOW - 30_000L, 200L);
+            panel.engine.startCustom("TEST", NOW);
+            TargetFreshStartTest.coins(panel.engine, NOW + 1L, 500L);
+            panel.shell.show(Shell.GRINDS); SidebarPanelProbe.refresh(panel);
+            java.awt.Component header = SidebarPanelProbe.grindsSection(panel, "other");
+            AbstractButton grind = find(header, "Grind");
+            assertNotNull("the current custom header offers Grind", grind);
+            assertNull("the paused Free play does not duplicate Grind",
+                find(SidebarPanelProbe.grindsSection(panel, "free"), "Grind"));
+            grind.doClick();
+            var buttons = ShellProbe.sheetButtonTexts(panel.shell);
+            assertEquals("Grind", ShellProbe.sheetTitle(panel.shell));
+            assertTrue(buttons.contains("Reset"));
+            assertFalse("Grind controls have no Target", buttons.contains("Target\u2026"));
+            assertFalse("Grind controls have no rate-only restart", buttons.contains("Restart GP/h"));
+            assertFalse("Grind controls have no Restore", buttons.contains("Restore time"));
+            assertFalse("Grind controls have no New session", buttons.contains("New session"));
+            assertFalse("Grind controls have no End", buttons.stream().anyMatch(text -> text.startsWith("End")));
+            ShellProbe.pressSheet(panel.shell, "Cancel");
+            panel.engine.finishCustom(NOW + 2L);
+            panel.pageForced = true; SidebarPanelProbe.refresh(panel);
+            header = SidebarPanelProbe.grindsSection(panel, "free");
+            AbstractButton session = find(header, "Session");
+            assertNotNull("the live Free play current header offers Session", session);
+            session.doClick();
+            buttons = ShellProbe.sheetButtonTexts(panel.shell);
+            assertEquals("Session", ShellProbe.sheetTitle(panel.shell));
+            assertTrue(buttons.contains("Reset"));
+            assertTrue(buttons.contains("Target\u2026"));
+            assertFalse("no rate-only restart", buttons.contains("Restart GP/h"));
+            assertFalse("no restore", buttons.contains("Restore time"));
+            assertFalse("no separate New session", buttons.contains("New session"));
+            assertFalse("End waits for a session window", buttons.contains("End session"));
+            ShellProbe.pressSheet(panel.shell, "Target\u2026");
+            assertEquals("the Session target opens the existing editor", "Set a Target", ShellProbe.sheetTitle(panel.shell));
+            ShellProbe.pressSheet(panel.shell, "Cancel");
             return null;
         });
     }
@@ -176,7 +225,7 @@ public class DirectHeaderControlsTest {
             SidebarPanel panel = panel();
             panel.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(panel);
-            find(panel.plans.bar, "Start Grind").doClick();
+            find(panel.plans.runLists, "Start").doClick();
             assertEquals("Start Grind", ShellProbe.sheetTitle(panel.shell));
             ShellProbe.typeSheet(panel.shell, "Zulrah");
             ShellProbe.pressSheet(panel.shell, "Start");
@@ -184,24 +233,60 @@ public class DirectHeaderControlsTest {
             TargetFreshStartTest.coins(panel.engine, NOW + 1L, 500L);
             panel.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(panel);
-            click(panel.plans.caption);
-            assertEquals("the running name opens Live", Shell.LIVE, panel.shell.current);
+            String plan = panel.engine.session().grindId();
+            java.awt.Component section = SidebarPanelProbe.grindsSection(panel, plan);
+            assertNotNull("the live Grind has its own section", section);
+            click(labelWithTooltip(section, "Zulrah"));
+            assertEquals("the section name opens Live", Shell.LIVE, panel.shell.current);
             panel.engine.togglePause(NOW + 2L);
             panel.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(panel);
-            find(panel.plans.running, "End").doClick();
+            section = SidebarPanelProbe.grindsSection(panel, plan);
+            assertNotNull(section);
+            find(panel.plans.runLists, "Stop").doClick();
             assertFalse(panel.engine.customActive());
-            assertEquals("", ShellProbe.sheetTitle(panel.shell));
             assertTrue("the ended Grind keeps its receipts", panel.engine.history().stream().anyMatch(s -> s.metrics(NOW + 3L).net == 500L));
             return null;
         });
+    }
+
+    static javax.swing.JLabel labelContaining(Component root, String text) {
+        if (root instanceof javax.swing.JLabel && ((javax.swing.JLabel) root).getText().contains(text))
+            return (javax.swing.JLabel) root;
+        if (root instanceof Container) for (Component child : ((Container) root).getComponents()) {
+            javax.swing.JLabel found = labelContaining(child, text);
+            if (found != null) return found;
+        }
+        return null;
+    }
+
+    static javax.swing.JLabel labelWithTooltip(Component root, String text) {
+        if (root instanceof javax.swing.JLabel && ((javax.swing.JLabel) root).getToolTipText() != null
+            && ((javax.swing.JLabel) root).getToolTipText().contains(text))
+            return (javax.swing.JLabel) root;
+        if (root instanceof Container) for (Component child : ((Container) root).getComponents()) {
+            javax.swing.JLabel found = labelWithTooltip(child, text);
+            if (found != null) return found;
+        }
+        return null;
+    }
+
+    static boolean anyLabel(Component root, String text) {
+        return labelContaining(root, text) != null;
+    }
+
+    static boolean anyLabelTooltip(Component root, String text) {
+        if (root instanceof JComponent && ((JComponent) root).getToolTipText() != null
+            && ((JComponent) root).getToolTipText().contains(text)) return true;
+        if (root instanceof Container) for (Component child : ((Container) root).getComponents())
+            if (anyLabelTooltip(child, text)) return true;
+        return false;
     }
 
     static SidebarPanel panel() {
         return new SidebarPanel(TargetFreshStartTest.engine(), PresentationLifecycleTest.config(), null, null, null);
     }
 
-    static String rows(GrindsPage page) { return String.join(" ", TableRows.of(page.mine, "MY GRINDS")); }
     static Component firstVisible(JComponent root) { for (Component c : root.getComponents()) if (c.isVisible()) return c; return null; }
     static Rectangle bounds(Component child, JComponent root) { return SwingUtilities.convertRectangle(child.getParent(), child.getBounds(), root); }
     static void size(JComponent component, int width) { component.setSize(width, component.getPreferredSize().height); ActivityHeaderLayoutTest.layout(component); }

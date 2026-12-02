@@ -12,7 +12,7 @@ public class CustodyTrimContractTest {
     private static final int ITEM = 1203;
 
     @Test public void aNullSinkOwnerStillCannotBorrowAnotherReviewsFence() {
-        var basis = new TrackedBasisLedger();
+        var basis = new BasisLedger();
         basis.epoch = NOW;
         basis.fenceRealized(ITEM, NOW + 1, "its-review");
         var gson = new com.google.gson.Gson();
@@ -82,11 +82,11 @@ public class CustodyTrimContractTest {
         assertTrue(engine.reward.isEmpty());
         assertTrue(engine.bag.isEmpty());
         assertTrue(engine.contents.isEmpty());
-        var ordered = Phrases.orderedNumberMap();
+        var ordered = Phrases.linkedMap();
         assertEquals(LinkedHashMap.class, ordered.getClass());
         ordered.put(2, 1L);
         ordered.put(1, 1L);
         assertEquals(List.of(2, 1), List.copyOf(ordered.keySet()));
-        assertTrue(Phrases.orderedNumberMap().isEmpty());
+        assertTrue(Phrases.linkedMap().isEmpty());
     }
 }

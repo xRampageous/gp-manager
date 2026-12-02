@@ -35,8 +35,8 @@ public class BondSixFixAccountingTest {
     @Test public void correctedFeeMustKeepGainAndCostTablesHonest() {
         var f=BondSettlementTest.buy();
         var fee=f.f.engine.bookFee(357123,GameData.msg("bond-fee"),"Bonds",f.f.at+600);
-        assertTrue(f.f.engine.correctTransaction(fee.id(),Correction.REVENUE,"owner gain"));
-        var actual=Semantics.summarize(project(List.of(fee)).groups);
+        assertTrue(FixtureReads.correct(f.f.engine, fee.id(),Correction.REVENUE,"owner gain"));
+        var actual=FixtureReads.summarize(project(List.of(fee)).groups);
         assertEquals("the corrected fee is income only",357123,actual.income);
         assertEquals(0,actual.cost);
         assertEquals("the neutral purchase adds nothing to Net",357123,f.f.live().net);
@@ -50,8 +50,8 @@ public class BondSixFixAccountingTest {
 
     @Test public void aTrackingFenceMustRetireRedeemEvidence() {
         var f=new BondConversionTest.Fixture(0);
-        assertTrue(f.f.engine.live()); f.f.engine.markBondRedeem(); f.f.engine.resetTracking(false);
-        f.f.engine.setBaseline(new ContainerSnapshot(f.inventory));
+        assertTrue(f.f.engine.live()); f.f.engine.markBondRedeem(); f.f.engine.resetSignals(false);
+        f.f.engine.setBaseline(new Snapshot(f.inventory));
         f.inventory.clear(); f.f.become(f.inventory);
         assertTrue("a prior tracking period cannot prove this unexplained loss is redemption",f.reviewed());
     }

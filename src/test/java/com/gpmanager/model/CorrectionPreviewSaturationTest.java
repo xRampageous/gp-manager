@@ -37,7 +37,7 @@ public class CorrectionPreviewSaturationTest {
         long before = engine.metrics(NOW).net;
         assertTrue(engine.correctEntries(List.of(target.id()), Correction.IGNORE));
         assertEquals(after, engine.metrics(NOW).net);
-        assertTrue(engine.undoCorrection());
+        assertTrue(engine.undoEdit());
         assertEquals("Undo restores the original saturated total", before, engine.metrics(NOW).net);
     }
 
@@ -68,7 +68,7 @@ public class CorrectionPreviewSaturationTest {
     @Test public void removalIncludesCompactedContributions() {
         var engine = ReviewFixesTest.engine();
         book(engine, 536, 1, Long.MAX_VALUE - 100, false);
-        engine.session().evict(1);
+        engine.session().compactBefore(NOW + 1, null);
         var target = book(engine, 537, 3, 300, false);
         remove(engine, target, Long.MAX_VALUE - 100, -100);
     }
@@ -76,7 +76,7 @@ public class CorrectionPreviewSaturationTest {
     private static void split(boolean compacted) {
         var engine = ReviewFixesTest.engine();
         book(engine, 536, 1, Long.MAX_VALUE - 100, false);
-        if (compacted) engine.session().evict(1);
+        if (compacted) engine.session().compactBefore(NOW + 1, null);
         var target = book(engine, 537, 3, 300, false);
         var preview = readOnly(engine, () -> LedgerData.splitPreview(engine, target.id(), 537, 1, NOW));
         assertEquals(Long.MAX_VALUE, preview.afterNet);
@@ -84,7 +84,7 @@ public class CorrectionPreviewSaturationTest {
         assertTrue(engine.splitItem(target.id(), 537, 1, "Saturation regression"));
         assertEquals(preview.afterNet, engine.metrics(NOW).net);
         assertEquals(1, target.quantity(537, true));
-        assertTrue(engine.undoCorrection());
+        assertTrue(engine.undoEdit());
         assertEquals(3, target.quantity(537, true));
         assertEquals(Long.MAX_VALUE, engine.metrics(NOW).net);
     }
@@ -95,7 +95,7 @@ public class CorrectionPreviewSaturationTest {
     private static void decide(boolean compacted, boolean cost) {
         var engine = ReviewFixesTest.engine();
         book(engine, 536, cost ? -1 : 1, cost ? -Long.MAX_VALUE + 100 : Long.MAX_VALUE - 100, false);
-        if (compacted) engine.session().evict(1);
+        if (compacted) engine.session().compactBefore(NOW + 1, null);
         var target = book(engine, 537, 1, 200, true);
         var unselected = book(engine, 538, 1, 300, true);
         var preview = readOnly(engine, () -> engine.previewDecision(cost ? Decision.COST : Decision.GAIN,
@@ -107,7 +107,7 @@ public class CorrectionPreviewSaturationTest {
         assertEquals(cost ? -Long.MAX_VALUE : Long.MAX_VALUE, engine.metrics(NOW).net);
         assertEquals(Correction.AUTO, unselected.correction());
         assertEquals(undoUnits + 1, engine.session().correctionHistory.size());
-        assertTrue(engine.undoCorrection());
+        assertTrue(engine.undoEdit());
         assertEquals(Correction.AUTO, target.correction());
         assertEquals(cost ? -Long.MAX_VALUE + 100 : Long.MAX_VALUE - 100, engine.metrics(NOW).net);
     }

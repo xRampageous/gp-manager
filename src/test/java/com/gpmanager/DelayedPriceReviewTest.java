@@ -37,10 +37,10 @@ public class DelayedPriceReviewTest {
   var h=new DelayedPriceFixture();var row=h.sip();String before=snapshot(row);h.ready();h.overrides="139=5000";retry(h);unchanged(h,row,before);
  }
  @Test public void excludedRowsStayUntouched(){
-  var h=new DelayedPriceFixture();var row=h.sip();assertTrue(h.engine.correctTransaction(row.id(),Correction.IGNORE,"owner"));String before=snapshot(row);h.ready();retry(h);assertEquals(before,snapshot(row));
+  var h=new DelayedPriceFixture();var row=h.sip();assertTrue(FixtureReads.correct(h.engine, row.id(),Correction.IGNORE,"owner"));String before=snapshot(row);h.ready();retry(h);assertEquals(before,snapshot(row));
  }
  @Test public void undoneOwnerDecisionsStillFenceAutomaticRecovery(){
-  var h=new DelayedPriceFixture();var row=h.sip();assertTrue(h.engine.correctTransaction(row.id(),Correction.IGNORE,"owner"));assertTrue(h.engine.undoCorrection());String before=snapshot(row);h.ready();retry(h);unchanged(h,row,before);
+  var h=new DelayedPriceFixture();var row=h.sip();assertTrue(FixtureReads.correct(h.engine, row.id(),Correction.IGNORE,"owner"));assertTrue(h.engine.undoEdit());String before=snapshot(row);h.ready();retry(h);unchanged(h,row,before);
  }
  @Test public void claimsRaidsAndMarketOwnershipAreExcluded(){
   for(int boundary=0;boundary<4;boundary++){
@@ -50,8 +50,8 @@ public class DelayedPriceReviewTest {
  }
  @Test public void aReservationOnEitherLegBlocksTheTransition(){
   for(int item:new int[]{2434,139}){
-   var h=new DelayedPriceFixture();var row=h.sip();h.engine.basis.openReservationLookup=id->id==item?START+5000:0L;String before=snapshot(row),stock=new com.google.gson.Gson().toJson(h.engine.basis.stock);h.ready();retry(h);unchanged(h,row,before);assertEquals(stock,new com.google.gson.Gson().toJson(h.engine.basis.stock));
-   h.engine.basis.openReservationLookup=id->0L;retry(h);assertFalse(ReviewRules.needsReview(row));
+   var h=new DelayedPriceFixture();var row=h.sip();h.engine.basis.reservationLookup=id->id==item?START+5000:0L;String before=snapshot(row),stock=new com.google.gson.Gson().toJson(h.engine.basis.stock);h.ready();retry(h);unchanged(h,row,before);assertEquals(stock,new com.google.gson.Gson().toJson(h.engine.basis.stock));
+   h.engine.basis.reservationLookup=id->0L;retry(h);assertFalse(ReviewRules.needsReview(row));
   }
  }
  @Test public void realizedOrUsedUnitsStayFenced(){

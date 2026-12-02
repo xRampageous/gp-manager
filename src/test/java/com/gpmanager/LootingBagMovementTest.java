@@ -39,14 +39,14 @@ public class LootingBagMovementTest {
                 return null;
             });
             plugin.engine=engine; plugin.config=ReviewFixesTest.CONFIG;
-            plugin.containers=new ContainerSnapshotFactory(plugin.client,null);
+            plugin.containers=new SnapshotFactory(plugin.client,null);
             plugin.targets=GpManagerPluginProbe.tracker(plugin.client,engine,plugin.config);
             plugin.charges=new ChargeIntake(plugin.client,null,plugin.config,engine,null);
             plugin.activity=new ActivityDetector(plugin.config,engine);
             plugin.idle=new CharacterIdleTracker(null,new CharacterIdleModel());
             engine.setBaseline(capture());
         }
-        ContainerSnapshot capture() { return plugin.containers.capture(false,false); }
+        Snapshot capture() { return plugin.containers.capture(false,false); }
         void baseline() { engine.setBaseline(capture()); }
         void use(int item, boolean reverse) {
             selected=widget(reverse?bag:item,149<<16);
@@ -212,7 +212,7 @@ public class LootingBagMovementTest {
         for(int kind:new int[]{Inbox.BAG_GAIN,Inbox.BAG_STORE}) {
             LootingBagPkLossTest.Fixture f=new LootingBagPkLossTest.Fixture();
             f.engine.rememberBag(Map.of());f.pack=Map.of(FOOD,1L);
-            f.engine.setBaseline(new ContainerSnapshot(Map.of(FOOD,1L,ItemID.LOOTING_BAG,1L)));
+            f.engine.setBaseline(new Snapshot(Map.of(FOOD,1L,ItemID.LOOTING_BAG,1L)));
             Observation e=f.engine.events.add(kind,FOOD,1,30,null);e.flag=true;e.held=1;
             f.die();f.pack=Map.of();f.carried=false;
             f.plugin.onItemContainerChanged(new ItemContainerChanged(InventoryID.INV,f.inventory));

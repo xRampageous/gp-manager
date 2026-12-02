@@ -45,7 +45,7 @@ public class QuickSaveTest
         PersistenceProbe.snapshotJson(coordinator, null, false);
         Session closed = engine.history.get(1);
         String row = closed.transactions().get(3).id();
-        closed.correctTransaction(row, Correction.IGNORE, "test");
+        FixtureReads.correct(closed, row, Correction.IGNORE, "test");
         assertEquals(plain(gson, engine), strip(PersistenceProbe.snapshotJson(coordinator, null, true)));
         closed.compactBefore(closed.startedAt + 5_000L, null);
         assertEquals(plain(gson, engine), strip(PersistenceProbe.snapshotJson(coordinator, null, true)));
@@ -111,7 +111,7 @@ public class QuickSaveTest
     {
         SessionRepository repository = new SessionRepository(gson,
             FilepathTestSupport.root(Files.createTempDirectory("gp-quick")), false);
-        return new Persistence(null, null, repository, new OrderedPersistenceWriter(repository, null), engine);
+        return new Persistence(null, null, repository, new PersistenceWriter(repository, null), engine);
     }
 
     private static Transaction receipt(long at)

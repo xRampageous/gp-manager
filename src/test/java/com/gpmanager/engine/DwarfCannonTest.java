@@ -79,7 +79,7 @@ public class DwarfCannonTest
         engine.moveCannon();
         settle(engine, snapshot(true, 80L), 12_000L);
         assertEquals("20 balls were fired; parts and 10 balls came back", -4_000L, engine.metrics(20_000L).net);
-        assertEquals(0, engine.getReviewRows(20_000L).size());
+        assertEquals(0, engine.getReviewRows().size());
     }
 
     @Test
@@ -120,7 +120,7 @@ public class DwarfCannonTest
             engine, held(ItemID.MCANNONBALL, 95L, ItemID.COINS, 20L), 2_000L);
         assertEquals(TransactionType.UNCERTAIN, mixed.type());
         assertNull(mixed.action());
-        assertEquals(1, engine.getReviewRows(9_000L).size());
+        assertEquals(1, engine.getReviewRows().size());
     }
 
     @Test
@@ -154,7 +154,7 @@ public class DwarfCannonTest
                 .count());
         assertEquals("30 balls stayed out: 65 loaded, 35 back", 18_000L - 30L * 200L,
             engine.metrics(150_000L).net);
-        assertEquals(0, engine.getReviewRows(150_000L).size());
+        assertEquals(0, engine.getReviewRows().size());
 
         wait(engine, held(ItemID.MCANNONBALL, 60L), 2_150L, 200_000L);
         assertEquals("nothing more books after the windows", 18_000L - 30L * 200L,
@@ -186,7 +186,7 @@ public class DwarfCannonTest
 
         settle(engine, snapshot(false, 80L), 100_000L);
         assertEquals("the return shrinks the load", -(10L * 200L), engine.metrics(150_000L).net);
-        assertEquals(0, engine.getReviewRows(150_000L).size());
+        assertEquals(0, engine.getReviewRows().size());
     }
 
     @Test
@@ -201,7 +201,7 @@ public class DwarfCannonTest
 
         engine.moveCannon();
         engine.loadCannon(40);
-        engine.resetTracking(true);
+        engine.resetSignals(true);
         engine.setBaseline(snapshot(true, 90L));
         engine.markDirty();
 
@@ -254,14 +254,14 @@ public class DwarfCannonTest
         engine.loadCannon(6);
         settle(engine, snapshot(false, 60), 2_000L);
         assertEquals(-6_000L, engine.metrics(5_000L).net);
-        engine.resetTracking(true);
+        engine.resetSignals(true);
         engine.setBaseline(snapshot(false, 60));
         engine.moveCannon();
         settle(engine, snapshot(true, 70), 10_000L);
         assertEquals(-4_000L, engine.metrics(20_000L).net);
     }
 
-    private static ContainerSnapshot snapshot(boolean parts, long balls)
+    private static Snapshot snapshot(boolean parts, long balls)
     {
         Map<Integer, Long> held = new HashMap<>();
         if (parts)
@@ -272,10 +272,10 @@ public class DwarfCannonTest
             held.put(ItemID.TWPART4, 1L);
         }
         held.put(ItemID.MCANNONBALL, balls);
-        return new ContainerSnapshot(held);
+        return new Snapshot(held);
     }
 
-    private static ContainerSnapshot held(Object... idsAndQuantities)
+    private static Snapshot held(Object... idsAndQuantities)
     {
         Map<Integer, Long> held = new HashMap<>();
         for (int index = 0; index < idsAndQuantities.length; index += 2)
@@ -283,10 +283,10 @@ public class DwarfCannonTest
             held.merge((Integer) idsAndQuantities[index], (Long) idsAndQuantities[index + 1],
                 Long::sum);
         }
-        return new ContainerSnapshot(held);
+        return new Snapshot(held);
     }
 
-    private static Transaction settle(Engine engine, ContainerSnapshot snapshot, long firstTick)
+    private static Transaction settle(Engine engine, Snapshot snapshot, long firstTick)
     {
         Transaction row = null;
         for (long t = firstTick; row == null && t < firstTick + 6_000L; t += 600L) row = engine.processIfDirty(snapshot, t, null);
@@ -294,7 +294,7 @@ public class DwarfCannonTest
         return row;
     }
 
-    private static void wait(Engine engine, ContainerSnapshot snapshot, long ticks, long firstTick)
+    private static void wait(Engine engine, Snapshot snapshot, long ticks, long firstTick)
     {
         long now = firstTick;
         for (long tick = 0; tick < ticks; tick++) engine.processIfDirty(snapshot, now += 600L, null);

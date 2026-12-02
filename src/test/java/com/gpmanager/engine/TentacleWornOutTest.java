@@ -50,7 +50,7 @@ public class TentacleWornOutTest
         assertEquals("the whip is the loss", -1_300_000L, engine.metrics(10_000L).net);
         Flow tentacle = row.flows().stream().filter(Flow::cost).findFirst().get();
         assertEquals(CostKind.LOSS, CostKind.of(row, tentacle));
-        assertEquals(0, engine.getReviewRows(10_000L).size());
+        assertEquals(0, engine.getReviewRows().size());
     }
 
     @Test
@@ -64,12 +64,12 @@ public class TentacleWornOutTest
             row == null || !GameData.msg("tentacleUsed").equals(row.note()));
     }
 
-    private static ContainerSnapshot snapshot(int itemId)
+    private static Snapshot snapshot(int itemId)
     {
-        return new ContainerSnapshot(Collections.singletonMap(itemId, 1L));
+        return new Snapshot(Collections.singletonMap(itemId, 1L));
     }
 
-    private static Transaction settle(Engine engine, ContainerSnapshot snapshot, long firstTick)
+    private static Transaction settle(Engine engine, Snapshot snapshot, long firstTick)
     {
         Transaction row = null;
         for (long t = firstTick; row == null && t < firstTick + 6_000L; t += 600L) row = engine.processIfDirty(snapshot, t, null);

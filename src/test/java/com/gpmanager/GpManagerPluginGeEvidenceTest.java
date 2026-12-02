@@ -22,6 +22,7 @@ import org.junit.Test;
 
 import static com.gpmanager.GpManagerPluginProbe.set;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -51,9 +52,9 @@ public class GpManagerPluginGeEvidenceTest
         set(plugin, "config", new GpManagerConfig() {});
 
         OfferSlots ledger = new OfferSlots();
-        ledger.observe(new OfferSlots.Snapshot(0, GrandExchangeOfferState.BUYING, SHARK, 5, 0, 800, 0));
+        ledger.observe(new OfferSlots.Slot(0, GrandExchangeOfferState.BUYING, SHARK, 5, 0, 800, 0));
         OfferSlots.Transition progress = ledger.observe(
-            new OfferSlots.Snapshot(0, GrandExchangeOfferState.BUYING, SHARK, 5, 2, 800, 1_600))
+            new OfferSlots.Slot(0, GrandExchangeOfferState.BUYING, SHARK, 5, 2, 800, 1_600))
             .orElseThrow(() -> new AssertionError("expected a progress transition"));
 
         Method handler = GpManagerPlugin.class.getDeclaredMethod(
@@ -62,6 +63,29 @@ public class GpManagerPluginGeEvidenceTest
         handler.invoke(plugin, progress);
 
         assertTrue("passive progress must not arm MARKET", engine.marketArms.isEmpty());
+    }
+
+    @Test
+    public void aGenuineOfferModifyArmsMarketSoItsMovementIsReview() throws Exception
+    {
+        Engine engine = productionEngine();
+        long now = T0;
+        engine.startCustom("Trading", now);
+        engine.setBaseline(new Snapshot(inventory(COINS, 100_000L)));
+        GpManagerPlugin plugin = gePlugin(engine);
+
+        OfferSlots ledger = new OfferSlots();
+        ledger.observe(new OfferSlots.Slot(0, GrandExchangeOfferState.BUYING, SHARK, 5, 0, 800, 0));
+        OfferSlots.Transition modify = ledger.observe(
+            new OfferSlots.Slot(0, GrandExchangeOfferState.BUYING, SHARK, 3, 0, 800, 0))
+            .orElseThrow(() -> new AssertionError("expected a modify transition"));
+        plugin.handleGeOfferTransition(modify);
+
+        Transaction movement = settleProduction(engine, inventory(COINS, 101_600L), now);
+        assertNotNull("the modify's returned coins settle", movement);
+        assertEquals("a modify movement is not ambient income", TransactionType.UNCERTAIN, movement.type());
+        assertFalse("it waits for owner review", movement.counts());
+        assertEquals(0L, engine.metrics(now + 1_800L).net);
     }
 
     @Test
@@ -175,7 +199,7 @@ public class GpManagerPluginGeEvidenceTest
         Engine engine = productionEngine();
         long now = T0;
         engine.startCustom("Trading", now);
-        engine.setBaseline(new ContainerSnapshot(inventory(COINS, 100_000L, NATURE_RUNE, 5L)));
+        engine.setBaseline(new Snapshot(inventory(COINS, 100_000L, NATURE_RUNE, 5L)));
         GpManagerPlugin plugin = gePlugin(engine);
 
         // The player opens a GE sell offer and clicks the rune in the inventory ("Offer").
@@ -206,7 +230,7 @@ public class GpManagerPluginGeEvidenceTest
         {
             inventory.put(rune, 5L);
         }
-        engine.setBaseline(new ContainerSnapshot(inventory));
+        engine.setBaseline(new Snapshot(inventory));
         GpManagerPlugin plugin = gePlugin(engine);
 
         for (int i = 0; i < runes.length; i++)
@@ -270,7 +294,7 @@ public class GpManagerPluginGeEvidenceTest
     private static Transaction settleProduction(Engine engine, Map<Integer, Long> next, long now)
     {
         engine.markDirty();
-        ContainerSnapshot snapshot = new ContainerSnapshot(next);
+        Snapshot snapshot = new Snapshot(next);
         Transaction result = null;
         for (int i = 0; i < 3; i++)
         {

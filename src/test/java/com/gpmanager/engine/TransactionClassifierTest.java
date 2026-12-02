@@ -8,6 +8,8 @@ import static org.junit.Assert.assertEquals;
 
 public class TransactionClassifierTest
 {
+    private static final int COINS = 995;
+    private static final int SCALES = 12934;
     private final TransactionClassifier classifier = new TransactionClassifier();
 
     @Test
@@ -28,8 +30,8 @@ public class TransactionClassifierTest
             classifier.classify(
                 Context.GENERIC,
                 Arrays.asList(
-                    new Flow(1, "Input", -1, 100, -100),
-                    new Flow(2, "Output", 1, 150, 150))));
+                    new Flow(COINS, "Input", -1, 100, -100),
+                    new Flow(SCALES, "Output", 1, 150, 150))));
     }
 
     @Test
@@ -67,8 +69,8 @@ public class TransactionClassifierTest
     @Test
     public void unpricedQuantityStillHasItsRealDirection()
     {
-        Flow gain = new Flow(1, "Unknown gain", 2, 0, 0, PriceSource.UNPRICED);
-        Flow cost = new Flow(2, "Unknown cost", -1, 0, 0, PriceSource.UNPRICED);
+        Flow gain = new Flow(SCALES, "Unknown gain", 2, 0, 0, PriceSource.UNPRICED);
+        Flow cost = new Flow(COINS, "Unknown cost", -1, 0, 0, PriceSource.UNPRICED);
 
         assertEquals(TransactionType.GAIN,
             classifier.classify(Context.GENERIC, Collections.singletonList(gain)));

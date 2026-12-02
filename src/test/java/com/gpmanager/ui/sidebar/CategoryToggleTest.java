@@ -1,9 +1,18 @@
 package com.gpmanager;
 
 import com.google.gson.Gson;
+import java.lang.reflect.Proxy;
 import java.util.*;
+import java.util.concurrent.ScheduledExecutorService;
 import java.awt.*;
 import javax.swing.*;
+import net.runelite.api.Client;
+import net.runelite.api.ItemComposition;
+import net.runelite.client.callback.ClientThread;
+import net.runelite.client.config.RuneLiteConfig;
+import net.runelite.client.eventbus.EventBus;
+import net.runelite.client.game.ItemClient;
+import net.runelite.client.game.ItemManager;
 import org.junit.*;
 import static org.junit.Assert.*;
 import static com.gpmanager.MilestoneTest.onEdt;
@@ -89,6 +98,19 @@ public class CategoryToggleTest {
             return null;
         });
     }
+    @Test public void aRecentRowOpensItsDetailInPlaceWithABackLink() throws Exception {
+        onEdt(()->{
+            var panel=panel();var row=panel.live.recent.rows.stream().filter(r->r.name.startsWith("Item ")).findFirst().orElseThrow();
+            row.open.run();SidebarPanelProbe.refresh(panel);
+            assertNotNull(panel.category);assertNull(panel.category.table);
+            assertFalse(panel.live.recent.isVisible());assertTrue(panel.live.breakdown.isVisible());
+            assertNotNull(panel.cat.data.detail);
+            assertEquals(row.name,panel.cat.data.detail.group.name);
+            panel.cat.actions.recent();SidebarPanelProbe.refresh(panel);
+            assertNull(panel.category);assertTrue(panel.live.recent.isVisible());
+            return null;
+        });
+    }
     @Test public void ordinaryLedgerKeepsItsScopeSearchAndActions() throws Exception {
         onEdt(()->{
             var panel=panel();panel.shell.show(Shell.LEDGER);SidebarPanelProbe.refresh(panel);var page=panel.ledger;
@@ -96,6 +118,43 @@ public class CategoryToggleTest {
             assertEquals("Search",find(page).getText());assertNull(find(page).getIcon());
             assertTrue(SwingUtilities.isDescendingFrom(find(page),page.bar));return null;
         });
+    }
+    /**
+     * The Live category page reads the live ItemManager rather than only the ate-food name rule. A
+     * proxied client supplies the real manager's compositions, so the wiring is exercised end to end.
+     */
+    @Test public void theLiveCategoryPageFollowsTheLiveEatAction() throws Exception {
+        onEdt(()->{
+            var engine=engine();for(int i=0;i<3;i++)gain(engine,i,1000+i);
+            var items=itemManager(Map.of(
+                10136,composition("Rainbow fish","Eat","Drop"),
+                13441,composition("Sacred eel","Eat","Drop")));
+            var panel=new SidebarPanel(engine,new GpManagerConfig(){},items,null,null);
+            SidebarPanelProbe.refresh(panel);open(panel,"GAINS");var page=focused(panel);
+            assertNotNull("the live category page follows the live Eat action",page.eatsItem);
+            assertTrue("Rainbow fish offers Eat",page.eatsItem.test(10136));
+            assertFalse("Sacred eel's Eat option is refused by the game",page.eatsItem.test(13441));
+            assertFalse("an unknown item is not food",page.eatsItem.test(99999));
+            return null;
+        });
+    }
+    static ItemComposition composition(String name,String... actions){
+        return (ItemComposition)Proxy.newProxyInstance(ItemComposition.class.getClassLoader(),
+            new Class<?>[]{ItemComposition.class},(proxy,method,args)->{
+                if("getName".equals(method.getName()))return name;
+                if("getInventoryActions".equals(method.getName()))return actions;
+                return null;
+            });
+    }
+    static ItemManager itemManager(Map<Integer,ItemComposition> compositions)throws ReflectiveOperationException{
+        var client=(Client)Proxy.newProxyInstance(Client.class.getClassLoader(),new Class<?>[]{Client.class},
+            (proxy,method,args)->"getItemDefinition".equals(method.getName())?compositions.get((Integer)args[0]):null);
+        var executor=(ScheduledExecutorService)Proxy.newProxyInstance(ScheduledExecutorService.class.getClassLoader(),
+            new Class<?>[]{ScheduledExecutorService.class},(proxy,method,args)->null);
+        var constructor=ItemManager.class.getDeclaredConstructor(Client.class,ScheduledExecutorService.class,
+            ClientThread.class,EventBus.class,ItemClient.class,RuneLiteConfig.class);
+        constructor.setAccessible(true);
+        return constructor.newInstance(client,executor,null,new EventBus(),null,null);
     }
     /** Actual offscreen Swing layouts; no client or game input. */
     static void previews(java.io.File out) throws java.io.IOException {

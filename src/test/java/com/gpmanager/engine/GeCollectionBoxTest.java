@@ -35,17 +35,17 @@ public class GeCollectionBoxTest {
                 public int stabilizationTicks() { return 0; }
             });
             engine.ensureSession(START);
-            engine.setBaseline(new ContainerSnapshot(inventory));
+            engine.setBaseline(new Snapshot(inventory));
         }
 
         void offer(int slot, GrandExchangeOfferState state, int traded, int spent, long at) {
-            slots.observe(new OfferSlots.Snapshot(slot, state, RUNE, 20, traded, 210, spent))
+            slots.observe(new OfferSlots.Slot(slot, state, RUNE, 20, traded, 210, spent))
                     .ifPresent(change -> engine.noteGeOffer(change, "Nature rune", at));
         }
 
         void place(int slot, long at) {
             inventory.put(RUNE, 20L);
-            engine.setBaseline(new ContainerSnapshot(inventory));
+            engine.setBaseline(new Snapshot(inventory));
             offer(slot, SELLING, 0, 0, at);
             inventory.put(RUNE, 0L);
             settle(at + 1);
@@ -56,7 +56,7 @@ public class GeCollectionBoxTest {
 
         void settle(long at) {
             engine.markDirty();
-            var snapshot = new ContainerSnapshot(inventory);
+            var snapshot = new Snapshot(inventory);
             engine.processIfDirty(snapshot, at, null);
             engine.processIfDirty(snapshot, at + 1, null);
         }
@@ -81,7 +81,7 @@ public class GeCollectionBoxTest {
         }
 
         void empty(int slot, long at) {
-            slots.observe(new OfferSlots.Snapshot(slot, EMPTY, 0, 0, 0, 0, 0))
+            slots.observe(new OfferSlots.Slot(slot, EMPTY, 0, 0, 0, 0, 0))
                     .ifPresent(change -> engine.noteGeOffer(change, "", at));
         }
     }
@@ -147,8 +147,8 @@ public class GeCollectionBoxTest {
 
     @Test public void loginSeedDiscardsBoxHistory() {
         var h = new Harness(); h.pair(); h.box(0, 2060, START + 5000);
-        h.engine.seedGeSlots(Map.of(0, new OfferSlots.Snapshot(0, SELLING, RUNE, 20, 10, 210, 2100),
-                1, new OfferSlots.Snapshot(1, SELLING, RUNE, 20, 10, 210, 2100)), START + 5500);
+        h.engine.seedGeSlots(Map.of(0, new OfferSlots.Slot(0, SELLING, RUNE, 20, 10, 210, 2100),
+                1, new OfferSlots.Slot(1, SELLING, RUNE, 20, 10, 210, 2100)), START + 5500, id -> "");
         h.engine.noteGeCollect(START + 6000); h.box(0, 0, START + 6100);
         assertFalse(h.engine.exchange.clearAt.containsKey(h.record(0).offerId));
     }

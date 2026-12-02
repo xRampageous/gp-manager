@@ -20,7 +20,7 @@ public class PersistenceShutdownBoundaryTest {
     }
     void exercise(boolean completionAlsoFinalises) throws Exception {
         var repository = new SessionRepository(new Gson(), FilepathTestSupport.root(temporary.newFolder().toPath()), true);
-        var writer = new OrderedPersistenceWriter(repository);
+        var writer = new PersistenceWriter(repository);
         var engine = StoredChargeFixture.engine();
         var entered = new CountDownLatch(1); var release = new CountDownLatch(1);
         var snapshots = new AtomicInteger();
@@ -45,7 +45,7 @@ public class PersistenceShutdownBoundaryTest {
             assertTrue(persistence.switchIdentity(alice, true));
             engine.ensureSession(StoredChargeFixture.NOW);
             engine.freePlay().rename("Before shutdown"); assertTrue(persistence.saveNow());
-            persistence.switchIdentityAsync(alice, false);
+            persistence.switchProfile(alice, false);
             assertTrue(entered.await(5, TimeUnit.SECONDS));
             engine.freePlay().rename("Final paused snapshot");
             engine.pauseForLifecycle(StoredChargeFixture.NOW + 1000);

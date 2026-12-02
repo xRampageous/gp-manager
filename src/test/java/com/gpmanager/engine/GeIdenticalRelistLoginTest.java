@@ -36,9 +36,9 @@ public class GeIdenticalRelistLoginTest
     public void identicalRelistSeenByTheLoginSeedDoesNotBackfillAnAwayCollection()
     {
         Engine restored = soldThenRestored();
-        Map<Integer, OfferSlots.Snapshot> slots = new HashMap<>();
-        slots.put(0, new OfferSlots.Snapshot(0, SELLING, RUNE, 26, 0, 210, 0));
-        restored.seedGeSlots(slots, tomorrow() + 2_000L);
+        Map<Integer, OfferSlots.Slot> slots = new HashMap<>();
+        slots.put(0, new OfferSlots.Slot(0, SELLING, RUNE, 26, 0, 210, 0));
+        restored.seedGeSlots(slots, tomorrow() + 2_000L, id -> "");
         assertAwayCollectionIgnored(restored);
         assertEquals("another device's activity is never a Review", 0, reviews(restored));
     }
@@ -59,15 +59,15 @@ public class GeIdenticalRelistLoginTest
     {
         Engine engine = priced();
         engine.startCustom("Trading", T0);
-        engine.setBaseline(new ContainerSnapshot(inventory(COINS, 100_000L, RUNE, 26L)));
+        engine.setBaseline(new Snapshot(inventory(COINS, 100_000L, RUNE, 26L)));
         OfferSlots ledger = new OfferSlots();
         noteGe(engine, ledger, 0, SELLING, RUNE, 26, 0, 210, 0, T0);
         settle(engine, inventory(COINS, 100_000L, RUNE, 0L), T0 + 200L);
         noteGe(engine, ledger, 0, SELLING, RUNE, 26, 10, 210, 2_100, T0 + 60_000L);
         Engine restored = restore(engine);
-        Map<Integer, OfferSlots.Snapshot> slots = new HashMap<>();
-        slots.put(0, new OfferSlots.Snapshot(0, SELLING, RUNE, 26, 14, 210, 2_940));
-        restored.seedGeSlots(slots, tomorrow() + 2_000L);
+        Map<Integer, OfferSlots.Slot> slots = new HashMap<>();
+        slots.put(0, new OfferSlots.Slot(0, SELLING, RUNE, 26, 14, 210, 2_940));
+        restored.seedGeSlots(slots, tomorrow() + 2_000L, id -> "");
         assertEquals(1, restored.exchange.records().size());
         assertEquals(14L, restored.exchange.records().get(0).filledQty);
         assertEquals(0, reviews(restored));
@@ -85,7 +85,7 @@ public class GeIdenticalRelistLoginTest
     {
         Engine engine = priced();
         engine.startCustom("Trading", T0);
-        engine.setBaseline(new ContainerSnapshot(inventory(COINS, 100_000L, RUNE, 26L)));
+        engine.setBaseline(new Snapshot(inventory(COINS, 100_000L, RUNE, 26L)));
         OfferSlots ledger = new OfferSlots();
         noteGe(engine, ledger, 0, SELLING, RUNE, 26, 0, 210, 0, T0);
         settle(engine, inventory(COINS, 100_000L, RUNE, 0L), T0 + 200L);
@@ -99,7 +99,7 @@ public class GeIdenticalRelistLoginTest
         Engine restored = priced();
         restored.restore(state, tomorrow());
         restored.resume(tomorrow(), PauseReason.IDLE, PauseReason.RECOVERY);
-        ContainerSnapshot held = new ContainerSnapshot(inventory(COINS, 100_000L));
+        Snapshot held = new Snapshot(inventory(COINS, 100_000L));
         for (int i = 0; i < 20 && EngineProbe.isBaselinePriming(restored); i++)
             restored.processIfDirty(held, tomorrow() + i * 600L, null);
         return restored;
@@ -109,15 +109,15 @@ public class GeIdenticalRelistLoginTest
     {
         OfferSlots live = new OfferSlots();
         live.beginSeed();
-        Map<Integer, OfferSlots.Snapshot> slots = new HashMap<>();
+        Map<Integer, OfferSlots.Slot> slots = new HashMap<>();
         for (int slot = 0; slot < 8; slot++)
         {
-            OfferSlots.Snapshot empty = new OfferSlots.Snapshot(slot, EMPTY, 0, 0, 0, 0, 0);
+            OfferSlots.Slot empty = new OfferSlots.Slot(slot, EMPTY, 0, 0, 0, 0, 0);
             live.observe(empty);
             slots.put(slot, empty);
         }
         live.finishSeed();
-        restored.seedGeSlots(slots, tomorrow() + 2_000L);
+        restored.seedGeSlots(slots, tomorrow() + 2_000L, id -> "");
         return live;
     }
 
@@ -141,14 +141,14 @@ public class GeIdenticalRelistLoginTest
         int itemId, int total, int traded, int price, int spent, long at)
     {
         OfferSlots.Transition transition = ledger.observe(
-            new OfferSlots.Snapshot(slot, state, itemId, total, traded, price, spent)).orElse(null);
+            new OfferSlots.Slot(slot, state, itemId, total, traded, price, spent)).orElse(null);
         if (transition != null) engine.noteGeOffer(transition, "Nature rune", at);
     }
 
     private static void settle(Engine engine, Map<Integer, Long> next, long now)
     {
         engine.markDirty();
-        ContainerSnapshot snapshot = new ContainerSnapshot(next);
+        Snapshot snapshot = new Snapshot(next);
         for (int i = 0; i < 3; i++) engine.processIfDirty(snapshot, now + i * 600L, null);
     }
 

@@ -12,76 +12,65 @@ public interface GpManagerConfig extends Config {
     // stay hidden test seams; visible row counts are display preferences (owner, 2026-10-19).
     // Owner 2026-09-28: Tracking, Accounting, Loot display, then HUD+ and History collapsed. Key
     // names never change, so saved settings carry over whatever section shows them.
-    @ConfigSection(name = "Tracking", description = "", position = 0)
+    @ConfigSection(name = "Tracking", position = 0, description = "")
     String generalSection = "generalSection";
 
-    @ConfigSection(
-            name = "Accounting", description = "", position = 10)
+    @ConfigSection(name = "Accounting", position = 10, description = "")
     String accountingSection = "accountingSection";
 
-    @ConfigSection(
-            name = "Loot display", description = "",
-            position = 20)
+    @ConfigSection(name = "Loot display", position = 20, description = "")
     String lootSection = "lootSection";
 
-    @ConfigSection(
-            name = "HUD+", description = "", position = 30,
-            closedByDefault = true)
+    @ConfigSection(name = "HUD+", position = 30,
+            closedByDefault = true, description = "")
     String hudLiveSection = "hudLiveSection";
 
-    @ConfigSection(
-            name = "History", description = "", position = 40, closedByDefault = true)
+    @ConfigSection(name = "History", position = 40, closedByDefault = true, description = "")
     String grindsSection = "grindsSection";
 
-    @ConfigItem(
-            keyName = "lootPresentationFilter", name = "Loot filter", description = "tray mirrors display filters; Ledger costs stay visible",
-            position = 0, section = lootSection)
-    default LootFilter lootPresentationFilter() {
-        return LootFilter.FOLLOW_GROUND_ITEMS;
-    }
-
-    @ConfigItem(
-            keyName = "minimumDisplayedLootValue", name = "Minimum loot",
-            description = "", position = 1,
-            section = lootSection)
+    @ConfigItem(keyName = "minimumDisplayedLootValue", name = "Minimum loot",
+            position = 1,
+            section = lootSection, description = "")
     default String minimumDisplayedLootValue() {
         return "0";
     }
 
-    @ConfigItem(
-            keyName = "showItemIcons", name = "Icons",
-            description = "", position = 2, section = lootSection)
+    @ConfigItem(keyName = "showItemIcons", name = "Icons",
+            position = 2, section = lootSection, description = "")
     default boolean showItemIcons() {
         return true;
     }
 
-    @ConfigItem(
-            keyName = "alwaysShowItems", name = "Always show", description = "",
-            position = 3, section = lootSection)
+    @ConfigItem(keyName = "alwaysShowItems", name = "Always show items", position = 3, section = lootSection,
+            description = "")
     default String alwaysShowItems() {
         return "";
     }
 
-    @ConfigItem(
-            keyName = "hiddenRecentItems", name = "Hidden items",
-            description = "", position = 4,
-            section = lootSection)
-    default String hiddenRecentItems() {
+    @ConfigItem(keyName = "hiddenCharges", name = "Hidden charges", position = 4, section = lootSection,
+            description = "")
+    default String hiddenCharges() {
         return "";
     }
 
-    /** Keep the original key so existing charge/dose hide preferences survive the broader label. */
-    @ConfigItem(
-            keyName = "hiddenRecentCharges", name = "Hidden Recent supplies", description = "",
-            position = 5, section = lootSection)
-    default String hiddenRecentCharges() {
+    /** Item names hidden from Recent and HUD+ only; the Ledger still books every row. */
+    @ConfigItem(keyName = "hiddenItems", name = "Hidden items", position = 5, section = lootSection,
+            description = "")
+    default String hiddenItems() {
+        return "";
+    }
+
+    /** Items whose future bookings are ignored; remove one here to book it again. */
+    @ConfigItem(keyName = "ignoredItems", name = "Ignored items",
+            position = 6, section = accountingSection,
+            description = "")
+    default String ignoredItems() {
         return "";
     }
 
     @Range(min = 1, max = 30)
     @ConfigItem(keyName = "recentRows", name = "Recent rows",
-            description = "",
-            position = 6, section = lootSection)
+            position = 6, section = lootSection, description = "")
     default int recentRows() {
         return 15;
     }
@@ -89,8 +78,7 @@ public interface GpManagerConfig extends Config {
     enum PvpView { Auto, Always }
 
     @ConfigItem(keyName = "pvpView", name = "PvP view",
-            description = "",
-            position = 7, section = lootSection)
+            position = 7, section = lootSection, description = "")
     default PvpView pvpView() {
         return PvpView.Auto;
     }
@@ -124,65 +112,34 @@ public interface GpManagerConfig extends Config {
         }
     }
 
-    /**
-     * Optional item eligibility filter shared by reward presentation and all local accounting
-     * projections. Stored source history is never deleted.
-     */
-    @AllArgsConstructor
-    enum LootFilter {
-        ALL_ITEMS("All items"), FOLLOW_GROUND_ITEMS(GameData.msg("followGround")),
-        HIGHLIGHTED_LIST_ONLY(GameData.msg("highlightedList"));
-        final String label;
-
-        public String toString() {
-            return label;
-        }
-    }
-
-    @AllArgsConstructor
-    enum HudTrayKeeps {
-        STREAK("This streak"), SESSION("Whole session");
-        final String label;
-
-        public String toString() {
-            return label;
-        }
-    }
-
-    @ConfigItem(
-            keyName = "showHud", name = "Show HUD+", description = "", position = 0,
-            section = hudLiveSection)
+    @ConfigItem(keyName = "showHud", name = "Show HUD+", position = 0,
+            section = hudLiveSection, description = "")
     default boolean showHud() {
         return true;
     }
 
-    @ConfigItem(
-            keyName = "hudHideWhenIdle", name = "Hide when idle", description = "", position = 1,
-            section = hudLiveSection)
+    @ConfigItem(keyName = "hudHideWhenIdle", name = "Hide when idle", position = 1,
+            section = hudLiveSection, description = "")
     default boolean hudHideWhenIdle() {
         return true;
     }
 
-    @ConfigItem(
-            keyName = "hudTextSize", name = "Text size", description = "", position = 9,
-            section = hudLiveSection)
+    @ConfigItem(keyName = "hudTextSize", name = "Text size", position = 9,
+            section = hudLiveSection, description = "")
     default TextSize hudTextSize() {
         return TextSize.Small;
     }
 
     @Range(min = 120, max = 320)
-    @ConfigItem(
-            keyName = "hudMaxWidth", name = "Max width",
-            description = "", position = 10,
-            section = hudLiveSection)
+    @ConfigItem(keyName = "hudMaxWidth", name = "Max width",
+            position = 10,
+            section = hudLiveSection, description = "")
     default int hudMaxWidth() {
         return 260;
     }
 
     @Range(max = 100)
-    @ConfigItem(
-            keyName = "hudOpacity", name = "Background opacity", description = "",
-            position = 11, section = hudLiveSection)
+    @ConfigItem(keyName = "hudOpacity", name = "Background opacity", position = 11, section = hudLiveSection, description = "")
     default int hudOpacity() {
         return 75;
     }
@@ -195,73 +152,33 @@ public interface GpManagerConfig extends Config {
         return HudTimer.Compact;
     }
 
-    @ConfigItem(
-            keyName = "hudTray", name = "Item tray", description = "",
-            position = 3, section = hudLiveSection)
+    @ConfigItem(keyName = "hudTray", name = "Item tray", position = 3, section = hudLiveSection, description = "")
     default HudTray hudTray() {
         return HudTray.AUTO_FOLD;
     }
 
+    @ConfigItem(keyName = "hudCompactItems", name = "Hide item names", position = 5, section = hudLiveSection,
+            description = "")
+    default boolean hudCompactItems() {
+        return true;
+    }
+
     @Range(min = 1, max = 60)
-    @ConfigItem(
-            keyName = "hudTraySeconds", name = "Tray seconds",
-            description = "", position = 4, section = hudLiveSection)
+    @ConfigItem(keyName = "hudTraySeconds", name = "Tray seconds",
+            position = 4, section = hudLiveSection, description = "")
     default int hudTraySeconds() {
         return 5;
     }
 
-    @Range(min = 1, max = 10)
-    @ConfigItem(
-            keyName = "hudTrayRows", name = "Item rows", description = "",
-            position = 5, section = hudLiveSection)
-    default int hudTrayRows() {
-        return 4;
-    }
-
-    @ConfigItem(
-            keyName = "hudCompactItems", name = "Compact rows",
-            description = "",
-            position = 13, section = hudLiveSection)
-    default boolean hudCompactItems() {
-        return false;
-    }
-
-    @ConfigItem(
-            keyName = "hudSemiCompactValues", name = "Full values",
-            description = "",
-            position = 14, section = hudLiveSection)
-    default boolean hudSemiCompactValues() {
-        return false;
-    }
-
-    @ConfigItem(
-            keyName = "hudTrayKeeps", name = "Tray keeps",
-            description = "", position = 6, section = hudLiveSection)
-    default HudTrayKeeps hudTrayKeeps() {
-        return HudTrayKeeps.STREAK;
-    }
-
-    @Range(min = 10, max = 3600)
-    @ConfigItem(
-            keyName = "streakEndSeconds", name = "Streak ends",
-            description = "", position = 7,
-            section = hudLiveSection)
-    default int streakEndSeconds() {
-        return 60;
-    }
-
-    @ConfigItem(
-            keyName = "reducedMotion", name = "Reduced motion",
-            description = "", position = 8, section = hudLiveSection)
+    @ConfigItem(keyName = "reducedMotion", name = "Reduced motion",
+            position = 8, section = hudLiveSection, description = "")
     default boolean reducedMotion() {
         return false;
     }
 
     @Range(min = 0, max = 300)
-    @ConfigItem(
-            keyName = "hudTargetWarningSeconds", name = "Countdown warning",
-            description = "",
-            position = 12, section = hudLiveSection)
+    @ConfigItem(keyName = "hudTargetWarningSeconds", name = "Countdown warning",
+            position = 12, section = hudLiveSection, description = "")
     default int hudTargetWarningSeconds() {
         return 10;
     }
@@ -274,100 +191,84 @@ public interface GpManagerConfig extends Config {
         return true;
     }
 
-    @ConfigItem(
-            keyName = "autoStartOnLogin", name = "Start on login",
-            description = "",
-            position = 1, section = generalSection)
+    @ConfigItem(keyName = "autoStartOnLogin", name = "Start on login",
+            position = 1, section = generalSection, description = "")
     default boolean autoStartOnLogin() {
         return true;
     }
 
-    @ConfigItem(keyName = "stabilizationTicks", name = "", description = "", hidden = true)
+    @ConfigItem(name = "", keyName = "stabilizationTicks", hidden = true, description = "")
     default int stabilizationTicks() {
         return 2;
     }
 
     /** Hardcore World GE prices learned from your own fills there, as item=price pairs. */
-    @ConfigItem(keyName = "hardcorePrices", name = "", description = "", hidden = true)
+    @ConfigItem(name = "", keyName = "hardcorePrices", hidden = true, description = "")
     default String hardcorePrices() {
         return "";
     }
 
-    @ConfigItem(keyName = "keepTransferAuditRows", name = "", description = "", hidden = true)
+    @ConfigItem(name = "", keyName = "keepTransferAuditRows", hidden = true, description = "")
     default boolean keepTransferAuditRows() {
         return false;
     }
 
-    @ConfigItem(keyName = "maxHistorySessions", name = "", description = "", hidden = true)
+    @ConfigItem(name = "", keyName = "maxHistorySessions", hidden = true, description = "")
     default int maxHistorySessions() {
         return 2000;
     }
 
-    @ConfigItem(
-            keyName = "receiptRetentionDays", name = "Detail retention",
-            description = "", position = 1, section = grindsSection)
+    @ConfigItem(keyName = "receiptRetentionDays", name = "Detail retention",
+            position = 1, section = grindsSection, description = "")
     default Retention receiptRetentionDays() {
-        return Retention.DAYS_90;
+        return Retention.DAYS_365;
     }
 
-    @ConfigItem(keyName = "maxTransactionsPerSession", name = "", description = "", hidden = true)
+    /** Retained for config compatibility; live rows are bounded only by detail retention. */
+    @ConfigItem(name = "", keyName = "maxTransactionsPerSession", hidden = true, description = "")
     default int maxTransactionsPerSession() {
-        return 2000;
+        return 0;
     }
 
-    @ConfigItem(
-            keyName = "enablePkTracking", name = "PK accounting",
-            description = "", position = 2,
-            section = accountingSection)
+    @ConfigItem(keyName = "enablePkTracking", name = "PK accounting",
+            position = 2,
+            section = accountingSection, description = "")
     default boolean enablePkTracking() {
         return true;
     }
 
-    @ConfigItem(
-            keyName = "countUncertainMixedChanges", name = "Mixed changes",
-            description = "", position = 3,
-            section = accountingSection)
+    @ConfigItem(keyName = "countUncertainMixedChanges", name = "Mixed changes",
+            position = 3,
+            section = accountingSection, description = "")
     default boolean countUncertainMixedChanges() {
         return false;
     }
 
-    @ConfigItem(
-            keyName = "manualPriceOverrides", name = "Price overrides",
-            description = "", position = 5,
-            section = accountingSection)
+    @ConfigItem(keyName = "manualPriceOverrides", name = "Price overrides",
+            position = 5,
+            section = accountingSection, description = "")
     default String manualPriceOverrides() {
         return "";
     }
 
-    @ConfigItem(
-            keyName = "ironmanAlch", name = "Ironman high alch", description = "",
-            position = 4, section = accountingSection)
-    default boolean ironmanAlch() {
-        return false;
-    }
-
-    @ConfigItem(
-            keyName = "autoActivityDetection", name = "Detect activity",
-            description = "", position = 2, section = generalSection)
+    @ConfigItem(keyName = "autoActivityDetection", name = "Detect activity",
+            position = 2, section = generalSection, description = "")
     default boolean autoActivityDetection() {
         return true;
     }
 
     @Range(min = 5, max = 300)
-    @ConfigItem(
-            keyName = "activityLabelSeconds", name = "Label timeout",
-            description = "", position = 3,
-            section = generalSection)
+    @ConfigItem(keyName = "activityLabelSeconds", name = "Label timeout",
+            position = 3,
+            section = generalSection, description = "")
     default int activityLabelSeconds() {
         return 15;
     }
 
     @Units(Units.MINUTES)
     @Range(max = 60)
-    @ConfigItem(
-            keyName = "afkPauseMinutes", name = "AFK pause",
-            description = "",
-            position = 4, section = generalSection)
+    @ConfigItem(keyName = "afkPauseMinutes", name = "AFK pause",
+            position = 4, section = generalSection, description = "")
     default int afkPauseMinutes() {
         // On by default (owner 1.5.1): only standing still pauses; skilling animates.
         return 3;

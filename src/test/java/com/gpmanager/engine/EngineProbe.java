@@ -1,17 +1,38 @@
 package com.gpmanager;
 
+import java.util.ArrayList;
+import java.util.List;
 
 /** Test-side reads of engine state; moved out of production to keep the plugin small. */
 public final class EngineProbe
 {
+    /** Rate and displayed clock only: retain all accounting, targets and pending action evidence. */
+    public static void restartRate(Engine engine, long now, boolean savePrevious) {
+        synchronized (engine) {
+            if (engine.current == null) return; if (savePrevious) engine.current.savedRateMillis = engine.current.live(now);
+            engine.current.restoredRateMillis = null; engine.current.rateStartAt = now;
+            engine.current.rateSetMillis = engine.current.elapsed(now); engine.warmUntil = now + Engine.CALIBRATING_MILLIS; engine.changed();
+        }
+    }
+
+    /** Resume a frozen clock, falling back to the original run; bookings stay unchanged. */
+    public static void restoreRate(Engine engine, long now) {
+        synchronized (engine) {
+            if (engine.current == null) return; var saved = engine.current.savedRateMillis;
+            long elapsed = engine.current.elapsed(now); if (saved != null && (saved < 0 || saved > elapsed)) return;
+            engine.current.rateStartAt = saved == null ? engine.current.startedAt : now;
+            engine.current.rateSetMillis = saved == null ? 0 : elapsed; engine.current.restoredRateMillis = saved; engine.changed();
+        }
+    }
+
     public static String saveLiveSession(Engine engine, Session expected, Long start, long now) {
         synchronized (engine) {
-            return engine.saveLiveSession(expected, start, engine.captureLiveSession(expected, start, now));
+            return engine.saveLiveSession(start, engine.captureLiveSession(expected, start, now));
         }
     }
 
     public static String saveLiveSession(Engine engine, Session expected, Long start, SavedState.SavedSession copy) {
-        return engine.saveLiveSession(expected, start, copy);
+        return engine.saveLiveSession(start, copy);
     }
 
     private EngineProbe()
@@ -71,8 +92,19 @@ public final class EngineProbe
     {
         synchronized (engine)
         {
-            return engine.death.isAwaitingReclaim();
+            return engine.death.isAwaiting();
         }
+    }
+
+    /** Stable-id lineage members, newest first. Never display-name matching. */
+    public static List<Session> linkedSessions(Engine engine, String id)
+    {
+        List<Session> result = new ArrayList<>(); if (id == null || id.isEmpty()) return result;
+        Session active = engine.session();
+        if (active != null && id.equals(active.grindId())) result.add(active);
+        for (Session session : engine.history())
+            if (session != null && id.equals(session.grindId())) result.add(session);
+        return result;
     }
 
     /** The cash retained internally pending exact attribution. */

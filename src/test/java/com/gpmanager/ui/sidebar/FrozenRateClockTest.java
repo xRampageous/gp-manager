@@ -19,26 +19,9 @@ public class FrozenRateClockTest {
     @Before public void setUp() { previous = SafeMath.clock; JsonCodec.bind(new Gson()); }
     @After public void tearDown() { SafeMath.clock = previous; JsonCodec.bind(new Gson()); }
 
-    static JCheckBox keep(SidebarPanel panel) {
-        var pending = new ArrayDeque<Component>();
-        pending.add(panel.shell.sheet);
-        while (!pending.isEmpty()) {
-            var component = pending.removeFirst();
-            if (component instanceof JCheckBox && ((JCheckBox) component).getText().equals("Keep previous clock"))
-                return (JCheckBox) component;
-            if (component instanceof Container)
-                java.util.Collections.addAll(pending, ((Container) component).getComponents());
-        }
-        throw new AssertionError("Session controls must offer Keep previous clock");
-    }
-
     static void restart(Engine engine, long at, boolean save) {
         SafeMath.clock = () -> at;
-        var panel = RateRestartTest.panel(engine);
-        new GrindsController(panel).newSession();
-        assertTrue("the safe default retains the previous clock", keep(panel).isSelected());
-        keep(panel).setSelected(save);
-        ShellProbe.pressSheet(panel.shell, "Restart GP/h");
+        EngineProbe.restartRate(engine, at, save);
     }
 
     @Test public void restoreResumesTheFrozenTimeAndUsesCurrentNet() throws Exception {
@@ -81,30 +64,6 @@ public class FrozenRateClockTest {
         });
     }
 
-    @Test public void freePlayTargetSaveRestoresOriginalTime() throws Exception { targetChoice(false, true); }
-    @Test public void freePlayTargetContinueRestoresOriginalTime() throws Exception { targetChoice(false, false); }
-    @Test public void grindTargetSaveRestoresOriginalTime() throws Exception { targetChoice(true, true); }
-    @Test public void grindTargetContinueRestoresOriginalTime() throws Exception { targetChoice(true, false); }
-
-    void targetChoice(boolean grind, boolean save) throws Exception {
-        onEdt(() -> {
-            var engine = engine(); if (grind) engine.startCustom("Vorkath", 0);
-            coins(engine, 5, 1000); engine.setTargets(100_000L, 30 * HOUR, 18 * HOUR);
-            coins(engine, 18 * HOUR + 5, 200); restart(engine, 19 * HOUR, true);
-            var before = live(engine, 20 * HOUR); SafeMath.clock = () -> 20 * HOUR;
-            var panel = RateRestartTest.panel(engine); new GrindsController(panel).saveSessionPrompt();
-            ShellProbe.pressSheet(panel.shell, save ? "Save session" : "Continue without saving");
-            var after = live(engine, 20 * HOUR);
-            assertEquals(20 * HOUR, after.elapsed); assertEquals(200, after.net); assertTrue(after.fresh);
-            assertEquals(before.goal.current, after.goal.current);
-            assertEquals(before.goal.remaining, after.goal.remaining);
-            assertEquals(1200, engine.metrics(20 * HOUR).net);
-            assertEquals(save ? 1 : 0, engine.saved.size());
-            if (save) assertEquals(HOUR, engine.saved.get(0).session.elapsed(20 * HOUR));
-            return null;
-        });
-    }
-
     @Test public void aFrozenBackupSurvivesRelogAndRestoringDoesNotCountPausesOrOfflineTime() throws Exception {
         onEdt(() -> {
             var engine = engine(); restart(engine, 19 * HOUR, true);
@@ -133,7 +92,7 @@ public class FrozenRateClockTest {
             RateClockRestoreTest.choose(engine, 21 * HOUR, "Restore time");
             var source = engine.session();
             var id = EngineProbe.saveLiveSession(engine, source, source.sessionStartAt, 21 * HOUR);
-            var saved = engine.historySession(id);
+            var saved = engine.saved(id);
             assertEquals(19 * HOUR, saved.elapsed(22 * HOUR));
             assertEquals("the saved booking window keeps its actual start", 20 * HOUR, saved.startedAt);
             assertEquals(200, saved.metrics(22 * HOUR).net);
@@ -141,8 +100,8 @@ public class FrozenRateClockTest {
             assertEquals(Long.valueOf(20 * HOUR), source.sessionStartAt);
             assertEquals(1200, GrindsData.allTime(engine, 21 * HOUR).net);
             var loaded = RateRestartTest.load(new Gson().toJsonTree(engine.exportState()).getAsJsonObject(), 22 * HOUR);
-            assertEquals(19 * HOUR, loaded.historySession(id).elapsed(22 * HOUR));
-            assertEquals(20 * HOUR, loaded.historySession(id).startedAt);
+            assertEquals(19 * HOUR, loaded.saved(id).elapsed(22 * HOUR));
+            assertEquals(20 * HOUR, loaded.saved(id).startedAt);
             return null;
         });
     }
@@ -167,7 +126,7 @@ public class FrozenRateClockTest {
 
     @Test public void malformedFrozenMarksFailClosedAndMissingFieldsKeepLegacyBehavior() throws Exception {
         onEdt(() -> {
-            var engine = engine(); engine.restartRate(HOUR, true);
+            var engine = engine(); EngineProbe.restartRate(engine, HOUR, true);
             var json = new Gson().toJsonTree(engine.exportState()).getAsJsonObject();
             var run = json.getAsJsonObject("generalSession");
             for (long invalid : new long[]{-1, 3 * HOUR}) {
@@ -193,7 +152,7 @@ public class FrozenRateClockTest {
             JsonCodec.bind(new GsonBuilder().registerTypeAdapter(Session.class, (JsonSerializer<Session>) (s, t, c) -> {
                 throw new AssertionError("Save session must not serialize on the caller thread");
             }).create());
-            var copy = engine.historySession(EngineProbe.saveLiveSession(engine, source, source.sessionStartAt, 2 * MINUTE));
+            var copy = engine.saved(EngineProbe.saveLiveSession(engine, source, source.sessionStartAt, 2 * MINUTE));
             assertEquals(500, copy.metrics(0).net);
             assertNotSame(source.transactions.get(1), copy.transactions.get(0));
             assertNotSame(source.transactions.get(1).flows.get(0), copy.transactions.get(0).flows.get(0));
@@ -241,31 +200,11 @@ public class FrozenRateClockTest {
             new GrindsController(panel).deleteHistorical(id);
             assertTrue(ShellProbe.sheetButtonTexts(panel.shell).contains("Delete"));
             assertFalse(ShellProbe.sheetButtonTexts(panel.shell).contains("Delete for good"));
-            ShellProbe.pressSheet(panel.shell, "Cancel"); assertNotNull(engine.historySession(id));
+            ShellProbe.pressSheet(panel.shell, "Cancel"); assertNotNull(engine.saved(id));
             new GrindsController(panel).deleteHistorical(id); ShellProbe.pressSheet(panel.shell, "Delete");
-            assertNull(engine.historySession(id)); assertEquals(1500, engine.metrics(2 * MINUTE).net);
+            assertNull(engine.saved(id)); assertEquals(1500, engine.metrics(2 * MINUTE).net);
             return null;
         });
     }
 
-    @Test public void frozenClockControlsFitNarrowSheetsAndScaledRenders() throws Exception {
-        onEdt(() -> {
-            var panel = SavedSessionTest.panel(engine()); new GrindsController(panel).newSession();
-            var checkbox = keep(panel);
-            var output = java.nio.file.Path.of("build/clock-polish-research/previews");
-            java.nio.file.Files.createDirectories(output);
-            for (int width : new int[]{173, 185, 260}) {
-                DirectHeaderControlsTest.size(panel.shell.sheet, width);
-                assertTrue(checkbox.getFontMetrics(checkbox.getFont()).stringWidth(checkbox.getText()) + 26 <= checkbox.getWidth());
-                assertTrue(checkbox.getY() + checkbox.getHeight() <= checkbox.getParent().getHeight());
-                for (double scale : new double[]{1, 1.25, 1.5}) {
-                    var image = new java.awt.image.BufferedImage((int) Math.ceil(width * scale),
-                            (int) Math.ceil(panel.shell.sheet.getHeight() * scale), java.awt.image.BufferedImage.TYPE_INT_ARGB);
-                    var graphics = image.createGraphics(); graphics.scale(scale, scale); panel.shell.sheet.paint(graphics); graphics.dispose();
-                    javax.imageio.ImageIO.write(image, "png", output.resolve("clock-" + width + "-" + scale + ".png").toFile());
-                }
-            }
-            return null;
-        });
-    }
 }

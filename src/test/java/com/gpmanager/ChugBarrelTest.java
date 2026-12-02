@@ -39,7 +39,7 @@ public class ChugBarrelTest
         Valuation valuation = ModelProbe.valuation(CONFIG, ChugBarrelTest::composition, id -> id == BREW ? 2_400 : id == RESTORE ? 3_600 : 0);
         Engine engine = new Engine(valuation, new TransactionClassifier(), CONFIG);
         engine.startCustom("Chug", 1_000_000L);
-        engine.setBaseline(new ContainerSnapshot(new HashMap<>()));
+        engine.setBaseline(new Snapshot(new HashMap<>()));
         ChargeIntake intake = new ChargeIntake(null, new ItemLookup(null)
         {
             @Override
@@ -92,7 +92,7 @@ public class ChugBarrelTest
         Valuation valuation = ModelProbe.valuation(CONFIG, ChugBarrelTest::composition, id -> id == 561 ? 138 : 0);
         Engine engine = new Engine(valuation, new TransactionClassifier(), CONFIG);
         engine.startCustom("Alching", 1_000_000L);
-        engine.setBaseline(new ContainerSnapshot(new HashMap<>()));
+        engine.setBaseline(new Snapshot(new HashMap<>()));
         java.util.regex.Matcher line = GameData.pattern("bru").matcher("You remove 1000 charges from your staff, leaving it empty.");
         assertTrue(line.matches());
         new ChargeIntake(null, null, CONFIG, engine, valuation).emptied(ChargeCheck.digits(line.group(1)), 1_001_000L);

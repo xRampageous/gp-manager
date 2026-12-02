@@ -41,20 +41,20 @@ public class BurningAmuletTeleportTest
         assertEquals(TransactionType.CONSUMPTION, first.type());
         assertEquals(ActionKind.SUPPLIES, first.action());
         assertEquals(-447L, engine.metrics(10_000L).net);
-        assertEquals("no unknown row", 0, engine.getReviewRows(10_000L).size());
+        assertEquals("no unknown row", 0, engine.getReviewRows().size());
 
         engine.markDirty();
         settle(engine, held(BURNING_3, 1L), 4_000L);
         assertEquals("two teleports are two doses", -893L, engine.metrics(10_000L).net);
-        assertEquals(0, engine.getReviewRows(10_000L).size());
+        assertEquals(0, engine.getReviewRows().size());
     }
 
-    private static ContainerSnapshot held(int itemId, long quantity)
+    private static Snapshot held(int itemId, long quantity)
     {
-        return new ContainerSnapshot(new HashMap<>(Map.of(itemId, quantity)));
+        return new Snapshot(new HashMap<>(Map.of(itemId, quantity)));
     }
 
-    private static Transaction settle(Engine engine, ContainerSnapshot snapshot, long firstTick)
+    private static Transaction settle(Engine engine, Snapshot snapshot, long firstTick)
     {
         assertNull(engine.processIfDirty(snapshot, firstTick, null));
         assertNull(engine.processIfDirty(snapshot, firstTick + 600L, null));

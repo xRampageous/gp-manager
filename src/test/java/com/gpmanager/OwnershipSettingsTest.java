@@ -50,7 +50,7 @@ public class OwnershipSettingsTest {
         set(plugin, "config", config);
         set(plugin, "client", client);
         set(plugin, "engine", engine);
-        set(plugin, "containers", new ContainerSnapshotFactory(client, null));
+        set(plugin, "containers", new SnapshotFactory(client, null));
         plugin.rebaseline();
         assertEquals(1, engine.baseline.quantity(4151));
         assertEquals(120, engine.baseline.quantity(554));

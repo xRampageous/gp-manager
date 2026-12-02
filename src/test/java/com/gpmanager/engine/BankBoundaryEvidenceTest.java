@@ -76,6 +76,9 @@ public class BankBoundaryEvidenceTest
                     && Integer.valueOf(InterfaceID.Bankmain.ITEMS_CONTAINER).equals(args[0]))
                     return Proxy.newProxyInstance(Widget.class.getClassLoader(), new Class<?>[] {Widget.class},
                         (widget, call, callArgs) -> zero(call.getReturnType()));
+                if ("getItemContainer".equals(method.getName()) && args != null && args.length == 1
+                    && Integer.valueOf(InventoryID.INV).equals(args[0]))
+                    return emptyContainer();
                 return zero(method.getReturnType());
             });
         plugin = new GpManagerPlugin() {
@@ -88,7 +91,7 @@ public class BankBoundaryEvidenceTest
         GpManagerPluginProbe.set(plugin, "client", client);
         GpManagerPluginProbe.set(plugin, "targets", GpManagerPluginProbe.tracker(client, e, CONFIG));
         GpManagerPluginProbe.set(plugin, "charges", new ChargeIntake(client, null, CONFIG, e, null));
-        GpManagerPluginProbe.set(plugin, "containers", new ContainerSnapshotFactory(client, null));
+        GpManagerPluginProbe.set(plugin, "containers", new SnapshotFactory(client, null));
     }
 
     private static Object zero(Class<?> type)
@@ -99,12 +102,20 @@ public class BankBoundaryEvidenceTest
         return null;
     }
 
-    private static ContainerSnapshot held(long logs, long air)
+    private static ItemContainer emptyContainer()
+    {
+        return (ItemContainer) Proxy.newProxyInstance(ItemContainer.class.getClassLoader(),
+            new Class<?>[] {ItemContainer.class},
+            (proxy, method, args) -> "getItems".equals(method.getName()) ? new Item[0]
+                : "getId".equals(method.getName()) ? InventoryID.INV : zero(method.getReturnType()));
+    }
+
+    private static Snapshot held(long logs, long air)
     {
         Map<Integer, Long> items = new HashMap<>();
         if (logs > 0) items.put(LOGS, logs);
         if (air > 0) items.put(AIR, air);
-        return new ContainerSnapshot(items);
+        return new Snapshot(items);
     }
 
     private void dropClick()
@@ -199,6 +210,23 @@ public class BankBoundaryEvidenceTest
         e.bankClosed();
     }
 
+    private void withdrawCoinsClick()
+    {
+        MenuEntry entry = (MenuEntry) Proxy.newProxyInstance(MenuEntry.class.getClassLoader(), new Class<?>[] {MenuEntry.class},
+            (proxy, method, args) ->
+            {
+                switch (method.getName())
+                {
+                    case "getOption": return "Withdraw-All";
+                    case "getTarget": return "Coins";
+                    case "getItemId": return 995;
+                    case "getType": return MenuAction.CC_OP;
+                    default: return zero(method.getReturnType());
+                }
+            });
+        plugin.onMenuOptionClicked(new MenuOptionClicked(entry));
+    }
+
     private void closeAndPickUp(long before, long after)
     {
         close();
@@ -233,22 +261,22 @@ public class BankBoundaryEvidenceTest
     @Test public void pickingUpDroppedBoltsImmediatelyAfterBankCloseRecoversTheLoss() throws Exception
     {
         start(0, 0);
-        e.setBaseline(new ContainerSnapshot(Map.of(BOLTS, 7L)));
+        e.setBaseline(new Snapshot(Map.of(BOLTS, 7L)));
         e.session().addTransaction(Tx.of(now, TransactionType.GAIN, Context.GENERIC, "Initial bolts", true,
                 List.of(new Flow(BOLTS, "Iron bolts", 7, 10, 70, PriceSource.GRAND_EXCHANGE))), 2_000, false);
         dropClick(BOLTS);
         inventory(InventoryID.INV);
         for (int i = 0; i < 4; i++)
-            e.processIfDirty(new ContainerSnapshot(Map.of()), now += 600, null);
+            e.processIfDirty(new Snapshot(Map.of()), now += 600, null);
         assertEquals(1, count("Dropped"));
         bankItems(Map.of());
         e.bankOpened(6);
-        e.processIfDirty(new ContainerSnapshot(Map.of()), now += 600, null);
+        e.processIfDirty(new Snapshot(Map.of()), now += 600, null);
         close();
         groundClick(BOLTS);
         inventory(InventoryID.INV);
         for (int i = 0; i < 4; i++)
-            e.processIfDirty(new ContainerSnapshot(Map.of(BOLTS, 7L)), now += 600, null);
+            e.processIfDirty(new Snapshot(Map.of(BOLTS, 7L)), now += 600, null);
         assertEquals("drop audit is empty", 0, dropped().flows().size());
         assertEquals("no recovered loss", 0, dropped().net());
         assertMoney(70, 70, 0);
@@ -258,20 +286,20 @@ public class BankBoundaryEvidenceTest
     @Test public void bankWithdrawalOfTheSameItemDoesNotRecoverTheGroundDrop() throws Exception
     {
         start(0, 0);
-        e.setBaseline(new ContainerSnapshot(Map.of(BOLTS, 7L)));
+        e.setBaseline(new Snapshot(Map.of(BOLTS, 7L)));
         e.session().addTransaction(Tx.of(now, TransactionType.GAIN, Context.GENERIC, "Initial bolts", true,
                 List.of(new Flow(BOLTS, "Iron bolts", 7, 10, 70, PriceSource.GRAND_EXCHANGE))), 2_000, false);
         dropClick(BOLTS);
         inventory(InventoryID.INV);
         for (int i = 0; i < 4; i++)
-            e.processIfDirty(new ContainerSnapshot(Map.of()), now += 600, null);
+            e.processIfDirty(new Snapshot(Map.of()), now += 600, null);
         bankItems(Map.of(BOLTS, 7L));
         e.bankOpened(6);
-        e.processIfDirty(new ContainerSnapshot(Map.of()), now += 600, null);
+        e.processIfDirty(new Snapshot(Map.of()), now += 600, null);
         bankItems(Map.of());
         inventory(InventoryID.INV);
         for (int i = 0; i < 4; i++)
-            e.processIfDirty(new ContainerSnapshot(Map.of(BOLTS, 7L)), now += 600, null);
+            e.processIfDirty(new Snapshot(Map.of(BOLTS, 7L)), now += 600, null);
         assertEquals("withdrawal is not a ground pickup", 1, dropped().flows().size());
         assertEquals(-70, dropped().net());
         assertEquals(0, count("Picked back up"));
@@ -281,17 +309,17 @@ public class BankBoundaryEvidenceTest
     @Test public void nonBankTransferGainDoesNotRecoverTheGroundDrop() throws Exception
     {
         start(0, 0);
-        e.setBaseline(new ContainerSnapshot(Map.of(BOLTS, 7L)));
+        e.setBaseline(new Snapshot(Map.of(BOLTS, 7L)));
         e.session().addTransaction(Tx.of(now, TransactionType.GAIN, Context.GENERIC, "Initial bolts", true,
                 List.of(new Flow(BOLTS, "Iron bolts", 7, 10, 70, PriceSource.GRAND_EXCHANGE))), 2_000, false);
         dropClick(BOLTS);
         inventory(InventoryID.INV);
         for (int i = 0; i < 4; i++)
-            e.processIfDirty(new ContainerSnapshot(Map.of()), now += 600, null);
+            e.processIfDirty(new Snapshot(Map.of()), now += 600, null);
         e.markContext(Context.TRANSFER, 6, "Grand Exchange");
         inventory(InventoryID.INV);
         for (int i = 0; i < 4; i++)
-            e.processIfDirty(new ContainerSnapshot(Map.of(BOLTS, 7L)), now += 600, null);
+            e.processIfDirty(new Snapshot(Map.of(BOLTS, 7L)), now += 600, null);
         assertEquals("transfer gain is not a ground pickup", 1, dropped().flows().size());
         assertEquals(-70, dropped().net());
         assertEquals(0, count("Picked back up"));
@@ -449,12 +477,12 @@ public class BankBoundaryEvidenceTest
 
     @Test public void completedFletchingKeepsItsSourceBeforeBanking() throws Exception {
         start(3, 0);
-        e.setBaseline(new ContainerSnapshot(Map.of(LOGS, 3L, 1515, 27L)));
+        e.setBaseline(new Snapshot(Map.of(LOGS, 3L, 1515, 27L)));
         e.session().addTransaction(Tx.of(now, TransactionType.GAIN, Context.GENERIC, "Initial logs", true,
                 List.of(new Flow(1515, "Yew logs", 27, 94, 2538, PriceSource.GRAND_EXCHANGE))), 2_000, false);
         e.markContext(Context.PRODUCTION, 6, "Fletching");
         inventory(InventoryID.INV);
-        var crafted = new ContainerSnapshot(Map.of(LOGS, 3L, 66, 27L));
+        var crafted = new Snapshot(Map.of(LOGS, 3L, 66, 27L));
         e.processIfDirty(crafted, now += 600, null);
         bank(0, 0);
         for (int i = 0; i < 4; i++) {
@@ -474,7 +502,7 @@ public class BankBoundaryEvidenceTest
 
     @Test public void confirmedFoodBeforeBankingKeepsItsCost() throws Exception {
         start(3, 0);
-        e.setBaseline(new ContainerSnapshot(Map.of(LOGS, 3L, 13441, 1L)));
+        e.setBaseline(new Snapshot(Map.of(LOGS, 3L, 13441, 1L)));
         e.session().addTransaction(Tx.of(now, TransactionType.GAIN, Context.GENERIC, "Initial food", true,
                 List.of(new Flow(13441, "Anglerfish", 1, 1459, 1459, PriceSource.GRAND_EXCHANGE))), 2_000, false);
         e.noteConsume(13441, 6, false, ActionKind.EAT, null);
@@ -525,7 +553,7 @@ public class BankBoundaryEvidenceTest
     @Test public void aTokenDepositDoesNotBecomePartOfACoinDrop() throws Exception {
         start(3, 0);
         // Physical stock: 3 coins and one token, projected as 1,003 accounting coins.
-        e.setBaseline(new ContainerSnapshot(Map.of(LOGS, 3L, 995, 1_003L)));
+        e.setBaseline(new Snapshot(Map.of(LOGS, 3L, 995, 1_003L)));
         e.session().addTransaction(Tx.of(now, TransactionType.GAIN, Context.GENERIC, "Initial cash", true,
                 List.of(new Flow(995, "Coins", 1_003, 1, 1_003, PriceSource.FACE_VALUE))), 2_000, false);
         e.noteDrop(995, 6);
@@ -540,7 +568,7 @@ public class BankBoundaryEvidenceTest
         for (int i = 0; i < 4; i++) tick(3, 0);
         inventory(InventoryID.INV);
         for (int i = 0; i < 4; i++)
-            e.processIfDirty(new ContainerSnapshot(Map.of(LOGS, 3L, 995, 3L)), now += 600, null);
+            e.processIfDirty(new Snapshot(Map.of(LOGS, 3L, 995, 3L)), now += 600, null);
         assertMoney(1_033, 1_033, 0);
         assertEquals(3, e.baseline.quantity(995));
         assertKnown(LOGS, 3, 30);
@@ -605,6 +633,47 @@ public class BankBoundaryEvidenceTest
         assertKnown(LOGS, 3, 30);
     }
 
+    /** The recording's withdrawal arrives while the session is Idle-paused. */
+    @Test public void idlePausedWithdrawClickStillTransfers() throws Exception
+    {
+        start(0, 0);
+        bankShown = true;
+        e.bankOpened(6);
+        e.pauseIdle(now);
+        withdrawCoinsClick();
+        assertEquals("bank action must resume Idle", false, e.isIdlePaused());
+        close();
+        inventory(InventoryID.INV);
+        for (int i = 0; i < 4; i++)
+            e.processIfDirty(new Snapshot(Map.of(995, 17_742_751L)), now += 600, null);
+        var rows = e.session().transactions();
+        assertEquals(2, rows.size());
+        Transaction row = rows.get(1);
+        assertEquals(TransactionType.TRANSFER, row.type());
+        assertEquals(false, row.counts());
+        assertMoney(0, 0, 0);
+    }
+
+    /** The click alone must arm hard evidence; no bank snapshot or BANK callback is supplied. */
+    @Test public void directWithdrawClickArmsHardTransferWithoutBankSnapshot() throws Exception
+    {
+        start(0, 0);
+        bankShown = true;
+        e.bankOpened(6);
+        withdrawCoinsClick();
+        assertEquals("hard transfer after withdraw click", true, e.hasHardTransfer());
+        close();
+        inventory(InventoryID.INV);
+        for (int i = 0; i < 4; i++)
+            e.processIfDirty(new Snapshot(Map.of(995, 17_742_751L)), now += 600, null);
+        var rows = e.session().transactions();
+        assertEquals(2, rows.size());
+        Transaction row = rows.get(1);
+        assertEquals(TransactionType.TRANSFER, row.type());
+        assertEquals(false, row.counts());
+        assertMoney(0, 0, 0);
+    }
+
     @Test public void aPauseForgetsThePendingDropAndBankMovement() throws Exception
     {
         start(3, 0);
@@ -636,12 +705,12 @@ public class BankBoundaryEvidenceTest
                 List.of(new Flow(BOLTS, "Iron bolts", 7, 10, 70, PriceSource.GRAND_EXCHANGE))), 2_000, false);
     }
 
-    private static ContainerSnapshot carried(long logs, long bolts)
+    private static Snapshot carried(long logs, long bolts)
     {
         Map<Integer, Long> items = new HashMap<>();
         if (logs > 0) items.put(LOGS, logs);
         if (bolts > 0) items.put(BOLTS, bolts);
-        return new ContainerSnapshot(items);
+        return new Snapshot(items);
     }
 
     private void carry(long logs, long bolts, int ticks)

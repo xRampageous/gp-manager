@@ -26,7 +26,7 @@ public class AccountSwitchNoticeTest {
             assertFalse("save Retry cannot repeat an owner switch", status.retry);
             assertTrue(status.detail, status.detail.contains("previous account"));
             assertFalse(h.disk.isTrackingReady());
-            assertEquals(ALICE, h.disk.activeIdentity);
+            assertEquals(ALICE, h.disk.owner);
             assertEquals(500, h.engine.metrics(NOW).net);
         }
     }
@@ -39,7 +39,7 @@ public class AccountSwitchNoticeTest {
             assertTrue(h.disk.switchIdentity(BOB, true));
             assertTrue(h.disk.isTrackingReady());
             assertFalse(h.disk.saveStatus().isFailure());
-            assertEquals(BOB, h.disk.activeIdentity);
+            assertEquals(BOB, h.disk.owner);
             assertEquals(0, h.engine.metrics(NOW).net);
         }
     }
@@ -111,10 +111,10 @@ public class AccountSwitchNoticeTest {
                 assertTrue(h.disk.loading);
                 assertFalse(h.disk.isTrackingReady());
                 assertNull(h.engine.events.peek(Inbox.CONSUME));
-                assertEquals(ALICE, h.disk.activeIdentity);
+                assertEquals(ALICE, h.disk.owner);
                 release.countDown();
                 worker.submit(() -> {}).get(5, TimeUnit.SECONDS);
-                assertEquals(BOB, h.disk.activeIdentity);
+                assertEquals(BOB, h.disk.owner);
                 assertTrue(h.disk.consumeReady());
                 assertFalse(h.disk.consumeReady());
             } finally { release.countDown(); worker.shutdown(); }
@@ -125,12 +125,12 @@ public class AccountSwitchNoticeTest {
         final Engine engine = TargetFreshStartTest.engine();
         final AtomicReference<TrackingIdentity> current = new AtomicReference<>(ALICE);
         final SessionRepository repository;
-        final OrderedPersistenceWriter writer;
+        final PersistenceWriter writer;
         final SwitchPersistence disk;
         Harness(Path root) {
             Gson gson = new Gson(); JsonCodec.bind(gson);
             repository = new SessionRepository(gson, FilepathTestSupport.root(root), true);
-            writer = new OrderedPersistenceWriter(repository);
+            writer = new PersistenceWriter(repository);
             disk = new SwitchPersistence();
             assertTrue(disk.switchIdentity(ALICE, true));
             engine.ensureSession(NOW);
@@ -145,7 +145,7 @@ public class AccountSwitchNoticeTest {
         class SwitchPersistence extends Persistence {
             boolean allow = true;
             SwitchPersistence() { super(null, null, Harness.this.repository, Harness.this.writer, Harness.this.engine); }
-            @Override TrackingIdentity resolveCurrentIdentity() { return current.get(); }
+            @Override TrackingIdentity currentIdentity() { return current.get(); }
             @Override synchronized boolean flush(Duration timeout) { return allow && super.flush(timeout); }
         }
         public void close() {

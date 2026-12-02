@@ -36,4 +36,21 @@ public final class ModelProbe
         }
         return active;
     }
+
+    /** Test-only timer pause: freezes the window where it stands. */
+    public static boolean pauseTimeTarget(Session session, long now)
+    {
+        if (session.activeTimeTargetMillis == null || session.activeTimeTargetPauseMillis != null
+            || session.timeWindowMillis(session.elapsed(now)) >= session.activeTimeTargetMillis) return false;
+        session.activeTimeTargetPauseMillis = session.elapsed(now); return true;
+    }
+
+    /** Test-only timer resume: keeps the window it had already counted. */
+    public static boolean resumeTimeTarget(Session session, long now)
+    {
+        if (session.activeTimeTargetMillis == null || session.activeTimeTargetPauseMillis == null) return false;
+        session.activeTimeTargetSetMillis = session.timeSetMillis()
+            + Math.max(0L, session.elapsed(now) - session.activeTimeTargetPauseMillis);
+        session.activeTimeTargetPauseMillis = null; return true;
+    }
 }

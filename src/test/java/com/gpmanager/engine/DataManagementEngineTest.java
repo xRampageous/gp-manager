@@ -135,9 +135,7 @@ public class DataManagementEngineTest
     {
         String hidden = ActionReader.doseBase("Prayer potion(3)") + "*";
         for (String dose : new String[] {"Prayer potion(4)", "Prayer potion(1)"})
-            assertEquals(dose, LootPresentationFilterService.HIDDEN,
-                LootPresentationFilterService.listState("", hidden, dose, 1L));
-        assertNotEquals(LootPresentationFilterService.HIDDEN,
-            LootPresentationFilterService.listState("", hidden, "Super restore(4)", 1L));
+            assertTrue(dose, ItemFilter.ignored(hidden, dose));
+        assertFalse(ItemFilter.ignored(hidden, "Super restore(4)"));
     }
 }

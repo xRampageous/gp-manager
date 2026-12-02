@@ -48,12 +48,14 @@ public class PanelOwnerQueueTest {
                 load(panel.engine, "b", "Owner B", 200);
                 panel.suspend();
                 panel.resume();
-                panel.ledgerSearch = "Owner B search";
+                panel.openEntry(LedgerData.Entry.current().withSearch("Owner B search"));
             };
         }
         onEdt(() -> {
             assertFalse(panel.suspended);
-            assertEquals("Owner B search", panel.ledgerSearch);
+            SidebarPanelProbe.refresh(panel);
+            assertEquals("Owner B search", panel.ledger.data.entry.search);
+            assertEquals(Shell.LEDGER, panel.shell.current);
             assertNotNull(panel.snapshot);
             assertEquals(200, panel.snapshot.net);
             assertFalse(panel.captures.isEmpty());
@@ -87,14 +89,14 @@ public class PanelOwnerQueueTest {
 
     @Test public void directResumeCompletesAPendingClearForTheSameGeneration() throws Exception {
         CountingPanel panel = panel();
-        panel.ledgerSearch = "old search";
+        onEdt(() -> { panel.openEntry(LedgerData.Entry.current()); return null; });
         try (BlockedEdt edt = new BlockedEdt()) {
             edt.client(panel::suspend);
             edt.beforeQueued = panel::resume;
         }
         onEdt(() -> {
             assertFalse(panel.suspended);
-            assertEquals("", panel.ledgerSearch);
+            assertEquals("the pending clear returns to Live", Shell.LIVE, panel.shell.current);
             assertNotNull("the late clear must not erase the resumed snapshot", panel.snapshot);
             assertFalse(panel.captures.isEmpty());
             assertTrue(panel.captures.stream().allMatch("Owner A"::equals));

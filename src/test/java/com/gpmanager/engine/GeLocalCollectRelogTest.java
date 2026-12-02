@@ -13,8 +13,8 @@ import static org.junit.Assert.*;
 public class GeLocalCollectRelogTest {
     static void login(GeDeviceCollectionTest.H h) {
         h.now += 5_000;
-        h.engine.exchange.clearPending();
-        h.engine.seedGeSlots(Map.of(0, new OfferSlots.Snapshot(0, EMPTY, 0, 0, 0, 0, 0)), h.now);
+        h.engine.exchange.clear();
+        h.engine.seedGeSlots(Map.of(0, new OfferSlots.Slot(0, EMPTY, 0, 0, 0, 0, 0)), h.now, id -> "");
     }
 
     static SavedState roundTrip(SavedState state) {
@@ -29,7 +29,7 @@ public class GeLocalCollectRelogTest {
     }
 
     static void later(GeDeviceCollectionTest.H h) {
-        h.now += GeCustodyLedger.UNOBSERVED_GRACE_MILLIS + GeCustodyLedger.LOGIN_REPLAY_MILLIS + 1000;
+        h.now += GeCustodyLedger.UNOBSERVED_GRACE + GeCustodyLedger.LOGIN_REPLAY_MILLIS + 1000;
         h.engine.tickGe(h.now);
     }
 
@@ -58,7 +58,7 @@ public class GeLocalCollectRelogTest {
             state.geCustody().add(record);
         }
         var ledger = new GeCustodyLedger();
-        ledger.restore(state, 0L);
+        ledger.restore(state);
         assertEquals("one slot reused twice keeps both earlier offers", 2, ledger.records().size());
     }
 

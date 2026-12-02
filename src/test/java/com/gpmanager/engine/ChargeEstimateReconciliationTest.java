@@ -78,7 +78,7 @@ public class ChargeEstimateReconciliationTest
         Transaction estimate = engine.bookEstimatedCharge("slot-a", "seas",
             ActionKind.CAST, Collections.singletonList(flow(ItemID.DEATHRUNE, "Death rune", -3L, 100)),
             T0 + 1L);
-        assertTrue(engine.session().correctTransaction(estimate.id(),
+        assertTrue(FixtureReads.correct(engine.session(), estimate.id(),
             Correction.COST, "Owner decision"));
 
         ChargeDelta delta = new ChargeDelta(ChargeCheck.ChargedItem.TRIDENT_SEAS,

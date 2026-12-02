@@ -92,7 +92,7 @@ public class SailorsAmuletChargeTest
     {
         Harness h = new Harness(
             container(EquipmentInventorySlot.AMULET.getSlotIdx(), AMULET), emptyContainer());
-        h.intake.onMenuOptionClicked(
+        h.intake.onMenuClick(
             ChargeLoadAnyItemTest.click(MenuAction.CC_OP_LOW_PRIORITY, "the pandemonium",
                 ChargeLoadAnyItemTest.widget(AMULET, InterfaceID.Wornitems.UNIVERSE, -1)),
             "the pandemonium", "");
@@ -109,7 +109,7 @@ public class SailorsAmuletChargeTest
     public void aDestinationClickBooksFromThePackAmulet()
     {
         Harness h = new Harness(emptyContainer(), container(0, AMULET));
-        h.intake.onMenuOptionClicked(
+        h.intake.onMenuClick(
             ChargeLoadAnyItemTest.click(MenuAction.CC_OP, "deepfin point",
                 ChargeLoadAnyItemTest.widget(AMULET, InterfaceID.Wornitems.UNIVERSE, -1)),
             "deepfin point", "");
@@ -122,7 +122,7 @@ public class SailorsAmuletChargeTest
     public void withoutTheAmuletNothingBooks()
     {
         Harness h = new Harness(emptyContainer(), emptyContainer());
-        h.intake.onMenuOptionClicked(
+        h.intake.onMenuClick(
             ChargeLoadAnyItemTest.click(MenuAction.CC_OP, "port roberts",
                 ChargeLoadAnyItemTest.widget(AMULET, InterfaceID.Wornitems.UNIVERSE, -1)),
             "port roberts", "");
@@ -136,7 +136,7 @@ public class SailorsAmuletChargeTest
         // amulet's charge (owner 2026-10-14).
         Harness h = new Harness(
             container(EquipmentInventorySlot.AMULET.getSlotIdx(), AMULET), emptyContainer());
-        h.intake.onMenuOptionClicked(
+        h.intake.onMenuClick(
             ChargeLoadAnyItemTest.click(MenuAction.CC_OP, "deepfin point",
                 ChargeLoadAnyItemTest.widget(0, InterfaceID.Wornitems.UNIVERSE, -1)),
             "deepfin point", "");
@@ -149,7 +149,7 @@ public class SailorsAmuletChargeTest
         // The worn amulet's own menu names it on the target, with no item id (Red Rock included).
         Harness h = new Harness(
             container(EquipmentInventorySlot.AMULET.getSlotIdx(), AMULET), emptyContainer());
-        h.intake.onMenuOptionClicked(
+        h.intake.onMenuClick(
             ChargeLoadAnyItemTest.click(MenuAction.CC_OP_LOW_PRIORITY, "red rock",
                 ChargeLoadAnyItemTest.widget(-1, InterfaceID.Wornitems.UNIVERSE, -1)),
             "red rock", "sailors' amulet");
@@ -168,7 +168,7 @@ public class SailorsAmuletChargeTest
         for (int i = 0; i < 10; i++)
         {
             String option = destinations[i % destinations.length];
-            h.intake.onMenuOptionClicked(
+            h.intake.onMenuClick(
                 ChargeLoadAnyItemTest.click(MenuAction.CC_OP, option,
                     ChargeLoadAnyItemTest.widget(AMULET, InterfaceID.Wornitems.UNIVERSE, -1)),
                 option, "");
@@ -183,7 +183,7 @@ public class SailorsAmuletChargeTest
         Engine engine = new Engine(SailorsAmuletChargeTest::flows, new TransactionClassifier(), SETTLE_CONFIG);
         long start = 10_000L;
         engine.ensureSession(start);
-        engine.setBaseline(new ContainerSnapshot(mapOf(LAW, 500L, WATER, 500L)));
+        engine.setBaseline(new Snapshot(mapOf(LAW, 500L, WATER, 500L)));
         String identity = identity();
 
         ChargeCheck read = ChargeCheck.parse("The amulet has 100 charges.");
@@ -196,7 +196,7 @@ public class SailorsAmuletChargeTest
         assertTrue(engine.markChargeLoad(ChargeCheck.ChargedItem.SAILORS_AMULET, LAW, "Law rune",
             identity, ChargeIntake.LOAD_TICKS));
         engine.markDirty();
-        Transaction lawLoad = settle(engine, new ContainerSnapshot(mapOf(LAW, 498L, WATER, 500L)), start + 600L);
+        Transaction lawLoad = settle(engine, new Snapshot(mapOf(LAW, 498L, WATER, 500L)), start + 600L);
         assertEquals(TransactionType.TRANSFER, lawLoad.type());
         ChargeDelta loadedLaw = observe(engine, "The amulet has 120 charges.", start + 3_000L);
         assertNotNull(loadedLaw);
@@ -206,7 +206,7 @@ public class SailorsAmuletChargeTest
         assertTrue(engine.markChargeLoad(ChargeCheck.ChargedItem.SAILORS_AMULET, WATER, "Water rune",
             identity, ChargeIntake.LOAD_TICKS));
         engine.markDirty();
-        Transaction waterLoad = settle(engine, new ContainerSnapshot(mapOf(LAW, 498L, WATER, 480L)), start + 6_600L);
+        Transaction waterLoad = settle(engine, new Snapshot(mapOf(LAW, 498L, WATER, 480L)), start + 6_600L);
         assertEquals(TransactionType.TRANSFER, waterLoad.type());
         ChargeDelta loadedWater = observe(engine, "The amulet has 140 charges.", start + 9_000L);
         assertNotNull(loadedWater);
@@ -220,7 +220,7 @@ public class SailorsAmuletChargeTest
         // to?") lists each destination as a sentence and its click carries no item id.
         Harness h = new Harness(
             container(EquipmentInventorySlot.AMULET.getSlotIdx(), AMULET), emptyContainer());
-        h.intake.onMenuOptionClicked(
+        h.intake.onMenuClick(
             ChargeLoadAnyItemTest.click(MenuAction.CC_OP, "the pandemonium.",
                 ChargeLoadAnyItemTest.widget(-1, InterfaceID.Chatmenu.OPTIONS, -1)),
             "the pandemonium.", "");
@@ -230,7 +230,7 @@ public class SailorsAmuletChargeTest
         assertEquals(10L, rows.get(0).quantity(WATER, false));
 
         Harness none = new Harness(emptyContainer(), emptyContainer());
-        none.intake.onMenuOptionClicked(
+        none.intake.onMenuClick(
             ChargeLoadAnyItemTest.click(MenuAction.CC_OP, "deepfin point.",
                 ChargeLoadAnyItemTest.widget(-1, InterfaceID.Chatmenu.OPTIONS, -1)),
             "deepfin point.", "");
@@ -293,7 +293,7 @@ public class SailorsAmuletChargeTest
     /** The production identity shape, so the Check link and a drift in it cannot pass unseen. */
     private static String identity()
     {
-        return ChargeIntake.weaponIdentity(InterfaceID.Inventory.ITEMS, 5, AMULET,
+        return ChargeIntake.weaponKey(InterfaceID.Inventory.ITEMS, 5, AMULET,
             ChargeCheck.ChargedItem.SAILORS_AMULET);
     }
 
@@ -321,13 +321,13 @@ public class SailorsAmuletChargeTest
         return flows;
     }
 
-    private static ContainerSnapshot snapshot(int id, long quantity)
+    private static Snapshot snapshot(int id, long quantity)
     {
-        return new ContainerSnapshot(mapOf(id, quantity));
+        return new Snapshot(mapOf(id, quantity));
     }
 
 
-    private static Transaction settle(Engine engine, ContainerSnapshot next, long firstTick)
+    private static Transaction settle(Engine engine, Snapshot next, long firstTick)
     {
         assertNull(engine.processIfDirty(next, firstTick, null));
         assertNull(engine.processIfDirty(next, firstTick + 600L, null));
@@ -345,7 +345,7 @@ public class SailorsAmuletChargeTest
                 id -> id == LAW ? 100 : id == WATER ? 4 : 0);
             engine = new Engine(SailorsAmuletChargeTest::flows, new TransactionClassifier(), CONFIG);
             engine.startCustom("Sailors", T0);
-            engine.setBaseline(new ContainerSnapshot(new HashMap<>()));
+            engine.setBaseline(new Snapshot(new HashMap<>()));
             intake = new ChargeIntake(client(worn, inventory), lookup(), CONFIG, engine, valuation);
         }
     }

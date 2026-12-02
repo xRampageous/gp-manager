@@ -59,7 +59,7 @@ public class ChargeReloadTest
 
     private static void settle(Engine engine, long darts, long firstTick)
     {
-        ContainerSnapshot snapshot = new ContainerSnapshot(Collections.singletonMap(DART, darts));
+        Snapshot snapshot = new Snapshot(Collections.singletonMap(DART, darts));
         engine.markDirty();
         for (long tick = firstTick; tick <= firstTick + 1_800L; tick += 600L)
         {
@@ -103,7 +103,7 @@ public class ChargeReloadTest
     {
         Engine engine = fired(5);
         // Five fresh darts already in the pack (not the fired ones) top the pipe back up.
-        engine.setBaseline(new ContainerSnapshot(Collections.singletonMap(DART, 5L)));
+        engine.setBaseline(new Snapshot(Collections.singletonMap(DART, 5L)));
         assertTrue(engine.markChargeLoad(ChargeCheck.ChargedItem.BLOWPIPE, DART, "Iron dart", PIPE, 20));
         settle(engine, 0L, 6_000L);
 

@@ -25,7 +25,7 @@ public class KitWithdrawTest
     {
         Engine engine = HudBuilderTest.engine();
         engine.ensureSession(1_000_000L);
-        engine.setBaseline(new ContainerSnapshot(new HashMap<>()));
+        engine.setBaseline(new Snapshot(new HashMap<>()));
         GpManagerPlugin plugin = new GpManagerPlugin();
         plugin.engine = engine;
         if (kitEvents > 0)
@@ -39,7 +39,7 @@ public class KitWithdrawTest
         engine.markDirty();
         for (int tick = 1; tick <= 5; tick++)
         {
-            engine.processIfDirty(new ContainerSnapshot(new HashMap<>(Map.of(ItemID.DRAGON_HARPOON, 1L))), 1_000_000L + tick * 600L, null);
+            engine.processIfDirty(new Snapshot(new HashMap<>(Map.of(ItemID.DRAGON_HARPOON, 1L))), 1_000_000L + tick * 600L, null);
         }
         return engine;
     }

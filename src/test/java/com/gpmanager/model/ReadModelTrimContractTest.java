@@ -6,14 +6,14 @@ import static org.junit.Assert.*;
 
 public class ReadModelTrimContractTest {
     @Test public void parsedRulesKeepOrderThresholdsWildcardsAndCacheIdentity() {
-        LootPresentationFilterService.RULES.clear();
-        var empty = LootPresentationFilterService.rules(null);
+        ItemFilter.RULES.clear();
+        var empty = ItemFilter.rules(null);
         assertTrue(empty.isEmpty());
-        assertSame(empty, LootPresentationFilterService.rules(""));
+        assertSame(empty, ItemFilter.rules(""));
         String csv = "Iron dagger > 2,Bones < 5,Rune*, ,Broken > z";
-        var rules = LootPresentationFilterService.rules(csv);
+        var rules = ItemFilter.rules(csv);
         assertEquals(4, rules.size());
-        assertSame(rules, LootPresentationFilterService.rules(csv));
+        assertSame(rules, ItemFilter.rules(csv));
         assertEquals("Iron dagger", rules.get(0).name);
         assertEquals(2, rules.get(0).quantity);
         assertFalse(rules.get(0).matches("Iron dagger", 2));
@@ -25,29 +25,8 @@ public class ReadModelTrimContractTest {
         assertTrue(rules.get(2).matches("Rune sword", 1));
         assertEquals("Broken > z", rules.get(3).name);
         assertEquals(0, rules.get(3).quantity);
-        rules.add(LootPresentationFilterService.Rule.parse("Coins"));
-        assertEquals(5, LootPresentationFilterService.rules(csv).size());
-    }
-
-    @Test public void everyDisplayModeRetainsTheVisibilityTruthTable() {
-        var modes = new GpManagerConfig.LootFilter[]{null, GpManagerConfig.LootFilter.ALL_ITEMS,
-                GpManagerConfig.LootFilter.FOLLOW_GROUND_ITEMS, GpManagerConfig.LootFilter.HIGHLIGHTED_LIST_ONLY};
-        for (boolean enabled : new boolean[]{false, true})
-            for (boolean only : new boolean[]{false, true})
-                for (var mode : modes) {
-                    var service = new LootPresentationFilterService(new GroundItemsPrefs(enabled, "Iron dagger", "Bones", only));
-                    assertTrue(service.isFlowIncluded(null, mode));
-                    for (String name : List.of("Iron dagger", "Bones", "Onion seed")) {
-                        boolean expected = !enabled || mode == null || mode == GpManagerConfig.LootFilter.ALL_ITEMS
-                                || name.equals("Iron dagger") || name.equals("Onion seed")
-                                && mode == GpManagerConfig.LootFilter.FOLLOW_GROUND_ITEMS && !only;
-                        assertEquals(enabled + "/" + only + "/" + mode + "/" + name, expected,
-                                service.isFlowIncluded(new Flow(1203, name, 1, 100, 100), mode));
-                    }
-                }
-        var overlapping = new LootPresentationFilterService(new GroundItemsPrefs(true, "Iron dagger", "Iron dagger", true));
-        assertTrue(overlapping.isFlowIncluded(new Flow(1203, "Iron dagger", 1, 100, 100),
-                GpManagerConfig.LootFilter.HIGHLIGHTED_LIST_ONLY));
+        rules.add(ItemFilter.Rule.parse("Coins"));
+        assertEquals(5, ItemFilter.rules(csv).size());
     }
 
     @Test public void capturedReceiptMappingRetainsMoneyReviewCountAndDetachedFlows() {

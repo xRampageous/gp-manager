@@ -53,17 +53,16 @@ public class FracturedArchiveReadinessTest {
                     "getItemContainer".equals(m.getName())&&((int)a[0])==InventoryID.TFA_CHESTS?chest:
                     "getWidget".equals(m.getName())&&a.length==1&&((int)a[0])==InterfaceID.TfaHud.UNIVERSE&&visible?raidHud:null);
             plugin.lookup=new ItemLookup(null);
-            plugin.containers=new ContainerSnapshotFactory(plugin.client,null);
+            plugin.containers=new SnapshotFactory(plugin.client,null);
             plugin.valuation=new Valuation(plugin.config,id->null,(id,active)->100, id -> false, Valuation.Economy.NORMAL);
             plugin.hud=new HudBuilder(plugin.config,null);
-            plugin.filter=new LootPresentationFilterService(GroundItemsPrefs.disabled());
             plugin.activity=new ActivityDetector(plugin.config,engine);
         }
         void observe() { plugin.onLootReceived(new LootReceived(RAID,0,LootRecordType.EVENT,
             List.of(new ItemStack(SHARD,50)),1,null)); }
         Transaction settle(Map<Integer,Long> held) {
             engine.markDirty();
-            ContainerSnapshot snapshot=new ContainerSnapshot(held);
+            Snapshot snapshot=new Snapshot(held);
             Transaction first=engine.processIfDirty(snapshot,T0+600,null);
             Transaction second=engine.processIfDirty(snapshot,T0+1200,null);
             return second==null?first:second;
@@ -83,7 +82,7 @@ public class FracturedArchiveReadinessTest {
     }
     @Test public void previewNamesTheActivityWithoutBookingAndDuplicateSignalsStaySingle() {
         Fixture f=new Fixture(); f.observe(); f.observe();
-        assertEquals(RAID,f.engine.session().activityHint());
+        assertEquals(RAID,f.engine.session().activity());
         assertEquals(0,f.engine.metrics(T0).net);
         assertTrue(f.engine.session().transactions().isEmpty());
         assertEquals(1,f.plugin.hud.tray.entries().size());
@@ -136,28 +135,28 @@ public class FracturedArchiveReadinessTest {
     @Test public void genericRewardAndDisabledDetectionKeepTheExistingActivity() {
         Fixture f=new Fixture(); f.plugin.activity.observe("Mining",true);
         f.plugin.onLootReceived(new LootReceived("Reward",0,LootRecordType.EVENT,List.of(),1,null));
-        assertEquals("Mining",f.engine.session().activityHint());
+        assertEquals("Mining",f.engine.session().activity());
         GpManagerConfig off=new GpManagerConfig(){@Override public boolean autoActivityDetection(){return false;}};
         f.plugin.activity=new ActivityDetector(off,f.engine); f.observe();
-        assertEquals("Mining",f.engine.session().activityHint());
+        assertEquals("Mining",f.engine.session().activity());
     }
     @Test public void visibleRaidHudNamesTheActivityBeforeAnyRewardsWithoutBooking() {
         Fixture f=new Fixture(); f.visible=true; f.plugin.raidActivity();
-        assertEquals(RAID,f.engine.session().activityHint());
+        assertEquals(RAID,f.engine.session().activity());
         assertTrue(f.engine.session().transactions().isEmpty());
         assertEquals(0,f.engine.metrics(T0).net);
     }
     @Test public void missingHiddenDisabledAndFixedSessionHudStatesKeepTheirActivity() {
         Fixture f=new Fixture(); f.plugin.activity.observe("Mining",true);
-        f.plugin.raidActivity(); assertEquals("Mining",f.engine.session().activityHint());
+        f.plugin.raidActivity(); assertEquals("Mining",f.engine.session().activity());
         f.visible=true; f.hidden=true; f.plugin.raidActivity();
-        assertEquals("Mining",f.engine.session().activityHint());
+        assertEquals("Mining",f.engine.session().activity());
         f.hidden=false;
         f.plugin.activity=new ActivityDetector(new GpManagerConfig(){@Override public boolean autoActivityDetection(){return false;}},f.engine);
-        f.plugin.raidActivity(); assertEquals("Mining",f.engine.session().activityHint());
+        f.plugin.raidActivity(); assertEquals("Mining",f.engine.session().activity());
         f.engine.session().mode=SessionMode.GENERAL;
         f.plugin.activity=new ActivityDetector(f.plugin.config,f.engine); f.plugin.raidActivity();
-        assertEquals("Mining",f.engine.session().activityHint());
+        assertEquals("Mining",f.engine.session().activity());
     }
     @Test public void bankAllKeepsOrdinaryBankTransfersNeutral() {
         Fixture f=new Fixture();

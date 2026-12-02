@@ -48,8 +48,16 @@ public class OneItemStatesTest
             {ItemID.SLAYER_HERB_SACK_SILK_OPEN, ItemID.SLAYER_HERB_SACK_SILK},
             {ItemID.GEM_POUCH_OPEN, ItemID.GEM_POUCH}, {ItemID.GEM_SATCHEL_OPEN, ItemID.GEM_SATCHEL},
             {ItemID.GEM_TOTE_OPEN, ItemID.GEM_TOTE}, {ItemID.GEM_SACK_OPEN, ItemID.GEM_SACK},
+            {ItemID.IMCANDO_HAMMER_OFFHAND, ItemID.IMCANDO_HAMMER},
+            {ItemID.WEARABLE_SAW_OFFHAND, ItemID.WEARABLE_SAW},
+            {ItemID.WINT_TORCH_OFFHAND, ItemID.WINT_TORCH},
             {ItemID.NZONE_HERBBOX_OPENED, ItemID.NZONE_HERBBOX},
-            {ItemID.BOTTOMLESS_MILK_BUCKET_FILLED, ItemID.BOTTOMLESS_MILK_BUCKET}};
+            {ItemID.BOTTOMLESS_MILK_BUCKET_FILLED, ItemID.BOTTOMLESS_MILK_BUCKET},
+            // Activating the fragment swaps it to its glowing id (Wiki "Blackstone fragment").
+            {ItemID.BLACKSTONE_FRAGMENT_ACTIVE, ItemID.BLACKSTONE_FRAGMENT},
+            {ItemID.DRAGONFIRE_SHIELD, ItemID.DRAGONFIRE_SHIELD_UNCHARGED},
+            {ItemID.DRAGONFIRE_WARD, ItemID.DRAGONFIRE_WARD_UNCHARGED},
+            {ItemID.WYVERN_SHIELD, ItemID.WYVERN_SHIELD_UNCHARGED}};
         // Seedling, watered seedling, then the sapling both read as (GP Per Hour 1.22 parity).
         int[][] seedlings = {
             {ItemID.PLANTPOT_ACORN, ItemID.PLANTPOT_ACORN_WATERED, ItemID.PLANTPOT_OAK_SAPLING},
@@ -94,21 +102,65 @@ public class OneItemStatesTest
     @Test
     public void theTableMatchesRuneLiteConstants()
     {
-        assertEquals(expected(), ContainerSnapshotFactory.ONE_ITEM);
+        assertEquals(expected(), SnapshotFactory.ONE_ITEM);
     }
 
     @Test
     public void lightingALanternOrOpeningABagChangesNoSnapshot()
     {
-        ContainerSnapshot before = snapshot(ItemID.BULLSEYE_LANTERN_UNLIT, ItemID.SLAYER_HERB_SACK, ItemID.SHARK);
-        ContainerSnapshot after = snapshot(ItemID.BULLSEYE_LANTERN_LIT, ItemID.SLAYER_HERB_SACK_OPEN, ItemID.SHARK);
+        Snapshot before = snapshot(ItemID.BULLSEYE_LANTERN_UNLIT, ItemID.SLAYER_HERB_SACK, ItemID.SHARK);
+        Snapshot after = snapshot(ItemID.BULLSEYE_LANTERN_LIT, ItemID.SLAYER_HERB_SACK_OPEN, ItemID.SHARK);
         assertEquals(before, after);
         assertEquals("the engine sees no change to book", Map.of(), after.diff(before));
         assertEquals("ordinary items keep their id", ItemID.SHARK,
-            new ContainerSnapshotFactory(null, null).canonical(ItemID.SHARK));
+            new SnapshotFactory(null, null).canonical(ItemID.SHARK));
     }
 
-    private static ContainerSnapshot snapshot(int... ids)
+    @Test
+    public void swappingMainhandAndOffhandToolsChangesNoSnapshot()
+    {
+        int[][] tools = {
+            {ItemID.IMCANDO_HAMMER_OFFHAND, ItemID.IMCANDO_HAMMER},
+            {ItemID.WEARABLE_SAW_OFFHAND, ItemID.WEARABLE_SAW},
+            {ItemID.WINT_TORCH_OFFHAND, ItemID.WINT_TORCH}
+        };
+        for (int[] tool : tools)
+        {
+            Snapshot main = snapshot(tool[1]);
+            Snapshot offhand = snapshot(tool[0]);
+            assertEquals("both forms are the same owned tool: " + tool[1], main, offhand);
+            assertEquals("a switch books nothing: " + tool[1], Map.of(), offhand.diff(main));
+        }
+    }
+
+    @Test
+    public void dragonfireShieldChargeStateIsOneOwnedItem()
+    {
+        int[][] shields = {
+            {ItemID.DRAGONFIRE_SHIELD_UNCHARGED, ItemID.DRAGONFIRE_SHIELD},
+            {ItemID.DRAGONFIRE_WARD_UNCHARGED, ItemID.DRAGONFIRE_WARD},
+            {ItemID.WYVERN_SHIELD_UNCHARGED, ItemID.WYVERN_SHIELD}
+        };
+        for (int[] shield : shields)
+        {
+            Snapshot uncharged = snapshot(shield[0]);
+            Snapshot charged = snapshot(shield[1]);
+            assertEquals("charging changes no owned item", uncharged, charged);
+            assertEquals("no charge-state receipt", Map.of(), charged.diff(uncharged));
+        }
+    }
+
+    @Test
+    public void blackstoneFragmentGlowStateIsOneOwnedItem()
+    {
+        Snapshot glowing = snapshot(ItemID.BLACKSTONE_FRAGMENT_ACTIVE);
+        Snapshot normal = snapshot(ItemID.BLACKSTONE_FRAGMENT);
+        assertEquals("activating the fragment changes no owned item: " + glowing.items + " vs " + normal.items,
+            normal, glowing);
+        assertEquals("no fragment state receipt", Map.of(), glowing.diff(normal));
+    }
+
+    private static Snapshot snapshot(int... ids)
     {
         Item[] items = new Item[ids.length];
         for (int i = 0; i < ids.length; i++)
@@ -120,6 +172,6 @@ public class OneItemStatesTest
         Client client = (Client) Proxy.newProxyInstance(Client.class.getClassLoader(), new Class<?>[]{Client.class},
             (proxy, method, args) -> "getItemContainer".equals(method.getName()) && (int) args[0] == InventoryID.INV
                 ? inventory : null);
-        return new ContainerSnapshotFactory(client, null).capture(false, false);
+        return new SnapshotFactory(client, null).capture(false, false);
     }
 }

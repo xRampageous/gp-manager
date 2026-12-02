@@ -35,7 +35,7 @@ public class LiveCategoryLayoutTest {
         catch(IllegalAccessException ex){throw new AssertionError(ex);}
     }
     static LedgerPage focused(SidebarPanel panel){
-        try{return (LedgerPage)field(SidebarPanel.class,"categoryPage").get(panel);}
+        try{return (LedgerPage)field(SidebarPanel.class,"cat").get(panel);}
         catch(IllegalAccessException ex){throw new AssertionError(ex);}
     }
     static void recent(LedgerPage page){
@@ -54,6 +54,21 @@ public class LiveCategoryLayoutTest {
     static LiveSnapshot snapshot(Engine engine,Limit limit){
         return LiveSnapshot.capture(engine,NOW,new LiveContext(false,limit,0,PvpState.NONE,"",false,"",false));
     }
+    @Test public void changingTheRecentRowsSettingRefreshesTheVisibleList() throws Exception {
+        var manager=IsolatedConfigManager.create(null); var config=manager.getConfig(GpManagerConfig.class);
+        var e=engine();for(int i=0;i<40;i++)gain(e,i,1000+i);
+        var panel=onEdt(()->new SidebarPanel(e,config,null,null,null));
+        onEdt(()->{panel.bindFilter(new RecentFilter(){
+            public boolean isFlowIncluded(Flow flow){return true;}
+            public int recentRows(){return config.recentRows();}
+        });return null;});
+        onEdt(()->{SidebarPanelProbe.refresh(panel);return null;});
+        assertEquals(15,panel.live.recent.rows.size());
+        manager.setConfiguration(GpManagerConfig.GROUP,"recentRows","30");
+        onEdt(()->{SidebarPanelProbe.refresh(panel);return null;});
+        assertEquals(30,panel.live.recent.rows.size());
+    }
+
     @Test public void recentDefaultsToFifteen(){
         var e=engine();for(int i=0;i<40;i++)gain(e,i,1000+i);
         assertEquals(15,LiveSnapshot.capture(e,NOW,null).recent.size());
@@ -87,8 +102,8 @@ public class LiveCategoryLayoutTest {
             assertEquals(30,page.recent.body.getComponentCount());
             assertEquals("RECENT · 30",page.recent.title.getText());
             assertEquals(Fmt.signed(3000),page.recent.total.getText());
-            assertTrue(page.recent.foldable);assertNull(page.recent.action);
-            assertEquals("only the total remains in the right header",1,page.recent.right.getComponentCount());
+            assertTrue(page.recent.foldable);
+            assertEquals("the total keeps the right header", 1, page.recent.right.getComponentCount());
             page.recent.setFolded(true);assertFalse(page.recent.body.isVisible());
             assertEquals(Fmt.signed(3000),page.recent.total.getText());
             page.recent.setFolded(false);assertTrue(page.recent.body.isVisible());
@@ -148,7 +163,7 @@ public class LiveCategoryLayoutTest {
             var panel=SavedSessionTest.panel(SavedSessionTest.window());open(panel,"GAINS");
             var page=focused(panel);page.income.rows.get(0).open.run();SidebarPanelProbe.refresh(panel);
             assertNotNull(page.data.detail);assertEquals(500,page.data.detail.group.value);
-            page.actions.selectionChanged(null,null,null);SidebarPanelProbe.refresh(panel);
+            page.actions.select(null,null,null);SidebarPanelProbe.refresh(panel);
             assertNull(page.data.detail);assertEquals(500,page.data.income.total);return null;
         });
     }
@@ -162,11 +177,11 @@ public class LiveCategoryLayoutTest {
     }
     static MarketRows.Row marketRow(Engine engine){
         var row=new Gson().fromJson("{}",MarketRows.Row.class);
-        row.scopeSessionId=engine.session().id();row.presentationId="offer";
+        row.scopeId=engine.session().id();row.presentationId="offer";
         row.itemId=536;row.itemName="Dragon bones";row.side=GeOffer.Side.SELL;
         row.coverage=MarketRows.Coverage.FULLY_KNOWN;row.lifecycle=MarketRows.Lifecycle.REALIZED;
-        row.realizedResultCorrectionAware=true;row.realizedResultGp=200;row.observedSettlementGp=400;
-        row.trackedBasisConsumedGp=200;row.receivedEachGp=200;row.listedDuring="";row.settledQty=2;
+        row.resultKnown=true;row.realizedResultGp=200;row.cashGp=400;
+        row.basisUsed=200;row.eachGp=200;row.listedDuring="";row.settledQty=2;
         row.settlementId="";row.earlierSettlements="";return row;
     }
     @Test public void aTradeCollectedAcrossTwoWindowsShowsOnlyTheClickedWindowsResult(){
@@ -271,7 +286,7 @@ public class LiveCategoryLayoutTest {
             var page=focused(panel);assertTrue(page.data.compacted);assertFalse(page.data.detailed);
             assertFalse("Live should start directly with its table",compactNotice(page.body));
             assertFalse("The whole Ledger toolbar stays hidden",page.bar.isVisible());
-            assertTrue(page.income.rows.isEmpty());assertEquals("No entries",page.income.emptyText);
+            assertEquals("Live shows the compacted item row",1,page.income.rows.size());
             assertEquals(Fmt.signed(100),page.income.total.getText());assertFalse(compactNotice(page.body));
             assertEquals(100,e.metrics(NOW).income);
             var ledger=LedgerData.capture(e,NOW,LedgerData.Entry.current());

@@ -44,8 +44,8 @@ public class BeyondMaxCashTest
     @Test
     public void exchangingCoinsAndPlatinumTokensBooksNothing()
     {
-        ContainerSnapshot coins = capture(COINS, 2_500);
-        ContainerSnapshot tokens = capture(COINS, 500, PLATINUM, 2);
+        Snapshot coins = capture(COINS, 2_500);
+        Snapshot tokens = capture(COINS, 500, PLATINUM, 2);
         assertEquals("2 tokens and 500 coins are the same 2,500 coins", coins, tokens);
         assertEquals(0L, tokens.quantity(PLATINUM));
         assertEquals("the largest holding fits", 2_149_631_130_647L,
@@ -65,7 +65,7 @@ public class BeyondMaxCashTest
     {
         Market market = new Market();
         market.inventory.put(COINS, 1_000_000L + 3_300_000L * 1_000);
-        market.engine.setBaseline(new ContainerSnapshot(market.inventory));
+        market.engine.setBaseline(new Snapshot(market.inventory));
         market.offer(0, BUYING, OBLIGATOR, 1, 0, PRICE, 0);
         market.offer(0, BOUGHT, OBLIGATOR, 1, 1, PRICE, PRICE);
         market.offer(0, EMPTY, 0, 0, 0, 0, 0);
@@ -86,7 +86,7 @@ public class BeyondMaxCashTest
         Market market = new Market();
         long received = PRICE - 5_000_000L;
         market.inventory.put(OBLIGATOR, 1L);
-        market.engine.setBaseline(new ContainerSnapshot(market.inventory));
+        market.engine.setBaseline(new Snapshot(market.inventory));
         market.offer(0, SELLING, OBLIGATOR, 1, 0, PRICE, 0);
         market.inventory.put(OBLIGATOR, 0L);
         market.settle();
@@ -100,13 +100,13 @@ public class BeyondMaxCashTest
         market.settle();
 
         MarketRows.Row row = market.row(OBLIGATOR);
-        assertEquals("2% capped at 5M per item", 5_000_000L, row.inferredGeTaxGp);
-        assertEquals(received, row.observedSettlementGp);
+        assertEquals("2% capped at 5M per item", 5_000_000L, row.taxGp);
+        assertEquals(received, row.cashGp);
         assertEquals("no Review", 0, market.reviews());
         assertFalse(market.transactions().isEmpty());
     }
 
-    private static Transaction settle(Engine engine, ContainerSnapshot next, long at)
+    private static Transaction settle(Engine engine, Snapshot next, long at)
     {
         Transaction booked = null;
         for (int tick = 0; tick < 6 && booked == null; tick++)
@@ -116,7 +116,7 @@ public class BeyondMaxCashTest
         return booked;
     }
 
-    private static ContainerSnapshot capture(int... idQuantity)
+    private static Snapshot capture(int... idQuantity)
     {
         Item[] items = new Item[idQuantity.length / 2];
         for (int i = 0; i < items.length; i++)
@@ -137,7 +137,7 @@ public class BeyondMaxCashTest
                         return null;
                 }
             });
-        return new ContainerSnapshotFactory(client, null).capture(true, false);
+        return new SnapshotFactory(client, null).capture(true, false);
     }
 
     private static final class Market
@@ -175,7 +175,7 @@ public class BeyondMaxCashTest
         void offer(int slot, GrandExchangeOfferState state, int item, int total, int traded, long price, long spent)
         {
             now += 5_000L;
-            ledger.observe(new OfferSlots.Snapshot(slot, state, item, total, traded, price, spent))
+            ledger.observe(new OfferSlots.Slot(slot, state, item, total, traded, price, spent))
                 .ifPresent(transition -> engine.noteGeOffer(transition, "Obligator", now));
         }
 
@@ -183,7 +183,7 @@ public class BeyondMaxCashTest
         {
             now += 5_000L;
             engine.markDirty();
-            ContainerSnapshot snapshot = new ContainerSnapshot(new HashMap<>(inventory));
+            Snapshot snapshot = new Snapshot(new HashMap<>(inventory));
             for (int i = 0; i < 3; i++)
             {
                 engine.processIfDirty(snapshot, now, null);

@@ -87,7 +87,7 @@ public class EthereumChargeTest
         ChargeIntake intent = new ChargeIntake(selecting(null), null, CONFIG, engine, null);
         intent.armCheck(click(MenuAction.CC_OP, "Uncharge", item(ItemID.WILD_CAVE_BRACELET_CHARGED, 0)),
             "uncharge", "Bracelet of ethereum");
-        assertNotNull("the uncharge watch arms", engine.events.peek(Inbox.UNCHARGE));
+        assertNull("irreversible charges never arm a refund watch", engine.events.peek(Inbox.UNCHARGE));
         engine.markDirty();
         settle(engine, snapshot(ItemID.WILD_CAVE_BRACELET_UNCHARGED, 1L), start + 600L);
 
@@ -176,7 +176,7 @@ public class EthereumChargeTest
         Engine engine = engine();
         long start = 240_000L;
         engine.ensureSession(start);
-        ContainerSnapshot carried = snapshot(ItemID.WILD_CAVE_BRACELET_CHARGED, 1L);
+        Snapshot carried = snapshot(ItemID.WILD_CAVE_BRACELET_CHARGED, 1L);
         engine.setBaseline(carried);
         engine.markDirty();
         for (int tick = 1; tick <= 3; tick++)
@@ -246,18 +246,18 @@ public class EthereumChargeTest
         return "Bracelet of ethereum";
     }
 
-    private static ContainerSnapshot snapshot(int id, long quantity)
+    private static Snapshot snapshot(int id, long quantity)
     {
         return snapshot(mapOf(id, quantity));
     }
 
-    private static ContainerSnapshot snapshot(Map<Integer, Long> quantities)
+    private static Snapshot snapshot(Map<Integer, Long> quantities)
     {
-        return new ContainerSnapshot(quantities);
+        return new Snapshot(quantities);
     }
 
 
-    private static Transaction settle(Engine engine, ContainerSnapshot next, long firstTick)
+    private static Transaction settle(Engine engine, Snapshot next, long firstTick)
     {
         assertNull(engine.processIfDirty(next, firstTick, null));
         assertNull(engine.processIfDirty(next, firstTick + 600L, null));

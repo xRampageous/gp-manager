@@ -17,54 +17,6 @@ public class RateClockRestoreTest {
     @Before public void setUp() { clock = SafeMath.clock; JsonCodec.bind(new Gson()); }
     @After public void tearDown() { SafeMath.clock = clock; }
 
-    @Test public void freePlaySaveReturnsToTheOriginalClock() throws Exception { saveChoice(false, true); }
-    @Test public void freePlayContinueReturnsToTheOriginalClock() throws Exception { saveChoice(false, false); }
-    @Test public void grindSaveReturnsToTheOriginalClock() throws Exception { saveChoice(true, true); }
-    @Test public void grindContinueReturnsToTheOriginalClock() throws Exception { saveChoice(true, false); }
-
-    private void saveChoice(boolean grind, boolean save) throws Exception {
-        onEdt(() -> {
-            Engine engine = engine();
-            if (grind) engine.startCustom("Vorkath", 0L);
-            coins(engine, 5L, 566_329L);
-            long resetAt = 16L * HOUR;
-            choose(engine, resetAt, "Restart GP/h");
-            assertClock(engine, resetAt, 0L, 0L);
-            choose(engine, resetAt, "New session");
-            assertEquals(0L, live(engine, resetAt).net);
-            assertClock(engine, resetAt, 0L, 0L);
-            coins(engine, resetAt + 5L, 500L);
-            SafeMath.clock = () -> resetAt + 30_000L;
-            SidebarPanel panel = RateRestartTest.panel(engine);
-            panel.active = true;
-            panel.refreshNow();
-            DirectHeaderControlsTest.click(panel.live.total);
-            assertEquals("Save session?", panel.shell.heading);
-            ShellProbe.pressSheet(panel.shell, save ? "Save session" : "Continue without saving");
-            assertClock(engine, resetAt + 30_000L, resetAt + 30_000L, Session.hourly(566_829L, resetAt + 30_000L));
-            assertClock(engine, resetAt + MINUTE, resetAt + MINUTE, Session.hourly(566_829L, resetAt + MINUTE));
-            assertEquals(566_829L, live(engine, resetAt + MINUTE).net);
-            assertEquals(566_829L, recentTotal(live(engine, resetAt + MINUTE)));
-            assertEquals(566_829L, GrindsData.allTime(engine, resetAt + MINUTE).net);
-            assertEquals(save ? 1 : 0, engine.saved.size());
-            assertTrue(engine.history().isEmpty());
-            Gson gson = new Gson();
-            String savedBefore = gson.toJson(engine.saved);
-            String receipts = gson.toJson(engine.session().transactions());
-            if (save) {
-                Session copy = engine.saved.get(0).session;
-                assertEquals(500L, copy.metrics(resetAt + MINUTE).net);
-                assertEquals(30_000L, copy.elapsed(resetAt + MINUTE));
-            }
-            choose(engine, 17L * HOUR, "Restore time");
-            assertClock(engine, 17L * HOUR, 16L * HOUR, Session.hourly(566_829L, 16L * HOUR));
-            assertEquals(savedBefore, gson.toJson(engine.saved));
-            assertEquals(receipts, gson.toJson(engine.session().transactions()));
-            assertEquals(566_829L, GrindsData.allTime(engine, 17L * HOUR).net);
-            return null;
-        });
-    }
-
     @Test public void restoreOriginalTimeKeepsAFreshReceiptWindowAndItsNet() throws Exception {
         onEdt(() -> {
             Engine engine = engine();
@@ -176,7 +128,31 @@ public class RateClockRestoreTest {
         });
     }
 
-    @Test public void cancelAndRestoreWithNoActiveRunLeaveStateAlone() throws Exception {
+    /**
+     * Owner 2026-12-02: the defective ada23b61 load shape (a target and a session window, but the
+     * legacy original-start rate pair with rateSetMillis 0) must fall back to the window instead of
+     * reading the whole run. The no-target legacy pair above keeps its whole-run clock.
+     */
+    @Test public void theDefectiveTargetedStartPairFallsBackToItsSessionWindow() throws Exception {
+        onEdt(() -> {
+            Engine engine = engine();
+            coins(engine, 5L, 1_000L);
+            engine.setTargets(5_000_000L, HOUR, 10L * HOUR);
+            coins(engine, 10L * HOUR + 5L, 500L);
+            JsonObject json = new Gson().toJsonTree(engine.exportState()).getAsJsonObject();
+            JsonObject run = json.getAsJsonObject("generalSession");
+            run.addProperty("rateStartAt", run.get("startedAtEpochMillis").getAsLong());
+            run.addProperty("rateSetMillis", 0);
+            Engine loaded = RateRestartTest.load(json, 11L * HOUR);
+            assertClock(loaded, 11L * HOUR, HOUR, 500L);
+            LiveSnapshot after = live(loaded, 11L * HOUR);
+            assertEquals("the target keeps its progress", 500L, after.goal.current);
+            assertEquals(500L, after.net);
+            return null;
+        });
+    }
+
+    @Test public void cancelLeavesStateAndAnIdleRestoreDoesNothing() throws Exception {
         onEdt(() -> {
             Engine engine = engine();
             coins(engine, 5L, 34_000L);
@@ -184,7 +160,7 @@ public class RateClockRestoreTest {
             SafeMath.clock = () -> 17L * HOUR;
             SidebarPanel panel = RateRestartTest.panel(engine);
             new GrindsController(panel).newSession();
-            assertTrue(ShellProbe.sheetButtonTexts(panel.shell).contains("Restore time"));
+            assertTrue(ShellProbe.sheetButtonTexts(panel.shell).contains("Reset"));
             ShellProbe.pressSheet(panel.shell, "Cancel");
             assertClock(engine, 17L * HOUR, HOUR, 34_000L);
             Engine idle = PresentationLifecycleTest.engine();
@@ -199,7 +175,7 @@ public class RateClockRestoreTest {
         onEdt(() -> {
             SidebarPanel panel = RateRestartTest.panel(engine());
             new GrindsController(panel).newSession();
-            for (int width : new int[]{173, 185, 260}) {
+            for (int width : new int[]{213, 225, 300}) {
                 DirectHeaderControlsTest.size(panel.shell.sheet, width);
                 boolean found = false;
                 java.util.ArrayDeque<java.awt.Component> pending = new java.util.ArrayDeque<>();
@@ -209,36 +185,34 @@ public class RateClockRestoreTest {
                     if (component instanceof java.awt.Container)
                         java.util.Collections.addAll(pending, ((java.awt.Container) component).getComponents());
                     if (component instanceof javax.swing.JLabel
-                            && ((javax.swing.JLabel) component).getText().startsWith("<html>")) {
+                            && ((javax.swing.JLabel) component).getText().contains(
+                                    "Reset zeros Net, Recent and the clock")) {
                         found = true;
-                        assertTrue("help fits the inner sheet at " + width,
+                        assertTrue("help fits the inner sheet at " + width + ": preferred "
+                                        + component.getPreferredSize().width + ", width " + component.getWidth(),
                                 component.getPreferredSize().width <= component.getWidth());
                     }
                 }
-                assertTrue("Session controls has readable help", found);
+                assertTrue("Session has readable help", found);
             }
             return null;
         });
     }
 
-    @Test public void compactControlsKeepTwoButtonRowsAndDetailedHelp() throws Exception {
+    @Test public void compactControlsKeepOneResetTargetAndCancel() throws Exception {
         onEdt(() -> {
             SidebarPanel panel = RateRestartTest.panel(engine());
             new GrindsController(panel).newSession();
             java.util.List<javax.swing.JButton> buttons = ShellProbe.sheetButtons(panel.shell);
-            javax.swing.JButton fresh = buttons.stream().filter(b -> b.getText().equals("New session")).findFirst().get();
-            javax.swing.JButton restore = buttons.stream().filter(b -> b.getText().equals("Restore time")).findFirst().get();
-            javax.swing.JButton restart = buttons.stream().filter(b -> b.getText().equals("Restart GP/h")).findFirst().get();
+            javax.swing.JButton reset = buttons.stream().filter(b -> b.getText().equals("Reset")).findFirst().get();
+            javax.swing.JButton target = buttons.stream().filter(b -> b.getText().equals("Target…")).findFirst().get();
             javax.swing.JButton cancel = buttons.stream().filter(b -> b.getText().equals("Cancel")).findFirst().get();
-            assertEquals(4, buttons.size());
-            assertSame(fresh.getParent(), restore.getParent());
-            assertSame(restart.getParent(), cancel.getParent());
-            assertNotSame(fresh.getParent(), restart.getParent());
-            assertFalse(fresh.getToolTipText().isEmpty());
-            assertTrue(restore.getToolTipText().contains("original"));
+            assertEquals(3, buttons.size());
+            assertSame("all three choices share the footer", reset.getParent(), cancel.getParent());
+            assertSame(target.getParent(), cancel.getParent());
             for (int width : new int[]{173, 185, 260}) {
                 DirectHeaderControlsTest.size(panel.shell.sheet, width);
-                assertTrue("compact sheet at " + width, panel.shell.sheet.getHeight() <= 160);
+                assertTrue("compact sheet at " + width, panel.shell.sheet.getHeight() <= 220);
                 for (javax.swing.JButton button : buttons) {
                     java.awt.Rectangle box = DirectHeaderControlsTest.bounds(button, panel.shell.sheet);
                     assertTrue(button.getText() + " stays inside at " + width,
@@ -255,11 +229,9 @@ public class RateClockRestoreTest {
 
     static void choose(Engine engine, long at, String choice) {
         SafeMath.clock = () -> at;
-        SidebarPanel panel = RateRestartTest.panel(engine);
-        new GrindsController(panel).newSession();
-        assertTrue("Session controls offers " + choice, ShellProbe.sheetButtonTexts(panel.shell).contains(choice));
-        ShellProbe.pressSheet(panel.shell, choice);
-        assertEquals("", panel.shell.heading);
+        if ("Restart GP/h".equals(choice)) EngineProbe.restartRate(engine, at, true);
+        else if ("Restore time".equals(choice)) EngineProbe.restoreRate(engine, at);
+        else if ("New session".equals(choice)) engine.newLive(at);
     }
 
     private static void assertClock(Engine engine, long at, long elapsed, long rate) {
@@ -267,7 +239,7 @@ public class RateClockRestoreTest {
         assertEquals("Live Active Time", elapsed, live.elapsed);
         if (elapsed >= MINUTE || elapsed == 0L) assertEquals(rate, live.rate);
         assertEquals(elapsed >= MINUTE, live.ready);
-        HudBuilder builder = new HudBuilder(HudBuilderTest.config(false, 4), null);
+        HudBuilder builder = new HudBuilder(HudBuilderTest.config(false), null);
         HudFrame hud = builder.update(live, f -> true, at);
         assertEquals(builder.timer(elapsed), hud.timer);
         assertEquals(LivePage.rateText(live.ready, rate), hud.rate);

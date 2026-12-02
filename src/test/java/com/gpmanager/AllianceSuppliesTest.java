@@ -75,7 +75,7 @@ public class AllianceSuppliesTest
 
         assertTrue("no receipt of any kind", f.engine.session().transactions().isEmpty());
         assertEquals(0L, f.engine.metrics(FracturedArchiveReadinessTest.T0).net);
-        assertTrue("no Review", f.engine.getReviewRows(FracturedArchiveReadinessTest.T0).isEmpty());
+        assertTrue("no Review", f.engine.getReviewRows().isEmpty());
         f.engine.raids.read("all");
         assertEquals("no raid loot or death fee", 0L, FixtureReads.money(f.engine.raids, "3")[0] + FixtureReads.money(f.engine.raids, "3")[1]);
         assertTrue("nothing rides the tray", f.plugin.hud.tray.entries().isEmpty());

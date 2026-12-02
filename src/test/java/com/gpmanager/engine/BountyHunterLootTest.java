@@ -18,7 +18,7 @@ public class BountyHunterLootTest {
     @Test public void modernBountyArenaIsDangerousWithoutOldWorldFlags() {
         var context=sample(Map.of(VarbitID.BH_IN_BH,1));
         assertEquals(PvpContext.DANGEROUS_PVP,context);
-        assertEquals(GpManagerPlugin.DeathOutcome.TRACK_PK,GpManagerPlugin.deathOutcome(true,10,false,context));
+        assertEquals(GpManagerPlugin.DeathOutcome.TRACK_PK,GpManagerPlugin.deathOutcome(true,10,false,false,context));
     }
     @Test public void bountyLobbyAndLmsWinOverConflictingDangerSignals() {
         for (int safe : new int[]{VarbitID.BH_IN_LOBBY,VarbitID.BR_INGAME}) {

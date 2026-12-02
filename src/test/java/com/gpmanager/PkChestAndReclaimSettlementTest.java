@@ -54,7 +54,7 @@ public class PkChestAndReclaimSettlementTest
     private Transaction settle(Engine engine, int id, long qty, long now)
     {
         engine.markDirty();
-        ContainerSnapshot snapshot = new ContainerSnapshot(Collections.singletonMap(id, qty));
+        Snapshot snapshot = new Snapshot(Collections.singletonMap(id, qty));
         Transaction result = engine.processIfDirty(snapshot, now, null);
         return result != null ? result : engine.processIfDirty(snapshot, now + 1L, null);
     }
@@ -62,7 +62,7 @@ public class PkChestAndReclaimSettlementTest
     private Transaction settleSnapshot(Engine engine, Map<Integer, Long> quantities, long now)
     {
         engine.markDirty();
-        ContainerSnapshot snapshot = new ContainerSnapshot(quantities);
+        Snapshot snapshot = new Snapshot(quantities);
         Transaction result = engine.processIfDirty(snapshot, now, null);
         return result != null ? result : engine.processIfDirty(snapshot, now + 1L, null);
     }
@@ -100,7 +100,7 @@ public class PkChestAndReclaimSettlementTest
         engine.markPkLoot(Map.of(526, 3L), 50, 1_100L);
         List<Transaction> published = new ArrayList<>();
         engine.markDirty();
-        ContainerSnapshot snapshot = new ContainerSnapshot(Map.of(526, 8L));
+        Snapshot snapshot = new Snapshot(Map.of(526, 8L));
         engine.processIfDirty(snapshot, 1_600L, published::add);
         Transaction remaining = engine.processIfDirty(snapshot, 1_601L, published::add);
         assertNotNull(remaining);
@@ -128,7 +128,7 @@ public class PkChestAndReclaimSettlementTest
             published.add(row);
         };
         engine.markDirty();
-        ContainerSnapshot snapshot = new ContainerSnapshot(Map.of(4151, 2L));
+        Snapshot snapshot = new Snapshot(Map.of(4151, 2L));
         engine.processIfDirty(snapshot, 1_600L, listener);
         Transaction last = engine.processIfDirty(snapshot, 1_601L, listener);
         assertNotNull(last);
@@ -146,9 +146,9 @@ public class PkChestAndReclaimSettlementTest
         engine.markPkLoot(Collections.singletonMap(keyId, 1L), 50, now);
         assertNotNull(settleSnapshot(engine, Collections.singletonMap(keyId, 1L), now + 500L));
 
-        engine.setChestVisible(true);
-        engine.observeKeyContainer(keyId, Collections.singletonMap(526, 1L));
-        engine.observeKeyContainer(keyId, Collections.<Integer, Long>emptyMap());
+        engine.claims.setLootChestVisible(true);
+        engine.claims.observeKeyContents(keyId, Collections.singletonMap(526, 1L));
+        engine.claims.observeKeyContents(keyId, Collections.<Integer, Long>emptyMap());
         return engine.session().transactions().get(0);
     }
 
@@ -189,7 +189,7 @@ public class PkChestAndReclaimSettlementTest
     @Test public void pendingLootChestCannotTurnBankWithdrawalIntoProfit()
     {
         Engine engine = engine();
-        engine.setChestVisible(true);
+        engine.claims.setLootChestVisible(true);
         engine.markContext(Context.TRANSFER, 6, "Bank transfer");
         Transaction tx = settle(engine, 995, 10_000L, 1_600L);
         assertFalse(tx.counts());
@@ -226,7 +226,7 @@ public class PkChestAndReclaimSettlementTest
     @Test public void pendingChestDoesNotRelabelUnrelatedHarvestAsPkLoot()
     {
         Engine engine = engine();
-        engine.setChestVisible(true);
+        engine.claims.setLootChestVisible(true);
         assertEquals(TransactionType.GAIN, settle(engine, 1942, 1L, 1_600L).type());
     }
 
@@ -239,7 +239,7 @@ public class PkChestAndReclaimSettlementTest
         expected.put(keyId, 1L);
         engine.markPkLoot(expected, 50, 1_100L);
         engine.markDirty();
-        ContainerSnapshot gained = new ContainerSnapshot(expected);
+        Snapshot gained = new Snapshot(expected);
         engine.processIfDirty(gained, 1_600L, null);
         Transaction loot = engine.processIfDirty(gained, 1_601L, null);
 
@@ -291,9 +291,9 @@ public class PkChestAndReclaimSettlementTest
         int keyId = net.runelite.api.gameval.ItemID.WILDY_LOOT_KEY0;
         engine.markPkLoot(Collections.singletonMap(keyId, 1L), 50, 1_100L);
         Transaction keyAudit = settleSnapshot(engine, Collections.singletonMap(keyId, 1L), 1_600L);
-        engine.setChestVisible(true);
-        engine.observeKeyContainer(keyId, heldNowWithManifest(keyId, 2L, 1L));
-        engine.observeKeyContainer(keyId, Collections.singletonMap(keyId, 1L));
+        engine.claims.setLootChestVisible(true);
+        engine.claims.observeKeyContents(keyId, heldNowWithManifest(keyId, 2L, 1L));
+        engine.claims.observeKeyContents(keyId, Collections.singletonMap(keyId, 1L));
 
         Transaction partial = settleSnapshot(engine, heldKeyAndManifestItem(keyId), 2_600L);
 
@@ -317,10 +317,10 @@ public class PkChestAndReclaimSettlementTest
         // The container-removal evidence is transient by design; the recovered owner rebuilds
         // it and then finishes the already-partly-received manifest.
         reloaded.togglePause(4_100L);
-        reloaded.setBaseline(new ContainerSnapshot(heldKeyAndManifestItem(keyId)));
-        reloaded.setChestVisible(true);
-        reloaded.observeKeyContainer(keyId, heldNowWithManifest(keyId, 1L, 1L));
-        reloaded.observeKeyContainer(keyId, Collections.singletonMap(keyId, 1L));
+        reloaded.setBaseline(new Snapshot(heldKeyAndManifestItem(keyId)));
+        reloaded.claims.setLootChestVisible(true);
+        reloaded.claims.observeKeyContents(keyId, heldNowWithManifest(keyId, 1L, 1L));
+        reloaded.claims.observeKeyContents(keyId, Collections.singletonMap(keyId, 1L));
         Map<Integer, Long> fullReceipt = new HashMap<>();
         fullReceipt.put(keyId, 1L);
         fullReceipt.put(526, 2L);
@@ -351,9 +351,9 @@ public class PkChestAndReclaimSettlementTest
         assertNotNull(audit);
         assertEquals(3L, engine.pendingClaims().get(0).quantity());
 
-        engine.setChestVisible(true);
-        engine.observeKeyContainer(keyId, Collections.singletonMap(526, 1L));
-        engine.observeKeyContainer(keyId, Collections.<Integer, Long>emptyMap());
+        engine.claims.setLootChestVisible(true);
+        engine.claims.observeKeyContents(keyId, Collections.singletonMap(526, 1L));
+        engine.claims.observeKeyContents(keyId, Collections.<Integer, Long>emptyMap());
         Map<Integer, Long> firstReceipt = new HashMap<>();
         firstReceipt.put(keyId, 2L);
         firstReceipt.put(526, 1L);
@@ -369,11 +369,11 @@ public class PkChestAndReclaimSettlementTest
         Map<Integer, Long> heldOne = new HashMap<>();
         heldOne.put(keyId, 2L);
         heldOne.put(526, 1L);
-        reloaded.setBaseline(new ContainerSnapshot(heldOne));
+        reloaded.setBaseline(new Snapshot(heldOne));
 
-        reloaded.setChestVisible(true);
-        reloaded.observeKeyContainer(keyId, Collections.singletonMap(526, 1L));
-        reloaded.observeKeyContainer(keyId, Collections.<Integer, Long>emptyMap());
+        reloaded.claims.setLootChestVisible(true);
+        reloaded.claims.observeKeyContents(keyId, Collections.singletonMap(526, 1L));
+        reloaded.claims.observeKeyContents(keyId, Collections.<Integer, Long>emptyMap());
         Map<Integer, Long> secondReceipt = new HashMap<>();
         secondReceipt.put(keyId, 1L);
         secondReceipt.put(526, 2L);
@@ -381,9 +381,9 @@ public class PkChestAndReclaimSettlementTest
         assertNotNull(second);
         assertEquals(1L, reloaded.pendingClaims().get(0).quantity());
 
-        reloaded.setChestVisible(true);
-        reloaded.observeKeyContainer(keyId, Collections.singletonMap(526, 1L));
-        reloaded.observeKeyContainer(keyId, Collections.<Integer, Long>emptyMap());
+        reloaded.claims.setLootChestVisible(true);
+        reloaded.claims.observeKeyContents(keyId, Collections.singletonMap(526, 1L));
+        reloaded.claims.observeKeyContents(keyId, Collections.<Integer, Long>emptyMap());
         Map<Integer, Long> finalReceipt = new HashMap<>();
         finalReceipt.put(keyId, 0L);
         finalReceipt.put(526, 3L);
@@ -419,7 +419,7 @@ public class PkChestAndReclaimSettlementTest
         assertEquals(audit.id() + "#1", claimIdsByKey.get(firstKey));
         assertEquals(audit.id() + "#2", claimIdsByKey.get(secondKey));
 
-        engine.beginKeyDeath(expected);
+        engine.claims.beginLocalDeath(expected);
         assertNull("the lost key token is never booked",
             settleSnapshot(engine, Collections.singletonMap(secondKey, 1L), 2_200L));
 
@@ -546,7 +546,7 @@ public class PkChestAndReclaimSettlementTest
     {
         Engine engine = engine();
         int keyId = net.runelite.api.gameval.ItemID.WILDY_LOOT_KEY0;
-        engine.setBaseline(new ContainerSnapshot(Collections.singletonMap(keyId, 1L)));
+        engine.setBaseline(new Snapshot(Collections.singletonMap(keyId, 1L)));
 
         Transaction loss = settleSnapshot(engine, Collections.<Integer, Long>emptyMap(), 1_600L);
 
@@ -559,7 +559,7 @@ public class PkChestAndReclaimSettlementTest
         Engine engine = engine();
         int keyId = net.runelite.api.gameval.ItemID.WILDY_LOOT_KEY0;
         Transaction keyAudit = createPendingKeyManifest(engine, 1_100L);
-        engine.beginKeyDeath(Collections.singletonMap(keyId, 1L));
+        engine.claims.beginLocalDeath(Collections.singletonMap(keyId, 1L));
 
         settleSnapshot(engine, heldKeyAndCoins(keyId, 10L), 2_600L);
         Transaction keyLoss = settleSnapshot(engine, Collections.singletonMap(995, 10L), 3_200L);
@@ -580,7 +580,7 @@ public class PkChestAndReclaimSettlementTest
     @Test public void reclaimFeeChatAndCoinLossCountOnce() throws Exception
     {
         Engine engine = engine();
-        engine.setBaseline(new ContainerSnapshot(Collections.singletonMap(995, 20_000L)));
+        engine.setBaseline(new Snapshot(Collections.singletonMap(995, 20_000L)));
         GpManagerPlugin plugin = plugin(engine);
         plugin.onChatMessage(chat("You pay a fee of 10,000 coins to reclaim your items."));
         plugin.onChatMessage(chat("You pay a fee of 10,000 coins to reclaim your items."));

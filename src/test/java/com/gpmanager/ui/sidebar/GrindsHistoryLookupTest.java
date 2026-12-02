@@ -16,9 +16,9 @@ public class GrindsHistoryLookupTest {
             super(deltas -> Collections.emptyList(), new TransactionClassifier(), new GpManagerConfig() {});
         }
 
-        @Override synchronized Session historySession(String id) {
+        @Override synchronized Session saved(String id) {
             lookups++;
-            return super.historySession(id);
+            return super.saved(id);
         }
     }
 
@@ -37,10 +37,13 @@ public class GrindsHistoryLookupTest {
         }
         engine.startCustom("Current", NOW);
         engine.session().addTransaction(gain(NOW, 1_000), 2_000, false);
-        var view = GrindsData.capture(engine, NOW + 60_000L, false, null);
-        assertEquals(2_000, view.recent.size());
+        var view = GrindsData.capture(engine, NOW + 60_000L);
         assertEquals(1_001_000L, view.overall.net);
         assertEquals(1_000L, view.activeNet);
+        assertEquals("the closed history runs and the paused open general join Free play", 2_001,
+            SidebarPanelProbe.activity(view, "free").runs.size());
+        assertEquals("the live unlinked custom run joins Other runs", 1,
+            SidebarPanelProbe.activity(view, "other").runs.size());
         assertEquals("already captured canonical sessions need no history lookup", 0, engine.lookups);
     }
 

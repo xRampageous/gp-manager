@@ -155,6 +155,29 @@ public final class ShellProbe
         return out;
     }
 
+    /** The sheet's label texts, in tree order. */
+    public static List<String> sheetLabelTexts(Shell shell)
+    {
+        List<String> out = new ArrayList<>();
+        collectLabels(shell.sheet, out);
+        return out;
+    }
+
+    private static void collectLabels(Component root, List<String> out)
+    {
+        if (root instanceof javax.swing.JLabel)
+        {
+            out.add(((javax.swing.JLabel) root).getText());
+        }
+        if (root instanceof java.awt.Container)
+        {
+            for (Component child : ((java.awt.Container) root).getComponents())
+            {
+                collectLabels(child, out);
+            }
+        }
+    }
+
     /** Presses the first enabled sheet button with this exact text, wherever it nests. */
     public static boolean pressSheetText(Shell shell, String text)
     {
@@ -206,7 +229,11 @@ public final class ShellProbe
 
     public static String sheetTitle(Shell shell)
     {
-        return shell.heading;
+        if (!shell.sheet.isVisible()) return "";
+        for (Component component : shell.sheet.getComponents())
+            if (component instanceof javax.swing.JLabel)
+                return ((javax.swing.JLabel) component).getText();
+        return "";
     }
 
     /** The notification text now showing, or "". */

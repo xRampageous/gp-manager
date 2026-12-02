@@ -50,7 +50,7 @@ public class LiveActionWordingTest
         LedgerData searched = LedgerData.capture(engine, now + 10L,
             new LedgerData.Entry(LedgerData.Scope.CURRENT_GRIND, null, null,
                 LedgerData.CostView.SUPPLIES, "Ice Burst", null, null, null, null));
-        assertEquals("exact action text search keeps the whole group", 1, searched.cost.entries);
+        assertEquals("exact action text search keeps the whole group", 1, searched.cost.groups.size());
         assertEquals("Ice Burst", searched.cost.groups.get(0).name);
     }
 
@@ -159,6 +159,35 @@ public class LiveActionWordingTest
         assertEquals("one row for the spell", 1, rows.size());
         assertEquals("Ice Barrage", rows.get(0).name);
         assertEquals("the spellbook icon", -328, rows.get(0).item);
+    }
+
+    /** A food bite and a potion sip coalesced into one Used row still keep their own families. */
+    @Test
+    public void aMixedFoodAndPotionSettleStillGroupsItsItems()
+    {
+        Transaction shark = action(1L, ActionKind.EAT, new Flow(385, "Shark", -27L, 700, -18_900L));
+        Transaction mixed = action(2L, ActionKind.SUPPLIES,
+            new Flow(385, "Shark", -3L, 700, -2_100L),
+            new Flow(143, "Prayer potion(1)", -1L, 1_951, -1_951L),
+            new Flow(560, "Death rune", -1L, 100, -100L));
+        Transaction dose = action(3L, ActionKind.DRINK,
+            new Flow(143, "Prayer potion(1)", -1L, 1_951, -1_951L));
+        List<LiveSnapshot.Recent> rows = LiveProbe.recent(Arrays.asList(shark, mixed, dose), LiveContext.NONE);
+        assertEquals("one food row", 1,
+            rows.stream().filter(row -> "Shark".equals(row.name)).count());
+        assertEquals("one potion row", 1,
+            rows.stream().filter(row -> "Prayer potion".equals(row.name)).count());
+        LiveSnapshot.Recent food = rows.stream().filter(row -> "Shark".equals(row.name))
+            .findFirst().orElseThrow(AssertionError::new);
+        assertEquals("every bite stays in the food row", 30L, food.quantity);
+        assertEquals("Ate · ×30", LivePage.metaOf(food));
+        LiveSnapshot.Recent potion = rows.stream().filter(row -> "Prayer potion".equals(row.name))
+            .findFirst().orElseThrow(AssertionError::new);
+        assertEquals("the last one-dose sip joins the dose row", 2L, potion.quantity);
+        assertEquals("Drank · ×2 doses", LivePage.metaOf(potion));
+        LiveSnapshot.Recent rune = rows.stream().filter(row -> "Death rune".equals(row.name))
+            .findFirst().orElseThrow(AssertionError::new);
+        assertEquals("a rune spend is not food", "Used", LivePage.metaOf(rune));
     }
 
     /** Owner 2026-09-28: a whole potion drunk dose by dose is one Recent row, not one per sip. */

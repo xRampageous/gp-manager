@@ -92,7 +92,7 @@ public class AccountUiCompletionTest
             fixture.completeBeforeDelivery(() -> 1, ignored -> delivered.incrementAndGet(), () ->
             {
                 fixture.changeAccount();
-                fixture.disk.activeIdentity = fixture.original;
+                fixture.disk.owner = fixture.original;
                 fixture.disk.request.incrementAndGet();
             });
             assertEquals(0, delivered.get());
@@ -167,7 +167,7 @@ public class AccountUiCompletionTest
         {
             Engine engine = PresentationLifecycleTest.engine();
             disk = new Persistence(null, null, null, null, engine);
-            disk.activeIdentity = original;
+            disk.owner = original;
             disk.worker = worker;
             SwingUtilities.invokeAndWait(() ->
             {
@@ -179,7 +179,7 @@ public class AccountUiCompletionTest
         void changeAccount()
         {
             disk.request.incrementAndGet();
-            disk.activeIdentity = new TrackingIdentity("second", 2L);
+            disk.owner = new TrackingIdentity("second", 2L);
             panel.shell.tell("Current account", "ready", false);
         }
 

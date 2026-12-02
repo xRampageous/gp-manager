@@ -62,7 +62,7 @@ public class TeleportStartBoundaryTest
         GpManagerPluginProbe.set(plugin, "client", client);
         GpManagerPluginProbe.set(plugin, "config", CONFIG);
         GpManagerPluginProbe.set(plugin, "engine", engine);
-        GpManagerPluginProbe.set(plugin, "containers", new ContainerSnapshotFactory(client, null));
+        GpManagerPluginProbe.set(plugin, "containers", new SnapshotFactory(client, null));
         GpManagerPluginProbe.set(plugin, "targets", GpManagerPluginProbe.tracker(client, engine, CONFIG));
         GpManagerPluginProbe.set(plugin, "charges", new ChargeIntake(client, null, CONFIG, engine, null));
         MenuEntry entry = proxy(MenuEntry.class, method -> {
@@ -79,7 +79,7 @@ public class TeleportStartBoundaryTest
     private void settle(long quantity)
     {
         engine.markDirty();
-        ContainerSnapshot held = new ContainerSnapshot(quantity == 0 ? Map.of() : Map.of(TABLET, quantity));
+        Snapshot held = new Snapshot(quantity == 0 ? Map.of() : Map.of(TABLET, quantity));
         for (int tick = 1; tick <= 6; tick++) engine.processIfDirty(held, now += 600, null);
     }
 
@@ -114,7 +114,7 @@ public class TeleportStartBoundaryTest
     @Test public void aManuallyPausedRunStaysPaused() throws Exception
     {
         engine.ensureSession(now);
-        engine.setBaseline(new ContainerSnapshot(Map.of(TABLET, 1L)));
+        engine.setBaseline(new Snapshot(Map.of(TABLET, 1L)));
         engine.session().pause(now, PauseReason.MANUAL);
         click();
         settle(0);
@@ -125,7 +125,7 @@ public class TeleportStartBoundaryTest
     @Test public void anAlreadyRunningTeleportCountsOnlyOnce() throws Exception
     {
         engine.ensureSession(now);
-        engine.setBaseline(new ContainerSnapshot(Map.of(TABLET, 1L)));
+        engine.setBaseline(new Snapshot(Map.of(TABLET, 1L)));
         click();
         settle(0);
         settle(0);

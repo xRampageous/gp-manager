@@ -41,7 +41,7 @@ public class BagPickupTest
     {
         Engine engine = new Engine(valuator, new TransactionClassifier(), CONFIG);
         engine.ensureSession(1_000L);
-        engine.setBaseline(new ContainerSnapshot(Collections.singletonMap(BONES, bones)));
+        engine.setBaseline(new Snapshot(Collections.singletonMap(BONES, bones)));
         return engine;
     }
 
@@ -100,7 +100,7 @@ public class BagPickupTest
         assertFalse(GameData.pattern("bag").matcher("you light the logs.").matches());
     }
 
-    private static Transaction settle(Engine engine, ContainerSnapshot snapshot, long firstTick)
+    private static Transaction settle(Engine engine, Snapshot snapshot, long firstTick)
     {
         assertNull(engine.processIfDirty(snapshot, firstTick, null));
         assertNull(engine.processIfDirty(snapshot, firstTick + 600L, null));

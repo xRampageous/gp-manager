@@ -31,12 +31,12 @@ public class KillViewTest {
     }
     static Engine populated(){
         var engine=StoredChargeFixture.engine();
-        var first=engine.session().addEncounter(true,1000);
+        var first=engine.session().addEncounter(true);
         loot(engine,first,526,100,1000);loot(engine,first,536,200,1100);
-        var second=engine.session().addEncounter(true,2000);loot(engine,second,11212,400,2000);
+        var second=engine.session().addEncounter(true);loot(engine,second,11212,400,2000);
         engine.session().addTransaction(Tx.of(2500,TransactionType.LOOT,Context.LOOT,"PvM loot",true,
                 List.of(new Flow(4151,"Abyssal whip",1,9000,9000))),2000,false);
-        var death=engine.session().addEncounter(false,1500);
+        var death=engine.session().addEncounter(false);
         var deathRow=Tx.of(1500,TransactionType.PK_DEATH_LOSS,Context.PK_DEATH,"Death",true,
                 List.of(new Flow(10004,"Lost",-1,500000,-500000,PriceSource.GRAND_EXCHANGE)));
         engine.session().addTransaction(deathRow,2000,false);engine.session().attachToEncounter(deathRow.id(),death,false);
@@ -79,7 +79,7 @@ public class KillViewTest {
     @Test public void transferCorrectionRemovesTheReceiptFromKillsButNotTheRestOfGains(){
         var engine=populated();
         var corrected=engine.session().transactions().stream().filter(t->t.original()==TransactionType.PK_LOOT).findFirst().orElseThrow();
-        engine.correctTransaction(corrected.id(),Correction.TRANSFER,"Owner choice");
+        FixtureReads.correct(engine, corrected.id(),Correction.TRANSFER,"Owner choice");
         var kills=LedgerData.capture(engine,NOW,category(kills()));
         assertEquals(2,kills.income.groups.size());assertEquals(600,kills.income.total);
         assertTrue(kills.income.groups.stream().flatMap(group->group.entries.stream())
@@ -88,7 +88,7 @@ public class KillViewTest {
         assertEquals(9600,LedgerData.capture(engine,NOW,category(Semantics.Table.GAINS)).income.total);
     }
     @Test public void keyContentsJoinTheirKillAfterClaimWithoutCountingTheKeyAsIncome(){
-        var engine=StoredChargeFixture.engine();var encounter=engine.session().addEncounter(true,1000);
+        var engine=StoredChargeFixture.engine();var encounter=engine.session().addEncounter(true);
         var audit=key(engine,encounter,ItemID.WILDY_LOOT_KEY0);loot(engine,encounter,526,100,3100);
         var pending=LedgerData.capture(engine,NOW,category(kills()));
         assertEquals(1,pending.income.groups.size());assertTrue(pending.income.groups.get(0).incomplete());
@@ -101,7 +101,7 @@ public class KillViewTest {
         assertTrue(collected.income.groups.get(0).entries.stream().anyMatch(entry->entry.item==995&&entry.value==700));
     }
     @Test public void independentKeyClaimSuffixesAndUnrelatedClaimsCannotDuplicateAKill(){
-        var engine=StoredChargeFixture.engine();var encounter=engine.session().addEncounter(true,1000);
+        var engine=StoredChargeFixture.engine();var encounter=engine.session().addEncounter(true);
         var audit=key(engine,encounter,ItemID.WILDY_LOOT_KEY0,ItemID.WILDY_LOOT_KEY1);
         engine.claims.settle(audit.id()+"#1",1);claim(engine,audit.id()+"#1",300,5000);
         assertTrue(LedgerData.capture(engine,NOW,category(kills())).income.groups.get(0).incomplete());
@@ -112,7 +112,7 @@ public class KillViewTest {
         assertFalse(data.income.groups.get(0).incomplete());assertEquals(9800,engine.metrics(NOW).income);
     }
     @Test public void fullyLinkedStackCompletesOnlyAfterEveryClaimReceipt(){
-        var engine=StoredChargeFixture.engine();var encounter=engine.session().addEncounter(true,1000);
+        var engine=StoredChargeFixture.engine();var encounter=engine.session().addEncounter(true);
         var audit=key(engine,encounter,ItemID.WILDY_LOOT_KEY0,ItemID.WILDY_LOOT_KEY0);
         claim(engine,audit.id()+"#1",100,5000);
         assertTrue(LedgerData.capture(engine,NOW,category(kills())).income.groups.get(0).incomplete());
@@ -123,16 +123,16 @@ public class KillViewTest {
     }
     @Test public void emptyAndCompactedKillsExplainTheRetainedCount()throws Exception{
         MilestoneTest.onEdt(()->{
-            var engine=StoredChargeFixture.engine();var encounter=engine.session().addEncounter(true,1000);
+            var engine=StoredChargeFixture.engine();var encounter=engine.session().addEncounter(true);
             var panel=SavedSessionTest.panel(engine);panel.bindPvp(()->new PvpState(true,false,false,0));
             SidebarPanelProbe.refresh(panel);open(panel,"KILLS");SidebarPanelProbe.refresh(panel);
             var page=focused(panel);assertTrue(page.data.income.groups.isEmpty());
             assertEquals(0,engine.metrics(NOW).net);
-            assertTrue(hasText(page.body,"Retained, linked loot only."));
+            assertFalse("the retained-loot note is gone (owner 1.8.0)",hasText(page.body,"Retained, linked loot only."));
             loot(engine,encounter,526,100,1100);engine.session().compactBefore(NOW,null);
             SidebarPanelProbe.refresh(panel);if(panel.category==null||panel.category.table!=kills())open(panel,"KILLS");
             SidebarPanelProbe.refresh(panel);var compacted=focused(panel);
-            assertTrue(compacted.data.income.groups.isEmpty());assertTrue(hasText(compacted.body,"Retained, linked loot only."));
+            assertTrue(compacted.data.income.groups.isEmpty());assertFalse("the retained-loot note is gone (owner 1.8.0)",hasText(compacted.body,"Retained, linked loot only."));
             assertEquals(1,engine.session().pk().kills);
             assertEquals(100,engine.metrics(NOW).net);return null;
         });
@@ -153,8 +153,8 @@ public class KillViewTest {
     }
     @Test public void correctedAndUnpricedLootRetainTheirOriginalReceipts(){
         var engine=populated();var loot=engine.session().transactions().get(0);
-        engine.correctTransaction(loot.id(),Correction.IGNORE,"Owner choice");
-        var encounter=engine.session().addEncounter(true,8000);
+        FixtureReads.correct(engine, loot.id(),Correction.IGNORE,"Owner choice");
+        var encounter=engine.session().addEncounter(true);
         var unknown=Tx.of(8000,TransactionType.PK_LOOT,Context.PK_LOOT,"PK loot",true,
                 List.of(new Flow(999999,"Unpriced loot",1,0,0,PriceSource.UNPRICED)));
         engine.session().addTransaction(unknown,2000,false);engine.session().attachToEncounter(unknown.id(),encounter,false);
@@ -164,12 +164,12 @@ public class KillViewTest {
         assertTrue(data.income.groups.stream().flatMap(group->group.entries.stream())
                 .noneMatch(entry->entry.transaction.equals(loot.id())));
         assertTrue(data.corrected.stream().anyMatch(entry->entry.transaction.equals(loot.id())));
-        assertTrue(engine.undoCorrection());
+        assertTrue(engine.undoEdit());
         assertEquals(700,LedgerData.capture(engine,NOW,category(kills())).income.total);
     }
     @Test public void keyOnlyKillStaysVisibleAndOpensItsExactNeutralReceipt()throws Exception{
         MilestoneTest.onEdt(()->{
-            var engine=StoredChargeFixture.engine();var encounter=engine.session().addEncounter(true,1000);
+            var engine=StoredChargeFixture.engine();var encounter=engine.session().addEncounter(true);
             var audit=key(engine,encounter,ItemID.WILDY_LOOT_KEY0);
             var panel=SavedSessionTest.panel(engine);panel.bindPvp(()->new PvpState(true,false,false,0));
             SidebarPanelProbe.refresh(panel);open(panel,"KILLS");SidebarPanelProbe.refresh(panel);
@@ -190,8 +190,8 @@ public class KillViewTest {
         assertEquals(1,pending.income.groups.size());assertTrue(pending.income.groups.get(0).incomplete());
         assertEquals(1,engine.session().pk().kills);
         for(int claimed=1;claimed<=initial;claimed++){
-            engine.setChestVisible(true);engine.observeKeyContainer(key,Map.of(526,1L));
-            engine.observeKeyContainer(key,Map.of());settle(engine,Map.of(key,(long)initial-claimed,526,(long)claimed),1600+1000*claimed);
+            engine.claims.setLootChestVisible(true);engine.claims.observeKeyContents(key,Map.of(526,1L));
+            engine.claims.observeKeyContents(key,Map.of());settle(engine,Map.of(key,(long)initial-claimed,526,(long)claimed),1600+1000*claimed);
             var data=LedgerData.capture(engine,NOW,category(kills()));
             // Production intentionally writes sourceClaimId only when the claim closes.
             // Never assign earlier ordinary GAINS by time, item or guessed encounter.
@@ -204,8 +204,8 @@ public class KillViewTest {
     @Test public void aPartlyReceivedSingleKeyCannotStealEarlierUnlinkedGains(){
         var engine=nativeEngine();int key=ItemID.WILDY_LOOT_KEY0;
         engine.markPkLoot(Map.of(key,1L),50,1100);settle(engine,Map.of(key,1L),1600);
-        engine.setChestVisible(true);engine.observeKeyContainer(key,Map.of(526,2L,554,1L));
-        engine.observeKeyContainer(key,Map.of());settle(engine,Map.of(key,1L,526,1L),2600);
+        engine.claims.setLootChestVisible(true);engine.claims.observeKeyContents(key,Map.of(526,2L,554,1L));
+        engine.claims.observeKeyContents(key,Map.of());settle(engine,Map.of(key,1L,526,1L),2600);
         assertTrue(LedgerData.capture(engine,NOW,category(kills())).income.groups.get(0).incomplete());
         assertEquals(0,LedgerData.capture(engine,NOW,category(kills())).income.total);
         assertEquals(100,engine.metrics(NOW).income);
@@ -223,14 +223,14 @@ public class KillViewTest {
         return engine;
     }
     static void settle(Engine engine,Map<Integer,Long> items,long at){
-        engine.markDirty();var snapshot=new ContainerSnapshot(items);
+        engine.markDirty();var snapshot=new Snapshot(items);
         if(engine.processIfDirty(snapshot,at,null)==null)engine.processIfDirty(snapshot,at+1,null);
     }
     static void previews(java.io.File out)throws java.io.IOException{
         var clock=SafeMath.clock;
         try{
         for(int width:new int[]{213,225,300}){
-            var engine=populated();var encounter=engine.session().addEncounter(true,3000);
+            var engine=populated();var encounter=engine.session().addEncounter(true);
             key(engine,encounter,ItemID.WILDY_LOOT_KEY0);var panel=SavedSessionTest.panel(engine);
             panel.bindPvp(()->new PvpState(true,false,false,0));SidebarPanelProbe.refresh(panel);
             var frame=new javax.swing.JFrame("Offline KILLS view");

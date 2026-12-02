@@ -1,6 +1,5 @@
 package com.gpmanager;
 
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Arrays;
@@ -29,7 +28,7 @@ public final class PkProfitSimulation
         suite.run("Multiple kills remain separate before banking", PkProfitSimulation::multipleKillsBeforeBanking);
         suite.run("Death while carrying prior loot offsets earlier profit", PkProfitSimulation::deathWithPriorLoot);
         suite.run("Uncertain PK transaction supports correction and undo", PkProfitSimulation::uncertainCorrectionAndUndo);
-        suite.run("PK simulation exports encounter CSV files", () -> exportPkExample(output));
+        suite.run("PK example keeps loot and death rows", PkProfitSimulation::exportPkExample);
 
         suite.finish();
     }
@@ -49,7 +48,7 @@ public final class PkProfitSimulation
                 SimulationSupport.cost(555, 1_000L)));
         session.addTransaction(supplies, 100, false);
 
-        String kill = session.addEncounter(true, 10_000L);
+        String kill = session.addEncounter(true);
         session.attachRecentCosts(kill, 10_000L, 90_000L);
 
         Transaction loot = transaction(
@@ -73,7 +72,7 @@ public final class PkProfitSimulation
     private static void pkDeath()
     {
         Session session = new Session("PK death", 0L, SessionMode.AUTO);
-        String death = session.addEncounter(false, 20_000L);
+        String death = session.addEncounter(false);
 
         Transaction supplies = transaction(
             18_000L,
@@ -111,7 +110,7 @@ public final class PkProfitSimulation
     private static void lootKeyLifecycle()
     {
         Session session = new Session("Loot key", 0L, SessionMode.AUTO);
-        String kill = session.addEncounter(true, 10_000L);
+        String kill = session.addEncounter(true);
 
         Transaction keyReceipt = Tx.of(
             10_000L,
@@ -155,7 +154,7 @@ public final class PkProfitSimulation
     private static void partialLootPickup()
     {
         Session session = new Session("Partial pickup", 0L, SessionMode.AUTO);
-        String kill = session.addEncounter(true, 10_000L);
+        String kill = session.addEncounter(true);
 
         Transaction firstPickup = transaction(
             11_000L,
@@ -181,8 +180,8 @@ public final class PkProfitSimulation
     private static void multipleKillsBeforeBanking()
     {
         Session session = new Session("Multi-kill", 0L, SessionMode.AUTO);
-        String first = session.addEncounter(true, 10_000L);
-        String second = session.addEncounter(true, 20_000L);
+        String first = session.addEncounter(true);
+        String second = session.addEncounter(true);
         Transaction firstLoot = transaction(
             11_000L, TransactionType.PK_LOOT, Context.PK_LOOT,
             "First kill loot", Collections.singletonList(SimulationSupport.gain(10004, 1L)));
@@ -207,14 +206,14 @@ public final class PkProfitSimulation
     private static void deathWithPriorLoot()
     {
         Session session = new Session("Carry then die", 0L, SessionMode.AUTO);
-        String kill = session.addEncounter(true, 10_000L);
+        String kill = session.addEncounter(true);
         Transaction loot = transaction(
             11_000L, TransactionType.PK_LOOT, Context.PK_LOOT,
             "Carried PK loot", Collections.singletonList(SimulationSupport.gain(10004, 1L)));
         session.addTransaction(loot, 100, false);
         session.attachToEncounter(loot.id(), kill, false);
 
-        String death = session.addEncounter(false, 20_000L);
+        String death = session.addEncounter(false);
         Transaction loss = transaction(
             20_000L, TransactionType.PK_DEATH_LOSS, Context.PK_DEATH,
             "Carried PK loot lost", Collections.singletonList(SimulationSupport.cost(10004, 1L)));
@@ -231,7 +230,7 @@ public final class PkProfitSimulation
     private static void uncertainCorrectionAndUndo()
     {
         Session session = new Session("Uncertain PK", 0L, SessionMode.AUTO);
-        String kill = session.addEncounter(true, 10_000L);
+        String kill = session.addEncounter(true);
         Transaction uncertain = new Transaction(
             11_000L,
             TransactionType.UNCERTAIN,
@@ -248,7 +247,7 @@ public final class PkProfitSimulation
         SimulationSupport.equal(0L, session.bestKill(), "uncertain PK net before correction");
 
         SimulationSupport.check(
-            session.correctTransaction(uncertain.id(), Correction.REVENUE, "Manual correction"),
+            SimulationSupport.correct(session, uncertain.id(), Correction.REVENUE, "Manual correction"),
             "PK correction should apply");
         SimulationSupport.equal(200_000L, session.bestKill(), "corrected PK revenue");
 
@@ -257,17 +256,17 @@ public final class PkProfitSimulation
         SimulationSupport.equal(0L, session.bestKill(), "PK net after undo");
     }
 
-    private static void exportPkExample(Path output) throws Exception
+    private static void exportPkExample()
     {
         Session session = new Session("PK-Simulation", 1_000L, SessionMode.AUTO);
-        String kill = session.addEncounter(true, 10_000L);
+        String kill = session.addEncounter(true);
         Transaction loot = transaction(
             11_000L, TransactionType.PK_LOOT, Context.PK_LOOT,
             "PK loot", Collections.singletonList(SimulationSupport.gain(10004, 1L)));
         session.addTransaction(loot, 100, false);
         session.attachToEncounter(loot.id(), kill, false);
 
-        String death = session.addEncounter(false, 20_000L);
+        String death = session.addEncounter(false);
         Transaction loss = transaction(
             20_000L, TransactionType.PK_DEATH_LOSS, Context.PK_DEATH,
             "Risk lost", Collections.singletonList(SimulationSupport.cost(10002, 1L)));

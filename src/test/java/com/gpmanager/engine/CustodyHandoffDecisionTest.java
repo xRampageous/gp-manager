@@ -62,19 +62,19 @@ public class CustodyHandoffDecisionTest {
                     f.engine.basis.known(ITEM).availableQty);
             assertTrue(f.review.handoffHeld);
             long before = f.engine.metrics(NOW + 20).net;
-            assertTrue(f.engine.correctTransaction(f.review.id(), decision, "Owner decision"));
+            assertTrue(FixtureReads.correct(f.engine, f.review.id(), decision, "Owner decision"));
             assertEquals(before + (decision == Correction.REVENUE ? 250 : -250),
                     f.engine.metrics(NOW + 20).net);
             assertEquals(0, f.engine.basis.known(ITEM).availableQty);
             assertEquals(0, f.engine.basis.known(ITEM).availableBasisGp);
             assertFalse(f.review.handoffHeld);
-            assertFalse("a physical sink cannot be silently reversed", f.engine.undoCorrection());
+            assertFalse("a physical sink cannot be silently reversed", f.engine.undoEdit());
         }
     }
 
     @Test public void partialHandoffsDoNotReturnUnobservedStock() {
         var f = new Fixture(2, 1, 100, PriceSource.GRAND_EXCHANGE);
-        assertTrue(f.engine.correctTransaction(f.review.id(), Correction.COST, "Owner decision"));
+        assertTrue(FixtureReads.correct(f.engine, f.review.id(), Correction.COST, "Owner decision"));
         assertEquals(0, f.engine.basis.known(ITEM).availableQty);
         assertEquals(0, f.engine.basis.known(ITEM).availableBasisGp);
     }
@@ -82,7 +82,7 @@ public class CustodyHandoffDecisionTest {
     @Test public void unknownAndKnownZeroHandoffsNeverInventCoverage() {
         for (var source : new PriceSource[]{PriceSource.UNPRICED, PriceSource.NO_VALUE}) {
             var f = new Fixture(1, 1, 0, source);
-            assertTrue(f.engine.correctTransaction(f.review.id(), Correction.REVENUE, "Owner decision"));
+            assertTrue(FixtureReads.correct(f.engine, f.review.id(), Correction.REVENUE, "Owner decision"));
             assertEquals(0, f.engine.basis.known(ITEM).availableQty);
             assertEquals(0, f.engine.basis.known(ITEM).availableBasisGp);
         }
@@ -111,7 +111,7 @@ public class CustodyHandoffDecisionTest {
                 Context.GENERIC, "", true, List.of(new Flow(ITEM, "Iron dagger", -1, 100, -100,
                         PriceSource.GRAND_EXCHANGE))), 2000, false);
         assertFalse(f.engine.session().canCorrect(f.review, Correction.REVENUE));
-        assertFalse(f.engine.correctTransaction(f.review.id(), Correction.COST, "Must refuse"));
+        assertFalse(FixtureReads.correct(f.engine, f.review.id(), Correction.COST, "Must refuse"));
     }
 
     @Test public void aLaterAcquisitionAtTheSameTimeCannotChangeTheOriginalPool() {
@@ -144,10 +144,10 @@ public class CustodyHandoffDecisionTest {
         var state = gson.fromJson(gson.toJson(f.engine.savedState()), SavedState.class);
         var restored = ReviewFixesTest.engine();
         restored.restore(state, NOW + 100);
-        var review = restored.session().findTransaction(f.review.id());
+        var review = restored.session().lookup(f.review.id());
         assertTrue(review.handoffHeld);
         assertTrue(restored.session().canCorrect(review, Correction.COST));
-        assertTrue(restored.correctTransaction(review.id(), Correction.COST, "Owner decision"));
+        assertTrue(FixtureReads.correct(restored, review.id(), Correction.COST, "Owner decision"));
         assertEquals(0, restored.basis.known(ITEM).availableQty);
         assertFalse(review.handoffHeld);
     }
@@ -162,10 +162,10 @@ public class CustodyHandoffDecisionTest {
                 row.getAsJsonObject().remove("handoffHeld");
         var restored = ReviewFixesTest.engine();
         restored.restore(gson.fromJson(json, SavedState.class), NOW + 100);
-        var review = restored.session().findTransaction(f.review.id());
+        var review = restored.session().lookup(f.review.id());
         assertFalse(review.handoffHeld);
         assertTrue(restored.session().canCorrect(review, Correction.COST));
-        assertTrue(restored.correctTransaction(review.id(), Correction.COST, "Owner decision"));
+        assertTrue(FixtureReads.correct(restored, review.id(), Correction.COST, "Owner decision"));
         assertEquals(0, restored.basis.known(ITEM).availableQty);
         assertEquals(0, restored.basis.known(ITEM).availableBasisGp);
     }
@@ -178,7 +178,7 @@ public class CustodyHandoffDecisionTest {
             pool.getAsJsonObject().remove("fenceOwners");
         var restored = ReviewFixesTest.engine();
         restored.restore(gson.fromJson(json, SavedState.class), NOW + 100);
-        assertFalse(restored.session().canCorrect(restored.session().findTransaction(f.review.id()), Correction.COST));
+        assertFalse(restored.session().canCorrect(restored.session().lookup(f.review.id()), Correction.COST));
     }
 
     @Test public void forecastsStayReadOnlyAndMatchTheAppliedDecision() {
@@ -189,7 +189,7 @@ public class CustodyHandoffDecisionTest {
         assertEquals("the captured share is not free stock", 0, f.engine.basis.known(ITEM).availableQty);
         assertTrue(forecasts.containsKey(Decision.GAIN));
         assertTrue(forecasts.containsKey(Decision.COST));
-        assertTrue(f.engine.correctTransaction(f.review.id(), Correction.REVENUE, "Owner decision"));
+        assertTrue(FixtureReads.correct(f.engine, f.review.id(), Correction.REVENUE, "Owner decision"));
         assertEquals((long) forecasts.get(Decision.GAIN), f.engine.metrics(NOW + 20).net);
     }
 
@@ -218,7 +218,7 @@ public class CustodyHandoffDecisionTest {
             assertTrue(second.handoffHeld);
             f.engine.basis.release(ITEM, 1, 50);
             for (var row : reverse ? List.of(second, f.review) : List.of(f.review, second))
-                assertTrue(f.engine.correctTransaction(row.id(), Correction.COST, "Owner decision"));
+                assertTrue(FixtureReads.correct(f.engine, row.id(), Correction.COST, "Owner decision"));
             assertEquals("unrelated free stock survives both decisions", 1,
                     f.engine.basis.known(ITEM).availableQty);
             assertEquals("unrelated free stock survives both decisions", 50,
@@ -229,10 +229,10 @@ public class CustodyHandoffDecisionTest {
     @Test public void detachedSavedCoverageKeepsItsDecisionRightsAfterLiveMutation() {
         var f = new Fixture(1, 1, 100, PriceSource.GRAND_EXCHANGE);
         var saved = SaveCopies.copy(f.engine.savedState());
-        assertTrue(f.engine.correctTransaction(f.review.id(), Correction.COST, "Live decision"));
+        assertTrue(FixtureReads.correct(f.engine, f.review.id(), Correction.COST, "Live decision"));
         assertEquals(0, f.engine.basis.known(ITEM).availableQty);
         var restored = knownEngine();
         restored.restore(saved, NOW + 100);
-        assertTrue(restored.session().canCorrect(restored.session().findTransaction(f.review.id()), Correction.COST));
+        assertTrue(restored.session().canCorrect(restored.session().lookup(f.review.id()), Correction.COST));
     }
 }

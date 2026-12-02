@@ -41,9 +41,9 @@ public class SemanticFinancialProjectionTest
         assertEquals(T0 + 2_000L, group.at);
         assertTrue(group.actionGroup());
         assertEquals("3 rune types", group.context);
-        assertEquals(1, Semantics.summarize(result.groups).entries);
-        assertEquals(2, Semantics.summarize(result.groups).receipts);
-        assertEquals(-360L, Semantics.summarize(result.groups).cost);
+        assertEquals(1, FixtureReads.summarize(result.groups).entries);
+        assertEquals(2, FixtureReads.summarize(result.groups).receipts);
+        assertEquals(-360L, FixtureReads.summarize(result.groups).cost);
 
         Transaction third = exactCast(T0 + 3_000L, "Blood Barrage", 1, 1, 1);
         Semantics.Result bubbled = capture(first, second, third);
@@ -342,8 +342,8 @@ public class SemanticFinancialProjectionTest
         }
         assertEquals("the booked resources reconcile to the measured spend",
             trident.net(), total);
-        assertEquals(3, Semantics.summarize(result.groups).entries);
-        assertEquals(1, Semantics.summarize(result.groups).receipts);
+        assertEquals(3, FixtureReads.summarize(result.groups).entries);
+        assertEquals(1, FixtureReads.summarize(result.groups).receipts);
     }
 
     @Test
@@ -397,9 +397,9 @@ public class SemanticFinancialProjectionTest
         Semantics.Group reviewGroup = result.groups.stream()
             .filter(group -> group.review).findFirst().orElseThrow(AssertionError::new);
         assertEquals("Unknown rune", reviewGroup.name);
-        assertEquals("the review row is not counted as a financial entry", 1, Semantics.summarize(result.groups).entries);
-        assertEquals("review-required value never reaches the financial totals", -950L, Semantics.summarize(result.groups).cost);
-        assertEquals("one counted financial receipt is represented", 1, Semantics.summarize(result.groups).receipts);
+        assertEquals("the review row is not counted as a financial entry", 1, FixtureReads.summarize(result.groups).entries);
+        assertEquals("review-required value never reaches the financial totals", -950L, FixtureReads.summarize(result.groups).cost);
+        assertEquals("one counted financial receipt is represented", 1, FixtureReads.summarize(result.groups).receipts);
     }
 
     // ── fixtures ───────────────────────────────────────────────────────────────────────────────

@@ -1,5 +1,7 @@
 # Charged items (OSRS Wiki costs, RuneLite 1.13.1 gameval ids). Order matters: Check text matches the first row.
 # Every id is written number=GAMEVAL_NAME; ChargeCatalogueTest checks each one against RuneLite's constants.
+# Endurance: irreversible potion loads cost the measured doses; no per-use estimate (Wiki).
+ENDURANCE	Ring of endurance	true	ENDURANCE	SUPPLIES	1	-	-	-	1*12625=_4DOSESTAMINA 1*12627=_3DOSESTAMINA 1*12629=_2DOSESTAMINA 1*12631=_1DOSESTAMINA 1*31638=_4DOSE2STAMINA 1*31641=_3DOSE2STAMINA 1*31644=_2DOSE2STAMINA 1*31647=_1DOSE2STAMINA 1*12633=BRUTAL_2DOSESTAMINA 1*12635=BRUTAL_1DOSESTAMINA	-	ring of endurance (uncharged)	24736=RING_OF_ENDURANCE,24844=RING_OF_ENDURANCE_NOCHARGES
 # key, name, Check supported, family, estimate action, units per priced item, Check pattern (key, count group,
 #   single-charge group), cast graphics, attack animations, recipe per use (qty*item), fractional part per use
 #   (num/den*item), other menu names (;), item ids. "-" means none.
@@ -26,6 +28,7 @@ WARPED	Warped sceptre	true	CHARGES	CAST	1	weapon-charges-check 2 3	2567=VFX_WARP
 VENATOR	Venator bow	true	CHARGES	FIRE	1	weapon-charges-check 2 3	2289=ARROW_VENATOR01_LAUNCH01	-	1*27616=ANCIENT_ESSENCE	-	-	27610=VENATOR_BOW,27612=VENATOR_BOW_UNCHARGED
 VENATOR_ECHO	Echo venator bow	true	CHARGES	FIRE	1	weapon-charges-check 2 3	2289=ARROW_VENATOR01_LAUNCH01	-	1*27616=ANCIENT_ESSENCE	-	-	30434=VENATOR_BOW_ORNAMENT,30436=VENATOR_BOW_ORNAMENT_UNCHARGED
 EYE_OF_AYAK	Eye of Ayak	true	EYE	CAST	1	-	-	-	1*31111=DEMON_TEAR	-	-	31113=EYE_OF_AYAK,31115=EYE_OF_AYAK_UNCHARGED
+ZORYA	Zorya's tome	true	TOME	CAST	1	-	4433=VFX_ZORYA_TOME_STANDARD_SPOTANIM,4435=VFX_ZORYA_TOME_STANDARD_SPOTANIM_FEMALE,4432=VFX_ZORYA_TOME_SPEC_SPOTANIM,4434=VFX_ZORYA_TOME_SPEC_SPOTANIM_FEMALE	15139=TFA_HUMAN_ZORYA_TOME_ATTACK,15146=TFA_HUMAN_ZORYA_TOME_ATTACK_FEMALE,15140=TFA_HUMAN_ZORYA_TOME_SPECIAL_ATTACK,15147=TFA_HUMAN_ZORYA_TOME_SPECIAL_ATTACK_FEMALE	3*9075=ASTRALRUNE 2*561=NATURERUNE	-	-	34725=ZORYAS_TOME,34727=ZORYAS_TOME_UNCHARGED
 SCYTHE	Scythe of vitur	true	NONE	SUPPLIES	1	scythe-check 2 3	-	-	2*565=BLOODRUNE	1/100*22446=VIAL_BLOOD	-	22325=SCYTHE_OF_VITUR,22486=SCYTHE_OF_VITUR_UNCHARGED,25736=SCYTHE_OF_VITUR_OR,25738=SCYTHE_OF_VITUR_UNCHARGED_OR,25739=SCYTHE_OF_VITUR_BL,25741=SCYTHE_OF_VITUR_UNCHARGED_BL
 ATES	Pendant of Ates	true	ATES	CAST	1	pendant-check 1 2	-	-	1*29895=FROZEN_TEAR	-	-	29893=PENDANT_OF_ATES,29892=PENDANT_OF_ATES_EMPTY
 # Sailors' amulet: 1 law + 10 water feed 10 charges, 1 per teleport (OSRS Wiki; the click options are the destination names).

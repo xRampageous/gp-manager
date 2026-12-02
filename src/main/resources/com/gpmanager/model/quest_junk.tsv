@@ -1,0 +1,1900 @@
+# OSRS Wiki Category:Quest items, snapshot 2026-11-18.
+# Non-economic quest junk: untradeable, non-equipable, unalchable/nominal-value versions
+# only. Their inventory legs are dropped before booking; tradeable ingredients, persistent
+# equipment and useful alchables stay tracked. Regenerate: python tools/build_quest_items.py
+# 1894 ids from 2601 quest ids.
+# id <TAB> Wiki page title
+1	Toolkit
+3	Nulodion's notes
+14	Railing
+20	White cog
+21	Black cog
+22	Blue cog
+23	Red cog
+24	Rat poison
+25	Red vine worm
+26	Fishing trophy
+27	Fishing pass
+76	Khazard cell keys
+84	Staff of Armadyl
+85	Shiny key
+271	Pressure gauge
+274	Poisoned fish food
+275	Key (Ernest the Chicken)
+278	Cattleprod
+279	Sheep feed
+280	Sheep bones (1)
+281	Sheep bones (2)
+282	Sheep bones (3)
+283	Sheep bones (4)
+284	Plague jacket
+285	Plague trousers
+290	Research package
+291	Research notes (Rune Mysteries)
+293	Key (Tree Gnome Village Dungeon)
+294	Glarial's pebble
+296	Glarial's urn
+297	Glarial's urn
+298	Key (Waterfall Dungeon)
+416	Liquid honey
+417	Sulphuric broline
+418	Plague sample
+419	Touch paper
+420	Distillator
+422	Bird feed
+423	Key (Biohazard)
+424	Pigeon cage
+425	Pigeon cage
+432	Chest key (Pirate's Treasure)
+433	Pirate message
+522	Enchanted beef
+523	Enchanted rat
+524	Enchanted bear
+525	Enchanted chicken
+553	Ghost's skull
+587	Orb of Protection
+588	Orbs of Protection
+601	Goblin kitchen key
+602	Lens mould
+604	Bone shard (Shilo Village)
+605	Bone key (Shilo Village)
+606	Stone-plaque
+607	Tattered scroll
+608	Crumpled scroll
+609	Rashiliyia corpse
+610	Zadimus corpse
+611	Locating crystal
+612	Locating crystal (unobtainable item)
+613	Locating crystal (unobtainable item)
+614	Locating crystal (unobtainable item)
+615	Locating crystal (unobtainable item)
+618	Bone beads
+623	Sword pommel
+624	Bervirius notes
+669	Specimen jar
+670	Specimen brush
+671	Animal skull
+672	Rock sample
+673	Rock sample
+676	Trowel
+677	Panning tray
+678	Panning tray (unobtainable item)
+679	Panning tray
+681	Ancient talisman
+682	Unstamped letter
+683	Sealed letter
+688	Buttons
+690	Broken glass (unobtainable item)
+691	Level 1 certificate
+692	Level 2 certificate
+693	Level 3 certificate
+696	Invitation letter
+699	Stone tablet (The Dig Site)
+700	Ammonium nitrate
+701	Ammonium nitrate
+702	Nitroglycerin
+703	Nitroglycerin
+704	Ground charcoal
+705	Mixed chemicals
+706	Mixed chemicals
+707	Chemical compound
+708	Arcenia root
+709	Chest key (Digsite)
+711	Book on chemicals
+714	Radimus notes
+715	Radimus notes
+716	Bullroarer
+717	Scrawled note
+718	A scribbled note
+719	Scrumpled note
+728	Hollow reed (unobtainable item)
+729	Shaman's tome
+730	Binding book
+735	Yommi tree seeds
+736	Yommi tree seeds
+738	Ardrigal mixture
+739	Bravery potion
+741	Chunk of crystal
+742	Hunk of crystal
+743	Lump of crystal
+744	Heart crystal
+745	Heart crystal
+748	Holy force
+749	Yommi totem
+750	Gilded totem
+756	Cadava potion
+763	Broken shield
+765	Broken shield
+779	Crest part
+780	Crest part
+781	Crest part
+782	Family crest (item)
+783	Bark sample
+788	Glough's key
+789	Twigs
+790	Twigs
+791	Twigs
+792	Twigs
+793	Daconia rock
+794	Invasion plans
+1467	Damp sticks
+1468	Dry sticks
+1469	Broken glass
+1491	Witch's cat
+1492	Doll of Iban
+1493	Old journal
+1494	History of Iban
+1496	Iban's dove
+1497	Amulet of Othanian
+1498	Amulet of Doomion
+1499	Amulet of Holthion
+1505	Ardougne teleport scroll
+1507	A small key
+1508	A scruffy note
+1509	Book (Plague City)
+1510	Picture
+1525	Grimy snake weed
+1527	Grimy ardrigal
+1529	Grimy sito foil
+1531	Grimy volencia moss
+1533	Grimy rogue's purse
+1535	Map part (Melzar)
+1536	Map part (Lozar)
+1537	Map part (Thalzar)
+1538	Crandor map
+1542	Maze key
+1543	Key (red)
+1544	Key (orange)
+1545	Key (yellow)
+1546	Key (blue)
+1547	Key (magenta)
+1548	Key (green)
+1554	Fluffs' kitten
+1583	Fire feather
+1584	Id papers
+1588	Grip's keyring
+1798	Silver cup
+1799	Silver cup
+1800	Silver bottle
+1801	Silver bottle
+1802	Silver book
+1803	Silver book
+1804	Silver needle
+1805	Silver needle
+1806	Silver pot (Murder Mystery)
+1807	Silver pot (Murder Mystery)
+1808	Criminal's thread
+1809	Criminal's thread
+1810	Criminal's thread
+1811	Flypaper
+1812	Pungent pot
+1813	Criminal's dagger
+1814	Criminal's dagger
+1815	Killer's print
+1816	Anna's print
+1817	Bob's print
+1818	Carol's print
+1819	David's print
+1820	Elizabeth's print
+1821	Frank's print
+1822	Unknown print
+1839	Metal key
+1840	Cell door key
+1841	Barrel (The Tourist Trap)
+1842	Ana in a barrel
+1843	Wrought iron key
+1850	Technical plans
+1851	Tenti pineapple
+1852	Bedabin key
+1853	Prototype dart tip
+1855	Rock (The Tourist Trap)
+1856	Guide book
+1984	Rotten apple
+2372	Ogre relic
+2373	Relic part 1
+2374	Relic part 2
+2375	Relic part 3
+2376	Skavid map
+2377	Ogre tooth
+2378	Toban's key
+2379	Rock cake
+2380	Crystal (Watchtower)
+2381	Crystal (Watchtower)
+2382	Crystal (Watchtower)
+2383	Crystal (Watchtower)
+2384	Fingernails
+2385	Old robe
+2386	Unusual armour
+2387	Damaged dagger
+2388	Tattered eye patch
+2389	Vial (jangerberries)
+2390	Vial (jangerberries and guam leaf)
+2393	Toban's gold
+2403	Hazeel scroll
+2407	Ball
+2408	Diary (Witch's House)
+2409	Door key (Witch's House)
+2411	Key (Witch's House)
+2419	Wig
+2421	Wig
+2425	Vorkath's head (unobtainable item)
+2529	Dead orb
+2871	Ogre bellows
+2872	Ogre bellows
+2873	Ogre bellows
+2874	Ogre bellows
+2875	Bloated toad
+2882	Seasoned chompy
+2884	Chompy bird obj
+2886	Battered book
+2887	Battered key
+2888	A stone bowl
+2889	A stone bowl
+2966	Mirror
+2967	Journal (Filliman Tarlock)
+2968	Druidic spell
+2969	A used spell
+3102	Combination
+3103	Iou
+3104	Secret way map
+3109	Stone ball
+3110	Stone ball
+3111	Stone ball
+3112	Stone ball
+3113	Stone ball
+3114	Certificate (Death Plateau)
+3128	Pasty jogre bones
+3129	Pasty jogre bones
+3130	Marinated j' bones
+3131	Pasty jogre bones
+3132	Pasty jogre bones
+3133	Marinated j' bones
+3135	Prison key (Troll Stronghold)
+3136	Cell key 1
+3137	Cell key 2
+3166	Monkey corpse
+3168	Seaweed sandwich
+3169	Stuffed monkey
+3179	Small ninja monkey bones
+3180	Medium ninja monkey bones
+3206	King's message
+3207	Iorwerth's message
+3218	Barrel bomb
+3219	Barrel bomb
+3220	Barrel of coal tar
+3221	Barrel of naphtha
+3222	Naphtha mix
+3223	Naphtha mix
+3230	Big Book of Bangs
+3261	Goutweed
+3262	Troll thistle
+3263	Dried thistle
+3264	Ground thistle
+3265	Troll potion
+3266	Drunk parrot
+3267	Dirty robe
+3268	Fake man
+3269	Storeroom key
+3270	Alco-chunks
+3395	Diary (Shades of Mort'ton)
+3688	Unstrung lyre
+3692	Branch
+3693	Golden fleece
+3694	Golden wool
+3696	Hunters' talisman
+3697	Hunters' talisman
+3698	Exotic flower
+3699	Fremennik ballad
+3700	Sturdy boots
+3701	Tracking map
+3702	Custom bow string
+3703	Unusual fish
+3704	Sea fishing map
+3705	Weather forecast
+3706	Champions token
+3707	Legendary cocktail
+3708	Fiscal statement
+3709	Promissory note
+3710	Warriors' contract
+3711	Keg of beer (The Fremennik Trials)
+3712	Low alcohol keg
+3713	Strange object
+3714	Lit strange object
+3719	Blue thread
+3720	Small pick
+3721	Toy ship
+3722	Full bucket
+3723	4/5ths full bucket
+3724	3/5ths full bucket
+3725	2/5ths full bucket
+3726	1/5ths full bucket
+3727	Empty bucket
+3728	Frozen bucket
+3729	Full jug
+3730	2/3rds full jug
+3731	1/3rds full jug
+3732	Empty jug
+3733	Frozen jug
+3734	Vase
+3735	Vase of water
+3736	Frozen vase
+3737	Vase lid
+3738	Sealed vase
+3739	Sealed vase
+3740	Sealed vase
+3741	Frozen key (The Fremennik Trials)
+3742	Red herring
+3743	Red disk
+3744	Wooden disk
+3745	Seer's key
+3845	Journal (Horror from the Deep)
+3846	Diary (Horror from the Deep)
+3847	Manual
+3848	Lighthouse key
+3849	Rusty casket
+3894	Awful anthem
+3895	Good anthem
+3896	Treaty
+3897	Giant nib
+3898	Giant pen
+3904	Sliding button
+3906	Sliding button
+3908	Sliding button
+3910	Sliding button
+3912	Sliding button
+3914	Sliding button
+3916	Sliding button
+3918	Sliding button
+3920	Sliding button
+3922	Sliding button
+3924	Sliding button
+3926	Sliding button
+3928	Sliding button
+3930	Sliding button
+3932	Sliding button
+3934	Sliding button
+3936	Sliding button
+3938	Sliding button
+3940	Sliding button
+3942	Sliding button
+3944	Sliding button
+3946	Sliding button
+3948	Sliding button
+3950	Sliding button
+4004	Gnome royal seal
+4005	Narnode's orders
+4033	Monkey (Monkey Madness I)
+4075	Glowing fungus
+4077	Crystal-mine key
+4078	Zealot's key
+4082	Salve shard
+4183	Star amulet
+4184	Cavern key
+4185	Tower key
+4186	Shed key
+4187	Marble amulet
+4188	Obsidian amulet
+4189	Garden cane
+4190	Garden brush
+4191	Extended brush
+4192	Extended brush
+4193	Extended brush
+4194	Torso
+4195	Arms
+4196	Legs
+4197	Decapitated head
+4198	Decapitated head
+4199	Pickled brain
+4200	Conductor mould
+4201	Conductor
+4203	Journal (Creature of Fenkenstrain)
+4204	Letter (Creature of Fenkenstrain)
+4205	Consecration seed
+4206	Consecration seed
+4244	Porcelain cup
+4245	Cup of tea (Ghosts Ahoy)
+4246	Cup of tea (Ghosts Ahoy)
+4247	Mystical robes
+4248	Book of Haricanto
+4249	Translation manual
+4251	Ectophial
+4252	Ectophial
+4253	Model ship
+4254	Model ship
+4272	Bone key (Ghosts Ahoy)
+4273	Chest key (Ghosts Ahoy)
+4274	Map scrap
+4275	Map scrap
+4276	Map scrap
+4277	Treasure map
+4283	Petition form
+4284	Bedsheet
+4285	Bedsheet
+4425	Stodgy mattress
+4426	Comfy mattress
+4429	Broken vane part
+4430	Directionals
+4431	Broken vane part
+4432	Ornament
+4433	Broken vane part
+4434	Weathervane pillar
+4435	Weather report
+4442	Breathing salts
+4443	Chicken cage
+4445	Red mahogany log
+4446	Steel key ring
+4447	Antique lamp (One Small Favour)
+4484	Safety guarantee
+4485	White pearl
+4486	White pearl seed
+4487	Half a rock
+4488	Corpse of woman
+4489	Asleif's necklace
+4494	Pole
+4495	Pole (unobtainable item)
+4500	Pole (animation item)
+4501	Pole (animation item)
+4557	Telescope dummy
+4568	Dwarven lore
+4569	Book page 1
+4570	Book page 2
+4571	Book page 3
+4572	Pages (unobtainable item)
+4573	Pages
+4574	Base schematics
+4575	Schematic (Dondakan)
+4576	Schematics (Dwarf Engineer)
+4577	Schematics (Khorvak)
+4578	Schematic (complete)
+4579	Cannon ball (Between a Rock...)
+4589	Keys
+4590	Jewels
+4597	Note (Fibonacci)
+4598	Note (numbers)
+4601	Ugthanki dung
+4602	Ugthanki dung (unobtainable item)
+4603	Receipt (The Feud)
+4604	Hag's poison
+4605	Snake charm
+4606	Snake basket
+4607	Snake basket full
+4610	Red hot sauce
+4615	Letter (The Golem)
+4617	Display cabinet key
+4618	Statuette (The Golem)
+4619	Strange implement
+4620	Black mushroom
+4621	Phoenix feather
+4622	Black dye
+4623	Phoenix quill pen
+4624	Golem program
+4658	Silver pot (Desert Treasure I)
+4660	Silver pot (Desert Treasure I)
+4662	Silver pot (Desert Treasure I)
+4664	Silver pot (Desert Treasure I)
+4666	Silver pot (Desert Treasure I)
+4678	Canopic jar
+4679	Canopic jar
+4680	Canopic jar
+4681	Canopic jar
+4682	Holy symbol (Icthlarin's Little Helper)
+4683	Unholy symbol (Icthlarin's Little Helper)
+4686	Embalming manual
+4691	Sphinx's token
+4703	Magic stone (Tears of Guthix)
+4704	Stone bowl
+4808	Black prism
+4809	Torn page
+4810	Ruined backpack
+4811	Dragon inn tankard
+4814	Sithik portrait
+4815	Sithik portrait
+4816	Signed portrait
+4817	Book of portraiture
+4818	Ogre artefact
+4829	Book of 'H.A.M'
+4836	Strange potion
+4837	Necromancy book
+4838	Cup of tea (Zogre Flesh Eaters)
+4839	Ogre gate key
+5008	Brooch
+5009	Goblin symbol book
+5010	Key (The Lost Tribe)
+5011	Silverware
+5012	Peace treaty
+5056	Dwarven battleaxe
+5057	Dwarven battleaxe
+5058	Dwarven battleaxe
+5059	Dwarven battleaxe
+5060	Dwarven battleaxe (animation item)
+5061	Dwarven battleaxe (animation item)
+5062	Left boot
+5063	Right boot
+5064	Exquisite boots
+5065	Book on costumes
+5066	Meeting notes
+5067	Exquisite clothes
+5574	Initiate sallet
+5575	Initiate hauberk
+5577	Cupric sulfate
+5578	Acetic acid
+5579	Gypsum
+5580	Sodium chloride
+5581	Nitrous oxide
+5582	Vial of liquid
+5583	Tin ore powder
+5584	Cupric ore powder
+5585	Bronze key (Recruitment Drive)
+5586	Metal spade
+5587	Metal spade
+5588	Alchemical notes
+5589	??? mixture
+5590	??? mixture
+5591	??? mixture
+5592	Tin (Recruitment Drive)
+5593	Tin (Recruitment Drive)
+5594	Tin (Recruitment Drive)
+5595	Tin (Recruitment Drive)
+5596	Tin (Recruitment Drive)
+5597	Tin (Recruitment Drive)
+5598	Tin (Recruitment Drive)
+5599	Tin (Recruitment Drive)
+5600	Tin (Recruitment Drive)
+5601	Chisel (Recruitment Drive)
+5602	Bronze wire (Recruitment Drive)
+5603	Shears (Recruitment Drive)
+5604	Magnet (Recruitment Drive)
+5605	Knife (Recruitment Drive)
+5606	Makeover voucher
+5607	Grain (Recruitment Drive)
+5608	Fox (Recruitment Drive)
+5609	Chicken (Recruitment Drive)
+5610	Hourglass (Recruitment Drive)
+5767	Ale yeast
+6071	Mourner letter
+6083	Tarnished key
+6084	Worn key
+6089	Blue toad
+6090	Red toad
+6091	Yellow toad
+6092	Green toad
+6093	Rotten apples
+6095	Naphtha apple mix
+6096	Toxic naphtha
+6104	New key
+6106	Ghostly boots
+6108	Ghostly robe (bottom)
+6110	Ghostly gloves
+6111	Ghostly cloak
+6112	Kelda seed
+6113	Kelda hops
+6118	Kelda stout
+6119	Square stone
+6120	Square stone
+6121	Letter (Forgettable Tale...)
+6122	A chair
+6123	Beer glass (Forgettable Tale...)
+6453	White rose seed
+6454	Red rose seed
+6455	Pink rose seed
+6456	Vine seed
+6457	Delphinium seed
+6458	Orchid seed (pink)
+6459	Orchid seed (yellow)
+6460	Snowdrop seed
+6461	White tree shoot
+6462	White tree shoot
+6463	White tree shoot
+6464	White tree sapling
+6466	Rune shards
+6467	Rune dust
+6468	Plant cure (Garden of Tranquillity)
+6469	White tree fruit
+6478	Trolley
+6479	List
+6541	Mouse toy
+6542	Present
+6543	Antique lamp (A Tail of Two Cats)
+6544	Catspeak amulet(e)
+6545	Chores
+6546	Recipe
+6547	Doctor's hat
+6548	Nurse hat
+6635	Commorb
+6636	Solus's hat
+6638	Colour wheel
+6639	Hand mirror
+6640	Red crystal (Mourning's End Part II)
+6641	Yellow crystal (Mourning's End Part II)
+6642	Green crystal (Mourning's End Part II)
+6643	Cyan crystal (Mourning's End Part II)
+6644	Blue crystal (Mourning's End Part II)
+6645	Magenta crystal (Mourning's End Part II)
+6646	Fractured crystal (Mourning's End Part II)
+6647	Fractured crystal (Mourning's End Part II)
+6648	Item list
+6649	Edern's journal
+6650	Blackened crystal
+6651	Newly made crystal
+6652	Newly made crystal
+6653	Crystal trinket
+6673	Fishbowl and net
+6711	Blindweed
+6712	Bucket of water (Rum Deal)
+6715	Sluglings
+6716	Karamthulhu
+6718	Fever spider body
+6719	Unsanitary swill
+6747	Demonic sigil mould
+6748	Demonic sigil
+6749	Demonic tome
+6754	Enchanted key
+6755	Journal (Making History)
+6756	Letter (King Lathas)
+6757	Letter (Jorral)
+6758	Scroll (Making History)
+6759	Chest (Making History)
+6766	Cat antipoison
+6768	Poisoned cheese
+6769	Music scroll
+6770	Directions
+6771	Pot of weeds
+6772	Smouldering pot
+6773	Rat pole
+6774	Rat pole
+6775	Rat pole
+6776	Rat pole
+6777	Rat pole
+6778	Rat pole
+6779	Rat pole
+6785	Statuette (Spirits of the Elid)
+6788	Torn robe (top)
+6789	Torn robe (bottom)
+6791	Sole
+6792	Ancestral key
+6793	Ballad
+6796	Lamp (Spirits of the Elid)
+6818	Bow-sword
+6945	Sandy hand
+6946	Beer soaked hand
+6947	Bert's rota
+6948	Sandy's rota
+6949	A magic scroll
+6950	Magical orb
+6951	Magical orb
+6952	Truth serum
+6953	Bottled water
+6954	Redberry juice
+6955	Pink dye
+6956	Rose-tinted lens
+6957	Wizard's head
+6958	Sand
+6985	Sandstone (20kg)
+6986	Sandstone (32kg)
+6987	Sandstone body
+6988	Sandstone base
+6989	Stone head
+6990	Stone head
+6991	Stone head
+6992	Stone head
+6993	Z sigil
+6994	M sigil
+6996	K sigil
+6997	Stone left arm
+6998	Stone right arm
+6999	Stone left leg
+7000	Stone right leg
+7001	Camel mould (p)
+7002	Stone head (Cavity)
+7109	Fuse (Cabin Fever)
+7118	Canister (animation item)
+7119	Cannon ball (Cabin Fever)
+7120	Ramrod
+7121	Repair plank (animation item)
+7143	Plunder
+7144	Book o' Piracy
+7145	Cannon barrel (Cabin Fever)
+7146	Broken cannon
+7147	Cannon balls (unobtainable item)
+7148	Repair plank
+7149	Canister
+7150	Tacks
+7156	Tinderbox (Cabin Fever)
+7408	Draynor skull
+7410	Queen's secateurs
+7411	Symptoms list
+7465	Vanilla pod
+7470	Cornflour mixture
+7471	Milky mixture
+7472	Cinnamon
+7473	Brulee (egg)
+7474	Brulee (vanilla)
+7475	Brulee (raw)
+7476	Brulee supreme
+7477	Evil chicken's egg
+7478	Dragon token
+7496	Empty spice shaker
+7498	Antique lamp (Recipe for Disaster)
+7509	Dwarven rock cake
+7510	Dwarven rock cake
+7515	Breadcrumbs
+7516	Kelp
+7517	Ground kelp
+7518	Giant crab meat
+7519	Crab meat (unobtainable item)
+7520	Burnt giant crab meat
+7527	Ground giant crab meat
+7528	Ground cod
+7531	Burnt fishcake
+7532	Mudskipper hide
+7533	Rock (Mogre Camp)
+7538	Fresh crab shell
+7542	Cake of Guidance
+7543	Raw guide cake
+7564	Balloon toad
+7565	Balloon toad
+7574	Sliced red banana
+7576	Snake corpse
+7577	Raw stuffed snake
+7578	Odd stuffed snake
+7579	Stuffed snake
+7580	Snake over-cooked
+7628	Plaster fragment
+7629	Dusty scroll (In Aid of the Myreque)
+7632	Temple library key
+7633	The sleeping seven
+7634	Histories of the Hallowland
+7635	Modern day morytania
+7637	Silvthrill rod
+7638	Silvthrill rod
+7806	Anger sword
+7807	Anger battleaxe
+7808	Anger mace
+7809	Anger spear
+7810	Jug of vinegar
+7811	Pot of vinegar
+7812	Goblin skull
+7813	Bone in vinegar
+7814	Goblin skull
+7815	Bear ribs
+7816	Bone in vinegar
+7817	Bear ribs
+7818	Ram skull
+7819	Bone in vinegar
+7820	Ram skull
+7821	Unicorn bone
+7822	Bone in vinegar
+7823	Unicorn bone
+7824	Giant rat bone
+7825	Bone in vinegar
+7826	Giant rat bone
+7827	Giant bat wing
+7828	Bone in vinegar
+7829	Giant bat wing
+7830	Wolf bone
+7831	Bone in vinegar
+7832	Wolf bone
+7833	Bat wing
+7834	Bone in vinegar
+7835	Bat wing
+7836	Rat bone
+7837	Bone in vinegar
+7838	Rat bone
+7839	Baby dragon bone
+7840	Bone in vinegar
+7841	Baby dragon bone
+7842	Ogre ribs
+7843	Bone in vinegar
+7844	Ogre ribs
+7845	Jogre bone
+7846	Bone in vinegar
+7847	Jogre bone
+7848	Zogre bone
+7849	Bone in vinegar
+7850	Zogre bone
+7851	Mogre bone
+7852	Bone in vinegar
+7853	Mogre bone
+7854	Monkey paw
+7855	Bone in vinegar
+7856	Monkey paw
+7857	Dagannoth ribs
+7858	Bone in vinegar
+7859	Dagannoth ribs
+7860	Snake spine
+7861	Bone in vinegar
+7862	Snake spine
+7863	Zombie bone
+7864	Bone in vinegar
+7865	Zombie bone
+7866	Werewolf bone
+7867	Bone in vinegar
+7868	Werewolf bone
+7869	Moss giant bone
+7870	Bone in vinegar
+7871	Moss giant bone
+7872	Fire giant bone
+7873	Bone in vinegar
+7874	Fire giant bone
+7875	Ice giant ribs
+7876	Bone in vinegar
+7877	Ice giant ribs
+7878	Terrorbird wing
+7879	Bone in vinegar
+7880	Terrorbird wing
+7881	Ghoul bone
+7882	Bone in vinegar
+7883	Ghoul bone
+7884	Troll bone
+7885	Bone in vinegar
+7886	Troll bone
+7887	Seagull wing
+7888	Bone in vinegar
+7889	Seagull wing
+7890	Undead cow ribs
+7891	Bone in vinegar
+7892	Undead cow ribs
+7893	Experiment bone
+7894	Bone in vinegar
+7895	Experiment bone
+7896	Rabbit bone
+7897	Bone in vinegar
+7898	Rabbit bone
+7899	Basilisk bone
+7900	Bone in vinegar
+7901	Basilisk bone
+7902	Desert lizard bone
+7903	Bone in vinegar
+7904	Desert lizard bone
+7905	Cave goblin skull
+7906	Bone in vinegar
+7907	Cave goblin skull
+7908	Big frog leg
+7909	Bone in vinegar
+7910	Big frog leg
+7911	Vulture wing
+7912	Bone in vinegar
+7913	Vulture wing
+7914	Jackal bone
+7915	Bone in vinegar
+7916	Jackal bone
+7951	Herman's book
+7957	White apron (Gerrant's Fishy Business)
+8870	Zanik (item)
+8887	Zanik (unobtainable item)
+8888	Zanik (unobtainable item)
+8889	Zanik (unobtainable item)
+9020	Queen's secateurs
+9025	Nuff's certificate
+9067	Dream log
+9085	Empty vial
+9086	Vial of water (Lunar Diplomacy)
+9087	Waking sleep vial
+9088	Guam vial
+9089	Marr vial
+9090	Guam-marr vial
+9094	Kindling
+9095	Soaked kindling
+9589	Dossier (Black Knights' Fortress)
+9590	Dossier (animation item)
+9592	Magic glue
+9593	Weird gloop
+9597	Red circle
+9598	Red triangle
+9599	Red square
+9600	Red pentagon
+9601	Orange circle
+9602	Orange triangle
+9603	Orange square
+9604	Orange pentagon
+9605	Yellow circle
+9606	Yellow triangle
+9607	Yellow square
+9608	Yellow pentagon
+9609	Green circle
+9610	Green triangle
+9611	Green square
+9612	Green pentagon
+9613	Blue circle
+9614	Blue triangle
+9615	Blue square
+9616	Blue pentagon
+9617	Indigo circle
+9618	Indigo triangle
+9619	Indigo square
+9620	Indigo pentagon
+9621	Violet circle
+9622	Violet triangle
+9623	Violet square
+9624	Violet pentagon
+9626	Crystal saw seed
+9633	Message (Vertida)
+9646	Castle sketch 1
+9647	Castle sketch 2
+9648	Castle sketch 3
+9649	Message (fireplace)
+9650	Blood tithe pouch
+9651	Large ornate key
+9652	Haemalchemy volume 1
+9653	Sealed message
+9654	Door key (Darkness of Hallowvale)
+9655	Ladder top
+9656	Tome of Experience (Darkness of Hallowvale)
+9657	Tome of Experience (Darkness of Hallowvale)
+9658	Tome of Experience (Darkness of Hallowvale)
+9662	Shortcut key
+9680	Sea slug glue
+9681	Commorb v2
+9682	Door transcription
+9683	Dead sea slug
+9684	Page 1
+9685	Page 2
+9686	Page 3
+9687	Fragment 1
+9688	Fragment 2
+9689	Fragment 3
+9690	Blank water rune
+9691	Water rune (The Slug Menace)
+9692	Blank air rune
+9693	Air rune (The Slug Menace)
+9694	Blank earth rune
+9695	Earth rune (The Slug Menace)
+9696	Blank mind rune
+9697	Mind rune (The Slug Menace)
+9698	Blank fire rune
+9699	Fire rune (The Slug Menace)
+9716	Rock (unobtainable item)
+9717	Beaten book
+9718	Crane schematic
+9719	Lever schematic
+9720	Crane claw
+9721	Scroll (Elemental Workshop II)
+9722	Key (Elemental Workshop II)
+9723	Pipe (Elemental Workshop II)
+9724	Large cog
+9725	Medium cog
+9726	Small cog
+9727	Primed bar
+9728	Primed mind bar
+9904	Sailing book
+9932	Auguste's sapling
+9933	Balloon structure
+9934	Origami balloon
+9935	Origami balloon
+9936	Origami balloon
+9937	Origami balloon
+9938	Origami balloon
+9939	Origami balloon
+9940	Origami balloon
+9941	Origami balloon
+9942	Origami balloon
+9943	Sandbag
+9947	Old red disk
+10167	Eagle feather
+10173	Bird book
+10174	Metal feather
+10175	Golden feather (Eagles' Peak)
+10176	Silver feather
+10177	Bronze feather
+10178	Odd bird seed
+10179	Feathered journal
+10485	Scroll (animation item)
+10486	Empty sack (animation item)
+10490	Undead twigs
+10492	Research notes (Animal Magnetism)
+10500	Crone-made amulet
+10585	Parchment (Contact!)
+10586	Combat lamp
+10592	Penguin bongos
+10593	Cowbells
+10594	Clockwork book
+10597	Mission report (Ardougne)
+10598	Mission report (Lumbridge)
+10599	Mission report (Fake)
+10600	Kgp id card
+10830	Royal decree
+10831	Empty tax bag
+10832	Light tax bag
+10833	Normal tax bag
+10834	Hefty tax bag
+10841	Apricot cream pie
+10842	Decapitated head (The Fremennik Isles)
+10857	Severed leg (The General's Shadow)
+10860	Tea flask (animation item)
+10861	Tea flask (animation item)
+10866	Rivets
+10870	Binding fluid
+10871	Pipe (Tower of Life)
+10872	Pipe ring
+10873	Metal sheet
+10874	Coloured ball
+10875	Valve wheel
+10876	Metal bar
+10884	Fuse (The Great Brain Robbery)
+10885	Keg (dummy item)
+10886	Prayer book (animation item)
+10888	Barrelchest anchor
+10889	Blessed lamp
+10893	Cranial clamp
+10894	Brain tongs
+10895	Bell jar
+10896	Wolf whistle
+10897	Shipping order
+10898	Keg (The Great Brain Robbery)
+10899	Crate part
+10904	Skull staple
+10950	Skull staples (unobtainable item)
+10951	Skull staples (unobtainable item)
+11003	An empty folder
+11006	Used folder
+11008	Rat's paper
+11009	Letter to surok
+11010	Surok's letter
+11011	Zaff's instructions
+11012	Wand (What Lies Below)
+11013	Infused wand
+11031	Damp planks
+11032	Crude carving
+11033	Cruder carving
+11034	Sven's last map
+11035	Windswept logs
+11036	Parchment (Olaf's Quest)
+11039	Key (Olaf's Quest)
+11040	Key (Olaf's Quest)
+11041	Key (Olaf's Quest)
+11042	Key (Olaf's Quest)
+11043	Key (Olaf's Quest)
+11044	Rotten barrel (unobtainable item)
+11045	Rotten barrel
+11046	Rope (Olaf's Quest)
+11048	Armour shard
+11049	Artefact
+11050	Axe head
+11051	Artefact
+11052	Helmet fragment
+11053	Artefact
+11054	Shield fragment
+11055	Artefact
+11056	Sword fragment
+11057	Artefact
+11058	Mace (H.A.M.)
+11059	Artefact
+11062	Zanik (unobtainable item)
+11151	Dream vial
+11152	Dream vial
+11153	Dream vial
+11154	Dream potion
+11155	Ground astral rune
+11156	Astral rune shards
+11157	Dreamy lamp
+11158	Cyrisus's chest
+11164	Restored shield (unobtainable item)
+11196	Griffin feather
+11197	Miazrqa's pendant
+11198	Music sheet
+11199	Rupert's helmet
+11202	Shrinking recipe
+11203	To-do list
+11204	Shrink-me-quick
+11210	Golden goblin
+11211	Magic beans
+11279	Elvarg's head
+11678	Black knight helm
+11679	Antique lamp (King's Ransom)
+11680	Address form
+11681	Scrap paper
+11682	Hair clip
+13145	Antique lamp (easy)
+13146	Antique lamp (medium)
+13147	Antique lamp (hard)
+13148	Antique lamp (elite)
+19517	Brush
+19519	Juice-coated brush
+19523	Kruk's paw
+19558	Nieve (item)
+19559	Elysian spirit shield (Monkey Madness II)
+19566	Bronze key (Monkey Madness II)
+19567	Combat scarred key
+19568	Combat scratched key
+19569	Combat damaged key
+20766	Manor key
+20767	Ruby key (Misthalin Mystery)
+20768	Emerald key
+20769	Sapphire key
+20770	Notes (Misthalin Mystery - 1)
+20771	Notes (Misthalin Mystery - 2)
+20772	Notes (Misthalin Mystery - 3)
+20782	Bandos godsword (Misthalin Mystery)
+21052	Manor key
+21053	Ruby key (Misthalin Mystery)
+21054	Emerald key
+21055	Sapphire key
+21056	Notes (Misthalin Mystery - 1)
+21057	Notes (Misthalin Mystery - 2)
+21058	Notes (Misthalin Mystery - 3)
+21060	Bandos godsword (Misthalin Mystery)
+21259	Enchanted scroll
+21260	Enchanted quill
+21261	Mysterious orb (Client of Kourend)
+21262	Antique lamp (Client of Kourend)
+21528	Sawmill proposal
+21529	Sawmill agreement
+21530	Bone charm
+21531	Potion of Sealegs
+21710	Death note
+21718	Traiborn note
+21756	Varlamore Envoy
+21758	Royal Accord of Twill
+21759	Hosidius favour certificate
+21762	Lunch by the Lancalliums
+21764	The Fisher's Flute
+21766	History and Hearsay
+21768	Jewellery of Jubilation
+21770	A Dark Disposition
+21774	Letter (The Queen of Thieves)
+21775	Piscarilius favour certificate
+21837	Ogre artefact (The Corsair Curse)
+22009	Map piece
+22010	Map piece
+22011	Map piece
+22012	Map piece
+22013	Map piece
+22014	Map piece
+22015	Map piece
+22016	Map piece
+22017	Map piece
+22018	Map piece
+22019	Map piece
+22020	Map piece
+22021	Map piece
+22022	Map piece
+22023	Map piece
+22024	Map piece
+22025	Map piece
+22026	Map piece
+22027	Map piece
+22028	Map piece
+22029	Map piece
+22030	Map piece
+22031	Map piece
+22032	Map piece
+22033	Aivas' diary
+22035	Varrock census records
+22037	Malumac's journal
+22051	Old notes (Dragon Slayer II)
+22053	Old notes (Dragon Slayer II)
+22055	Old notes (Dragon Slayer II)
+22057	Old notes (Dragon Slayer II)
+22059	Old notes (Dragon Slayer II)
+22061	Old notes (Dragon Slayer II)
+22063	Old notes (Dragon Slayer II)
+22065	Old notes (Dragon Slayer II)
+22067	Old notes (Dragon Slayer II)
+22069	Old notes (Dragon Slayer II)
+22071	Old notes (Dragon Slayer II)
+22073	Old notes (Dragon Slayer II)
+22075	Old notes (Dragon Slayer II)
+22077	Old notes (Dragon Slayer II)
+22079	Inert locator orb
+22081	Locator orb
+22083	Robert bust
+22084	Camorra bust
+22085	Tristan bust
+22086	Aivas bust
+22087	Dragon key
+22088	Dragon key piece
+22089	Dragon key piece
+22090	Dragon key piece
+22091	Dragon key piece
+22092	Dragon key (unobtainable item)
+22093	Ancient key (Dragon Slayer II)
+22094	Water container
+22095	Swamp paste (Dragon Slayer II)
+22096	Revitalisation potion (Dragon Slayer II)
+22365	Shayzien favour certificate
+22367	Kourend favour certificate
+22402	Mysterious herb
+22403	Mysterious meat
+22404	Mysterious crushed meat
+22405	Vial of blood (A Taste of Hope)
+22406	Unfinished blood potion
+22407	Blood potion
+22409	Potion (A Taste of Hope)
+22410	Old notes (A Taste of Hope)
+22411	Old diary
+22413	Flaygian's notes
+22414	Chain (A Taste of Hope)
+22415	Tome of Experience (A Taste of Hope)
+22588	Old Man's coffin
+22589	Reduced cadava potion
+22590	Goat dung
+22591	Weiss fire notes
+22760	Lovakengj favour certificate
+22761	Dinh's hammer
+22762	Generator crank
+22763	8-gallon jug
+22764	5-gallon jug
+22765	Energy disk
+22766	Energy disk
+22767	Energy disk
+22768	Energy disk
+22769	Unknown fluid
+22770	Unknown fluid
+22771	Unknown fluid
+22772	Unknown fluid
+22773	Unknown fluid
+22774	Old notes (The Forsaken Tower)
+22775	Ancient letter
+22777	Arceuus favour certificate
+23007	Tatty note
+23067	Treasure scroll
+23068	Treasure scroll
+23069	Mysterious orb (X Marks the Spot)
+23070	Treasure scroll
+23071	Ancient casket
+23072	Antique lamp (X Marks the Spot)
+23082	Antique lamp (A Kingdom Divided)
+23504	Tome of the Moon
+23506	Tome of the Sun
+23508	Tome of the Temple
+23516	Lamp of knowledge
+23773	Scrawled notes
+23775	Hand mirror
+23776	Red crystal (Song of the Elves)
+23777	Yellow crystal (Song of the Elves)
+23778	Green crystal (Song of the Elves)
+23779	Cyan crystal (Song of the Elves)
+23780	Blue crystal (Song of the Elves)
+23781	Magenta crystal (Song of the Elves)
+23782	Black crystal
+23783	Green crystal (unobtainable)
+23784	Fractured crystal (Song of the Elves)
+23791	Ardougne knight tabard
+23792	Blue liquid
+23793	Green powder
+23794	Clear liquid
+23795	Red powder
+23802	Crystal (Song of the Elves)
+23808	Crystal seed
+23810	Crystal seed
+23812	Orb of light (Song of the Elves)
+23814	Clue scroll (Song of the Elves)
+23815	Clue scroll (Song of the Elves)
+23816	Clue scroll (Song of the Elves)
+23817	Clue scroll (Song of the Elves)
+24255	Venom gland
+24258	V sigil
+24259	V sigil (e)
+24261	Lunar glass
+24262	Polishing rock
+24672	Haemalchemy volume 2
+24673	Vyre noble top (unscented)
+24674	Vyre noble legs (unscented)
+24675	Vyre noble shoes (unscented)
+24682	Old note (Sins of the Father)
+24684	Tatty note (Sins of the Father)
+24686	Journal page
+24688	Ancient armour (item)
+24690	Tome of Experience (Sins of the Father)
+24842	A taste of hope (book)
+24938	Waxwood log
+24939	Waxwood plank
+24940	Marlo's crate
+24942	Reinforced goggles
+24944	Sourhog foot
+25145	Clay head
+25146	Fur head
+25147	Bloody head
+25152	Neilan's journal
+25504	List of monkey sightings
+25505	Premium banana
+25506	Bamboo
+25507	Monkey cage
+25508	Donie's caged monkey
+25509	Bob's caged monkey
+25510	Aereck's caged monkey
+25511	Cow's caged monkey
+25512	Unicorn's caged monkey
+25513	Sheep's caged monkey
+25608	Gregg's iou
+25609	Pastel flowers
+25610	Thick dye
+25702	Ungael lab notes
+25704	Lithkren vault notes
+25706	Dusty note
+25730	Bandages (Theatre of Blood)
+25793	Receipt (A Kingdom Divided)
+25794	Bone (A Kingdom Divided)
+25795	Rose (A Kingdom Divided)
+25796	Delivery confirmation
+25797	Order form
+25798	Demonic incantations
+25799	Bloody knife
+25800	Cultist robe
+25801	Kourend map
+25802	Rose's diary
+25803	Bluish key
+25804	Cold key
+25805	Rose's note
+25806	Rose's note
+25807	Rose's note
+25808	Rose's note
+25809	Lizardman egg
+25810	Damp key
+25811	Broken redirector
+25812	Sulphur potion
+25813	Shielding potion
+25814	Declaration
+25815	Dark nullifier
+25816	Shayzien journal
+25817	Royal Accord of Twill
+25820	Antique lamp (A Kingdom Divided)
+25822	Protest banner
+25963	Crypt key
+25964	Ranis' head
+25965	Strange spider eggs
+25966	Sulphuric acid
+25967	Sticky note
+25968	Hespori bark
+26356	Frozen key (The Frozen Door)
+26358	Frozen key piece (Armadyl)
+26360	Frozen key piece (Bandos)
+26362	Frozen key piece (Zamorak)
+26364	Frozen key piece (Saradomin)
+26366	Important letter
+26571	Ekeleshuun key
+26572	Narogoshuun key
+26573	Huzamogaarb key
+26574	Saragorgak key
+26575	Horogothgar key
+26576	Yurkolgokh key
+26589	Snothead's bone
+26590	Snailfeet's bone
+26591	Mosschin's bone
+26592	Redeyes' bone
+26593	Strongbones' bone
+26594	Grubfoot (item)
+26595	Zanik (unobtainable item)
+26903	Eye amulet
+26904	Strong cup of tea
+26905	Abyssal incantation
+26942	Message (Beneath Cursed Sands)
+26953	Scarab emblem
+26954	Stone tablet (Beneath Cursed Sands)
+26955	Chest (Beneath Cursed Sands)
+26956	Scarab emblem
+26957	Human emblem
+26958	Baboon emblem
+26959	Crocodile emblem
+26960	Rusty key
+26961	Lily of the Elid
+26962	Cure crate
+27010	Preform
+27511	Kasonde's journal
+27513	Word translations
+27515	Dirty note
+27516	Dirty note
+27517	Dirty note
+27518	Warning note
+27519	Stone tablet (The Garden of Death)
+27520	Stone tablet (The Garden of Death)
+27521	Stone tablet (The Garden of Death)
+27522	Stone tablet (The Garden of Death)
+27523	Wood carving
+27524	Wood carving
+27525	Wood carving
+27526	Wood carving
+27527	Wood carving
+27528	Wood carving
+27529	Wood carving
+27530	Wood carving
+27531	Wood carving
+27532	Compass (The Garden of Death)
+27533	Wood carving
+27534	Wood carving
+27535	Wood carving
+27536	Wood carving
+27537	Wood carving
+27595	Dusty scroll (Secrets of the North)
+27596	Tullia's letter
+27597	Ancient map
+27598	Strange cipher
+27599	Strange list
+27600	Duke note
+27601	Numbers note
+27602	Settlements note
+27603	Lever handle
+27604	Icy chest
+27605	Jewel shard
+27606	Jewel shard
+27607	Ancient jewel
+27608	Icy key
+28130	Strange icon
+28132	Dusty lamp
+28133	Crypt map
+28341	Musca mushroom
+28342	Musca powder
+28343	Holos mushroom
+28344	Holos powder
+28345	Arder mushroom
+28346	Arder powder
+28347	Resper mushroom
+28349	Salax salt
+28350	Musca-holos poison
+28351	Arder-musca poison
+28352	Musca-resper poison
+28353	Holos-arder poison
+28354	Resper-holos poison
+28355	Arder-resper poison
+28356	Blackstone fragment
+28357	Blackstone fragment
+28360	Strange icon (Desert Treasure II)
+28361	Icon segment
+28362	Icon segment
+28363	Very long rope
+28364	Basic shadow torch
+28365	Superior shadow torch
+28367	Shadow blocker
+28368	Revitalising idol
+28369	Anima portal
+28370	Shadow key
+28371	Shadow key
+28372	Shadow key
+28373	Shadow key
+28374	Shadow key
+28375	Anima portal schematic
+28376	Revitalising idol schematic
+28378	Basic shadow torch schematic
+28379	Superior shadow torch schematic
+28380	Perfected shadow torch schematic
+28381	Perfected shadow torch schematic
+28382	Potion note
+28383	Strange potion (Desert Treasure II)
+28384	Korbal herb
+28385	Argian berries
+28386	Unfinished serum
+28387	Unfinished serum
+28388	Strangler serum
+28389	Temple key (Desert Treasure II)
+28392	Satchel (Desert Treasure II)
+28394	Tatty page
+28395	Tatty page
+28396	Tatty page
+28397	Tatty page
+28398	Tatty page
+28399	Tatty page
+28400	Tatty page
+28402	Uncharged cell (Desert Treasure II)
+28403	Charged cell
+28404	Vardorvis' medallion
+28405	Perseriya's medallion
+28406	Sucellus' medallion
+28408	Hair clip (Desert Treasure II)
+28409	Ancient lamp
+28410	Dr banikan (item)
+28412	Prisoner's letter
+28413	Knife (Desert Treasure II)
+28414	Chisel (Desert Treasure II)
+28416	Sapphire key (Desert Treasure II)
+28417	Emerald key (Desert Treasure II)
+28418	Ruby key (Desert Treasure II)
+28419	Diamond key
+28420	Dragonstone key
+28421	Onyx key
+28422	Rations (Desert Treasure II)
+28423	Requisition note
+28424	Grid note
+28425	Code converter
+28427	Strange slider
+28428	Library note
+28429	Warning letter
+28430	Odd key
+28431	Orders note
+28432	Refugees note
+28433	Request note
+28434	Prayer note
+28435	Thank you note
+28436	Protest note
+28437	Evacuation note
+28438	Old tablet
+28439	Damp tablet
+28440	Damp tablet
+28441	Slimy key
+28444	Withered note
+28445	Earth nerve
+28446	Water nerve
+28447	Fire nerve
+28448	Air nerve
+28449	Mind nerve
+28450	Soul nerve
+28451	Nature nerve
+28452	Smoke nerve
+28453	Blood nerve
+28454	Law nerve
+28455	Cosmic nerve
+28456	Astral nerve
+28457	Wrath nerve
+28458	Dust nerve
+28459	Steam nerve
+28460	Lava nerve
+28461	Abyssal observations
+28465	Slimy tablet
+28466	Slimy tablet
+28467	Slimy tablet
+28468	Gooey note
+28469	Gooey note
+28470	Gooey note
+28471	Stink bomb
+28573	Chest key (The Path of Glouphrie)
+28574	Strongroom key
+28575	Crystal chime seed
+28577	Crystal chime
+28579	Yewnock's notes
+28587	Magic lamp (The Path of Glouphrie)
+28588	Magic lamp (The Path of Glouphrie)
+28589	Magic lamp (The Path of Glouphrie)
+28590	Magic lamp (The Path of Glouphrie)
+28803	Grubby key (Defender of Varrock)
+28806	Imbued barronite
+28807	Shield of Arrav (item)
+28808	List of elders
+28809	Elias white (item)
+28816	Stone tablet (The Curse of Arrav)
+28817	Granite tablet
+28818	Slate tablet
+28819	Shale tablet
+28964	Enchanted water talisman
+28965	Enchanted earth talisman
+28966	Infused water talisman
+28967	Infused earth talisman
+28968	Building supplies
+28973	Varlamore crest
+28975	Quetzal feed (Twilight's Promise)
+28976	Stolen amulet
+28977	Knight of Varlamore (item)
+28978	Smooth leaf
+28979	Sticky leaf
+28980	Makeshift poultice
+28981	Fur sample
+28982	Trimmed fur
+28983	Fox's report
+28986	Love letter
+28987	Plushy
+29076	Raw moss lizard
+29078	Moonlight grub
+29079	Moonlight grub paste
+29216	Raw bream
+29427	Herbalist's notes
+29428	Chef's notes
+29517	Armadyl communiqué
+29518	Unconscious broav
+29519	Broav
+29521	Dirty shirt
+29522	Waste-paper basket
+29523	Ruby key (While Guthix Sleeps)
+29524	Notes on pressure
+29525	Movario's notes (volume 1)
+29526	Movario's notes (volume 2)
+29527	Weight (1kg)
+29528	Weight (2kg)
+29529	Weight (5kg)
+29530	Enriched snapdragon
+29531	Super truth serum
+29532	Truth serum (While Guthix Sleeps)
+29533	Suspect sketch
+29534	Cell key
+29535	Strange teleorb
+29536	Teleorb
+29537	Teleorb
+29538	Enriched snapdragon seed
+29539	Agility dolmen
+29540	Energy dolmen
+29541	Restoration dolmen
+29542	Attack dolmen
+29543	Strength dolmen
+29544	Defence dolmen
+29545	Combat dolmen
+29546	Ranged dolmen
+29547	Prayer dolmen
+29548	Hunter dolmen
+29549	Fishing dolmen
+29550	Magic dolmen
+29551	Balance dolmen
+29552	Air block
+29553	Earth block
+29554	Fire block
+29555	Water block
+29558	Grimy note
+29572	Silif (item)
+29573	Lit explosive
+29596	Duradel's notes
+29867	Prince itzla arkan (item)
+29868	Emissary hood
+29870	Emissary robe top
+29872	Emissary robe bottom
+29874	Emissary sandals
+29876	Stone tablet (The Heart of Darkness)
+29877	Tower key (The Heart of Darkness)
+29878	Book (The Heart of Darkness)
+29879	Poem
+29880	Scrap of paper
+29881	Scrap of paper
+29882	Scrap of paper
+29883	Completed note
+29884	Bandages (The Heart of Darkness)
+29885	Icon (The Heart of Darkness)
+29886	Icon (The Heart of Darkness)
+29887	Icon (The Heart of Darkness)
+29888	Icon (The Heart of Darkness)
+29897	Icon (Aldarin)
+29898	Test kebab
+29899	Test kebab
+29903	Tattered sails
+29904	Sails (Ethically Acquired Antiquities)
+29905	Betty's notes
+29906	Storeroom key (Ethically Acquired Antiquities)
+29911	Prop sword (Death on the Isle)
+29912	Butler's tray
+29913	Butler's tray
+29914	Butler's uniform (top)
+29915	Butler's uniform (bottom)
+29916	Butler's uniform (top)
+29918	Butler's uniform (bottom)
+29922	Case file
+29925	Drinking flask
+29926	Threatening note
+29927	Shipping contract
+29928	Wine labels
+29929	Ram mask
+29930	Wolf mask (Death on the Isle)
+29931	Bird mask
+29932	Jaguar mask
+29933	Snake mask
+29934	Ram mask
+29936	Wolf mask (Death on the Isle)
+29938	Bird mask
+29940	Jaguar mask
+29942	Snake mask
+30156	Butler's tray
+30157	Butler's tray
+30307	Elias' message
+30308	Mastaba key
+30309	Mastaba key
+30310	Base plans
+30311	Base key
+30312	Canopic jar (The Curse of Arrav)
+30313	Canopic jar (The Curse of Arrav)
+30314	Canopic jar (The Curse of Arrav)
+30316	Code key
+30317	Decoder strips
+30318	Mahjarrat notes
+30319	Mahjarrat notes
+30936	Wet fabric scrap
+30940	Dog tag (unobtainable item)
+30941	Coin purse
+30942	Coin purse
+30943	Coin purse
+30944	Makeshift blackjack
+30945	Branch (The Final Dawn)
+30946	Key (Forebearer Janus)
+30947	Potato sack
+30949	Emissary scroll
+30950	Canvas piece
+30951	Key (The Final Dawn)
+30952	Stone tablet (The Final Dawn)
+30954	Stone tablet (The Final Dawn)
+30960	Antique lamp (The Final Dawn)
+30961	Keystone fragment
+30962	Kuhu essence
+30963	Ancient roots
+30964	Root kindling
+30965	Knife blade
+30966	Ancient teleporter
+30967	Large egg
+30968	Dragon egg (Scrambled!)
+30969	Jaguar egg
+30970	Humphrey Dumphrey
+30977	Damiana leaves
+30979	Damiana water
+30981	Damiana tea
+30985	Cup of tea (damiana)
+30989	Acatzin's axe
+30990	Acatzin's axe
+31297	Pirate medallion
+31327	Form cr-4p
+31328	Form 7r4-5h
+31329	Form 7r4-5h
+31330	Mayoral fishbowl
+31331	Mayor of Catherby
+31337	Mysterious medallion
+31338	Old cup
+31392	Makeshift bandages
+31397	List of repairs
+31401	Deep sea helmet (The Red Reef)
+31403	Deep sea apparatus (The Red Reef)
+31805	Current duck
+31807	Crowbar
+31833	Bottle of fish bladder stout
+31985	Captain's log
+31986	Captain's log
+32807	Crate of ship parts (Pandemonium)
+32808	Crate of looty
+33117	Magic lamp (The Ides of Milk)
+33126	The groats principles
+33128	Milk sample
+33130	Milk sample
+33423	Bosun's workbench schematic
+33699	Vial (The Blood Moon Rises)
+33701	Squire's journal
+33702	From Misthalin to Morytania
+33703	Sarl's journal
+33704	Scruffy notebook
+33705	Pious Proceedings
+33706	The Life of Friar
+33707	Essiandar's notes
+33708	Ivandis' writings
+33715	Tome of Experience (The Blood Moon Rises)
+33720	Ivan strom (item)
+33721	Veliaf hurtz (item)
+33724	Full moon key
+33725	Half moon key
+33726	Crescent moon key
+33727	Gibbous moon key
+33728	New moon key
+33729	Gilded key
+33730	Solid key
+33731	Drakan emblem
+33732	Drakan emblem
+33733	Drakan emblem
+33734	Left crest half
+33735	Right crest half
+33736	Full crest
+33737	Ancient symbol (The Blood Moon Rises)
+33738	Ancient shield (The Blood Moon Rises)
+33739	Shield with symbol
+33740	Ornate knife
+33741	Ornate skull
+33742	Ornate hourglass
+33743	Explosive barrel
+33744	Small clock hand
+33745	Large clock hand
+33746	Poem scroll
+33747	Sink plug
+33748	Broken pipe
+33749	Sharp knife
+33750	Tongs
+33751	Syringe needle
+33752	Syringe barrel
+33753	Syringe plunger
+33754	Empty syringe
+33755	Full syringe
+33756	Venator stomach
+33757	Sword (The Blood Moon Rises)
+33758	Spear (The Blood Moon Rises)
+33759	Battleaxe (The Blood Moon Rises)
+33760	Mace (The Blood Moon Rises)
+33761	Lockbox (The Blood Moon Rises)
+33762	Ancestral dagger
+33763	Grid note (The Blood Moon Rises)
+33764	Mysterious book
+33765	Fancy gem
+33766	Fancy gem
+33767	Gilded book
+33768	Vampyre book
+33769	Cloudy grey potion
+33770	Weightless black potion
+33771	Thick red potion
+33772	Cold bluish-white potion
+33773	Lab notes (The Blood Moon Rises)
+33774	Vial of water (The Blood Moon Rises)
+33775	Vial of blood (The Blood Moon Rises)
+33776	Pure essence (The Blood Moon Rises)
+33777	Daeyalt ore (The Blood Moon Rises)
+33778	Chemical vial
+33779	Old cog
+33780	Jovkai key
+33781	Loop half of key (The Blood Moon Rises)
+33782	Tooth half of key (The Blood Moon Rises)
+33783	Myrmel key
+33784	Shadum key
+33785	Vitur key
+33786	Trapdoor key
+33787	Bolt cutters
+33788	Crank wheel
+33789	Dusty book
+33791	Dead blood serpent
+33792	Serpent rope
+33793	Tick (item)
+33794	Tattered journal
+33795	Rotten diary
+33796	Amitire leaves
+33797	Amitire stew
+33799	Healing potion
+33802	Mysterious jerky
+33803	Putrid sticky potion
+33804	Putrid sticky potion
+33805	Putrid sticky potion
+33806	Putrid sticky potion
+33807	Foul chunky potion
+33808	Foul chunky potion
+33809	Foul chunky potion
+33810	Foul chunky potion
+33811	Rancid slimy potion
+33812	Rancid slimy potion
+33813	Rancid slimy potion
+33814	Rancid slimy potion
+33815	Rank frothy potion
+33816	Rank frothy potion
+33817	Rank frothy potion
+33818	Rank frothy potion
+33819	Jar of congealed blood
+33820	Smelly kebab
+34020	Sunstone
+34022	Sunstone core
+34032	Sunstone crystal
+34044	Large hat
+34045	Worn journal
+34046	Scrawled notebook
+34051	Observations
+34053	Golem primer
+34054	Ancient sunstone core
+34055	Staircase key
+34056	Dull sunstone core
+34575	Shell (Crab Quest)
+34576	Shell (Crab Quest)
+34577	Shell (Crab Quest)
+34578	Shell (Crab Quest)
+34579	Shell (Crab Quest)
+34580	Shell (Crab Quest)
+34581	Shell (Crab Quest)
+34582	Shell (Crab Quest)
+34583	Shell (Crab Quest)
+34584	Weathered rosewood plank
+34585	Battered barrel
+34586	Sea-soaked bowstring
+34587	Instrument
+34589	Shell collection
+34597	Shell A-sharp
+34598	Stray puppy (A Ruff Situation)
+34599	Stray puppy (A Ruff Situation)
+34600	Stray puppy (A Ruff Situation)
+34602	Stuffed dog
+34751	Antique lamp (Mudfoot's Big Adventure)
+34752	Mudfoot (item)
+34753	Mudfoot (item)
+34756	Letter (Jack Holland)
+34757	Newspaper cutting
+34758	Bloody knife (The Writing's on the Wall)
+34759	Human head
+34760	Letter (Bernard Holland)
+34761	Certificate (The Writing's on the Wall)
+34775	Bee box
+34777	Bee hunter's hat
+34779	Wasp sting
+34781	Killer wasp sting
+34787	Wasp dart
+34789	Killer wasp dart
+34793	Fresh leaves
+34795	Dew-covered branch
+34797	Restorative dew
+34799	Strong sticks

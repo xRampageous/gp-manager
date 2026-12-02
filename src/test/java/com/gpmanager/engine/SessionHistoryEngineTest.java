@@ -45,11 +45,11 @@ public class SessionHistoryEngineTest
         Engine engine = engine();
         engine.restore(new SavedState(null, null, Arrays.asList(pvm, skilling, trading)), 3_600_000L);
 
-        engine.historySession(pvm.id()).rename("Vorkath");
-        assertEquals("Vorkath", engine.historySession(pvm.id()).name());
+        engine.saved(pvm.id()).rename("Vorkath");
+        assertEquals("Vorkath", engine.saved(pvm.id()).name());
 
         assertTrue(engine.deleteHistory(skilling.id()));
-        assertNull(engine.historySession(skilling.id()));
+        assertNull(engine.saved(skilling.id()));
         assertEquals(2, engine.history().size());
     }
 
@@ -65,7 +65,7 @@ public class SessionHistoryEngineTest
         Metrics before = engine.historyMetrics(session.id(), 60_000L);
         assertEquals(-300L, before.net);
 
-        assertTrue(engine.historySession(session.id()).correctTransaction(
+        assertTrue(FixtureReads.correct(engine.saved(session.id()), 
             transaction.id(), Correction.REVENUE, "Manual correction"));
         Metrics after = engine.historyMetrics(session.id(), 70_000L);
         assertEquals(300L, after.net);
@@ -81,7 +81,7 @@ public class SessionHistoryEngineTest
         Engine engine = engine();
         engine.restore(new SavedState(null, null, Collections.singletonList(session)), 60_000L);
 
-        Session retained = engine.historySession(session.id());
+        Session retained = engine.saved(session.id());
         assertTrue(retained.grind);
         assertFalse(retained.mode() == SessionMode.AUTO);
     }

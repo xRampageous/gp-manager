@@ -1,12 +1,10 @@
 package com.gpmanager;
 
 import java.util.*;
-import net.runelite.client.config.ConfigItem;
-import net.runelite.client.config.ConfigManager;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
-/** Owner 1.5.3: supply hide means spent resources; ordinary pickups share one item group. */
+/** Owner 1.5.3: ordinary pickups share one item group; the Hidden items list is the only manual hide. */
 public class RecentSupplyAndPickupTest {
     static final long T0 = 1_800_000_000_000L;
 
@@ -33,65 +31,54 @@ public class RecentSupplyAndPickupTest {
             item(TransactionType.CONSUMPTION, ActionKind.SUPPLIES, 1511, "Logs", -1L, 50, T0 + 4L));
     }
 
-    static boolean menu(LivePage page, LiveSnapshot.Recent row, String label) {
-        return page.rowOf(row).menu.stream().anyMatch(entry -> entry.label.equals(label));
-    }
-
-    @Test public void everyItemSupplyOffersItemAndSupplyHide() {
+    /** Owner live 1.8.0: hiding belongs to the Hidden items list, not a supply-row action. */
+    @Test public void noSupplyRowOffersAHideAction() {
         LivePage page = MilestoneTest.page();
         List<LiveSnapshot.Recent> rows = LiveProbe.recent(supplies(), null);
         assertEquals(5, rows.size());
         for (LiveSnapshot.Recent row : rows) {
-            assertTrue(row.name, menu(page, row, "Hide item from recent"));
-            assertTrue(row.name, menu(page, row, "Hide supply from recent"));
-            assertFalse(row.name, menu(page, row, "Hide charge from recent"));
+            assertTrue(row.name, row.cost == LedgerData.CostView.SUPPLIES);
+            List<String> labels = page.rowOf(row).menu.stream().map(menu -> menu.label)
+                .collect(java.util.stream.Collectors.toList());
+            assertTrue(row.name + " offers no hide action: " + labels,
+                labels.stream().noneMatch(label -> label.startsWith("Hide")));
         }
     }
 
-    @Test public void suppliesUseTheExistingSavedListAndLeaveGainsLedgerAndMoneyVisible() {
-        ConfigManager manager = IsolatedConfigManager.create(null);
-        GpManagerConfig config = manager.getConfig(GpManagerConfig.class);
-        Engine engine = PresentationLifecycleTest.engine(); engine.startCustom("Supplies", T0);
-        for (Transaction row : supplies()) engine.session().addTransaction(row, 2000, false);
-        engine.session().addTransaction(item(TransactionType.GAIN, null, 385, "Shark", 2L, 900, T0 + 10L), 2000, false);
-        engine.session().addTransaction(item(TransactionType.GAIN, null, 2434, "Prayer potion(4)", 1L, 1000,
-            T0 + 11L), 2000, false);
-        RecentFilter filter = new RecentFilter() {
-            public boolean isFlowIncluded(Flow flow) { return true; }
-            public boolean showRecent(String name, long quantity, boolean supply) {
-                return LootPresentationFilterService.listState("", config.hiddenRecentItems()
-                    + (supply ? "," + config.hiddenRecentCharges() : ""), name, quantity)
-                    != LootPresentationFilterService.HIDDEN;
-            }
-            public String version() { return config.hiddenRecentItems() + config.hiddenRecentCharges(); }
-        };
+    /**
+     * Owner 2026-11-24: the Hidden items list drops the loot gain; the same item's spend stays
+     * listed because costs are never hidden. Net and the Ledger are unchanged.
+     */
+    @Test public void hiddenItemsListHidesTheGainAndLeavesTheSpendListed() {
+        RecentFilter filter = flow -> !ItemFilter.matches("Shark", flow.name);
+        Engine engine = PresentationLifecycleTest.engine(); engine.startCustom("Fishing", T0);
+        engine.session().addTransaction(item(TransactionType.GAIN, null, 385, "Shark", 2L, 900, T0 + 1L),
+            2000, false);
+        engine.session().addTransaction(item(TransactionType.CONSUMPTION, ActionKind.EAT, 385, "Shark", -1L,
+            900, T0 + 2L), 2000, false);
         LiveContext context = new LiveContext(false, filter, 0L, PvpState.NONE, "", false, "", false);
-        LiveSnapshot before = LiveSnapshot.capture(engine, T0 + 100L, context);
-        int ledgerCosts = LedgerData.capture(engine, T0 + 100L, LedgerData.Entry.current()).cost.entries;
-        manager.setConfiguration(GpManagerConfig.GROUP, "hiddenRecentCharges", "Prayer potion*,Shark*,Steel dart*,Bones*,Logs*");
-        LiveSnapshot after = LiveSnapshot.capture(engine, T0 + 200L, context);
-        assertEquals("only acquisitions remain", 2, after.recent.size());
-        assertTrue(after.recent.stream().allMatch(row -> row.value > 0L));
-        assertEquals(before.net, after.net);
-        assertEquals(ledgerCosts, LedgerData.capture(engine, T0 + 200L, LedgerData.Entry.current()).cost.entries);
-        manager.setConfiguration(GpManagerConfig.GROUP, "hiddenRecentCharges", "");
-        assertEquals(before.recent.size(), LiveSnapshot.capture(engine, T0 + 300L, context).recent.size());
+        LiveSnapshot snapshot = LiveSnapshot.capture(engine, T0 + 100L, context);
+        assertEquals("only the spend stays listed", 1, snapshot.recent.size());
+        assertEquals("Shark", snapshot.recent.get(0).name);
+        assertEquals(-900L, snapshot.recent.get(0).value);
+        assertEquals(900L, snapshot.net);
+        LedgerData ledger = LedgerData.capture(engine, T0 + 100L, LedgerData.Entry.current());
+        assertEquals(900L, ledger.net);
+        assertEquals(1, ledger.income.groups.size());
+        assertEquals(1, ledger.cost.groups.size());
     }
 
-    @Test public void gainsLossesAndOpenOffersNeverOfferSupplyHide() {
+    @Test public void gainsOfferHideWhileLossesAndOpenOffersDoNot() {
         LivePage page = MilestoneTest.page();
-        for (Transaction row : List.of(item(TransactionType.GAIN, null, 385, "Shark", 1L, 900, T0),
-            item(TransactionType.PK_DEATH_LOSS, null, 385, "Shark", -1L, 900, T0))) {
-            LiveSnapshot.Recent recent = LiveProbe.recent(List.of(row), null).get(0);
-            assertFalse(menu(page, recent, "Hide supply from recent"));
-        }
-        assertFalse(menu(page, RecentVisibilityTest.recent(385, "Shark", true, true), "Hide supply from recent"));
-    }
-
-    @Test public void settingsExplainSuppliesWithoutRenamingTheSavedKey() throws Exception {
-        ConfigItem item = GpManagerConfig.class.getMethod("hiddenRecentCharges").getAnnotation(ConfigItem.class);
-        assertEquals("hiddenRecentCharges", item.keyName());
-        assertEquals("Hidden Recent supplies", item.name());
+        LiveSnapshot.Recent gain = LiveProbe.recent(List.of(
+            item(TransactionType.GAIN, null, 385, "Shark", 1L, 900, T0)), null).get(0);
+        assertTrue(page.rowOf(gain).menu.stream()
+            .anyMatch(menu -> menu.label.equals("Hide from Recent & HUD")));
+        LiveSnapshot.Recent loss = LiveProbe.recent(List.of(
+            item(TransactionType.PK_DEATH_LOSS, null, 385, "Shark", -1L, 900, T0)), null).get(0);
+        assertTrue(page.rowOf(loss).menu.stream().noneMatch(menu -> menu.label.startsWith("Hide")));
+        assertTrue(page.rowOf(RecentVisibilityTest.recent(385, "Shark", true, true)).menu.stream()
+            .noneMatch(menu -> menu.label.startsWith("Hide")));
     }
 
     @Test public void bloodRunePickupsShareOneRowAndRetainEveryReceiptAndCapturedPrice() {

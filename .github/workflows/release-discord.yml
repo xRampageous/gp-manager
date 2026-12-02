@@ -1,0 +1,53 @@
+name: Announce release in Discord
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  announce:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build announcement
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          SECTION=$(awk -v ver="$VERSION" '
+            $0 ~ "^## " ver "([ -]|$)" { found=1; next }
+            found && /^## / { exit }
+            found { print }
+          ' CHANGELOG.md | sed '/^[[:space:]]*$/d' | head -c 3200)
+          if [ -z "$SECTION" ]; then
+            SECTION="See CHANGELOG.md in the repository."
+          fi
+          jq -n \
+            --arg version "$VERSION" \
+            --arg notes "$SECTION" \
+            --arg role '<@&1577064657997271053>' \
+            --arg roleId '1577064657997271053' \
+            '{
+              content: $role,
+              allowed_mentions: { parse: [], roles: [$roleId] },
+              embeds: [{
+                title: ("GP Manager " + $version),
+                url: "https://github.com/xRampageous/gp-manager/blob/main/CHANGELOG.md",
+                description: ("Release notes:\n" + ($notes | .[0:3400])),
+                color: 15844367,
+                footer: { text: "Not affiliated with Jagex or RuneLite" }
+              }]
+            }' > payload.json
+
+      - name: Post to Discord
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: |
+          curl --fail-with-body -X POST \
+            -H "Content-Type: application/json" \
+            --data-binary @payload.json \
+            "$DISCORD_WEBHOOK_URL?wait=true"

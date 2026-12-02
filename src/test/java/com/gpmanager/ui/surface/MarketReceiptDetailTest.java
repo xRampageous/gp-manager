@@ -48,7 +48,7 @@ public class MarketReceiptDetailTest
         assertTrue(texts.contains(Fmt.exact(3_060L) + " gp"));
         assertTrue("the actual after-tax settled unit value is shown when exact",
             texts.contains("Received each") && texts.contains("102 gp"));
-        assertTrue(texts.contains("Previously counted"));
+        assertTrue(texts.contains("Basis"));
         assertTrue(texts.contains(Fmt.exact(3_150L) + " gp"));
         assertTrue(texts.contains("Result"));
         assertTrue(texts.contains(Fmt.exactSigned(-90L) + " gp"));
@@ -58,7 +58,7 @@ public class MarketReceiptDetailTest
         assertFalse(texts.contains("GE tax (inferred)"));
         assertFalse(texts.contains("GE reference"));
         String sold = "Sold \u00b7 " + Fmt.age(Math.max(0L, market.now + 1_000L
-            - market.engine.marketRows().get(0).settlementAtEpochMillis));
+            - market.engine.marketRows().get(0).settledAt));
         assertTrue("the settlement-relative age is shown", texts.stream().anyMatch(text -> text.contains(sold)));
         assertFalse("a full fill needs no fill-state row", texts.contains("Filled 30 / 30"));
         assertFalse("the generic WHY is suppressed for a clean realized trade",
@@ -86,7 +86,7 @@ public class MarketReceiptDetailTest
         assertTrue(texts.contains("Received") && texts.contains("12,000 gp"));
         assertTrue("120 gp each is the actual after-tax settled unit value",
             texts.contains("Received each") && texts.contains("120 gp"));
-        assertTrue(texts.contains("Previously counted") && texts.contains("Unknown"));
+        assertTrue(texts.contains("Basis") && texts.contains("Not tracked (bank or pre-tracking)"));
         assertTrue(texts.contains("Result") && texts.contains("\u2014"));
         assertTrue("the booked proven tax is the answer row, not the full proof",
             texts.contains("GE tax") && texts.contains(Fmt.exactSigned(-200L) + " gp"));
@@ -114,7 +114,7 @@ public class MarketReceiptDetailTest
         assertTrue(texts.contains("Result"));
         assertFalse("current BUY semantics have no adjustment", texts.contains("Adjustment"));
         String bought = "Bought \u00b7 " + Fmt.age(Math.max(0L, market.now + 1_000L
-            - market.engine.marketRows().get(0).settlementAtEpochMillis));
+            - market.engine.marketRows().get(0).settledAt));
         assertTrue("the BUY age is settlement-relative", texts.stream().anyMatch(text -> text.contains(bought)));
     }
 
@@ -144,9 +144,9 @@ public class MarketReceiptDetailTest
 
         assertEquals(30L, row.settledQty);
         assertEquals("realized gross is settlement minus adjustment", 3_120L,
-            row.observedSettlementGp - row.settlementAdjustmentGp);
+            row.cashGp - row.adjustGp);
         assertEquals("the actual after-tax unit value uses the collected scope",
-            102L, row.receivedEachGp);
+            102L, row.eachGp);
         assertTrue(lines.contains("Filled 50 / 200 \u00b7 collected 30"));
         assertTrue(lines.contains("Received|" + Fmt.exact(3_060L) + " gp"));
         assertTrue(lines.contains("Received each|" + Fmt.exact(102L) + " gp"));
@@ -176,8 +176,8 @@ public class MarketReceiptDetailTest
             26L, 5_460L, 5_356L, 207L);
         List<String> lines = MarketText.humanLines(row, false);
 
-        assertEquals(104L, row.inferredGeTaxGp);
-        assertEquals("5,356 / 26 is exactly 206", 206L, row.receivedEachGp);
+        assertEquals(104L, row.taxGp);
+        assertEquals("5,356 / 26 is exactly 206", 206L, row.eachGp);
         assertTrue(lines.contains("Received|5,356 gp"));
         assertTrue(lines.contains("Received each|206 gp"));
         assertFalse(lines.stream().anyMatch(line -> line.startsWith("GE difference")));
@@ -196,7 +196,7 @@ public class MarketReceiptDetailTest
             26L, 5_460L, 5_355L, 207L);
         List<String> lines = MarketText.humanLines(row, false);
 
-        assertEquals(0L, row.inferredGeTaxGp);
+        assertEquals(0L, row.taxGp);
         assertTrue(lines.contains("Adjustment|" + Fmt.exactSigned(-105L) + " gp"));
         assertFalse(lines.stream().anyMatch(line -> line.startsWith("GE tax")));
     }
@@ -269,12 +269,12 @@ public class MarketReceiptDetailTest
         Market market = new Market();
         market.sellUnknown(0, CHAOS, 15L, 12, 180L);
         String settlementId = market.engine.marketRows().get(0).settlementId;
-        assertTrue(market.engine.correctTransaction(settlementId, Correction.REVENUE, "owner decision"));
+        assertTrue(FixtureReads.correct(market.engine, settlementId, Correction.REVENUE, "owner decision"));
 
         MarketRows.Row row = market.engine.marketRows().get(0);
         List<String> lines = MarketText.humanLines(row, true);
-        assertTrue(row.manualFinancialResult);
-        assertTrue(lines.contains("Previously counted|Unknown"));
+        assertTrue(row.manualResult);
+        assertTrue(lines.contains("Basis|Not tracked (bank or pre-tracking)"));
         assertTrue(lines.contains("Result|" + Fmt.exactSigned(row.realizedResultGp)
             + " gp \u00b7 Corrected"));
     }
@@ -284,8 +284,8 @@ public class MarketReceiptDetailTest
     {
         MarketRows.Row row = syntheticRow(30L, 30L, 3_120L, 30L, 3_120L, 3_060L, 105L);
         assertEquals("tracked basis consumed + Result == observed settlement",
-            row.observedSettlementGp,
-            row.trackedBasisConsumedGp + row.realizedResultGp);
+            row.cashGp,
+            row.basisUsed + row.realizedResultGp);
     }
 
     // ── corrected result ───────────────────────────────────────────────────────────────────────
@@ -297,7 +297,7 @@ public class MarketReceiptDetailTest
         Market market = new Market();
         market.sell(0, CHAOS, 30L, 104, 3_120L, 3_060L);
         String settlementId = market.engine.marketRows().get(0).settlementId;
-        market.engine.correctTransaction(settlementId, Correction.IGNORE, "test");
+        FixtureReads.correct(market.engine, settlementId, Correction.IGNORE, "test");
 
         LedgerData ordinary = LedgerData.capture(market.engine, market.now + 1_000L,
             LedgerData.Entry.current());
@@ -355,13 +355,13 @@ public class MarketReceiptDetailTest
         LedgerData data = captureWithGroup(market, groupIdOf(market));
         MarketRows.Row row = data.marketRow(data.detail.group.marketId);
         assertNotNull(row);
-        assertTrue("settlement time is retained by the read model", row.settlementAtEpochMillis > 0L);
+        assertTrue("settlement time is retained by the read model", row.settledAt > 0L);
         assertTrue("placement and settlement are materially apart",
-            row.settlementAtEpochMillis - row.timestampEpochMillis >= 60 * 60_000L);
+            row.settledAt - row.timestampEpochMillis >= 60 * 60_000L);
 
         LedgerPage page = openExactReceipt(market, receipt -> receipt.item == CHAOS);
         String expected = "Sold \u00b7 " + Fmt.age(Math.max(0L,
-            data.at - row.settlementAtEpochMillis));
+            data.at - row.settledAt));
         assertTrue(LedgerPageProbe.detailTexts(page).stream().anyMatch(text -> text.contains(expected)));
         String placed = "Sold \u00b7 " + Fmt.age(Math.max(0L, data.at - row.timestampEpochMillis));
         assertFalse("placement age must not be labelled as the Sold age",
@@ -404,7 +404,7 @@ public class MarketReceiptDetailTest
             market.engine.marketRows().get(0), false);
         assertTrue(lines.contains("Received|130,800 gp"));
         assertTrue("130,800 / 50 is exactly 2,616", lines.contains("Received each|2,616 gp"));
-        assertTrue(lines.contains("Previously counted|140,100 gp"));
+        assertTrue(lines.contains("Basis|140,100 gp"));
         assertFalse(lines.stream().anyMatch(line -> line.startsWith("GE difference")));
         assertFalse("the main receipt never repeats the full cash/reference proof",
             lines.stream().anyMatch(line -> line.startsWith("Gross sale")));
@@ -475,7 +475,7 @@ public class MarketReceiptDetailTest
 
         assertEquals(MarketRows.Coverage.FULLY_UNKNOWN, row.coverage);
         List<String> lines = MarketText.humanLines(row, false);
-        assertTrue(lines.contains("Previously counted|Unknown"));
+        assertTrue(lines.contains("Basis|Not tracked (bank or pre-tracking)"));
         assertTrue(lines.contains("Result|\u2014"));
         assertFalse(lines.contains("Result|0 gp"));
     }
@@ -588,7 +588,7 @@ public class MarketReceiptDetailTest
             });
             engine.startCustom("Trading", now);
             inventory.put(COINS, 1_000_000L);
-            engine.setBaseline(new ContainerSnapshot(inventory));
+            engine.setBaseline(new Snapshot(inventory));
         }
 
         int[] quote()
@@ -604,7 +604,7 @@ public class MarketReceiptDetailTest
         void sellUnknown(int slot, int item, long qty, int limit, long cash)
         {
             inventory.put(item, qty);
-            engine.setBaseline(new ContainerSnapshot(inventory));
+            engine.setBaseline(new Snapshot(inventory));
             offer(slot, GrandExchangeOfferState.SELLING, item, (int) qty, 0, limit, 0);
             inventory.remove(item);
             settle();
@@ -618,7 +618,7 @@ public class MarketReceiptDetailTest
         void sellUnknownGross(int slot, int item, long qty, int limit, long spent, long cash)
         {
             inventory.put(item, qty);
-            engine.setBaseline(new ContainerSnapshot(inventory));
+            engine.setBaseline(new Snapshot(inventory));
             offer(slot, GrandExchangeOfferState.SELLING, item, (int) qty, 0, limit, 0);
             inventory.remove(item);
             settle();
@@ -648,7 +648,7 @@ public class MarketReceiptDetailTest
                     filled * quote[0], PriceSource.GRAND_EXCHANGE)),
                 Confidence.CONFIRMED, "", null), 500, false);
             inventory.put(item, offered);
-            engine.setBaseline(new ContainerSnapshot(inventory));
+            engine.setBaseline(new Snapshot(inventory));
             offer(slot, GrandExchangeOfferState.SELLING, item, (int) offered, 0, limit, 0);
             inventory.remove(item);
             settle();
@@ -671,7 +671,7 @@ public class MarketReceiptDetailTest
         void pendingSell(int slot, int item, long offered, int limit)
         {
             inventory.put(item, offered);
-            engine.setBaseline(new ContainerSnapshot(inventory));
+            engine.setBaseline(new Snapshot(inventory));
             offer(slot, GrandExchangeOfferState.SELLING, item, (int) offered, 0, limit, 0);
             inventory.remove(item);
             settle();
@@ -681,7 +681,7 @@ public class MarketReceiptDetailTest
         {
             now += 5_000L;
             engine.markDirty();
-            ContainerSnapshot snapshot = new ContainerSnapshot(inventory);
+            Snapshot snapshot = new Snapshot(inventory);
             for (int i = 0; i < 3; i++)
             {
                 engine.processIfDirty(snapshot, now, null);
@@ -694,7 +694,7 @@ public class MarketReceiptDetailTest
         {
             now += 5_000L;
             OfferSlots.Transition transition = ledger.observe(
-                new OfferSlots.Snapshot(slot, state, item, total, traded, price, spent)).orElse(null);
+                new OfferSlots.Slot(slot, state, item, total, traded, price, spent)).orElse(null);
             if (transition != null)
             {
                 engine.noteGeOffer(transition, "Chaos rune", now);
@@ -826,7 +826,7 @@ public class MarketReceiptDetailTest
             return LedgerPage.CorrectionOutcome.REFUSED;
         }
         @Override public void split(String id, java.util.function.BiConsumer<long[], LedgerData.CorrectionPreview> previewed) { }
-        @Override public void undoCorrection() { }
+        @Override public void undoEdit() { }
         @Override public void refresh() { }
     }
 }

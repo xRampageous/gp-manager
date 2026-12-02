@@ -9,7 +9,7 @@ import static com.gpmanager.StoredChargeFixture.*;
 
 /** Only observed losses book; stored components remain owned through a grave/retrieval service. */
 public class StoredChargeDeathTest {
-    static ContainerSnapshot owned(ContainerSnapshotFactory factory) {
+    static Snapshot owned(SnapshotFactory factory) {
         return factory.captureDeathOwned();
     }
 
@@ -27,7 +27,7 @@ public class StoredChargeDeathTest {
             assertEquals("death cost for " + family.charged, 0, engine.metrics(NOW + 10_000).cost);
             var retrieval = BossRetrievalCatalogue.serviceFor(service.equals("Grave") ? "Loot" : "Collect", service);
             assertNotNull(service, retrieval);
-            assertTrue(engine.noteReclaimIntent(retrieval, 20));
+            assertTrue(engine.death.noteReclaimIntent(retrieval, 20));
             settle(engine, before, NOW + 20_000);
             assertEquals(0, engine.metrics(NOW + 30_000).income);
             assertEquals(0, engine.metrics(NOW + 30_000).net);
@@ -53,7 +53,7 @@ public class StoredChargeDeathTest {
             var before = factory.capture(true, false);
             engine.setBaseline(before);
             engine.markPkDeath(NOW + 1000, Map.of(), owned(factory).items, engine.events.owner);
-            ContainerSnapshot after = disposition == 0 ? before : disposition == 1
+            Snapshot after = disposition == 0 ? before : disposition == 1
                     ? snapshot(family.empty, family.varbit, 0, Map.of()) : FixtureReads.empty();
             settle(engine, after, NOW + 2000);
             long contents = family.recipe.values().stream().mapToLong(Long::longValue).sum() * 100;

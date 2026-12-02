@@ -6,11 +6,13 @@ import static org.junit.Assert.*;
 
 /** Exact display contracts for the reviewed production-sharing trims. */
 public class ProductionSharingContractTest {
-    static LedgerData.ResourceSummary item(String name,long quantity) {
-        return new LedgerData.ResourceSummary(1,name,"",quantity,0,0,false);
+    static LedgerDetailProbe.Resource item(String name,long quantity) {
+        return new LedgerDetailProbe.Resource(1,name,"",quantity,0,0,false);
     }
-    static String summary(LedgerData.ResourceSummary... items) {
-        return new LedgerData.Card("",1,0,0,false,"",List.of(items)).summaryText();
+    static String summary(LedgerDetailProbe.Resource... items) {
+        var text = new StringBuilder();
+        for (var item : items) Fmt.appendItem(text, item.name, item.quantity);
+        return text.toString();
     }
     @Test public void summariesRetainEmptyNullOrderAndQuantityBoundaries() {
         assertEquals("",summary());

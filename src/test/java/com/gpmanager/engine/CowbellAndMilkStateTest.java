@@ -12,7 +12,7 @@ public class CowbellAndMilkStateTest {
         assertEquals(7, snapshot(CHARGED, COUNTER, 7, Map.of()).quantity(AIR));
         assertEquals(0, snapshot(EMPTY, COUNTER, 7, Map.of()).quantity(AIR));
         assertEquals(0, snapshot(0, COUNTER, 7, Map.of()).quantity(AIR));
-        assertTrue(ContainerSnapshotFactory.storedCharges(COUNTER));
+        assertTrue(SnapshotFactory.storedCharges(COUNTER));
     }
     @Test public void firstLastAndRefundBoundariesKeepTheOwnedAmulet() {
         for (int boundary = 0; boundary < 3; boundary++) {

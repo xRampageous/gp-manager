@@ -114,7 +114,7 @@ public class PvpRiskTest
         engine.startCustom("Revenants", HudBuilderTest.NOW);
         LiveSnapshot s = LiveSnapshot.capture(engine, HudBuilderTest.NOW, new LiveContext(false, null, 0L,
             new PvpState(true, true, false, 12_400_000L), "", false, "", false));
-        HudBuilder builder = new HudBuilder(HudBuilderTest.config(false, 4), null);
+        HudBuilder builder = new HudBuilder(HudBuilderTest.config(false), null);
         assertEquals("no PvP line on HUD+", "", builder.update(s, f -> true, HudBuilderTest.NOW).context);
 
         LivePage.Actions actions = (LivePage.Actions) java.lang.reflect.Proxy.newProxyInstance(

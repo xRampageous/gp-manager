@@ -57,7 +57,7 @@ public class RewardChestBankAllTest
         GpManagerPlugin plugin = new GpManagerPlugin();
         plugin.engine = engine;
         plugin.client = client;
-        plugin.containers = new ContainerSnapshotFactory(client, null);
+        plugin.containers = new SnapshotFactory(client, null);
 
         plugin.bankAll(InterfaceID.RAIDS_REWARDS);
         assertEquals("the click alone books nothing", 0L, engine.baseline.quantity(ItemID.TWISTED_BOW));

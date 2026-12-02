@@ -31,7 +31,7 @@ public class CapturedBlightedRecoveryTest {
         var finalDose=add(e,1);String booked=json(finalDose);locked(e);String stock=basis(e);
         for(var row:pending){String flows=json(row.flows());assertTrue(e.recoverDose(e.session(),row,AT+100000));assertEquals(flows,json(row.flows()));}
         assertEquals(booked,json(finalDose));assertEquals(stock,basis(e));assertEquals(-2324,e.metrics(AT+100000).net);
-        assertTrue(e.getReviewRows(AT+100000).isEmpty());
+        assertTrue(e.getReviewRows().isEmpty());
         var groups=SemanticProbe.capture(e.session().transactions(),List.of(),"",null).groups;
         assertEquals(1,groups.size());assertEquals("Blighted super restore",groups.get(0).name);
         assertEquals(4,groups.get(0).quantity);assertEquals(-2324,groups.get(0).value);
@@ -39,7 +39,7 @@ public class CapturedBlightedRecoveryTest {
     @Test public void boundedQueueReloadAndRepeatCannotBookAgain(){
         var e=engine();for(int dose=4;dose>1;dose--)add(e,dose);add(e,1);locked(e);
         e.restore(SaveCopies.copy(e.savedState()),AT+100000);
-        for(int left=2;left>=0;left--){e.retryDose(AT+100000);assertEquals(left,e.getReviewRows(AT+100000).size());}
+        for(int left=2;left>=0;left--){e.retryDose(AT+100000);assertEquals(left,e.getReviewRows().size());}
         String once=json(e.savedState());e.retryDose(AT+200000);assertEquals(once,json(e.savedState()));
         var next=engine();next.restore(SaveCopies.copy(e.savedState()),AT+300000);
         assertTrue(next.doseRetries.isEmpty());assertEquals(-2324,next.metrics(AT+300000).net);
@@ -47,14 +47,14 @@ public class CapturedBlightedRecoveryTest {
     }
     @Test public void financialRecoveryAllowsLaterCorrectionAndUndoWithoutChangingBasis(){
         var e=engine();var row=add(e,4);locked(e);String stock=basis(e);
-        assertTrue(e.recoverDose(e.session(),row,AT+100000));assertTrue(e.correctTransaction(row.id(),Correction.IGNORE,"owner"));
+        assertTrue(e.recoverDose(e.session(),row,AT+100000));assertTrue(FixtureReads.correct(e, row.id(),Correction.IGNORE,"owner"));
         assertEquals(0,e.metrics(AT+100002).net);assertEquals(stock,basis(e));
-        assertTrue(e.undoCorrection());assertEquals(-581,e.metrics(AT+100004).net);assertEquals(stock,basis(e));
+        assertTrue(e.undoEdit());assertEquals(-581,e.metrics(AT+100004).net);assertEquals(stock,basis(e));
     }
     @Test public void genuinelyReviewedAndUndoneDecisionsRemainUntouched(){
         for(boolean undone:new boolean[]{false,true}){
-            var e=engine();var row=add(e,4);assertTrue(e.correctTransaction(row.id(),Correction.IGNORE,"owner"));
-            if(undone)assertTrue(e.undoCorrection());locked(e);String before=json(row);
+            var e=engine();var row=add(e,4);assertTrue(FixtureReads.correct(e, row.id(),Correction.IGNORE,"owner"));
+            if(undone)assertTrue(e.undoEdit());locked(e);String before=json(row);
             assertFalse(e.recoverDose(e.session(),row,AT+100000));assertEquals(before,json(row));
         }
     }
@@ -78,8 +78,8 @@ public class CapturedBlightedRecoveryTest {
         var e=engine();var row=add(e,4);locked(e);e.basis.epoch=AT+10000;String stock=basis(e);
         assertTrue(e.recoverDose(e.session(),row,AT+100000));
         var s=SaveCopies.copy(e.savedState());var next=engine();next.restore(s,AT+200000);
-        assertEquals(stock,basis(next));assertTrue(next.correctTransaction(row.id(),Correction.REVENUE,"owner"));
-        assertEquals(stock,basis(next));assertTrue(next.undoCorrection());assertEquals(stock,basis(next));
+        assertEquals(stock,basis(next));assertTrue(FixtureReads.correct(next, row.id(),Correction.REVENUE,"owner"));
+        assertEquals(stock,basis(next));assertTrue(next.undoEdit());assertEquals(stock,basis(next));
     }
     @Test public void differentPotionFamiliesRemainSeparate(){
         var e=engine();var restore=add(e,4);locked(e);assertTrue(e.recoverDose(e.session(),restore,AT+100000));

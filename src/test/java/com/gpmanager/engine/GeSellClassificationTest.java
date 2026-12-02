@@ -44,7 +44,7 @@ public class GeSellClassificationTest
         {
             inventory.put(rune, 5L);
         }
-        engine.setBaseline(new ContainerSnapshot(inventory));
+        engine.setBaseline(new Snapshot(inventory));
 
         OfferSlots ledger = new OfferSlots();
         for (int i = 0; i < RUNES.length; i++)
@@ -78,7 +78,7 @@ public class GeSellClassificationTest
         long now = T0;
         engine.startCustom("Trading", now);
         Map<Integer, Long> inventory = inventory(ItemID.COINS, 100_000L, ItemID.NATURERUNE, 5L, ItemID.FIRERUNE, 5L);
-        engine.setBaseline(new ContainerSnapshot(inventory));
+        engine.setBaseline(new Snapshot(inventory));
 
         OfferSlots ledger = new OfferSlots();
         noteGe(engine, ledger, 0, SELLING, ItemID.NATURERUNE, 5, 0, 200, 0, now);
@@ -102,12 +102,12 @@ public class GeSellClassificationTest
         long now = T0;
         engine.startCustom("Trading", now);
         Map<Integer, Long> inventory = inventory(ItemID.COINS, 100_000L, ItemID.NATURERUNE, 5L);
-        engine.setBaseline(new ContainerSnapshot(inventory));
+        engine.setBaseline(new Snapshot(inventory));
 
         // The inventory loss goes dirty first; the sell placement evidence arrives before the
         // stable settlement commits.
         inventory.put(ItemID.NATURERUNE, 4L);
-        ContainerSnapshot snapshot = new ContainerSnapshot(inventory);
+        Snapshot snapshot = new Snapshot(inventory);
         engine.markDirty();
         engine.processIfDirty(snapshot, now, null);
 
@@ -130,7 +130,7 @@ public class GeSellClassificationTest
         long now = T0;
         engine.startCustom("Trading", now);
         Map<Integer, Long> inventory = inventory(ItemID.COINS, 100_000L, ItemID.NATURERUNE, 5L);
-        engine.setBaseline(new ContainerSnapshot(inventory));
+        engine.setBaseline(new Snapshot(inventory));
 
         OfferSlots ledger = new OfferSlots();
         noteGe(engine, ledger, 0, SELLING, ItemID.NATURERUNE, 5, 0, 200, 0, now);
@@ -156,7 +156,7 @@ public class GeSellClassificationTest
         long now = T0;
         engine.startCustom("Trading", now);
         Map<Integer, Long> inventory = inventory(ItemID.COINS, 100_000L, ItemID.NATURERUNE, 5L);
-        engine.setBaseline(new ContainerSnapshot(inventory));
+        engine.setBaseline(new Snapshot(inventory));
 
         OfferSlots ledger = new OfferSlots();
         noteGe(engine, ledger, 0, SELLING, ItemID.NATURERUNE, 5, 0, 200, 0, now);
@@ -176,7 +176,7 @@ public class GeSellClassificationTest
         long now = T0;
         engine.startCustom("Trading", now);
         Map<Integer, Long> inventory = inventory(ItemID.COINS, 100_000L, ItemID.NATURERUNE, 5L);
-        engine.setBaseline(new ContainerSnapshot(inventory));
+        engine.setBaseline(new Snapshot(inventory));
 
         OfferSlots ledger = new OfferSlots();
         noteGe(engine, ledger, 0, SELLING, ItemID.NATURERUNE, 5, 0, 200, 0, now);
@@ -203,7 +203,7 @@ public class GeSellClassificationTest
         long now = T0;
         engine.startCustom("Trading", now);
         Map<Integer, Long> inventory = inventory(ItemID.COINS, 100_000L, ItemID.NATURERUNE, 5L);
-        engine.setBaseline(new ContainerSnapshot(inventory));
+        engine.setBaseline(new Snapshot(inventory));
 
         // The loss settles before any evidence exists: book once, conservatively.
         inventory.put(ItemID.NATURERUNE, 4L);
@@ -234,7 +234,7 @@ public class GeSellClassificationTest
         long now = T0;
         engine.startCustom("Vorkath", now);
         Map<Integer, Long> inventory = inventory(ItemID.COINS, 100_000L, ItemID.NATURERUNE, 5L);
-        engine.setBaseline(new ContainerSnapshot(inventory));
+        engine.setBaseline(new Snapshot(inventory));
 
         int spellbookGroup = net.runelite.api.gameval.InterfaceID.MAGIC_SPELLBOOK;
         ActionLabel iceBurst = ActionLabel.fromSpellMenu("Cast",
@@ -261,7 +261,7 @@ public class GeSellClassificationTest
         engine.startCustom("Vorkath", now);
         int dragonBones = 536;
         Map<Integer, Long> inventory = inventory(ItemID.COINS, 100_000L, dragonBones, 5L);
-        engine.setBaseline(new ContainerSnapshot(inventory));
+        engine.setBaseline(new Snapshot(inventory));
 
         engine.noteConsume(dragonBones, 18, false, ActionKind.BURY, null);
         // A spellbook Cast click can resolve no item id. The open intent must keep the
@@ -286,7 +286,7 @@ public class GeSellClassificationTest
         long now = T0;
         engine.startCustom("Trading", now);
         Map<Integer, Long> inventory = inventory(ItemID.COINS, 100_000L, ItemID.NATURERUNE, 5L);
-        engine.setBaseline(new ContainerSnapshot(inventory));
+        engine.setBaseline(new Snapshot(inventory));
 
         OfferSlots ledger = new OfferSlots();
         noteGe(engine, ledger, 0, SELLING, ItemID.NATURERUNE, 5, 0, 200, 0, now);
@@ -313,7 +313,7 @@ public class GeSellClassificationTest
         long at)
     {
         OfferSlots.Transition transition = ledger.observe(
-            new OfferSlots.Snapshot(slot, state, itemId, totalQuantity, quantityTraded, price, spent))
+            new OfferSlots.Slot(slot, state, itemId, totalQuantity, quantityTraded, price, spent))
             .orElse(null);
         if (transition != null)
         {
@@ -325,7 +325,7 @@ public class GeSellClassificationTest
     private static Transaction settleStable(Engine engine, Map<Integer, Long> next, long now)
     {
         engine.markDirty();
-        ContainerSnapshot snapshot = new ContainerSnapshot(next);
+        Snapshot snapshot = new Snapshot(next);
         Transaction result = null;
         for (int i = 0; i < 3; i++)
         {

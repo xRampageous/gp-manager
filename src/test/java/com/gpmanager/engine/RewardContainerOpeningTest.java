@@ -57,17 +57,19 @@ public class RewardContainerOpeningTest {
             @Override public int stabilizationTicks(){return 0;}
         });
         engine.startCustom("Reward container",now);
-        engine.setBaseline(new ContainerSnapshot(Map.of(container,1L)));
+        engine.setBaseline(new Snapshot(Map.of(container,1L)));
         return engine;
     }
 
     @Test public void openingBooksTheContentsAsIncomeWithoutAReview() {
         var engine = engine(); var opened = Map.of(REWARD,4L,COINS,500L);
-        engine.processIfDirty(new ContainerSnapshot(opened),now += 3000,null);
-        engine.processIfDirty(new ContainerSnapshot(opened),now + 600,null);
+        engine.processIfDirty(new Snapshot(opened),now += 3000,null);
+        engine.processIfDirty(new Snapshot(opened),now + 600,null);
         var rows = engine.session().transactions();
         assertEquals(rows.toString(),1,rows.size());
         assertFalse(name+" must not wait for a decision",ReviewRules.needsReview(rows.get(0)));
-        assertEquals("the contents less the container's own alchemy value",4*50L+500-ha,engine.metrics(now+1000).net);
+        long containerCost = Catalogue.isQuestJunk(container) ? 0 : ha;
+        assertEquals("the contents less any ordinary container's own alchemy value",
+                4*50L+500-containerCost,engine.metrics(now+1000).net);
     }
 }

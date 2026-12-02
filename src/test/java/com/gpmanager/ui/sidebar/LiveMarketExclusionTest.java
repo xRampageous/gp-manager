@@ -112,11 +112,11 @@ public class LiveMarketExclusionTest
             0L, snapshot.income - 3_000L);
         var row = market.engine.marketRows().get(0);
         assertEquals("counted basis + result = settlement",
-            row.observedSettlementGp,
-            row.trackedBasisConsumedGp + row.realizedResultGp);
+            row.cashGp,
+            row.basisUsed + row.realizedResultGp);
         assertEquals(3_150L, MarketFacts.basisValueGp(MarketFacts.record(market.engine, row)));
-        assertEquals(3_000L, row.trackedBasisConsumedGp);
-        assertEquals(3_060L, row.observedSettlementGp);
+        assertEquals(3_000L, row.basisUsed);
+        assertEquals(3_060L, row.cashGp);
     }
 
     @Test
@@ -150,7 +150,7 @@ public class LiveMarketExclusionTest
         market.gain(3_150L, CHAOS, 30L, 105, market.now - 55_000L);
         market.sell(0, CHAOS, 30L, 104, 3_120L, 3_060L);
         String settlementId = market.engine.marketRows().get(0).settlementId;
-        assertTrue(market.engine.correctTransaction(settlementId, Correction.COST, "test"));
+        assertTrue(FixtureReads.correct(market.engine, settlementId, Correction.COST, "test"));
 
         Accounting.MarketFold corrected = Accounting.marketFold(
             market.engine.session().transactions());
@@ -162,7 +162,7 @@ public class LiveMarketExclusionTest
         assertEquals("ordinary Gains keep only the loot gain", 3_150L, after.income);
         assertEquals("no gross leg leaks back into ordinary Losses", 0L, after.loss);
 
-        assertTrue(market.engine.undoCorrection());
+        assertTrue(market.engine.undoEdit());
         LiveSnapshot restored = snapshot(market);
         assertEquals("Undo restores the derived presentation", -90L, restored.market);
         assertEquals("the ordinary loot gain is untouched by the undo", 3_150L, restored.income);
@@ -317,11 +317,6 @@ public class LiveMarketExclusionTest
 
     private static final class LiveNoop implements LivePage.Actions
     {
-        @Override
-        public void editTarget()
-        {
-        }
-
         @Override public void togglePause() { }
 
         @Override public void openLedger(LedgerData.Entry entry) { }
@@ -363,7 +358,7 @@ public class LiveMarketExclusionTest
             });
             engine.startCustom("Trading", now);
             inventory.put(COINS, 1_000_000L);
-            engine.setBaseline(new ContainerSnapshot(inventory));
+            engine.setBaseline(new Snapshot(inventory));
         }
 
         void gain(long value, int itemId, long quantity, int unit, long at)
@@ -400,7 +395,7 @@ public class LiveMarketExclusionTest
         void sell(int slot, int item, long qty, int limit, long spent, long cash)
         {
             inventory.put(item, qty);
-            engine.setBaseline(new ContainerSnapshot(inventory));
+            engine.setBaseline(new Snapshot(inventory));
             offer(slot, GrandExchangeOfferState.SELLING, item, (int) qty, 0, limit, 0);
             inventory.remove(item);
             settle();
@@ -422,7 +417,7 @@ public class LiveMarketExclusionTest
         void pendingSell(int slot, int item, long offered, int limit)
         {
             inventory.put(item, offered);
-            engine.setBaseline(new ContainerSnapshot(inventory));
+            engine.setBaseline(new Snapshot(inventory));
             offer(slot, GrandExchangeOfferState.SELLING, item, (int) offered, 0, limit, 0);
             inventory.remove(item);
             settle();
@@ -432,7 +427,7 @@ public class LiveMarketExclusionTest
         {
             now += 5_000L;
             engine.markDirty();
-            ContainerSnapshot snapshot = new ContainerSnapshot(inventory);
+            Snapshot snapshot = new Snapshot(inventory);
             for (int i = 0; i < 3; i++)
             {
                 engine.processIfDirty(snapshot, now, null);
@@ -445,7 +440,7 @@ public class LiveMarketExclusionTest
         {
             now += 5_000L;
             OfferSlots.Transition transition = ledger.observe(
-                new OfferSlots.Snapshot(slot, state, item, total, traded, price, spent)).orElse(null);
+                new OfferSlots.Slot(slot, state, item, total, traded, price, spent)).orElse(null);
             if (transition != null)
             {
                 engine.noteGeOffer(transition, "Chaos rune", now);

@@ -53,18 +53,18 @@ public class SeedPackTest
         assertEquals("the last seed empties the pack", TransactionType.GAIN,
             settle(engine, snapshot(0L, 2L), 6_000L).type());
         assertEquals(50_000L, engine.metrics(20_000L).net);
-        assertEquals(0, engine.getReviewRows(20_000L).size());
+        assertEquals(0, engine.getReviewRows().size());
     }
 
-    private static ContainerSnapshot snapshot(long packs, long seeds)
+    private static Snapshot snapshot(long packs, long seeds)
     {
         Map<Integer, Long> held = new HashMap<>();
         if (packs > 0) held.put(ItemID.SEEDBOX, packs);
         if (seeds > 0) held.put(ItemID.RANARR_SEED, seeds);
-        return new ContainerSnapshot(held);
+        return new Snapshot(held);
     }
 
-    private static Transaction settle(Engine engine, ContainerSnapshot snapshot, long firstTick)
+    private static Transaction settle(Engine engine, Snapshot snapshot, long firstTick)
     {
         Transaction row = null;
         for (long t = firstTick; row == null && t < firstTick + 4_000L; t += 600L)

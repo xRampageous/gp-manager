@@ -65,8 +65,10 @@ public class GameDataTablesTest
         ItemID.TZHAAR_TOKEN, ItemID.GAUNTLET_CRYSTAL_SHARD, ItemID.PRIF_CRYSTAL_SHARD_CRUSHED,
         ItemID.FOSSIL_MERMAID_TEAR, ItemID.STAR_DUST, ItemID.MGUILD_MINERALS, ItemID.MOTHERLODE_NUGGET,
         ItemID.ABYSSAL_PEARL, ItemID.HALLOWED_MARK_3, ItemID.BH_EMBLEM, ItemID.PRIF_CRYSTAL_SHARD,
+        ItemID.MINNOW,
         // 2026-10-13 currency pass: spirit flakes read at the soaked-page exchange, Molch pearls
-        // at the golden-tench one; hallowed mark variants and Castle Wars tickets are guards.
+        // at the golden-tench one; Castle Wars tickets are guards. 2026-11-19: the five activity
+        // currencies stayed guarded (currencies.tsv) but became stripped and unpriced.
         ItemID.SPIRIT_FLAKES, ItemID.AERIAL_FISHING_PEARL, ItemID.MOLCH_PEARL_2,
         ItemID.MOLCH_PEARL_3, ItemID.MOLCH_PEARL_4, ItemID.MOLCH_PEARL_5,
         ItemID.HALLOWED_MARK, ItemID.HALLOWED_MARK_2, ItemID.HALLOWED_MARK_4,
@@ -75,7 +77,7 @@ public class GameDataTablesTest
         ItemID.DAMNED_AMULET_DEGRADED, ItemID.SLAYER_HELM_I, ItemID.SW_SLAYER_HELM_I, ItemID.PVPA_SLAYER_HELM_I,
         // 1.3.4 review: the sailors' amulet's inert and charged states are the same worth, and the
         // 1:1 row pairs the inert-to-charged swap so only the charging runes book.
-        ItemID.SAILORS_AMULET_EMPTY,
+        ItemID.SAILORS_AMULET_EMPTY, ItemID.RING_OF_ENDURANCE,
         // 2026-10-14: the tool and staff upgrades pair their swaps (the infernal tools, echo boots
         // and slayer's staff (e)); a crystal tool's revert is the dismantle rule instead.
         ItemID.INFERNAL_AXE, ItemID.INFERNAL_PICKAXE, ItemID.INFERNAL_HARPOON,
@@ -242,9 +244,9 @@ public class GameDataTablesTest
     {
         for (int region = -1; region < MAX_ID; region++)
         {
-            assertEquals("lms " + region, LMS_REGIONS.contains(region), MinigameRegionHints.lmsRegion(region));
+            assertEquals("lms " + region, LMS_REGIONS.contains(region), MinigameHints.lmsRegion(region));
             assertEquals("neutral " + region, NEUTRAL_ZONE_REGIONS.contains(region),
-                MinigameRegionHints.isNeutralZoneRegion(region));
+                MinigameHints.isNeutralZoneRegion(region));
         }
     }
 
@@ -297,7 +299,7 @@ public class GameDataTablesTest
     {
         int named = 0;
         for (String table : new String[]{"tax_exempt", "currencies", "alch_currencies", "key_chests",
-            "dismantle", "minigame_items"})
+            "dismantle", "minigame_items", "no_gp_items"})
         {
             for (String[] row : GameData.rows(table))
             {
@@ -310,8 +312,11 @@ public class GameDataTablesTest
                 }
             }
         }
-        // minigame_items 2026-11-07: Wintertodt 8, Zalcano 3, Mage Training Arena 16.
-        assertEquals(50 + 13 + 19 + 35 + 8 + 1031 + 171 + 8 + 3 + 16, named);
+        // minigame_items 2026-11-07: Wintertodt 8, Zalcano 3, Mage Training Arena 16; pay-dirt
+        // added. 2026-11-19: five activity currencies (10 rows) and the Camdozaal/daeyalt
+        // intermediates (4 rows) added; alch_currencies lost the same ten currency rows and
+        // currencies.tsv gained them back as unpriced guards.
+        assertEquals(50 + 23 + 9 + 35 + 8 + 1031 + 171 + 8 + 3 + 16 + 74 + 1 + 1 + 14, named);
     }
 
     /** Every msg key the plugin uses has its text, and text.tsv holds nothing the code no longer uses. */
@@ -351,11 +356,14 @@ public class GameDataTablesTest
                 for (java.util.regex.Matcher m = reference.matcher(data); m.find(); ) used.add(m.group(1));
             }
         }
+        // The Changelog gear item became Discord on 2026-12-02; its URL row stays so older
+        // links and consumers still resolve, and it is the one intentionally unused text key.
+        Set<String> retained = Set.of("changelog");
         assertTrue(used.size() > 50);
         assertTrue(GameData.TEXT.keySet().containsAll(used));
         for (String key : GameData.TEXT.keySet())
         {
-            assertTrue("unused text row " + key, used.contains(key)
+            assertTrue("unused text row " + key, used.contains(key) || retained.contains(key)
                 || prefixes.stream().anyMatch(key::startsWith));
             assertFalse(key, GameData.msg(key).trim().isEmpty());
         }
@@ -364,6 +372,16 @@ public class GameDataTablesTest
             assertTrue("no rows for " + p, GameData.TEXT.keySet().stream().anyMatch(k -> k.startsWith(p)));
         }
     }
+
+    /** The gear menu links: Discord is current, and the retired Changelog URL still resolves. */
+    @Test
+    public void dataMenuLinksStayPinned()
+    {
+        assertEquals("https://discord.gg/sRV2AdBD9U", GameData.msg("discord"));
+        assertEquals("https://github.com/xRampageous/gp-manager/blob/main/CHANGELOG.md",
+            GameData.msg("changelog"));
+    }
+
     /** d24 has no item ids; every action is a public RuneLite menu constant, and every key is used. */
     @Test
     public void menuAndChatTableHasOnlyUsedKeysAndSupportedActions()
@@ -453,8 +471,8 @@ public class GameDataTablesTest
     public void actionAndItemRulesKeepEveryUsedKeyAndOrderedOutcome()
     {
         assertEquals(Set.of("drink", "eat", "~bury", "~scatter", "offer", "cast", "break", "chat eat", "chat drink",
-            "chat offer", "supplies", "vessel", "rune", "claim", "ingredient", "food", "partial"),
-            ActionReader.RULES.keySet());
+            "chat offer", "supplies", "vessel", "rune", "claim", "mlm-loot", "ingredient", "food", "ate-food",
+            "inedible", "partial"), ActionReader.RULES.keySet());
         List<String> loaded = new ArrayList<>();
         for (String[] row : GameData.rows("action_rules"))
         {
@@ -560,7 +578,7 @@ public class GameDataTablesTest
             String[] row=pouch.get(i);
             for (int column=0;column<2;column++) {
                 int value=net.runelite.api.gameval.VarbitID.class.getField(row[column+2]).getInt(null);
-                assertEquals(value,ContainerSnapshotFactory.RUNE_POUCH_SLOTS[i][column]);
+                assertEquals(value,SnapshotFactory.RUNE_POUCH_SLOTS[i][column]);
                 assertEquals(value,Integer.parseInt(row[column]));
             }
         }
@@ -598,6 +616,19 @@ public class GameDataTablesTest
         assertFalse(GameData.matches("gem-golem", gift + "in your gem bag for you: 2 x Uncut ruby."));
         assertFalse(GameData.matches("gem-golem", gift + "in your gem bag for you: 1 x Jeweller's chisel."));
 
+    }
+
+    /** Saved rows name ActionKind by wire name; a rename would silently drop their action. */
+    @Test public void shippedActionKindWireVocabularyStillParses() {
+        for (ActionKind kind : ActionKind.values())
+            assertEquals(kind.name(), kind, ActionKind.BY_WIRE.get(kind.wireName));
+        for (String wire : List.of("drink", "eat", "mix", "decant", "bury", "offer", "scatter",
+            "cast", "fire", "deferred-claim", "charge-load-ambiguous", "cook", "burn", "supplies", "fee"))
+            assertNotNull(wire, ActionKind.BY_WIRE.get(wire));
+        Transaction row = Tx.of(1L, TransactionType.GAIN, Context.GENERIC, "", true,
+            List.of(new Flow(526, "Bones", 1L, 90, 90L)));
+        row.actionKind = ActionKind.CHARGE_LOAD_AMBIGUOUS.wireName;
+        assertEquals(ActionKind.CHARGE_LOAD_AMBIGUOUS, row.action());
     }
 
 }

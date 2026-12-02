@@ -203,7 +203,7 @@ public class PersistenceSafetyTest
     {
         Path directory = temporary.newFolder().toPath();
         SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), false);
-        OrderedPersistenceWriter writer = new OrderedPersistenceWriter(repository);
+        PersistenceWriter writer = new PersistenceWriter(repository);
 
         writer.submit(new WriteIntent(null,
             repository.generation,
@@ -230,7 +230,7 @@ public class PersistenceSafetyTest
         Path directory = temporary.newFolder().toPath();
         SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), false);
         ExecutorService sameThread = Executors.newSingleThreadExecutor();
-        OrderedPersistenceWriter writer = new OrderedPersistenceWriter(repository, sameThread);
+        PersistenceWriter writer = new PersistenceWriter(repository, sameThread);
 
         long generation = repository.generation;
         writer.submit(new WriteIntent(null, generation, 0L, named("Old", 1L), null));
@@ -252,7 +252,7 @@ public class PersistenceSafetyTest
     {
         Path directory = temporary.newFolder().toPath();
         SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), false);
-        OrderedPersistenceWriter writer = new OrderedPersistenceWriter(
+        PersistenceWriter writer = new PersistenceWriter(
             repository,
             Executors.newSingleThreadExecutor());
         writer.submit(new WriteIntent(null,

@@ -1,7 +1,6 @@
 # Long user-facing text, by key: msg("key") in the code. Tab-separated; one line each.
 sessionSummary	GP Manager · %s%nNet: %s gp%nActive time: %s%nGP/h: %s%nGains: %s gp%nCosts: %s gp
 summaryCosts	%nSupplies: %s gp%nLosses: %s gp
-summaryMarket	%nMarket: %s gp
 consumedDose	The consumed dose has no supported (1) price, conflicting overrides, or an amount too large to capture. Original quotes are retained for Review; nothing is counted automatically.
 action.BURN	Burned
 action.BURY	Buried
@@ -20,12 +19,12 @@ action.SCATTER	Scattered
 loadConfirmed	A same-target measured Check confirmed these component quantities were loaded; unconfirmed quantities remain in Review.
 untradeableChest	Untradeable chest key held as a non-counted claim token; contents are valued only after a settled INV gain.
 vyreWell	Vyre well
+headButlerCustody	Head Butler item custody
 detailedEntries	Detailed entries unavailable for older compacted history. Retained totals still reconcile.
-summaryDetailed	Summary only · detailed entries were compacted; totals still reconcile.
-correct-to.COST	Count as Cost
+correct-to.COST	Loss
 correct-to.IGNORE	Remove entry
-correct-to.REVENUE	Count as Revenue
-correct-to.TRANSFER	Mark as Transfer
+correct-to.REVENUE	Gain
+correct-to.TRANSFER	Neutral
 correct-to.BOND	Repair bond
 everythingSpent	Everything spent or lost · supply and loss split unavailable
 counted-as.COST	Counted as Cost
@@ -46,7 +45,9 @@ barrowsGear	Equipment wore down or was repaired: the same item, so neutral. Repa
 drunkChugging	Drunk from the chugging barrel: one dose of each potion in it, as the game's own lines name them.
 gameCounted	The game counted these charges out when you uncharged 
 bugReport	https://github.com/xRampageous/gp-manager/issues/new/choose
+reviewReport	https://github.com/xRampageous/gp-manager/issues/new?template=review_report.yml
 changelog	https://github.com/xRampageous/gp-manager/blob/main/CHANGELOG.md
+discord	https://discord.gg/sRV2AdBD9U
 servantBank	Servant bank trip
 houseServant	A house servant fetched, banked or un-noted these items: moved, not gained or spent.
 gbank	 Collected to the bank after filling at several prices: it counts the highest tax it could have paid, so its result is never overstated.
@@ -56,7 +57,6 @@ saleSettled	Grand Exchange sale settled: observed cash retained as liquidation e
 saleQuantity	Grand Exchange sale settled: only the quantity with proven prior tracked value contributes; the remaining liquidation cash stays Net-neutral.
 saleProven	Grand Exchange sale settled: only the proven GE tax is counted because the prior tracked value of these units is unknown; no profit is booked automatically.
 geMovement	Grand Exchange movement not claimable by a custody lifecycle; recorded for review without booking profit, cost or basis.
-hidesMy	Hides it from My Grinds; its history is untouched.
 removesMy	Removes it from My Grinds. Its run history is kept.
 loggedOut	Logged out · tracking waits until you log back in
 settledLoot	Settled loot-key pickup retained as a non-counted audit row; key contents are valued only when they enter INV.
@@ -64,14 +64,13 @@ primaryValue	 · Result is versus recorded basis; cash movement is in details
 realizedMarket	Realized trade result versus basis · pending trades never count in Net
 settlementResult	 · cash movement is in details; Result unavailable because prior basis is unknown
 itemsRestored	Items restored after leaving the neutral zone; ownership never changed.
-savedGrinds	Grinds you start appear here
 entriesChanged	Entries changed while the preview was open · check again
-sessionChanged	The session changed while this was open · nothing was saved
 anotherClientChanged	another client changed this account after the flush; nothing was overwritten.
-resetsGp	Deletes this account's runs, Ledger, My Grinds and totals. Back up & delete saves a safety copy first; without a backup it cannot be undone. Only want fresh numbers? Click the ACTIVE clock for a new session, or Reset free-play in this menu.
-review.COST	Count as cost
-review.GAIN	Count
-review.TRANSFER	Transfer
+resetsGp	Deletes this account's runs, Ledger, My Grinds and totals. Back up & delete saves a safety copy first; without a backup it cannot be undone. Only want fresh numbers? Click the ACTIVE clock for a new session, or Fresh start in this menu.
+review.COST	Loss
+review.GAIN	Gain
+review.TRANSFER	Neutral
+review.IGNORE	Remove entry
 removesRun	Removes this run from history. This cannot be undone; the saved Grind is unaffected.
 useNumber	use a number like 5m, 5000k, 90m or 3h, or pick Clear
 provenItem	The proven per-item GE sell tax for this sale; it reduces Net as a market trade cost, and the sale's Result stays unavailable.
@@ -133,6 +132,7 @@ accountClear	Account clear held: the previous account's latest save did not comp
 currentRunescape	The current RuneScape profile is not safely bound
 unableCapture	Unable to capture final GP Manager shutdown snapshot
 localData	Local data was written by another GP Manager version (schema 
+newerFormat	Local data was written by a newer GP Manager version (format
 gpManagerRepository	GP Manager repository already initialized for another directory
 unableLoad	Unable to load GP Manager state; preserving corrupt file
 refusingGp	Refusing GP Manager save while no account identity is on the write intent
@@ -148,10 +148,8 @@ resetDid	Your history could not be reset. Your previous saved history is still s
 resetRefused	Delete Profile was not applied: 
 resetDataChanged	data changed while the safety copy was prepared; retry.
 saveDid	Your latest changes could not be saved. Your previous saved history is still safe.
-correctionHelp	Read-only · corrections apply to the current grind.
 settlementProfit	 · observed settlement; only Result affects Net
 reviewRead	Review is read-only in this historical scope
-correctionRules	Read-only · corrections apply to the current grind.
 gpManagerCannot	GP Manager cannot determine profit for these units because their prior tracked value 
 unknownReceived	is unknown. Received cash is liquidation, not automatically counted as profit.
 returned-canceled	Returned · Canceled
@@ -171,16 +169,13 @@ collected-settlement	No collected settlement yet; nothing is realized.
 startupFailed	Unable to initialize GP Manager plugin directory
 primaryReset	Your history was reset, but its recovery copy could not be updated.
 stableChange	Stable inventory/equipment change was observed.
-vialAshes	Vial, Ashes, Coins, Bones, Bucket, Jug, Seaweed
 lifecycleScheduleError	Unable to schedule GP Manager persistence drain
-endGrind	End this Grind; tracking continues as free play
 logsKindling	.*(logs|kindling|pyre|blisterwood|juniper).*
 startupError	Unable to initialize GP Manager persistence
 anotherClientHolds	Another RuneLite client is using this account’s history. Close it, then retry.
 unablePreserve	Unable to preserve corrupt GP Manager state
 olderSave	A GP Manager save from schema {} was set aside; this profile starts fresh
 currentProfile	Current profile data could not be flushed
-openLedger	Open in Ledger shows this run on its own.
 gods-very	gods are very pleased with your offering
 offerIdentity	offer identity replaced without evidence
 repositoryReady	GP Manager repository is not initialized
@@ -205,11 +200,10 @@ recoveredGp	Recovered GP Manager state from {}
 graveRetrieval	a gravestone or retrieval service
 trackingPausedClick	Tracking paused · click to resume
 reviewRow	No review row matches the search
-groundItems	Ground Items config unavailable
 unableSave	Unable to save GP Manager state
 nothingCorrected	Nothing corrected in this scope
 deathReclaimItems	Death reclaim: items recovered
-deathView	Death losses and reclaim fees are included in LOSS. Gravestone storage and recovery remain 0 GP.
+deathView	PvP deaths. Death losses and reclaim fees are included in LOSS. Gravestone storage and recovery remain 0 GP.
 pvmLoss	Death: PvE
 hardcoreDeleted	Hardcore Worlds delete gravestone items: this death lost them for good.
 bagDestroyed	The looting bag itself was destroyed on an observed PvM death; its known grave contents remain owned.
@@ -220,14 +214,11 @@ trackingClick	Not tracking · click to start
 saveFailed	Your latest changes could not be saved. Please retry.
 backupInvalidated	sessions.backup.invalidated-
 staysUncounted	stays uncounted for review.
-finishedGrinds	Finished Grinds appear here
 graveFee	Grave reclaim fee (tiered)
 slotReused	slot reused by a new offer
-clickChange	Click to change the target
 paceOnce	Pace once the rate settles
 itemNeeds	1 item needs your decision
 neutralZoneExit	Neutral zone exit restore
-minimumdisplayedlootvalue	minimumDisplayedLootValue
 accountIdentityBound	No account identity bound
 exportBackups	GP Manager actions
 collectedEntries	No collected entries yet
@@ -276,8 +267,6 @@ deposit-pool	Deposit pool transfer
 bankDeposit	Bank/deposit transfer
 zoneLeft	Neutral zone instance
 zoneStored	Neutral zone instance
-lootpresentationfilter	lootPresentationFilter
-highlightedList	Highlighted list only
 bulkReview	Bulk review decision
 gpManagerLifecycle	gp-manager-lifecycle
 lifecycleThread	gp-manager-lifecycle
@@ -293,7 +282,6 @@ guardians-rift	guardians of the rift
 copyData	Copy data folder path
 dataFolder	Data folder path copied
 freshProfile	Everything for this account starts fresh. The safety copy is in GP Manager's backups folder.
-timePaused	No Active Time target
 netGp	Net GP will not change.
 failed	Failed
 failedInputs	Failed: the inputs were used and nothing was produced.
@@ -306,8 +294,6 @@ amuletBlood	your amulet of blood fury will work for
 eyeCapacity	the eye of ayak has been charged with demon tears.
 eyeLoaded	the eye of ayak has been charged with runes.
 corrected	 · Corrected
-currentRun	Current run + runs started today; whole-run totals
-runsToday	Runs today · Current run + runs started today; whole-run totals.
 trackedActive	Tracked active time for this rate window; pauses are excluded. Click to restart GP/h or start a new session.
 trackingWaits	Tracking waits until you log back in
 killsSince	Kills since your last death · best 
@@ -327,9 +313,6 @@ splitNeeds	split needs one item with at least two units
 enterNumber	enter a number from 1 to 
 entryChanged	that entry changed; nothing was split
 openedBooks	 not opened yet · books normally when it is opened
-endedBefore	Ended before target · 
-reached	Not reached yet · 
-followGround	Follow Ground Items
 neutralPrefix	Ownership-neutral transfer: 
 measuredCheck	Measured Check difference for 
 itemsRecovered	Items recovered from 
@@ -351,13 +334,14 @@ advanceDisk	This copy is older than your saved history. Restart RuneLite to load
 diskState	This history needs a different GP Manager version. Saved format: 
 emptySession	Empty session state
 gpH	GP/h over active time
-previouslyCounted	Previously counted|
+previouslyCounted	Basis|
+basisUnknown	Not tracked (bank or pre-tracking)
 receivedProven	Received|not proven
 correctionApplied	This change was refused to protect related entries. Nothing changed.
 correctionBlocked	This entry cannot be changed safely because its item value is tied to later entries or older tracking data. Nothing changed.
 confirmCorrection	Confirm correction
 resultCorrected	 · Result includes a manual correction.
-ifCountedCost	If counted as a cost: Net 
+ifCountedCost	If counted as a loss: Net 
 gainHelp	If counted as a gain: Net 
 incompleteValue	 · not counted: no known value
 marketResult	 · Market result is not realized
@@ -371,7 +355,8 @@ playLeft	 of play left at this rate
 pressGrind	Open Grinds to start tracking
 trackingStarts	Tracking starts with your first gameplay
 nothingTracked	Nothing tracked yet
-clickSet	 · click to set a target; it starts Live fresh
+notEarning	Not earning at this rate
+clickSet	 · no target set
 splitUnavailable	 (split unavailable)
 detail-unavailable	Detail unavailable
 partially-realized	Partially realized
@@ -379,28 +364,28 @@ automaticCount	Counted automatically.
 recoveredBackup	Recovered from backup
 splitApplied	that split was not applied
 entryLonger	that entry is no longer here
-activeTimeRemaining	 of Active Time remaining
 timeTarget	Time target reached
 pickedBackUp	Picked back up after you dropped it; the Dropped row shrinks instead.
 tentacleUsed	Abyssal tentacle used up
 tentacleWhip	The tentacle ran out or was dissolved; its abyssal whip is gone and the kraken tentacle is left.
 cannonParts	Cannon set up or picked up
 cannonWhy	A dwarf multicannon's parts stay yours wherever it stands; Nulodion replaces a lost one free.
-newSession	Restart GP/h starts Active Time at zero and uses displayed Net after one minute. New session also clears Live Net and Recent; every booking stays in the run and Ledger. Saving or continuing returns to the full run clock. Keep previous clock freezes the clock before restarting; Restore time resumes it, or uses the original run time if none was saved.
-saveSession	Keep this Live session as a separate entry under Saved sessions in Grinds? Your totals are counted once.
+sessionHelp	Reset zeros Net, Recent and the clock; the live total stays.
+grindHelp	Reset zeros Net, GP/h and the clock; the Grind total stays in All Time.
+endSessionFirst	Stop the Free play session first.
 bfCoffer	Blast Furnace coffer
 freePlayKept	Free play is kept.
 bag-reward	Agility dispenser · looting bag
 bagProof	The Agility dispenser paid this into your open looting bag; its chat line named it.
-runTotal	Everything since Free play or this Grind began; a new session never removes it. Click to save this session or show the whole run on Live again.
+runTotal	Everything since Free play or this Grind began; a new session never removes it. The open session sits under the Free play header; End saves it in Grinds and folds it into the live run.
 freePlayOver	Free play so far moves to your Grinds history as a finished run; nothing is deleted. A new Free play starts at zero, and your milestone counts it.
-runTotalTarget	Everything since Free play or this Grind began; a target never removes it. Click to save this session; after Done, you can also show the whole run again.
-restoreFreePlay	It becomes your Free play again, and the current one moves under FREE PLAY so you can swap back. Nothing is deleted.
-sessionNewTip	Start Net, Recent and Active Time at zero; every booking stays in the run and Ledger.
-kn	Retained, linked loot only.
+runTotalTarget	Everything since Free play or this Grind began; a target never removes it. The open session sits under the Free play header; End saves it in Grinds and folds it into the live run.
+restoreFreePlay	It becomes your Free play again, and the current one moves under PREVIOUS so you can swap back. Nothing is deleted.
+sessionEndTip	Save this non-empty window in Grinds, then fold it into the live run; the run keeps its whole total.
+sessionClosed	Session closed
+sessionClosedDetail	A non-empty window is saved in Grinds; the session totals are folded into the live run.
 ku	Unknown key contents
 kt	Recorded PK loot this Grind.
-sessionRestoreTip	Resume the frozen saved time, or the original run time if none was saved; keep displayed Net and bookings.
 bankedReward	Banked reward
 bankedProof	Received from a reward chest using Bank-all; only its measured decrease counts.
 fracturedArchive	Fractured Archive
@@ -411,9 +396,7 @@ capturedDose	Recovered from original blighted dose prices; later tracked item va
 
 raidSupplyCredit	Raid-provided supplies excluded; only the paid portion counts
 
-restoreClockTip	Freeze this clock for Restore time; leave unchecked to keep any older backup.
-againSessionTip	Again: a new session with the same target
-freePlayOther	The other run is under Grinds › FREE PLAY.
+freePlayOther	The other run is under Grinds › PREVIOUS.
 freePlayRestored	Free play restored
 profileBacked	Profile backed up
 backupFailed	Backup failed
@@ -429,10 +412,23 @@ count.seven	7
 count.eight	8
 count.nine	9
 count.ten	10
+removeOne	Remove %s. Net changes by %s gp.
 removeAll	Remove all %d entries. Net changes by %s gp.
 removeAllMenu	Remove all %d entries…
+removeThisMenu	Remove this entry…
+removeTheseMenu	Remove these %d entries…
+ignoreItemMenu	Ignore this item completely
+ignoreSupplyMenu	Ignore this supply completely
+ignoreChargeMenu	Ignore this charge completely
+hideChargeMenu	Hide this charge
+chargeHidden	Hidden. Restore it in Settings.
+ignoreOne	Ignore %s and its future entries. Net changes by %s gp.
+ignoreAll	Ignore %d entries and this item's future entries. Net changes by %s gp.
+ignoredReason	Ignored item
 trawled	Trawled fish
 trawledProof	The catch message counted these fish into the nets.
+mlmClaim	Motherlode claim
+mlmClaimProof	The sack's loot event counted these items exactly.
 price-source.MANUAL_OVERRIDE	manual
 price-source.CURRENCY_PROXY	currency proxy
 price-source.GRAND_EXCHANGE	RuneLite market
@@ -515,12 +511,7 @@ market-why.EXECUTED_UNSETTLED	@filled-quantity
 market-why.PENDING	@collected-settlement
 oldRunSaved	Old run saved in Grinds.
 appliesWholeEntry	Applies to the whole entry.
-saveSessionRun	Save session or show run
-grindsSavedSessions	Grinds › Saved sessions
-recentGrinds	RECENT GRINDS
-savedSessions	SAVED SESSIONS
-bestGph	<br>Best GP/h 
-asCostNet	 · as a cost: Net 
+asCostNet	 · as a loss: Net 
 lootingBag	LOOTING BAG · 
 milestoneFree	Milestone · all of Free play
 milestoneReached	Milestone reached · 
@@ -532,21 +523,14 @@ lostDismantled	Lost when it was taken apart.
 tomeCharged	your tome has been charged with 
 cluePaired	Clue cost paired to 
 thisg	This Grind ⌄
-grindlist	MY GRINDS
 reviewtag	(!) REVIEW · 
 deathfees	DEATH FEES
-hideitem	Hide item from recent
-hidespell	Hide spell from recent
-hidesupply	Hide supply from recent
-timer	Pause/resume timer
 keepof	Keep how many of 
 losses	Losses filter: 
-savelive	Save a Live session.
 restorefp	Restore this Free play?
 backupdel	Back up & delete
 newone	Or a new one
 prevatt	‹ Attempts
-prevg	‹ Grinds
 prevr	‹ Raids
 start	Start Grind
 target	Set a Target
@@ -559,3 +543,13 @@ state-why.bond	The same owned bond became tradeable. Only the observed conversio
 bondSpent	Bond redeemed or gifted
 bondSpentWhy	Buying the bond was neutral; redeeming or gifting it spends what it cost, or a bond's Grand Exchange price when its cost was not seen.
 timePicks	30m 1h 2h 3h 4h 6h Clear=
+previous	PREVIOUS
+runState.live	Live
+runState.paused	Paused
+runState.saved	Saved
+runState.finished	Finished
+current	Current
+currentBand	CURRENT
+sessionGone	That session is gone.
+zoryaTome	Zorya's tome
+runes	Runes

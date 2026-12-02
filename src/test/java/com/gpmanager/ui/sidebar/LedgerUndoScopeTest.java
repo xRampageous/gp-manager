@@ -26,6 +26,26 @@ public class LedgerUndoScopeTest
     private static final long NOW = 1_700_000_000_000L;
 
     @Test
+    public void aCanonicalFinishedRunsCorrectionUndoIsEnabledButRawUndoStaysLiveOnly()
+    {
+        Fixture fixture = new Fixture();
+        fixture.engine.startCustom("Past", NOW);
+        fixture.engine.session().addTransaction(Tx.of(NOW + 1_000L, TransactionType.LOOT, Context.LOOT,
+            "Past", true, java.util.Collections.singletonList(new Flow(536, "Dragon bones", 2L, 1_000, 2_000L))),
+            2_000, false);
+        String id = fixture.engine.session().id();
+        fixture.engine.finishCustom(NOW + 2_000L);
+        fixture.apply(LedgerData.Entry.current().withScope(LedgerData.Scope.HISTORY, id, "Past"));
+
+        JPopupMenu menu = fixture.page().moreMenu();
+        assertTrue(undo(menu, "Undo latest correction").isEnabled());
+        assertFalse("a finished Ledger has no raw last-change undo", undo(menu, "Undo last change").isEnabled());
+        assertFalse(undo(menu, "Restore last undo").isEnabled());
+        undo(menu, "Undo latest correction").doClick();
+        assertEquals(1, fixture.engine.corrections);
+    }
+
+    @Test
     public void historicalAndTodayDisableUndoWhileCurrentEnablesIt()
     {
         Fixture fixture = new Fixture();
@@ -143,10 +163,16 @@ public class LedgerUndoScopeTest
         }
 
         @Override
-        synchronized boolean undoCorrection()
+        synchronized boolean undoEdit()
         {
             corrections++;
             return true;
+        }
+
+        @Override
+        synchronized boolean undoEdit(String sessionId)
+        {
+            return undoEdit();
         }
 
         @Override

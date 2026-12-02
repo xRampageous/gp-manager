@@ -1,4 +1,4 @@
-# Spawns and minions a boss or slayer monster brings: attacking one never ends that monster's kill streak on HUD+.
+# Spawns and minions a boss or slayer monster brings: attacking one never counts as a kill for that target; the HUD+ tray counts kills per run and per NPC.
 death spawn
 zombified spawn
 snakeling

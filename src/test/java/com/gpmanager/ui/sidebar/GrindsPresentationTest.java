@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import javax.swing.JButton;
+import javax.swing.JComponent;
 import javax.swing.JLabel;
 import net.runelite.client.util.Filepath;
 import org.junit.Rule;
@@ -42,32 +43,32 @@ public class GrindsPresentationTest
         for (String text : new String[] {"153722867280913", "153722867280913m",
             "2562047788016h", "2500000000000h 10000000000000m", "9".repeat(400) + "h"})
         {
-            assertEquals(text, GrindsData.INVALID, GrindsData.parseTime(text));
-            assertEquals(text, Long.valueOf(3_600_000L), GrindsData.applyTime(text, 3_600_000L));
+            assertEquals(text, Fmt.INVALID, Fmt.parseTime(text));
+            assertEquals(text, Long.valueOf(3_600_000L), Fmt.applyTime(text, 3_600_000L));
         }
-        assertEquals(60_000L, GrindsData.parseTime("0.5"));
-        assertEquals(30_000L, GrindsData.parseTime("0.5m"));
-        assertEquals(1_800_000L, GrindsData.parseTime("0.5h"));
+        assertEquals(60_000L, Fmt.parseTime("0.5"));
+        assertEquals(30_000L, Fmt.parseTime("0.5m"));
+        assertEquals(1_800_000L, Fmt.parseTime("0.5h"));
     }
 
     @Test
     public void friendlyTargetParsingNormalisesExactValues() throws Exception
     {
-        assertEquals(5_000_000L, GrindsData.parseNet("5m"));
-        assertEquals(5_000_000L, GrindsData.parseNet("5M"));
-        assertEquals(5_000_000L, GrindsData.parseNet("5000k"));
-        assertEquals(5_000_000L, GrindsData.parseNet("5,000,000"));
-        assertEquals(250_000L, GrindsData.parseNet("250k"));
-        assertTrue("blank means no target", GrindsData.parseNet("") == 0L);
-        assertTrue("garbage is rejected, never treated as clear", GrindsData.parseNet("abc") == GrindsData.INVALID);
-        assertTrue("zero is not a target", GrindsData.parseNet("0") == GrindsData.INVALID);
+        assertEquals(5_000_000L, Fmt.parseNet("5m"));
+        assertEquals(5_000_000L, Fmt.parseNet("5M"));
+        assertEquals(5_000_000L, Fmt.parseNet("5000k"));
+        assertEquals(5_000_000L, Fmt.parseNet("5,000,000"));
+        assertEquals(250_000L, Fmt.parseNet("250k"));
+        assertTrue("blank means no target", Fmt.parseNet("") == 0L);
+        assertTrue("garbage is rejected, never treated as clear", Fmt.parseNet("abc") == Fmt.INVALID);
+        assertTrue("zero is not a target", Fmt.parseNet("0") == Fmt.INVALID);
 
-        assertEquals(90L * 60_000L, GrindsData.parseTime("90m"));
-        assertEquals(3L * 3_600_000L, GrindsData.parseTime("3h"));
+        assertEquals(90L * 60_000L, Fmt.parseTime("90m"));
+        assertEquals(3L * 3_600_000L, Fmt.parseTime("3h"));
         assertEquals(3L * 3_600_000L + 30L * 60_000L,
-            GrindsData.parseTime("3h 30m"));
-        assertEquals(45L * 60_000L, GrindsData.parseTime("45"));
-        assertTrue("blank means no target", GrindsData.parseTime("") == 0L);
+            Fmt.parseTime("3h 30m"));
+        assertEquals(45L * 60_000L, Fmt.parseTime("45"));
+        assertTrue("blank means no target", Fmt.parseTime("") == 0L);
     }
 
     @Test
@@ -75,19 +76,19 @@ public class GrindsPresentationTest
     {
         for (String bad : new String[] {"5x", "3hh", "potato", "--5m", "1..5m", "3h bananas"})
         {
-            assertTrue("Net rejected: " + bad, GrindsData.parseNet(bad) == GrindsData.INVALID);
-            assertTrue("Time rejected: " + bad, GrindsData.parseTime(bad) == GrindsData.INVALID);
+            assertTrue("Net rejected: " + bad, Fmt.parseNet(bad) == Fmt.INVALID);
+            assertTrue("Time rejected: " + bad, Fmt.parseTime(bad) == Fmt.INVALID);
             assertEquals("existing Net survives: " + bad,
-                Long.valueOf(5_000_000L), GrindsData.applyNet(bad, 5_000_000L));
+                Long.valueOf(5_000_000L), Fmt.applyNet(bad, 5_000_000L));
             assertEquals("existing time survives: " + bad,
-                Long.valueOf(3L * 3_600_000L), GrindsData.applyTime(bad, 3L * 3_600_000L));
+                Long.valueOf(3L * 3_600_000L), Fmt.applyTime(bad, 3L * 3_600_000L));
             assertFalse("a form with malformed input is not applyable",
-                GrindsData.inputsValid(bad, null)
-                    && GrindsData.parseNet(bad) > 0L);
+                Fmt.inputsValid(bad, null)
+                    && Fmt.parseNet(bad) > 0L);
         }
-        assertFalse("both fields must be safe to apply", GrindsData.inputsValid("5m", "3h bananas"));
-        assertTrue(GrindsData.inputsValid("5m", "3h"));
-        assertTrue("deliberate blanks are applyable (explicit clear)", GrindsData.inputsValid("", ""));
+        assertFalse("both fields must be safe to apply", Fmt.inputsValid("5m", "3h bananas"));
+        assertTrue(Fmt.inputsValid("5m", "3h"));
+        assertTrue("deliberate blanks are applyable (explicit clear)", Fmt.inputsValid("", ""));
     }
 
     @Test
@@ -101,15 +102,15 @@ public class GrindsPresentationTest
         long net = engine.metrics(now + 2_000L).net;
 
         // An invalid edit keeps both existing targets untouched.
-        Long keptNet = GrindsData.applyNet("3h bananas", 5_000_000L);
-        Long keptTime = GrindsData.applyTime("potato", 3L * 3_600_000L);
+        Long keptNet = Fmt.applyNet("3h bananas", 5_000_000L);
+        Long keptTime = Fmt.applyTime("potato", 3L * 3_600_000L);
         engine.setTargets(keptNet, keptTime, now + 3_000L);
         assertEquals(Long.valueOf(5_000_000L), engine.session().targetGp());
         assertEquals(Long.valueOf(3L * 3_600_000L), engine.session().timeTargetMillis());
 
         // Deliberate blanks clear, with no financial mutation.
-        engine.setTargets(GrindsData.applyNet("", 5_000_000L),
-            GrindsData.applyTime("", 3L * 3_600_000L), now + 4_000L);
+        engine.setTargets(Fmt.applyNet("", 5_000_000L),
+            Fmt.applyTime("", 3L * 3_600_000L), now + 4_000L);
         assertNull(engine.session().targetGp());
         assertNull(engine.session().timeTargetMillis());
         assertEquals(net, engine.metrics(now + 4_000L).net);
@@ -142,99 +143,6 @@ public class GrindsPresentationTest
         assertEquals("no Pace line renders", "", none.line);
     }
 
-    /** Owner 2026-10-01 (F10): a combined target's required-pace line reaches the detail. */
-    @Test
-    public void combinedTargetPaceShowsTheRequiredAverageInDetail() throws Exception
-    {
-        Engine engine = PresentationLifecycleTest.engine();
-        long now = System.currentTimeMillis();
-        engine.startCustom("Vorkath", now - 20L * 60_000L);
-        engine.session().addTransaction(booked(now - 15L * 60_000L, "Dragon bones", 1, 2,
-            100_000, 200_000L), 2_000, false);
-        engine.session().setNetTarget(5_000_000L, 0, 0);
-        engine.session().setTimeTarget(3L * 3_600_000L, now);
-        String id = engine.session().id();
-        SidebarPanel panel = onEdt(() -> new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null));
-        onEdt(() ->
-        {
-            panel.shell.show(Shell.GRINDS);
-            new GrindsController(panel).openDetail(id);
-            SidebarPanelProbe.refresh(panel);
-            return null;
-        });
-        List<String> texts = labels(panel);
-        assertTrue("the Time row counts down: " + texts, anyContains(texts, "of Active Time remaining"));
-        assertFalse("with no projection: " + texts, anyContains(texts, "projected"));
-        assertTrue("the required average is used", anyContains(texts, "Required average"));
-    }
-
-    /** Owner 2026-10-01 (F12): a completed detail names its whole-run rate basis. */
-    @Test
-    public void closedDetailNamesItsWholeRunRateBasis() throws Exception
-    {
-        Engine engine = PresentationLifecycleTest.engine();
-        long now = System.currentTimeMillis();
-        engine.startCustom("Vorkath", now - 20L * 60_000L);
-        engine.session().addTransaction(booked(now - 15L * 60_000L, "Dragon bones", 1, 2,
-            100_000, 200_000L), 2_000, false);
-        String id = engine.session().id();
-        engine.finishCustom(now);
-        SidebarPanel panel = onEdt(() -> new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null));
-        onEdt(() ->
-        {
-            panel.shell.show(Shell.GRINDS);
-            new GrindsController(panel).openDetail(id);
-            SidebarPanelProbe.refresh(panel);
-            return null;
-        });
-        List<String> tips = rateTooltips(panel);
-        assertTrue("the closed detail names the whole-run basis: " + tips,
-            tips.contains("GP/h over active time"));
-    }
-
-    private static List<String> rateTooltips(Component root)
-    {
-        List<String> out = new ArrayList<>();
-        collectRateTooltips(root, out);
-        return out;
-    }
-
-    private static void collectRateTooltips(Component component, List<String> out)
-    {
-        if (component instanceof JLabel)
-        {
-            String text = ((JLabel) component).getText();
-            if (text != null && text.endsWith("/h"))
-            {
-                out.add(String.valueOf(((JLabel) component).getToolTipText()));
-            }
-        }
-        if (component instanceof Container)
-        {
-            for (Component child : ((Container) component).getComponents())
-            {
-                collectRateTooltips(child, out);
-            }
-        }
-    }
-
-    @Test
-    public void myGrindsOrderFavouritesThenRecentThenRemaining() throws Exception
-    {
-        Engine engine = PresentationLifecycleTest.engine();
-        long now = System.currentTimeMillis();
-        SavedState.SavedGrind alpha = engine.saveGrind("Alpha", 1_000_000L, null, false);
-        SavedState.SavedGrind beta = engine.saveGrind("Beta", null, null, false);
-        SavedState.SavedGrind gamma = engine.saveGrind("Gamma", null, null, true);
-        assertNotNull(alpha);
-        assertNotNull(beta);
-        assertNotNull(gamma);
-
-        GrindsData data = GrindsData.capture(engine, now, false, null);
-        assertEquals("Gamma", data.plans.get(0).definition.name());
-        assertEquals(3, data.plans.size());
-    }
-
     @Test
     public void renameKeepsStableLineage() throws Exception
     {
@@ -248,7 +156,7 @@ public class GrindsPresentationTest
         engine.updateSavedGrind(saved.id(), "Zulrah Bowfa", null, null, false);
         assertEquals("the id never changes with the name", saved.id(),
             engine.plan(saved.id()).id());
-        assertEquals(1, engine.linkedSessions(saved.id()).size());
+        assertEquals(1, EngineProbe.linkedSessions(engine, saved.id()).size());
     }
 
     @Test
@@ -266,7 +174,7 @@ public class GrindsPresentationTest
         engine.updateSavedGrind(saved.id(), "Vorkath", 10_000_000L, null, false);
         assertEquals(Long.valueOf(10_000_000L), engine.plan(saved.id()).targetGp());
         assertEquals("the finished instance keeps the target it ran with", Long.valueOf(5_000_000L),
-            engine.historySession(sessionId).targetGp());
+            engine.saved(sessionId).targetGp());
     }
 
     /** Owner 1.5.0: one Grind, one setup; the targets a run starts with become the Grind's. */
@@ -297,7 +205,7 @@ public class GrindsPresentationTest
         assertEquals("the run links to it", made.id(), engine.session().grindId());
         engine.finishCustom(now + 1_000L);
 
-        engine.archiveGrind(made.id(), true);
+        made.setArchived(true);
         assertTrue(engine.startGrind("muspah", null, 1_000_000L, null, now + 2_000L));
         assertEquals("the same name, any case, reuses it", 1, engine.plans(true).size());
         assertEquals(made.id(), engine.session().grindId());
@@ -344,42 +252,6 @@ public class GrindsPresentationTest
         assertEquals(Long.valueOf(5_000_000L), engine.plan(grindId).targetGp());
     }
 
-    /** Owner 1.5.0: a Grind's row compares by its average GP/h over finished runs. */
-    @Test
-    public void myGrindsUseTheCanonicalRateWithoutOverflowingLargeSignedTotals()
-    {
-        for (long value : new long[] {3_000_000_000_000L, -3_000_000_000_000L})
-        {
-            Engine engine = PresentationLifecycleTest.engine();
-            long now = 1_800_000_000_000L;
-            engine.startGrind("Long history", null, null, null, now);
-            engine.session().addTransaction(booked(now + 1_000L, "Dragon bones", 536,
-                value > 0L ? 1500 : -1500, 2_000_000_000, value), 2_000, false);
-            engine.finishCustom(now + 3_600_000L);
-            GrindsData.MyGrind row = GrindsData.capture(engine, now + 3_600_000L, false, null).plans.get(0);
-            assertEquals(value, row.rate);
-            assertEquals(Session.hourly(value, 3_600_000L), row.rate);
-        }
-    }
-
-    @Test
-    public void myGrindsShowTheAverageRateOfFinishedRuns() throws Exception
-    {
-        Engine engine = PresentationLifecycleTest.engine();
-        long now = System.currentTimeMillis() - 10L * 3_600_000L;
-        engine.startGrind("Vorkath", null, null, null, now);
-        engine.session().addTransaction(booked(now + 1_000L, "Dragon bones", 536, 1, 1_000_000, 1_000_000L), 2_000, false);
-        engine.finishCustom(now + 3_600_000L);
-        engine.startGrind("Vorkath", null, null, null, now + 4_000_000L);
-        engine.session().addTransaction(booked(now + 4_001_000L, "Dragon bones", 536, 1, 2_000_000, 2_000_000L), 2_000, false);
-        engine.finishCustom(now + 4_000_000L + 3_600_000L);
-
-        GrindsData.MyGrind row = GrindsData.capture(engine, System.currentTimeMillis(), false, null).plans.get(0);
-        assertTrue(row.hasRate);
-        assertEquals("3m over two hours", 1_500_000L, row.rate);
-        assertEquals(2, row.linkedCount);
-    }
-
     @Test
     public void startAgainStartsFreshWithNoCopiedFinancialState() throws Exception
     {
@@ -411,7 +283,7 @@ public class GrindsPresentationTest
         engine.session().setGrindId(saved.id());
         engine.finishCustom(now + 1_000L);
 
-        assertTrue(engine.archiveGrind(saved.id(), true));
+        saved.setArchived(true);
         assertTrue("archived definitions hide from the normal list",
             engine.plans(false).isEmpty());
         assertTrue(engine.deleteSavedGrind(saved.id()));
@@ -447,7 +319,73 @@ public class GrindsPresentationTest
     }
 
     @Test
-    public void grindsPageRendersCurrentMyAndRecentSections() throws Exception
+    public void deletingTheViewedHistoryRunResetsTheLedgerToTheCurrentScope() throws Exception
+    {
+        Engine engine = PresentationLifecycleTest.engine();
+        long now = System.currentTimeMillis();
+        engine.startCustom("Old run", now);
+        engine.session().addTransaction(booked(now + 1_000L, "Dragon bones", 1, 1, 3_200, 3_200), 2_000, false);
+        String id = engine.session().id();
+        engine.finishCustom(now + 2_000L);
+
+        SidebarPanel panel = onEdt(() -> new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null));
+        onEdt(() ->
+        {
+            panel.scope = new LedgerData.Entry(LedgerData.Scope.HISTORY, id, "Old run");
+            panel.shell.show(Shell.LEDGER);
+            SidebarPanelProbe.refresh(panel);
+            assertEquals("Old run", panel.ledger.data.scopeName);
+
+            new GrindsController(panel).deleteHistorical(id);
+            assertTrue(ShellProbe.sheetButtonTexts(panel.shell).contains("Delete"));
+            ShellProbe.pressSheet(panel.shell, "Delete");
+            SidebarPanelProbe.refresh(panel);
+
+            assertNull("the run is deleted", engine.saved(id));
+            assertEquals("the dead history scope is reset", LedgerData.Entry.current().scope,
+                panel.scope.scope);
+            assertEquals("Current Grind", panel.ledger.data.scopeName);
+            assertNotEquals("the deleted run's name never remains the scope", "Old run",
+                panel.ledger.data.scopeName);
+            return null;
+        });
+    }
+
+    @Test
+    public void sectionsKeepSharedPagingAndStableOrder() throws Exception
+    {
+        Engine engine = PresentationLifecycleTest.engine();
+        long now = System.currentTimeMillis();
+        engine.ensureSession(now);
+        for (int i = 0; i < 20; i++)
+        {
+            long started = now - (i + 1L) * 100_000L;
+            engine.startCustom("Run " + i, started);
+            engine.session().addTransaction(booked(started + 1_000L, "Dragon bones", 1, 1, 3_200, 3_200), 2_000, false);
+            engine.finishCustom(started + 60_000L);
+        }
+        SidebarPanel panel = onEdt(() -> new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null));
+        onEdt(() ->
+        {
+            panel.shell.show(Shell.GRINDS);
+            SidebarPanelProbe.refresh(panel);
+            Table runs = panel.plans.previous;
+            assertNotNull("the Previous list is on the front", runs);
+            assertTrue("it holds every finished run", runs.isVisible());
+            assertEquals("Runs keep the shared fixed page size", 15, runs.size);
+            assertTrue("more runs than one page still page", runs.pages() > 1);
+            assertEquals("PREVIOUS", TableRows.title(runs).split(" ·")[0]);
+            java.util.List<Component> order = java.util.Arrays.asList(panel.plans.list.getComponents());
+            assertTrue("the order is current headers, Previous, All time",
+                order.indexOf(panel.plans.runLists) == 0 && order.indexOf(panel.plans.previous) == 1
+                    && order.indexOf(panel.plans.overall) == 2);
+            assertTrue("All time stays visible", panel.plans.overall.isVisible());
+            return null;
+        });
+    }
+
+    @Test
+    public void grindsPageRendersCurrentActivitiesAndRuns() throws Exception
     {
         Engine engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
@@ -464,24 +402,26 @@ public class GrindsPresentationTest
             return null;
         });
         List<String> labels = labels(panel);
-        assertTrue("the Running line shows the Grind", anyContains(labels, "Vorkath"));
-        assertTrue(anyContains(labels, "MY GRINDS"));
-        assertTrue(anyContains(labels, "RECENT GRINDS"));
-        assertTrue("saved Grinds render", anyContains(labels, "Zulrah"));
-        // Owner 1.5.0: one Start Grind (no Add Grind); a saved Grind starts from its row.
+        assertTrue("the live Grind has a current header", anyContains(labels, "Vorkath"));
+        assertFalse("MY ACTIVITIES is retired", anyContains(labels, "MY ACTIVITIES"));
+        assertFalse("the global Recent list is gone", anyContains(labels, "RECENT GRINDS"));
+        // Owner 1.5.0: one Start Grind (no Add Grind); management remains in its sheet.
         List<String> buttons = onEdt(() -> buttonTexts(panel));
-        assertTrue(buttons.toString(), buttons.contains("Start Grind") && !buttons.contains("+ Add Grind"));
-        assertFalse("no per-Grind Start button", buttons.stream().anyMatch(text -> text.startsWith("Start Zulrah")));
-        GrindsData.MyGrind zulrah = panel.plans.data.plans.stream()
-            .filter(grind -> "Zulrah".equals(grind.definition.name())).findFirst().orElseThrow();
-        assertEquals("Start", panel.plans.grindMenu(zulrah).get(0).label);
-                assertTrue("user-facing copy avoids the backend noun",
-            labels.stream().noneMatch(label -> label.contains("Session")));
+        assertTrue(buttons.toString(), buttons.contains("Stop") && !buttons.contains("+ Add Grind"));
+        onEdt(() -> { new GrindsController(panel).newGrind();
+            assertTrue("saved Grinds render in the Start sheet",
+                ShellProbe.sheetButtons(panel.shell).stream().anyMatch(button -> button.getText().contains("Zulrah")));
+            ShellProbe.pressSheet(panel.shell, "Cancel"); return null; });
+        GrindsData.Activity zulrah = panel.plans.data.activities.stream()
+            .filter(activity -> "Zulrah".equals(activity.name)).findFirst().orElseThrow();
+        assertEquals("Start", panel.plans.activityMenu(zulrah).get(0).label);
+        assertTrue("the current header exposes the player-facing Grind action",
+            labels.stream().anyMatch(label -> label.equals("Grind")));
     }
 
-    /** Owner 2026-10-01 (F14): the selected saved Grind starts in place, beside its menu. */
+    /** Owner 2026-10-01 (F14): a saved Grind starts in place, from its row menu's first entry. */
     @Test
-    public void theSelectedSavedGrindOffersStartBesideItsMenu() throws Exception
+    public void theSavedGrindStartsFromItsRowMenu() throws Exception
     {
         Engine engine = PresentationLifecycleTest.engine();
         SavedState.SavedGrind saved = engine.saveGrind("Zulrah", null, null, true);
@@ -490,14 +430,12 @@ public class GrindsPresentationTest
         {
             panel.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(panel);
-            panel.plans.select(saved.id());
+            GrindsData.Activity activity = SidebarPanelProbe.activity(panel.plans.data, saved.id());
+            var start = panel.plans.activityMenu(activity).get(0);
+            assertEquals("Start", start.label);
+            start.action.run();
             return null;
         });
-        List<String> buttons = onEdt(() -> buttonTexts(panel));
-        assertTrue("the selected panel offers Start: " + buttons, buttons.contains("Start"));
-
-        assertTrue("the visible Start button starts the saved Grind",
-            onEdt(() -> clickText(panel, "Start")));
         assertEquals("the run carries the saved lineage",
             saved.id(), engine.session().grindId());
     }
@@ -519,8 +457,8 @@ public class GrindsPresentationTest
         });
         assertTrue(engine.plan(plain.id()).favorite);
         assertEquals("a favorite sorts first", plain.id(),
-            GrindsData.capture(engine, System.currentTimeMillis(), false, null)
-                .plans.get(0).definition.id());
+            GrindsData.capture(engine, System.currentTimeMillis())
+                .activities.get(0).definition.id());
 
         onEdt(() ->
         {
@@ -645,7 +583,7 @@ public class GrindsPresentationTest
             return null;
         });
         assertTrue("the run closed into history",
-            engine.historySession(id) != null && engine.historySession(id).isClosed());
+            engine.saved(id) != null && engine.saved(id).isClosed());
         assertTrue("the notice names the ended run: " + ShellProbe.noticeText(panel.shell),
             ShellProbe.noticeText(panel.shell).startsWith("Vorkath ended"));
     }
@@ -737,13 +675,11 @@ public class GrindsPresentationTest
         });
         assertTrue("the Ledger header keeps the shared band shape",
             onEdt(() -> bandShape(panel.ledger.pageBar())));
-        assertTrue("the Grinds header uses the same band shape",
-            onEdt(() -> bandShape(panel.plans.pageBar())));
-        List<String> headerButtons = onEdt(() -> buttonTexts(panel.plans.pageBar()));
-        assertTrue("the Grinds header carries the controls: " + headerButtons,
-            headerButtons.contains("Start Grind") && !headerButtons.contains("+ Add Grind")
-                && headerButtons.contains("Archived"));
-        assertFalse("the controls left the scrolling body",
+        assertNull("Grinds has no page bar", onEdt(() -> panel.plans.pageBar()));
+        List<String> headerButtons = onEdt(() -> buttonTexts(panel.plans.runLists));
+        assertTrue("the CURRENT section carries Start: " + headerButtons,
+            headerButtons.contains("Start") && !headerButtons.contains("+ Add Grind"));
+        assertFalse("no old Start Grind page button",
             onEdt(() -> buttonTexts(panel.plans.body())).contains("Start Grind"));
         javax.swing.border.Border border = onEdt(() -> panel.shell.bar.getBorder());
         assertEquals("the toolbar attaches to the tab strip",
@@ -757,7 +693,7 @@ public class GrindsPresentationTest
         java.awt.BorderLayout layout = (java.awt.BorderLayout) ((Container) pageBar).getLayout();
         Component left = layout.getLayoutComponent(java.awt.BorderLayout.CENTER);
         Component right = layout.getLayoutComponent(java.awt.BorderLayout.EAST);
-        return left != null && right instanceof Container && ((Container) right).getComponentCount() >= 1;
+        return left != null && (right == null || right instanceof Container);
     }
 
     private static boolean clickText(java.awt.Component root, String text)
@@ -802,8 +738,8 @@ public class GrindsPresentationTest
                 gear.add(((javax.swing.JMenuItem) item).getText());
             }
         }
-        assertEquals(java.util.Arrays.asList("Copy Live summary", "Back up profile", "Copy data folder path", "Report a bug",
-            "Changelog", "Undo last removal", "Reset free-play…", "Delete Profile…"), gear);
+        assertEquals(java.util.Arrays.asList("Back up profile", "Copy data folder path", "Report a bug",
+            "Discord", "Undo last removal", "Fresh start…", "Delete Profile…"), gear);
         assertTrue("no standalone Search page", java.util.Arrays.stream(ShellProbe.tabLabels(panel.shell))
             .noneMatch(label -> label.equalsIgnoreCase("Search") || label.equalsIgnoreCase("Tools")));
         assertFalse("no open-folder affordance is described",
@@ -819,7 +755,7 @@ public class GrindsPresentationTest
         // Midnight-safe day boundaries: never assume a fixed hour offset is still "today".
         long todayTimestamp = Math.max(now - 37 * 60_000L, startOfToday + 60_000L);
         GrindsData.Recent today = new GrindsData.Recent("Vorkath", "Vorkath", todayTimestamp,
-            2_840_000L, 37 * 60_000L, false);
+            2_840_000L, 37 * 60_000L, false, false, false, false);
         String context = GrindsPage.contextLine(today, now, java.time.ZoneId.systemDefault());
         assertTrue("day label leads the context: " + context, context.startsWith("Today"));
         assertTrue("duration is present: " + context, context.contains("37m"));
@@ -830,7 +766,7 @@ public class GrindsPresentationTest
         assertEquals("\u2212412k", GrindsPage.valueText(-412_000L));
 
         GrindsData.Recent yesterday = new GrindsData.Recent("Zulrah", "Zulrah",
-            startOfToday - 3_600_000L, -412_000L, 96 * 60_000L, false);
+            startOfToday - 3_600_000L, -412_000L, 96 * 60_000L, false, false, false, false);
         assertTrue("yesterday reads naturally: " + GrindsPage.contextLine(yesterday, now, java.time.ZoneId.systemDefault()),
             GrindsPage.contextLine(yesterday, now, java.time.ZoneId.systemDefault()).contains("Yesterday"));
     }

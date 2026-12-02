@@ -24,7 +24,7 @@ public class ResetSafetyCopyTest
     static class Fixture implements AutoCloseable
     {
         SessionRepository repository;
-        OrderedPersistenceWriter writer;
+        PersistenceWriter writer;
         Persistence persistence;
 
         Fixture(Path directory)
@@ -37,13 +37,13 @@ public class ResetSafetyCopyTest
         {
             JsonCodec.bind(new Gson());
             repository = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), true);
-            writer = new OrderedPersistenceWriter(repository);
+            writer = new PersistenceWriter(repository);
             Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(),
                 new GpManagerConfig() {});
             persistence = new Persistence(null, null, repository, writer, engine)
             {
                 @Override
-                TrackingIdentity resolveCurrentIdentity()
+                TrackingIdentity currentIdentity()
                 {
                     return PROFILE;
                 }
@@ -179,14 +179,16 @@ public class ResetSafetyCopyTest
             {
                 Persistence persistence = fixture.persistence;
                 Filepath backup = persistence.writeBackup(NOW);
-                JsonObject json = new JsonParser().parse(SessionRepository.readText(backup)).getAsJsonObject();
+                JsonObject json = new JsonParser().parse(
+                        Files.readString(FilepathTestSupport.path(backup))).getAsJsonObject();
                 if (damage == 1) json.addProperty("schemaVersion", 999);
                 if (damage == 2) json.addProperty("ownerKey", "another.owner");
                 String damaged = damage == 0 ? "{broken" : json.toString();
                 backup.write(damaged, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE);
                 assertTrue(persistence.factoryReset(NOW + 1_000L, true).isApplied());
                 assertEquals(2, persistence.backups().size());
-                assertEquals("existing evidence is preserved", damaged, SessionRepository.readText(backup));
+                assertEquals("existing evidence is preserved", damaged,
+                        Files.readString(FilepathTestSupport.path(backup)));
                 SavedState fresh = read(persistence.backups().get(0));
                 assertTrue(fresh.isSupportedSchema());
                 assertEquals(PROFILE.rsProfileKey, fresh.ownerKey);
@@ -209,5 +211,23 @@ public class ResetSafetyCopyTest
             assertEquals(1, persistence.engine.session().transactions().size());
             assertFalse(persistence.maintenance);
         }
+    }
+
+    /** Owner 2026-11-21: an unusual profile key cannot make a backup filename throw. */
+    @Test public void anUnusualProfileKeyStillWritesABackupUnderTheSanitizedFolder() throws Exception
+    {
+        JsonCodec.bind(new Gson());
+        SessionRepository repository = new SessionRepository(new Gson(),
+            FilepathTestSupport.root(temporary.newFolder().toPath()), true);
+        PersistenceWriter writer = new PersistenceWriter(repository);
+        Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(),
+            new GpManagerConfig() {});
+        Persistence persistence = new Persistence(null, null, repository, writer, engine);
+        TrackingIdentity identity = new TrackingIdentity("Bad/Key:Name*?", -1L);
+        assertTrue(persistence.switchIdentity(identity, true));
+        engine.ensureSession(NOW);
+        Filepath backup = persistence.writeBackup(NOW);
+        assertTrue(backup.getFileName(), backup.getFileName().startsWith(identity.folderName() + "-"));
+        writer.shutdown(Duration.ofSeconds(5));
     }
 }

@@ -57,8 +57,8 @@ public class GeSlotReuseSettledHistoryTest
         assertNotNull("the settled sale keeps its market record after slot reuse", retired);
         assertEquals(SHARK, retired.itemId);
         assertEquals(MarketRows.Lifecycle.REALIZED, retired.lifecycle);
-        assertEquals("Received stays the observed cash", SHARK_RECEIVED, retired.observedSettlementGp);
-        assertEquals("the proven tax stays visible", SHARK_TAX, retired.inferredGeTaxGp);
+        assertEquals("Received stays the observed cash", SHARK_RECEIVED, retired.cashGp);
+        assertEquals("the proven tax stays visible", SHARK_TAX, retired.taxGp);
         assertEquals("the new offer is the slot's only live lifecycle", 1, fixture.openRecords(0));
         assertEquals(0, fixture.reviewCount());
     }
@@ -76,8 +76,8 @@ public class GeSlotReuseSettledHistoryTest
         MarketRows.Row second = fixture.rowFor(mithril);
         assertNotNull("the new offer in the reused slot settles through its own record", second);
         assertEquals(MITHRIL, second.itemId);
-        assertEquals(MITHRIL_RECEIVED, second.observedSettlementGp);
-        assertEquals(MITHRIL_TAX, second.inferredGeTaxGp);
+        assertEquals(MITHRIL_RECEIVED, second.cashGp);
+        assertEquals(MITHRIL_TAX, second.taxGp);
         assertEquals("two booked sale settlements", 2, fixture.settlementTransactions());
         assertEquals(0, fixture.reviewCount());
         assertEquals("no unattributed Coins row", 0, fixture.unattributedCoinRows());
@@ -144,7 +144,7 @@ public class GeSlotReuseSettledHistoryTest
         long t = T0 + 10_000L;
         String shark = fixture.sellAndCollectAlone(0, SHARK, SHARK_QTY, SHARK_GROSS, SHARK_RECEIVED, t);
         fixture.engine.startCustom("Second", t + 20_000L);
-        fixture.engine.setBaseline(new ContainerSnapshot(fixture.inventory));
+        fixture.engine.setBaseline(new Snapshot(fixture.inventory));
         String mithril = fixture.sellAndCollectAlone(1, MITHRIL, MITHRIL_QTY, MITHRIL_GROSS, MITHRIL_RECEIVED,
             t + 30_000L);
 
@@ -155,8 +155,8 @@ public class GeSlotReuseSettledHistoryTest
             engine);
         com.google.gson.Gson gson = new com.google.gson.Gson();
         assertEquals(gson.toJson(searched), gson.toJson(indexed));
-        assertEquals(SHARK_RECEIVED, fixture.rowFor(shark).observedSettlementGp);
-        assertEquals(MITHRIL_RECEIVED, fixture.rowFor(mithril).observedSettlementGp);
+        assertEquals(SHARK_RECEIVED, fixture.rowFor(shark).cashGp);
+        assertEquals(MITHRIL_RECEIVED, fixture.rowFor(mithril).cashGp);
     }
 
     // ── fixture ────────────────────────────────────────────────────────────────────────────────
@@ -207,13 +207,13 @@ public class GeSlotReuseSettledHistoryTest
             });
             engine.startCustom("Trading", T0);
             inventory.put(COINS, 1_000_000L);
-            engine.setBaseline(new ContainerSnapshot(inventory));
+            engine.setBaseline(new Snapshot(inventory));
         }
 
         void placeAndSell(int slot, int item, long qty, long gross, long at)
         {
             inventory.put(item, qty);
-            engine.setBaseline(new ContainerSnapshot(inventory));
+            engine.setBaseline(new Snapshot(inventory));
             offer(slot, SELLING, item, (int) qty, 0, (int) reference(item), 0, at);
             inventory.put(item, 0L);
             settleAt(at + 100L);
@@ -248,7 +248,7 @@ public class GeSlotReuseSettledHistoryTest
             int price, int spent, long at)
         {
             OfferSlots.Transition transition = ledger.observe(
-                new OfferSlots.Snapshot(slot, state, item, total, traded, price, spent)).orElse(null);
+                new OfferSlots.Slot(slot, state, item, total, traded, price, spent)).orElse(null);
             if (transition != null)
             {
                 engine.noteGeOffer(transition, name(item), at);
@@ -258,7 +258,7 @@ public class GeSlotReuseSettledHistoryTest
         private void settleAt(long at)
         {
             engine.markDirty();
-            ContainerSnapshot snapshot = new ContainerSnapshot(inventory);
+            Snapshot snapshot = new Snapshot(inventory);
             engine.processIfDirty(snapshot, at, null);
             engine.processIfDirty(snapshot, at + 1L, null);
         }

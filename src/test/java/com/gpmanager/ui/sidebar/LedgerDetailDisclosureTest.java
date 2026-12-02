@@ -23,6 +23,8 @@ public class LedgerDetailDisclosureTest
     private static final int CHAOS = 562;
     private static final int WATER = 555;
     private static final int SHARK = 385;
+    private static final int ASTRAL = 9075;
+    private static final int NATURE = 561;
 
     @Test
     public void oneClickListsOneRowPerCanonicalTransactionWithItsResources() throws Exception
@@ -77,7 +79,7 @@ public class LedgerDetailDisclosureTest
         assertTrue("one Correct menu", exactLabels.stream().anyMatch(label -> label.startsWith("Correct ⌄")));
         assertFalse("no technical or raw panels remain",
             exactLabels.stream().anyMatch(label -> label.startsWith("Technical details") || label.startsWith("Raw evidence")));
-        assertEquals(Arrays.asList("Count as Revenue", "Count as Cost", "Mark as Transfer", "Remove entry",
+        assertEquals(Arrays.asList("Gain", "Loss", "Neutral", "Remove entry",
             "Undo latest correction"), onEdt(() -> LedgerPageProbe.correctMenu(page)));
 
         // Single-resource group: the row shows the group's contribution, never the transaction net.
@@ -85,7 +87,7 @@ public class LedgerDetailDisclosureTest
             entry(LedgerData.CostView.SUPPLIES, mixed.id()));
         Semantics.Group shark = groupNamed(sharkData.cost.groups, "Shark");
         assertNotNull(shark);
-        List<LedgerData.Card> sharkCards = LedgerData.cards(shark);
+        List<LedgerDetailProbe.Card> sharkCards = LedgerDetailProbe.cards(shark);
         assertEquals(1, sharkCards.size());
         assertEquals("a Shark row shows the Shark contribution, not the transaction Net",
             -950L, sharkCards.get(0).value);
@@ -103,7 +105,7 @@ public class LedgerDetailDisclosureTest
         Semantics.Group group = groupNamed(data.cost.groups, "Ice Burst");
         assertNotNull(group);
         assertTrue(group.incomplete());
-        for (LedgerData.Card card : LedgerData.cards(group))
+        for (LedgerDetailProbe.Card card : LedgerDetailProbe.cards(group))
         {
             assertTrue("an unpriced child makes the row incomplete", card.incomplete);
             assertEquals("the known subtotal counts only the priced children", -444L, card.knownSubtotal);
@@ -133,7 +135,7 @@ public class LedgerDetailDisclosureTest
             }
         }
         assertNotNull(blowpipe);
-        assertEquals("a different measured context never joins this group", 1, LedgerData.cards(blowpipe).size());
+        assertEquals("a different measured context never joins this group", 1, LedgerDetailProbe.cards(blowpipe).size());
         for (Semantics.Receipt receipt : blowpipe.entries)
         {
             assertEquals("Toxic blowpipe", receipt.uses);
@@ -183,6 +185,45 @@ public class LedgerDetailDisclosureTest
         });
         assertEquals("OVERVIEW", onEdt(() -> LedgerPageProbe.drill(page)));
         assertTrue(onEdt(() -> LedgerPageProbe.receiptCardTransactionIds(page)).isEmpty());
+    }
+
+    /**
+     * Owner 2026-12-02: Zorya's tome's charge row is named by the tome, and its opened detail names
+     * the runes it spent ("Runes"), not the bare action. The total and both rune entries stay.
+     */
+    @Test
+    public void aTomeChargeRowOpensUnderItsRunes() throws Exception
+    {
+        Engine engine = session();
+        engine.session().addTransaction(tomeCast(T0 + 1_000L), 2_000, false);
+        engine.session().addTransaction(tomeCast(T0 + 2_000L), 2_000, false);
+        LedgerData overview = capture(engine, T0 + 10_000L,
+            entry(LedgerData.CostView.SUPPLIES, null));
+        Semantics.Group group = groupNamed(overview.cost.groups, "Zorya's tome");
+        assertNotNull("the row names the consumed tome", group);
+        assertEquals("both casts stay one row", 2, group.count);
+        assertEquals("the booked total is unchanged", -1_528L, group.value);
+
+        LedgerData data = capture(engine, T0 + 10_000L,
+            entry(LedgerData.CostView.SUPPLIES, group.transaction));
+        assertNotNull(data.detail);
+        LedgerPage page = onEdt(() ->
+        {
+            LedgerPage created = new LedgerPage(new NoopActions(), id -> null);
+            created.apply(data);
+            return created;
+        });
+        List<String> texts = onEdt(() -> LedgerPageProbe.detailTexts(page));
+        assertTrue("the detail names the runes: " + texts, texts.contains("Runes"));
+        assertFalse("no bare Cast heading remains: " + texts, texts.contains("Cast"));
+        List<String> used = onEdt(() -> TableRows.of(page.body(), "USED"));
+        assertEquals("the same two rune entries: " + used, 2, used.size());
+        assertTrue(used.get(0), used.get(0).startsWith("Astral rune|" + Fmt.times(6) + "|"));
+        assertTrue(used.get(0), used.get(0).contains(Fmt.exactSigned(-876) + " gp"));
+        assertTrue(used.get(1), used.get(1).startsWith("Nature rune|" + Fmt.times(4) + "|"));
+        assertTrue(used.get(1), used.get(1).contains(Fmt.exactSigned(-652) + " gp"));
+        assertEquals("both receipts stay listed", 2,
+            onEdt(() -> TableRows.of(page.body(), "ENTRIES")).size());
     }
 
     // ── fixtures ───────────────────────────────────────────────────────────────────────────────
@@ -243,8 +284,37 @@ public class LedgerDetailDisclosureTest
         return null;
     }
 
+    private static Transaction manyRunes(long at, String spell)
+    {
+        List<Flow> flows = new ArrayList<>();
+        for (int i = 0; i < 8; i++)
+        {
+            flows.add(new Flow(554 + i, "Rune " + (554 + i), -1L, 100, -100L,
+                PriceSource.GRAND_EXCHANGE));
+        }
+        Transaction transaction = new Transaction(at, TransactionType.CONSUMPTION,
+            Context.GENERIC, "", "Vorkath", true, flows, Confidence.CONFIRMED, "Exact fixture", null);
+        transaction.setAction(ActionKind.CAST);
+        transaction.setActionLabel(ActionLabel.of(spell));
+        return transaction;
+    }
+
+    /** The engine's per-attack tome charge: 3 astral + 2 nature, labelled by the tome. */
+    private static Transaction tomeCast(long at)
+    {
+        Transaction transaction = new Transaction(at, TransactionType.CONSUMPTION,
+            Context.GENERIC, "", "Vorkath", true, Arrays.asList(
+                new Flow(ASTRAL, "Astral rune", -3L, 146, -438L, PriceSource.GRAND_EXCHANGE),
+                new Flow(NATURE, "Nature rune", -2L, 163, -326L, PriceSource.GRAND_EXCHANGE)),
+            Confidence.CONFIRMED, "Exact fixture", null);
+        transaction.setAction(ActionKind.CAST);
+        transaction.setActionLabel(ActionLabel.of("Zorya's tome"));
+        return transaction;
+    }
+
     private static Transaction iceBurst(long at)
-    {        Transaction transaction = new Transaction(at, TransactionType.CONSUMPTION,
+    {
+        Transaction transaction = new Transaction(at, TransactionType.CONSUMPTION,
             Context.GENERIC, "", "Vorkath", true, Arrays.asList(
                 new Flow(CHAOS, "Chaos rune", -4L, 106, -424L, PriceSource.GRAND_EXCHANGE),
                 new Flow(DEATH, "Death rune", -2L, 188, -376L, PriceSource.GRAND_EXCHANGE),
@@ -290,6 +360,55 @@ public class LedgerDetailDisclosureTest
         assertEquals("Trident of the Seas", charges.cost.groups.get(0).name);
         assertTrue("Supplies keeps only non-charge costs", capture(engine, T0 + 2_000L,
             entry(LedgerData.CostView.SUPPLIES, null)).cost.groups.isEmpty());
+    }
+
+    /** Owner 2026-10-01 (F11): a Charges receipt names its confidence and its captured price. */
+    @Test
+    public void aNewGroupVisitRestartsTheUsedPager() throws Exception
+    {
+        Engine engine = session();
+        engine.session().addTransaction(manyRunes(T0 + 1_000L, "Ice Barrage"), 2_000, false);
+        engine.session().addTransaction(manyRunes(T0 + 2_000L, "Blood Barrage"), 2_000, false);
+        LedgerData overview = capture(engine, T0 + 10_000L, entry(LedgerData.CostView.SUPPLIES, null));
+        Semantics.Group first = groupNamed(overview.cost.groups, "Ice Barrage");
+        Semantics.Group second = groupNamed(overview.cost.groups, "Blood Barrage");
+        assertNotNull(first);
+        assertNotNull(second);
+        LedgerData firstData = capture(engine, T0 + 10_000L,
+            entry(LedgerData.CostView.SUPPLIES, null).withSelection(null, null, first.id));
+        LedgerData secondData = capture(engine, T0 + 10_000L,
+            entry(LedgerData.CostView.SUPPLIES, null).withSelection(null, null, second.id));
+
+        LedgerPage page = onEdt(() ->
+        {
+            LedgerPage created = new LedgerPage(new NoopActions(), id -> null);
+            created.apply(firstData);
+            return created;
+        });
+        assertEquals("the USED table pages with the Ledger's five rows", 2L,
+            (long) onEdt(() -> page.detailItems.pages()));
+        onEdt(() ->
+        {
+            page.detailItems.showPage(1);
+            return null;
+        });
+        assertEquals(1L, (long) onEdt(() -> page.detailItems.page));
+
+        onEdt(() ->
+        {
+            page.apply(secondData);
+            return null;
+        });
+        assertEquals("another group starts at the first page", 0L,
+            (long) onEdt(() -> page.detailItems.page));
+        onEdt(() ->
+        {
+            page.detailItems.showPage(1);
+            page.apply(firstData);
+            return null;
+        });
+        assertEquals("returning to the first group is a new visit", 0L,
+            (long) onEdt(() -> page.detailItems.page));
     }
 
     /** Owner 2026-10-01 (F11): a Charges receipt names its confidence and its captured price. */
@@ -434,7 +553,7 @@ public class LedgerDetailDisclosureTest
             Correction correction, long previewRevision)
         { return LedgerPage.CorrectionOutcome.REFUSED; }
         @Override public void split(String id, java.util.function.BiConsumer<long[], LedgerData.CorrectionPreview> previewed) { }
-        @Override public void undoCorrection() { }
+        @Override public void undoEdit() { }
         @Override public void refresh() { }
     }
 }

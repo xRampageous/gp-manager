@@ -12,7 +12,7 @@ import static org.junit.Assert.*;
 public class ChargedParentValuationTest {
     static final long OBLIGATOR_PRICE = 3_274_989_430L, TOME_PRICE = 55_400_000L;
 
-    static Valuation valuation(String overrides, boolean alch, boolean refuseQuotes) {
+    static Valuation valuation(String overrides, boolean refuseQuotes) {
         var config = new GpManagerConfig() {
             @Override public String manualPriceOverrides() { return overrides; }
         };
@@ -32,12 +32,11 @@ public class ChargedParentValuationTest {
                             : id == ItemID.ZORYAS_TOME_UNCHARGED ? TOME_PRICE
                             : id == ItemID.NATURERUNE ? 100 : 0;
                 }, id -> false, Valuation.Economy.NORMAL);
-        valuation.alch = alch;
         return valuation;
     }
 
     @Test public void zeroChargedQuotesUseTheirFullTradeableParents() {
-        var valuation = valuation("", false, false);
+        var valuation = valuation("", false);
         for (var entry : Map.of(ItemID.OBLIGATOR, OBLIGATOR_PRICE, ItemID.ZORYAS_TOME, TOME_PRICE).entrySet()) {
             Flow flow = valuation.value(Map.of(entry.getKey(), -2L)).get(0);
             assertEquals(entry.getValue().longValue(), flow.unitPrice);
@@ -47,28 +46,23 @@ public class ChargedParentValuationTest {
     }
 
     @Test public void directOverridesStayAuthoritativeWithoutMarketCalls() {
-        var valuation = valuation("34715=3500000000,34725=60000000", false, true);
+        var valuation = valuation("34715=3500000000,34725=60000000", true);
         assertEquals(3_500_000_000L, valuation.value(Map.of(ItemID.OBLIGATOR, 1L)).get(0).unitPrice);
         assertEquals(60_000_000L, valuation.value(Map.of(ItemID.ZORYAS_TOME, 1L)).get(0).unitPrice);
         assertEquals(PriceSource.MANUAL_OVERRIDE,
                 valuation.value(Map.of(ItemID.ZORYAS_TOME, 1L)).get(0).source());
     }
 
-    @Test public void ironmanAlchStillWinsAndFolioHasNoSaleProxy() {
-        for (int id : new int[]{ItemID.OBLIGATOR, ItemID.ZORYAS_TOME}) {
-            Flow flow = valuation("", true, false).value(Map.of(id, 1L)).get(0);
-            assertEquals(2_400_000, flow.unitPrice);
-            assertEquals(PriceSource.HIGH_ALCHEMY, flow.source());
-        }
+    @Test public void folioHasNoSaleProxy() {
         assertNull(CurrencyProxyCatalogue.PROXIES.get(ItemID.ARCHIVISTS_FOLIO));
-        Flow folio = valuation("", false, false).value(Map.of(ItemID.ARCHIVISTS_FOLIO, 1L)).get(0);
+        Flow folio = valuation("", false).value(Map.of(ItemID.ARCHIVISTS_FOLIO, 1L)).get(0);
         assertEquals(300, folio.unitPrice);
         assertEquals(PriceSource.HIGH_ALCHEMY, folio.source());
     }
 
     @Test public void oldFrozenAlchRowsAreNotRepricedOnRestore() {
         JsonCodec.bind(new Gson());
-        Engine engine = new Engine(valuation("", false, false), new TransactionClassifier(), ReviewFixesTest.CONFIG);
+        Engine engine = new Engine(valuation("", false), new TransactionClassifier(), ReviewFixesTest.CONFIG);
         engine.ensureSession(ReviewFixesTest.T0);
         var row = Tx.of(ReviewFixesTest.T0, TransactionType.GAIN, Context.GENERIC, "Old quote", true,
                 List.of(new Flow(ItemID.OBLIGATOR, "Obligator", 1, 2_400_000, 2_400_000,

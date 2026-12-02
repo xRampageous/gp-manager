@@ -83,7 +83,7 @@ public class RaidRouteTest {
             start();f.inv();remaining(30);f.nativeRaids.menu(f.click("Bank-all"),f.now());f.plugin.bankAll(771);
             remaining(0);f.plugin.chestChanged(811,f.containers.get(811));
             f.engine.markLoot(Map.of(565,20L),50,"Raid rewards","Tombs of Amascut");
-            var held=new ContainerSnapshot(Map.of(565,20L));f.engine.processIfDirty(held,f.now(),null);f.tick+=4;
+            var held=new Snapshot(Map.of(565,20L));f.engine.processIfDirty(held,f.now(),null);f.tick+=4;
             var take=f.engine.processIfDirty(held,f.now(),null);assertNotNull(take);f.plugin.transactionBooked(take,f.now());
             assertEquals(5000,f.net(f.id()));assertEquals(5000,f.engine.session().metrics(f.now()).net);
             assertEquals(2,f.engine.session().transactions().size());

@@ -55,8 +55,8 @@ public class ProductionRowLayoutTest
                             assertTrue(child.getX()+child.getWidth()<=row.getWidth());
                         }
                 }
-                // Optional offline artifact, outside the repository and without client/player data.
-                String output=System.getProperty("gp.production.preview");
+                // Offline artifact, only from ./gradlew productionRowPreview, outside the repository.
+                String output=System.getProperty("production.preview");
                 if(output!=null)
                 {
                     Path folder=Path.of(output);Files.createDirectories(folder);

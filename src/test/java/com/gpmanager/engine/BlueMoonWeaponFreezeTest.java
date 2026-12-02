@@ -33,7 +33,7 @@ public class BlueMoonWeaponFreezeTest
         int frozen;
         /** The logged-in account; null leaves it unknown, as an offline client reports. */
         Long hash;
-        final ContainerSnapshotFactory factory;
+        final SnapshotFactory factory;
 
         Harness()
         {
@@ -54,7 +54,7 @@ public class BlueMoonWeaponFreezeTest
                     }
                     return null;
                 });
-            factory = new ContainerSnapshotFactory(client, null);
+            factory = new SnapshotFactory(client, null);
         }
 
         ItemContainer worn()

@@ -62,7 +62,7 @@ public class GloryLastChargeTest
         Transaction step = settle(engine, held(GLORY, 1L), 1_600L);
         assertEquals(TransactionType.CONSUMPTION, step.type());
         assertEquals(ActionKind.SUPPLIES, step.action());
-        assertEquals(0, engine.getReviewRows(10_000L).size());
+        assertEquals(0, engine.getReviewRows().size());
         assertEquals("both legs priced at the same quote", 0L, engine.metrics(10_000L).net);
     }
 
@@ -71,12 +71,12 @@ public class GloryLastChargeTest
         return new Flow(itemId, name, quantity, 11_931, quantity * 11_931);
     }
 
-    private static ContainerSnapshot held(int itemId, long quantity)
+    private static Snapshot held(int itemId, long quantity)
     {
-        return new ContainerSnapshot(new HashMap<>(Map.of(itemId, quantity)));
+        return new Snapshot(new HashMap<>(Map.of(itemId, quantity)));
     }
 
-    private static Transaction settle(Engine engine, ContainerSnapshot snapshot, long firstTick)
+    private static Transaction settle(Engine engine, Snapshot snapshot, long firstTick)
     {
         assertNull(engine.processIfDirty(snapshot, firstTick, null));
         assertNull(engine.processIfDirty(snapshot, firstTick + 600L, null));

@@ -2,15 +2,31 @@
 #   alch_currencies.tsv; a missing definition or quote stays pending, never an invented value.
 # item id <TAB> RuneLite gameval ItemID name (or the item's name where no constant is used)
 # Proxy rows instead read: item id <TAB> proxy item id <TAB> units per proxy item or base/with-gloves <TAB> name.
+# Minnows buy raw sharks at the Fishing Trawler exchange; GP Per Hour uses the same 40:1 rate.
+21356	383	40	MINNOW
 # A shard costs a thirtieth of a crystal weapon seed: Pennant trades the seed for a crystal acorn,
 # whose ultracomposted tree yields about 30 shards, the OSRS Wiki's own shard cost (owner
 # 2026-11-07; the ultracompost adds well under 1%). The teleport-seed exchange read about 70% high,
 # above every way of turning a shard back into coins.
 # A tokkul reads at the uncut onyx exchange: 300,000 tokkul per onyx, or 260,000 while Karamja gloves are worn.
 6529	6571	300000/260000	TZHAAR_TOKEN
+24736	24844	1	Ring of endurance
 23866	GAUNTLET_CRYSTAL_SHARD
 23964	PRIF_CRYSTAL_SHARD_CRUSHED
 21656	FOSSIL_MERMAID_TEAR
+# Activity currencies (owner 2026-11-19, reversing 2026-11-03): these are stripped in
+#   minigame_items.tsv instead of alch-priced; they stay guarded currencies so a platform item
+#   mapping or market quote still never prices them.
+26792	ABYSSAL_PEARL
+25527	STAR_DUST
+21341	MGUILD_MINERALS
+12012	MOTHERLODE_NUGGET
+24711	HALLOWED_MARK
+24713	HALLOWED_MARK_2
+24714	HALLOWED_MARK_3
+24715	HALLOWED_MARK_4
+24716	HALLOWED_MARK_5
+24717	HALLOWED_MARK_25
 # A degrading Amulet of the damned is worth its full self until it turns to dust (OSRS Wiki).
 12853	12851	1	Amulet of the damned
 12746	BH_EMBLEM

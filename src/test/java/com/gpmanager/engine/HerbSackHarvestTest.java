@@ -55,9 +55,9 @@ public class HerbSackHarvestTest
         client.put("getLocalPlayer", ReviewFixesTest.proxy(Player.class,
             Collections.singletonMap("getWorldLocation", new WorldPoint(100, 100, 0))));
         p.client = ReviewFixesTest.proxy(Client.class, client);
-        p.containers = new ContainerSnapshotFactory(p.client, null)
+        p.containers = new SnapshotFactory(p.client, null)
         {
-            @Override ContainerSnapshot capture(boolean equipment, boolean pouch) { return FixtureReads.empty(); }
+            @Override Snapshot capture(boolean equipment, boolean pouch) { return FixtureReads.empty(); }
         };
         p.lookup = new ItemLookup(null)
         {
@@ -137,7 +137,7 @@ public class HerbSackHarvestTest
     @Test public void aClosedSackTakesNothing()
     {
         ReviewFixesTest.Plugin p = plugin(ItemID.SLAYER_HERB_SACK);
-        p.containers = new ContainerSnapshotFactory(p.client, null);
+        p.containers = new SnapshotFactory(p.client, null);
         chat(p, LINE);
         assertEquals(0L, ReviewFixesTest.qty(p, Inbox.BAG_GAIN));
     }
@@ -216,9 +216,9 @@ public class HerbSackHarvestTest
             ItemID.SHADES_COFFIN_BLACK_OPEN, ItemID.SHADES_COFFIN_SILVER_OPEN, ItemID.SHADES_COFFIN_GOLD_OPEN})
         {
             ReviewFixesTest.Plugin p = plugin(coffin);
-            p.containers = new ContainerSnapshotFactory(p.client, null)
+            p.containers = new SnapshotFactory(p.client, null)
             {
-                @Override ContainerSnapshot capture(boolean equipment, boolean pouch) { return FixtureReads.empty(); }
+                @Override Snapshot capture(boolean equipment, boolean pouch) { return FixtureReads.empty(); }
             };
             pickUp(p, ItemID.SHADE_BONES5);
             assertEquals(1L, ReviewFixesTest.qty(p, Inbox.BAG_GAIN));
@@ -280,7 +280,7 @@ public class HerbSackHarvestTest
         tick[0]++;
         p.bagSettle();
         p.engine.markDirty();
-        ContainerSnapshot held = new ContainerSnapshot(Map.of(FOX_MEAT, 1L));
+        Snapshot held = new Snapshot(Map.of(FOX_MEAT, 1L));
         p.engine.processIfDirty(held, ReviewFixesTest.T0 + 600, null);
         p.engine.processIfDirty(held, ReviewFixesTest.T0 + 1200, null);
         assertEquals("one physical meat at 100 GP must count once", 100L,

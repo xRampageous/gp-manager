@@ -58,17 +58,17 @@ public class RepricedBasisTest {
         var engine = engine(100, PriceSource.GRAND_EXCHANGE);
         gain(engine, NOW + 1);
         engine.recheck();
-        engine.setBaseline(new ContainerSnapshot(Map.of(ITEM, 1L, 995, 10_000L)));
+        engine.setBaseline(new Snapshot(Map.of(ITEM, 1L, 995, 10_000L)));
         var slots = new OfferSlots();
-        slots.observe(new OfferSlots.Snapshot(0, GrandExchangeOfferState.EMPTY, 0, 0, 0, 0, 0));
-        engine.noteGeOffer(slots.observe(new OfferSlots.Snapshot(0, GrandExchangeOfferState.SELLING,
+        slots.observe(new OfferSlots.Slot(0, GrandExchangeOfferState.EMPTY, 0, 0, 0, 0, 0));
+        engine.noteGeOffer(slots.observe(new OfferSlots.Slot(0, GrandExchangeOfferState.SELLING,
                 ITEM, 1, 0, 150, 0)).get(), "Iron dagger", NOW + 600);
         settle(engine, Map.of(995, 10_000L), NOW + 1200);
-        engine.noteGeOffer(slots.observe(new OfferSlots.Snapshot(0, GrandExchangeOfferState.SOLD,
+        engine.noteGeOffer(slots.observe(new OfferSlots.Slot(0, GrandExchangeOfferState.SOLD,
                 ITEM, 1, 1, 150, 147)).get(), "Iron dagger", NOW + 3600);
         settle(engine, Map.of(995, 10_147L), NOW + 4200);
         assertEquals(147, engine.metrics(NOW + 6000).net);
-        assertEquals(100, engine.marketRows().get(0).trackedBasisConsumedGp);
+        assertEquals(100, engine.marketRows().get(0).basisUsed);
         assertEquals(47, engine.marketRows().get(0).realizedResultGp);
         coverage(engine, 0, 0);
     }
@@ -76,7 +76,7 @@ public class RepricedBasisTest {
     private static void settle(Engine engine, Map<Integer, Long> inventory, long at) {
         engine.markDirty();
         for (int tick = 0; tick < 3; tick++)
-            engine.processIfDirty(new ContainerSnapshot(inventory), at + tick * 600, null);
+            engine.processIfDirty(new Snapshot(inventory), at + tick * 600, null);
     }
 
     @Test public void knownZeroIsCoverageRatherThanAnUnknownBasis() {

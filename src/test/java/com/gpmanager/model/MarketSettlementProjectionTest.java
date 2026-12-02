@@ -1,10 +1,13 @@
 package com.gpmanager;
 
 import java.util.Collections;
+import java.util.List;
+import java.util.Set;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -52,10 +55,126 @@ public class MarketSettlementProjectionTest
 
         assertEquals(MarketRows.Lifecycle.REALIZED, row.lifecycle);
         assertEquals(60L, MarketFacts.basisValueGp(record));
-        assertEquals(69L, row.observedSettlementGp);
-        assertEquals(-1L, row.settlementAdjustmentGp);
+        assertEquals(69L, row.cashGp);
+        assertEquals(-1L, row.adjustGp);
         assertEquals(9L, row.realizedResultGp);
         assertTrue(row.realized());
+    }
+
+    @Test
+    public void anOldNeutralDuplicateBeforeTheRealBookingKeepsTheProvenTax()
+    {
+        Transaction real = replaySettlement();
+        Transaction old = neutralReplaySettlement();
+        GeOffer record = lawSell("offer-a", real.id());
+        record.setSettlementId(old.id());
+        var row = MarketRows.rows(List.of(record), id -> id.equals(real.id()) ? real : old, null).get(0);
+
+        assertEquals(-2_000L, row.realizedResultGp);
+    }
+
+    @Test
+    public void anOldNeutralBookingSharesTheRealSalesFingerprint()
+    {
+        Transaction real = replaySettlement();
+        Transaction old = neutralReplaySettlement();
+
+        assertNotEquals(real.autoNet(), old.autoNet());
+        assertEquals(Semantics.settlementFingerprint(real, 563), Semantics.settlementFingerprint(old, 563));
+    }
+
+    @Test
+    public void twoSettlementIdsForOneSaleAreListedOnceEvenWithDifferentCoverage()
+    {
+        Transaction real = replaySettlement();
+        Transaction old = neutralReplaySettlement();
+        GeOffer record = lawSell("offer-a", real.id());
+        record.setSettlementId(old.id());
+        var row = MarketFacts.row(record);
+
+        var captured = Semantics.capture(List.of(real, old), List.of(row), Set.of("session-a"), null);
+
+        assertEquals(1, captured.groups.get(0).entries.size());
+    }
+
+    private static Transaction neutralReplaySettlement()
+    {
+        return new Transaction(1_000L, TransactionType.TRADE, Context.MARKET, "", "", false,
+            List.of(new Flow(563, "Law rune", -1_000L, 0L, 0L, PriceSource.UNPRICED),
+                new Flow(995, "Coins", 117_000L, 1L, 117_000L, PriceSource.FACE_VALUE)),
+            Confidence.CONFIRMED, "", null);
+    }
+
+    @Test
+    public void identicalReplayedSettlementsShareOnePresentationFingerprint()
+    {
+        Transaction first = replaySettlement();
+        Transaction second = replaySettlement();
+
+        assertNotEquals(first.id(), second.id());
+        assertEquals(Semantics.settlementFingerprint(first, 563), Semantics.settlementFingerprint(second, 563));
+    }
+
+    @Test
+    public void distinctOfferRowsAreNotFoldedByEqualEconomics()
+    {
+        Transaction first = replaySettlement();
+        Transaction second = replaySettlement();
+        var rows = MarketRows.rows(List.of(lawSell("offer-a", first.id()), lawSell("offer-b", second.id())),
+            id -> id.equals(first.id()) ? first : second, null);
+
+        var captured = Semantics.capture(List.of(first, second), rows, Set.of("session-a"), null);
+
+        assertEquals("two offers are two bookings", 2, captured.groups.get(0).entries.size());
+        assertEquals(2_000L, captured.groups.get(0).quantity);
+        assertEquals(-4_000L, captured.groups.get(0).value);
+    }
+
+    private static GeOffer lawSell(String offerId, String settlementId)
+    {
+        GeOffer record = new GeOffer(offerId, 0, GeOffer.Side.SELL, 563, "Law rune", 1_000, 119L,
+            1_000L, "session-a");
+        record.setCapturedQty(1_000); record.setFilledQty(1_000); record.setSpentGp(119_000);
+        record.setSettledQty(1_000); record.setSettledExecutionGp(119_000);
+        record.setSettledCashGp(117_000); record.setRealizedResultGp(-2_000);
+        record.setOfferState("SOLD"); record.setSettlementId(settlementId);
+        return record;
+    }
+
+    private static Transaction replaySettlement()
+    {
+        return new Transaction(1_000L, TransactionType.TRADE, Context.MARKET, "", "", true,
+            List.of(new Flow(563, "Law rune", -1_000L, 119L, -119_000L, PriceSource.GRAND_EXCHANGE),
+                new Flow(995, "Coins", 117_000L, 1L, 117_000L, PriceSource.FACE_VALUE)),
+            Confidence.CONFIRMED, "", null);
+    }
+
+    @Test
+    public void duplicateSettlementIdsAreListedOnce()
+    {
+        GeOffer record = sell(1_000, 1_000, 1_000, 0, 1_000, 119_000, 119_000, 0);
+        record.setSettlementId("s1");
+        record.setSettlementId("s1");
+        MarketRows.Row row = MarketFacts.row(record);
+
+        assertEquals(1, row.receiptIds().size());
+        assertEquals("s1", row.receiptIds().get(0));
+        assertTrue("the same settlement is not pushed into earlierSettlements",
+            record.earlierSettlements.isEmpty());
+    }
+
+    @Test
+    public void repeatedEarlierSettlementIsDeduped()
+    {
+        GeOffer record = sell(1_000, 1_000, 1_000, 0, 1_000, 119_000, 119_000, 0);
+        record.setSettlementId("s1");
+        record.setSettlementId("s2");
+        record.setSettlementId("s1");
+        MarketRows.Row row = MarketFacts.row(record);
+
+        assertEquals(2, row.receiptIds().size());
+        assertEquals("s1", row.receiptIds().get(0));
+        assertEquals("s2", row.receiptIds().get(1));
     }
 
     @Test

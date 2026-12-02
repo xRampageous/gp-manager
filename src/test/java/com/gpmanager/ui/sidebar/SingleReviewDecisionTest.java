@@ -38,8 +38,8 @@ public class SingleReviewDecisionTest
 
     private static ReviewRow row(String id)
     {
-        return new ReviewRow(id, "session", 1L, 0L,
-            Arrays.asList(new ReviewRow.Item(1, "Unpriced item", -1L, -10L)), -10L,
+        return new ReviewRow(id, "session", 1L,
+            Arrays.asList("Unpriced item"), -10L,
             "Needs a decision", EnumSet.allOf(Decision.class));
     }
 
@@ -70,7 +70,7 @@ public class SingleReviewDecisionTest
         @Override public LedgerPage.CorrectionOutcome correct(String id, Correction correction, long revision)
         { return LedgerPage.CorrectionOutcome.REFUSED; }
         @Override public void split(String id, java.util.function.BiConsumer<long[], LedgerData.CorrectionPreview> previewed) { }
-        @Override public void undoCorrection() { }
+        @Override public void undoEdit() { }
         @Override public void decide(String id, Decision decision)
         {
             decidedTransactionId = id;

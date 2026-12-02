@@ -72,6 +72,24 @@ public class SessionOwnershipTest
     }
 
     @Test
+    public void aManualPauseSurvivesRestartAndTheGameplayResumeDoesNotLiftIt()
+    {
+        Engine engine = engine(10);
+        engine.ensureSession(1_000L);
+        engine.togglePause(2_000L);
+        assertTrue(engine.session().paused);
+
+        Engine restored = engine(10);
+        restored.restore(engine.savedState(), SafeMath.now());
+
+        assertEquals("a restart keeps who paused the run", PauseReason.MANUAL,
+            restored.session().pauseReason());
+        assertFalse("the gameplay resume policy never lifts a manual pause",
+            restored.resume(3_000L, PauseReason.LIFECYCLE, PauseReason.IDLE, PauseReason.RECOVERY));
+        assertTrue(restored.session().paused);
+    }
+
+    @Test
     public void startCreatesARunningGeneralOwnerWhenAutoStartWasDisabled()
     {
         Engine engine = engine(10);
@@ -186,8 +204,8 @@ public class SessionOwnershipTest
         assertEquals(PauseReason.MANUAL, engine.freePlay().pauseReason());
     }
 
-    private static ContainerSnapshot snapshot(long coins)
+    private static Snapshot snapshot(long coins)
     {
-        return new ContainerSnapshot(Collections.singletonMap(995, coins));
+        return new Snapshot(Collections.singletonMap(995, coins));
     }
 }

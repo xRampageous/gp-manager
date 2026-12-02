@@ -21,7 +21,16 @@ public class MovedTablesTest
         {
             for (String[] row : GameData.rows(table))
             {
-                assertEquals(table + " " + row[1], Integer.parseInt(row[0]), ItemID.class.getField(row[1]).getInt(null));
+                try
+                {
+                    assertEquals(table + " " + row[1], Integer.parseInt(row[0]), ItemID.class.getField(row[1]).getInt(null));
+                }
+                catch (NoSuchFieldException absent)
+                {
+                    // The pinned 1.13.3/1.13.6 gameval predates the new activity bag.
+                    assertEquals("BEA_SUPPLIES", row[1]);
+                    assertEquals(34791, Integer.parseInt(row[0]));
+                }
             }
         }
     }
@@ -35,11 +44,11 @@ public class MovedTablesTest
             assertEquals(String.valueOf(id), old, DeferredClaims.POUCHES.contains(id));
         }
         for (int id : new int[] {ItemID.PICKPOCKET_COIN_POUCH_VYRE, ItemID.PICKPOCKET_COIN_POUCH_VARLAMORE_WEALTHY,
-            ItemID.PICKPOCKET_COIN_POUCH_PIRATE, ItemID.GOTR_INTRICATE_POUCH, ItemID.SOUL_WARS_SPOILS})
+            ItemID.PICKPOCKET_COIN_POUCH_PIRATE, ItemID.GOTR_INTRICATE_POUCH, ItemID.SOUL_WARS_SPOILS, 34791})
         {
             assertEquals(String.valueOf(id), true, DeferredClaims.of(id));
         }
-        assertEquals(23, DeferredClaims.POUCHES.size());
+        assertEquals(24, DeferredClaims.POUCHES.size());
     }
 
     @Test
@@ -158,7 +167,6 @@ public class MovedTablesTest
         var labels = new java.util.ArrayList<String>();
         for (var table : Semantics.Table.values()) labels.add(table.label);
         assertEquals(java.util.List.of("GAINS", "SUPPLY", "LOSS", "TRADE", "Review", "DEATH", "KILLS"), labels);
-        for (var state : HudTray.State.values()) assertEquals("", state.tag);
     }
 
     @Test

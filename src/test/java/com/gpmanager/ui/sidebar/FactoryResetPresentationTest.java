@@ -37,7 +37,7 @@ public class FactoryResetPresentationTest
         GpManagerConfig config = testConfig();
         Path directory = temporary.newFolder().toPath();
         SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), false);
-        OrderedPersistenceWriter writer = new OrderedPersistenceWriter(repository);
+        PersistenceWriter writer = new PersistenceWriter(repository);
         Engine engine = new Engine(deltas -> Collections.emptyList(),
             new TransactionClassifier(), config);
         Persistence coordinator = new Persistence(null,
@@ -88,7 +88,7 @@ public class FactoryResetPresentationTest
         GpManagerConfig config = testConfig();
         Path directory = temporary.newFolder().toPath();
         SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), false);
-        OrderedPersistenceWriter writer = new OrderedPersistenceWriter(repository);
+        PersistenceWriter writer = new PersistenceWriter(repository);
         Engine engine = new Engine(deltas -> Collections.emptyList(),
             new TransactionClassifier(), config);
         // No bound identity: the coordinator refuses the destructive replace.
@@ -136,9 +136,9 @@ public class FactoryResetPresentationTest
     {
         for (int k = 0; k < 3; k++)
         {
-            builder.tray.kill("Vorkath", now + k, false);
+            builder.tray.kill("Vorkath");
         }
-        builder.tray.booked(receipt(now, flow(11286, "Draconic visage", 1L, 2_500_000)), now, false, now);
+        builder.tray.booked(receipt(now, flow(11286, "Draconic visage", 1L, 2_500_000)), now, now);
     }
 
     private static HudFrame render(HudBuilder builder, Engine engine, long now) throws Exception

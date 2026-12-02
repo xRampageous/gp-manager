@@ -38,7 +38,7 @@ public class AllRaidChestMatrixTest {
                     default:return null;
                 }
             });
-            plugin.containers=new ContainerSnapshotFactory(plugin.client,null);
+            plugin.containers=new SnapshotFactory(plugin.client,null);
             plugin.targets=GpManagerPluginProbe.tracker(plugin.client,engine,plugin.config);
             plugin.charges=new ChargeIntake(plugin.client,null,plugin.config,engine,null);
         }

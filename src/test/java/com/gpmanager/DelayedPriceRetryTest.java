@@ -8,7 +8,7 @@ public class DelayedPriceRetryTest {
  @Before public void setup(){old=SafeMath.clock;SafeMath.clock=()->START;JsonCodec.bind(new com.google.gson.Gson());}
  @After public void restore(){SafeMath.clock=old;}
  void freshQueue(DelayedPriceFixture h,Transaction row){h.engine.doseRetries.clear();h.engine.queueDose(h.engine.session(),row);}
- void tick(DelayedPriceFixture h,long at){h.engine.processIfDirty(new ContainerSnapshot(Map.of(139,1L)),at,null);}
+ void tick(DelayedPriceFixture h,long at){h.engine.processIfDirty(new Snapshot(Map.of(139,1L)),at,null);}
  String json(Object value){return new com.google.gson.Gson().toJson(value);}
  @Test public void newlyBookedReviewRecoversThroughTheNativeTickPath(){
   var h=new DelayedPriceFixture();var row=h.sip();assertEquals(1,h.engine.doseRetries.size());
@@ -39,7 +39,7 @@ public class DelayedPriceRetryTest {
  }
  @Test public void playerCorrectionsAfterQueueingRemainUntouched(){
   for(boolean undo:new boolean[]{false,true}){
-   var h=new DelayedPriceFixture();var row=h.sip();freshQueue(h,row);assertTrue(h.engine.correctTransaction(row.id(),Correction.IGNORE,"owner"));if(undo)assertTrue(h.engine.undoCorrection());
+   var h=new DelayedPriceFixture();var row=h.sip();freshQueue(h,row);assertTrue(FixtureReads.correct(h.engine, row.id(),Correction.IGNORE,"owner"));if(undo)assertTrue(h.engine.undoEdit());
    String before=json(row);h.ready();h.engine.retryDose(START+60000);assertEquals(before,json(row));assertEquals(0,h.engine.metrics(START+60000).net);
   }
  }
@@ -56,6 +56,15 @@ public class DelayedPriceRetryTest {
   var draft=h.engine.prepareProfile("other",SaveCopies.copy(other.engine.savedState()),START+10000);h.engine.installProfile(draft,"other");assertEquals(1,h.engine.doseRetries.size());h.ready();h.engine.retryDose(START+60000);
   assertEquals(before,json(oldRow));assertFalse(ReviewRules.needsReview(h.engine.session().transactions.get(0)));assertEquals(newRow.id(),h.engine.session().transactions.get(0).id());
  }
+ @Test public void aHistorySessionsDoseRetrySurvivesProfileInstall(){
+  var h=new DelayedPriceFixture();h.engine.startCustom("Old",START);h.sip();h.engine.finishCustom(START+5000);
+  var draft=h.engine.prepareProfile("other",SaveCopies.copy(h.engine.savedState()),START+10000);
+  h.engine.installProfile(draft,"other");
+  var history=h.engine.history.stream().filter(s->"Old".equals(s.name())).findFirst().orElseThrow();
+  var row=history.transactions().get(0);assertTrue(ReviewRules.needsReview(row));h.ready();
+  h.engine.retryDose(START+60000);assertFalse(ReviewRules.needsReview(row));
+ }
+
  @Test public void pausedTrackingDoesNotConsumeRetryAttempts(){
   var h=new DelayedPriceFixture();var row=h.sip();freshQueue(h,row);h.engine.session().pause(START+5000,PauseReason.MANUAL);h.ready();tick(h,START+60000);
   assertTrue(ReviewRules.needsReview(row));assertEquals(0,h.engine.doseRetries.peek().attempts);

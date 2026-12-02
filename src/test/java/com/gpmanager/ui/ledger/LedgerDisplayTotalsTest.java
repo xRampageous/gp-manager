@@ -56,8 +56,8 @@ public class LedgerDisplayTotalsTest {
             var row=LiveCategoryLayoutTest.marketRow(engine);
             row.presentationId="offer"+index;row.itemId=item;row.itemName="Market item "+index;
             row.settlementId=receipt.id();row.timestampEpochMillis=NOW+index;
-            row.realizedResultGp=value;row.observedSettlementGp=1;
-            row.trackedBasisConsumedGp=value<0?Math.abs(value)+1:0;
+            row.realizedResultGp=value;row.cashGp=1;
+            row.basisUsed=value<0?Math.abs(value)+1:0;
             rows.add(row);
         }
         return engine;
@@ -90,7 +90,7 @@ public class LedgerDisplayTotalsTest {
         for(var flows:List.of(List.of(gain,nature,water,earth,bone),List.of(nature,water,earth,bone,gain))) {
             var row=peaches(NOW,flows);
             var group=SemanticProbe.capture(List.of(row),List.of(),"",null).groups.get(0);
-            var card=LedgerData.cards(group).get(0);
+            var card=LedgerDetailProbe.cards(group).get(0);
             System.out.println("mixed spell canonical="+row.net()+" headline="+group.value+" detail="+card.value);
             assertEquals("card is correct",row.net(),card.value);
             correct &= row.net()==group.value;
@@ -103,7 +103,7 @@ public class LedgerDisplayTotalsTest {
         for(int index=0;index<5;index++)session.addTransaction(peaches(NOW+index,List.of(
                 priced(6883,"Peach",1,2*unit),priced(561,"Nature rune",-2,unit/2),priced(526,"Bones",-1,0))),2000,false);
         var group=SemanticProbe.capture(session.transactions(),List.of(),"",null).groups.get(0);
-        var items=LedgerData.itemTotals(group);
+        var items=LedgerDetailProbe.itemTotals(group);
         System.out.println("grouped spell canonical="+session.metrics(NOW+10).net+" headline="+group.value
                 +" items="+items.get(0).value+","+items.get(1).value);
         assertEquals(0,session.metrics(NOW+10).net);
@@ -135,10 +135,10 @@ public class LedgerDisplayTotalsTest {
                 market.presentationId="offer"+index;market.itemId=ids[index];market.itemName=names[index];
                 market.settlementId=receipt.id();market.timestampEpochMillis=NOW+index;
                 market.realizedResultGp=4_000_000_000_000_000_000L;
-                market.observedSettlementGp=market.realizedResultGp;market.trackedBasisConsumedGp=0;
+                market.cashGp=market.realizedResultGp;market.basisUsed=0;
                 markets.add(market);
             }
-            var data=LedgerData.capture(engine,NOW+1000,LedgerData.Entry.current());
+            var data=FixtureReads.ledger(engine,NOW+1000,LedgerData.Entry.current());
             var page=new LedgerPage(ReviewFixesTest.proxy(LedgerPage.Actions.class,Map.of()),id->null);
             page.apply(data);
             System.out.println("market canonical="+engine.metrics(NOW+1000).net+" model="+data.market.total
@@ -173,7 +173,7 @@ public class LedgerDisplayTotalsTest {
         var projection=SemanticProbe.capture(engine.session().transactions(),List.of(),"",null);
         assertEquals(1,projection.groups.size());
         assertEquals(0,engine.metrics(NOW+100).net);
-        assertEquals(0,Semantics.summarize(projection.groups).net());
+        assertEquals(0,FixtureReads.summarize(projection.groups).net());
         assertEquals(0,LedgerData.tableData(projection.groups,false).total);
     }
 
@@ -185,7 +185,7 @@ public class LedgerDisplayTotalsTest {
         assertEquals(2,snapshot.recent.size());
         assertEquals(0,snapshot.net);
         assertEquals(Fmt.signed(0),recentTotal(snapshot));
-        var data=LedgerData.capture(engine,NOW+100,LedgerData.Entry.current());
+        var data=FixtureReads.ledger(engine,NOW+100,LedgerData.Entry.current());
         assertEquals(0,data.total.net());
         assertTrue(data.balanced);
     }
@@ -198,7 +198,7 @@ public class LedgerDisplayTotalsTest {
         var group=SemanticProbe.capture(List.of(row),List.of(),"",null).groups.get(0);
         assertEquals(-Long.MAX_VALUE,row.net());
         assertEquals(row.net(),group.value);
-        assertEquals(group.value,LedgerData.cards(group).get(0).value);
+        assertEquals(group.value,LedgerDetailProbe.cards(group).get(0).value);
     }
 
     @Test public void negativeRecentSubtotalClampsInsteadOfWrapping() throws Exception {
@@ -219,7 +219,7 @@ public class LedgerDisplayTotalsTest {
 
     @Test public void tradeNegativeSubtotalUsesTheCorrectCostMagnitude() throws Exception {
         var engine=market(-UNIT,-UNIT,-UNIT);
-        var data=LedgerData.capture(engine,NOW+100,LedgerData.Entry.current());
+        var data=FixtureReads.ledger(engine,NOW+100,LedgerData.Entry.current());
         assertEquals(-Long.MAX_VALUE,engine.metrics(NOW+100).net);
         assertEquals(-Long.MAX_VALUE,data.market.total);
         assertEquals(Fmt.signed(-Long.MAX_VALUE),tradeTotal(data));
@@ -229,7 +229,7 @@ public class LedgerDisplayTotalsTest {
         for(var values:new long[][]{{UNIT,UNIT,UNIT,-300},{-300,UNIT,UNIT,UNIT},
                 {-UNIT,-UNIT,-UNIT,300},{300,-UNIT,-UNIT,-UNIT}}) {
             var engine=market(values);
-            var data=LedgerData.capture(engine,NOW+100,LedgerData.Entry.current());
+            var data=FixtureReads.ledger(engine,NOW+100,LedgerData.Entry.current());
             assertEquals(engine.metrics(NOW+100).net,data.market.total);
             assertEquals(Fmt.signed(data.market.total),tradeTotal(data));
             assertEquals(data.net,data.total.net());
@@ -240,7 +240,7 @@ public class LedgerDisplayTotalsTest {
         var engine=market(UNIT,UNIT,UNIT,-300);
         for(var entry:List.of(LedgerData.Entry.current().withSearch("Market item 1"),
                 LedgerData.Entry.current().live(Semantics.Table.MARKET).withSearch("Market item 1"))) {
-            var data=LedgerData.capture(engine,NOW+100,entry);
+            var data=FixtureReads.ledger(engine,NOW+100,entry);
             assertEquals(1,data.market.groups.size());
             assertEquals(UNIT,data.market.total);
             assertEquals(Fmt.signed(UNIT),tradeTotal(data));
@@ -261,7 +261,7 @@ public class LedgerDisplayTotalsTest {
         var engine=market(0);
         var row=engine.marketRows().get(0);
         row.coverage=MarketRows.Coverage.FULLY_UNKNOWN;
-        row.realizedResultGp=0;row.realizedResultCorrectionAware=false;row.observedSettlementGp=500;
+        row.realizedResultGp=0;row.resultKnown=false;row.cashGp=500;
         var snapshot=LiveSnapshot.capture(engine,NOW+100,LiveContext.NONE);
         assertEquals(1,snapshot.recent.size());
         assertTrue(snapshot.recent.get(0).amount);
@@ -281,8 +281,8 @@ public class LedgerDisplayTotalsTest {
                     .mapToLong(group->group.value).sum());
             assertEquals(-10,result.groups.stream().filter(group->group.table==Semantics.Table.COSTS_SUPPLIES)
                     .mapToLong(group->group.value).sum());
-            assertEquals(80,Semantics.summarize(result.groups).net());
-            assertEquals(2,Semantics.summarize(result.groups).receipts);
+            assertEquals(80,FixtureReads.summarize(result.groups).net());
+            assertEquals(2,FixtureReads.summarize(result.groups).receipts);
             assertEquals(100,gain.flows().get(0).unitPrice);
             assertEquals(10,cost.flows().get(0).unitPrice);
         }
@@ -295,7 +295,7 @@ public class LedgerDisplayTotalsTest {
         session.retainedCosts=300;
         session.compactedTransactionCount=1;
         long revision=engine.revision();
-        var data=LedgerData.capture(engine,NOW+100,LedgerData.Entry.current());
+        var data=FixtureReads.ledger(engine,NOW+100,LedgerData.Entry.current());
         assertEquals(Long.MAX_VALUE-320,engine.metrics(NOW+100).net);
         assertEquals(engine.metrics(NOW+100).net,data.net);
         assertTrue(data.compacted);

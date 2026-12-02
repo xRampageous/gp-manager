@@ -7,6 +7,8 @@ import org.junit.Test;
 
 import static com.gpmanager.SwingTestSupport.onEdt;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -114,6 +116,205 @@ public class SidebarWidthStressTest
         });
         assertTrue("the header fits the sidebar: " + onEdt(() -> table.header.getPreferredSize()),
             onEdt(() -> table.header.getPreferredSize().width) <= SIDEBAR);
+    }
+
+    @Test
+    public void theActivityHeaderFitsStart() throws Exception
+    {
+        Engine engine = PresentationLifecycleTest.engine();
+        SidebarPanel panel = onEdt(() ->
+        {
+            SidebarPanel created = new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null);
+            created.shell.show(Shell.GRINDS);
+            SidebarPanelProbe.refresh(created);
+            return created;
+        });
+        assertNull("Grinds has no page bar", onEdt(() -> panel.plans.pageBar()));
+        assertNotNull("Start lives in the CURRENT section",
+            onEdt(() -> DirectHeaderControlsTest.find(panel.plans.runLists, "Start")));
+    }
+
+    @Test
+    public void theLiveGrindsSectionKeepsEndMenuAndNetAtEveryWidth() throws Exception
+    {
+        Engine engine = PresentationLifecycleTest.engine();
+        String name = "Fishing trawler veteran of the north with a very long expedition name";
+        SavedState.SavedGrind plan = engine.saveGrind(name, 5_000_000L, 3_600_000L, true);
+        engine.startGrind(name, plan.id(), null, null, NOW);
+        engine.session().addTransaction(booked(NOW + 1_000L, "Twisted bow", 20997, 1L,
+            2_147_483_647, 2_147_483_647L), 2_000, false);
+        SidebarPanel panel = onEdt(() ->
+        {
+            SidebarPanel created = new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null);
+            created.shell.show(Shell.GRINDS);
+            SidebarPanelProbe.refresh(created);
+            return created;
+        });
+        for (int width : new int[]{213, 225, 300})
+        {
+            onEdt(() -> { panel.plans.runLists.setSize(width, 300); panel.plans.applySections(); return null; });
+            javax.swing.JComponent section = onEdt(() -> SidebarPanelProbe.grindsSection(panel, plan.id()));
+            assertTrue("the live section exists at " + width, section != null);
+            javax.swing.JComponent header = onEdt(() -> (javax.swing.JComponent) section);
+            javax.swing.JLabel currentBand = onEdt(() -> DirectHeaderControlsTest.labelContaining(
+                panel.plans.runLists, GameData.msg("currentBand") + " ·"));
+            assertTrue("the CURRENT band fits " + width,
+                onEdt(() -> currentBand.getPreferredSize().width) <= width);
+            javax.swing.JLabel title = onEdt(() -> labelWithTooltip(header, name));
+            onEdt(() -> { DirectHeaderControlsTest.size(section, width);
+                sizeHeader(header, width); return null; });
+            assertTrue("a long name is bounded with an ellipsis: " + title.getText(),
+                title.getText().endsWith("\u2026"));
+            assertTrue("the header keeps two compact rows: " + header.getHeight(),
+                header.getHeight() <= 2 * 22 + 5);
+            for (java.awt.Component child : onEdt(() -> header.getComponents()))
+            {
+                java.awt.Rectangle box = onEdt(() -> DirectHeaderControlsTest.bounds(child, header));
+                assertTrue("header content stays inside " + width + ": " + box,
+                    box.x >= 0 && box.getMaxX() <= header.getWidth());
+            }
+            assertTrue("Net renders", onEdt(() ->
+                DirectHeaderControlsTest.labelContaining(section, Fmt.signed(2_147_483_647L)) != null));
+            assertTrue("the full name stays in a tooltip",
+                onEdt(() -> DirectHeaderControlsTest.anyLabelTooltip(section, name)));
+            assertTrue("Grind stays visible", onEdt(() -> DirectHeaderControlsTest.find(header, "Grind") != null));
+            assertNotNull("Stop stays in the CURRENT section", onEdt(() -> DirectHeaderControlsTest.find(panel.plans.runLists, "Stop")));
+            assertTrue("the Activity menu stays visible",
+                onEdt(() -> DirectHeaderControlsTest.find(header, "···") != null));
+        }
+    }
+
+    @Test
+    public void longRunNamesSqueezeAtEveryWidthAndKeepTheFullTip() throws Exception
+    {
+        Engine engine = PresentationLifecycleTest.engine();
+        long now = System.currentTimeMillis() - 2L * 60_000L;
+        String name = "RunLongName Alpha Beta Gamma Delta Epsilon";
+        SavedState.SavedGrind plan = engine.saveGrind(name, null, null, false);
+        engine.startGrind(name, plan.id(), null, null, now - 3L * 3_600_000L);
+        engine.session().addTransaction(booked(now - 3L * 3_600_000L + 1_000L, "Twisted bow", 20997, 1L, 500, 500L), 2_000, false);
+        String firstId = engine.session().id();
+        engine.finishCustom(now - 2L * 3_600_000L);
+        engine.startGrind(name, plan.id(), null, null, now);
+        engine.session().addTransaction(booked(now + 1_000L, "Twisted bow", 20997, 1L, 500, 500L), 2_000, false);
+        SidebarPanel panel = onEdt(() ->
+        {
+            SidebarPanel created = new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null);
+            created.shell.show(Shell.GRINDS);
+            SidebarPanelProbe.refresh(created);
+            return created;
+        });
+        for (int width : new int[]{213, 225, 300})
+        {
+            Table previous = panel.plans.previous;
+            assertTrue("the previous run is listed at " + width, previous.isVisible());
+            Table.Row row = onEdt(() -> TableRows.row(previous, "", firstId));
+            assertNotNull("the previous run row is present at " + width, row);
+            assertTrue("the previous row keeps its full name", row.name.startsWith("RunLongName"));
+            assertTrue("the Previous header fits " + width,
+                onEdt(() -> previous.header.getPreferredSize().width) <= width);
+        }
+    }
+
+    @Test
+    public void thePreviousBandFitsAtEveryWidth() throws Exception
+    {
+        Engine engine = PresentationLifecycleTest.engine();
+        engine.ensureSession(NOW);
+        TargetFreshStartTest.coins(engine, NOW + 1_000L, 500L);
+        engine.startFreePlayOver(NOW + 2L * 60_000L);
+        TargetFreshStartTest.coins(engine, NOW + 3L * 60_000L, 700L);
+        SidebarPanel panel = onEdt(() ->
+        {
+            SidebarPanel created = new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null);
+            created.shell.show(Shell.GRINDS);
+            SidebarPanelProbe.refresh(created);
+            return created;
+        });
+        for (int width : new int[]{213, 225, 300})
+        {
+            Table previous = onEdt(() -> panel.plans.previous);
+            assertTrue("Previous is visible at " + width, previous.isVisible());
+            onEdt(() -> { DirectHeaderControlsTest.size(previous, width - 2 * Kit.GAP); return null; });
+            assertTrue("the Previous title starts correctly", TableRows.title(previous).startsWith("PREVIOUS"));
+            assertTrue("the previous session row is named at " + width,
+                onEdt(() -> TableRows.names(previous)).stream().anyMatch(name -> name.startsWith("Free play")));
+            assertTrue("the Previous header fits " + width,
+                onEdt(() -> previous.header.getPreferredSize().width) <= width);
+        }
+    }
+
+    private static void sizeHeader(javax.swing.JComponent header, int width)
+    {
+        header.setSize(width, 200);
+        ActivityHeaderLayoutTest.layout(header);
+        DirectHeaderControlsTest.resize(header);
+        header.setSize(width, header.getPreferredSize().height);
+        ActivityHeaderLayoutTest.layout(header);
+    }
+
+    private static javax.swing.JLabel labelWithTooltip(java.awt.Component root, String text)
+    {
+        if (root instanceof javax.swing.JLabel && ((javax.swing.JLabel) root).getToolTipText() != null
+            && ((javax.swing.JLabel) root).getToolTipText().contains(text))
+        {
+            return (javax.swing.JLabel) root;
+        }
+        if (root instanceof java.awt.Container)
+        {
+            for (java.awt.Component child : ((java.awt.Container) root).getComponents())
+            {
+                javax.swing.JLabel found = labelWithTooltip(child, text);
+                if (found != null)
+                {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static void resizeLabels(java.awt.Component root)
+    {
+        if (root instanceof javax.swing.JLabel)
+        {
+            DirectHeaderControlsTest.resize(root);
+        }
+        if (root instanceof java.awt.Container)
+        {
+            for (java.awt.Component child : ((java.awt.Container) root).getComponents())
+            {
+                resizeLabels(child);
+            }
+        }
+    }
+
+    private static javax.swing.JLabel ellipsizedLabel(java.awt.Component root, String prefix, String full)
+    {
+        if (root instanceof javax.swing.JLabel)
+        {
+            javax.swing.JLabel label = (javax.swing.JLabel) root;
+            String text = label.getText();
+            java.awt.Component parent = label.getParent();
+            if (text.startsWith(prefix) && text.endsWith("\u2026") && parent instanceof javax.swing.JComponent
+                && ((javax.swing.JComponent) parent).getToolTipText() != null
+                && ((javax.swing.JComponent) parent).getToolTipText().contains(full))
+            {
+                return label;
+            }
+        }
+        if (root instanceof java.awt.Container)
+        {
+            for (java.awt.Component child : ((java.awt.Container) root).getComponents())
+            {
+                javax.swing.JLabel found = ellipsizedLabel(child, prefix, full);
+                if (found != null)
+                {
+                    return found;
+                }
+            }
+        }
+        return null;
     }
 
     private static Transaction booked(long at, String name, int itemId, long quantity, int unitPrice, long value)

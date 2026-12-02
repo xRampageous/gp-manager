@@ -25,13 +25,13 @@ public class BankVisibilityRegressionTest
                 return flows;
             }, new TransactionClassifier(), config);
             engine.ensureSession(1000);
-            ContainerSnapshot held = new ContainerSnapshot(Collections.singletonMap(itemId, 1L));
+            Snapshot held = new Snapshot(Collections.singletonMap(itemId, 1L));
             engine.setBaseline(consuming ? held : FixtureReads.empty());
             // The same bank visibility decision used by the production tick adapter.
             if (bankOpen(false)) engine.bankOpened(6);
             else engine.bankClosed();
             engine.markDirty();
-            ContainerSnapshot next = consuming ? FixtureReads.empty() : held;
+            Snapshot next = consuming ? FixtureReads.empty() : held;
             engine.processIfDirty(next, 1600, null);
             assertEquals(consuming ? TransactionType.CONSUMPTION : TransactionType.GAIN,
                 engine.processIfDirty(next, 2200, null).type());

@@ -41,7 +41,7 @@ public class GeCustodyTickTest
         engine.startCustom("Trading", T0);
         inventory.put(COINS, 1_000_000L);
         inventory.put(SHARK, 60L);
-        engine.setBaseline(new ContainerSnapshot(inventory));
+        engine.setBaseline(new Snapshot(inventory));
         OfferSlots ledger = new OfferSlots();
         long t = T0 + 10_000L;
         // Two identical sold offers: one collect's cash matches either, so it is a tie.
@@ -91,14 +91,14 @@ public class GeCustodyTickTest
     private static void offer(Engine engine, OfferSlots ledger, int slot,
         GrandExchangeOfferState state, int traded, int spent, long at)
     {
-        ledger.observe(new OfferSlots.Snapshot(slot, state, SHARK, 30, traded, 978, spent))
+        ledger.observe(new OfferSlots.Slot(slot, state, SHARK, 30, traded, 978, spent))
             .ifPresent(transition -> engine.noteGeOffer(transition, "Shark", at));
     }
 
     private static void settle(Engine engine, Map<Integer, Long> inventory, long at)
     {
         engine.markDirty();
-        ContainerSnapshot snapshot = new ContainerSnapshot(inventory);
+        Snapshot snapshot = new Snapshot(inventory);
         engine.processIfDirty(snapshot, at, null);
         engine.processIfDirty(snapshot, at + 1L, null);
     }

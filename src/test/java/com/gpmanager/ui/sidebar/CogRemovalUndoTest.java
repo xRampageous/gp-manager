@@ -59,7 +59,7 @@ public class CogRemovalUndoTest {
     @Test public void theCogRestoresTheRemovedBookingAndOriginalQuote() throws Exception {
         var fixture = new Fixture();
         var row = fixture.book(1275, 18_635, NOW + 1);
-        assertTrue(fixture.engine.correctTransaction(row.id(), Correction.IGNORE, "Removed by player"));
+        assertTrue(FixtureReads.correct(fixture.engine, row.id(), Correction.IGNORE, "Removed by player"));
         var action = fixture.action("Undo last removal");
         assertTrue(action.isEnabled());
         onEdt(() -> { action.doClick(); return null; });
@@ -92,10 +92,10 @@ public class CogRemovalUndoTest {
     @Test public void staleMenusCannotUndoANewerCorrection() throws Exception {
         var fixture = new Fixture();
         var first = fixture.book(1275, 18_635, NOW + 1);
-        assertTrue(fixture.engine.correctTransaction(first.id(), Correction.IGNORE, "first"));
+        assertTrue(FixtureReads.correct(fixture.engine, first.id(), Correction.IGNORE, "first"));
         var stale = fixture.action("Undo last removal");
         var second = fixture.book(10499, 600, NOW + 2);
-        assertTrue(fixture.engine.correctTransaction(second.id(), Correction.IGNORE, "second"));
+        assertTrue(FixtureReads.correct(fixture.engine, second.id(), Correction.IGNORE, "second"));
         onEdt(() -> { stale.doClick(); return null; });
         assertEquals(Correction.IGNORE, first.correction());
         assertEquals(Correction.IGNORE, second.correction());
@@ -108,9 +108,9 @@ public class CogRemovalUndoTest {
     @Test public void laterNonRemovalCorrectionsAreLabelledAndUndoneHonestly() throws Exception {
         var fixture = new Fixture();
         var removed = fixture.book(1275, 18_635, NOW + 1);
-        assertTrue(fixture.engine.correctTransaction(removed.id(), Correction.IGNORE, "removed"));
+        assertTrue(FixtureReads.correct(fixture.engine, removed.id(), Correction.IGNORE, "removed"));
         var other = fixture.book(995, 600, NOW + 2);
-        assertTrue(fixture.engine.correctTransaction(other.id(), Correction.COST, "cost"));
+        assertTrue(FixtureReads.correct(fixture.engine, other.id(), Correction.COST, "cost"));
         fixture.click("Undo latest correction");
         assertEquals(Correction.AUTO, other.correction());
         assertEquals(Correction.IGNORE, removed.correction());
@@ -122,7 +122,7 @@ public class CogRemovalUndoTest {
         for (int scenario = 0; scenario < 3; scenario++) {
             var fixture = new Fixture();
             var row = fixture.book(1275, 18_635, NOW + 1);
-            assertTrue(fixture.engine.correctTransaction(row.id(), Correction.IGNORE, "removed"));
+            assertTrue(FixtureReads.correct(fixture.engine, row.id(), Correction.IGNORE, "removed"));
             var action = fixture.action("Undo last removal");
             var queue = new ArrayList<Runnable>();
             if (scenario == 1) {
@@ -145,7 +145,7 @@ public class CogRemovalUndoTest {
     @Test public void aLaterOwnershipFenceRefusesUndoAndExplainsWhy() throws Exception {
         var fixture = new Fixture();
         var row = fixture.book(1275, 18_635, NOW + 1);
-        assertTrue(fixture.engine.correctTransaction(row.id(), Correction.IGNORE, "removed"));
+        assertTrue(FixtureReads.correct(fixture.engine, row.id(), Correction.IGNORE, "removed"));
         fixture.engine.basis.fenceRealized(1275, NOW + 2);
         fixture.click("Undo last removal");
         assertEquals(Correction.IGNORE, row.correction());
@@ -158,14 +158,14 @@ public class CogRemovalUndoTest {
     @Test public void viewingHistoryDoesNotMakeTheCogUndoThatHistoricalRun() throws Exception {
         var fixture = new Fixture();
         var old = fixture.book(1275, 18_635, NOW + 1);
-        assertTrue(fixture.engine.correctTransaction(old.id(), Correction.IGNORE, "old"));
+        assertTrue(FixtureReads.correct(fixture.engine, old.id(), Correction.IGNORE, "old"));
         String history = fixture.engine.session().id();
         fixture.engine.finishCustom(NOW + 2);
         fixture.engine.startCustom("New run", NOW + 3);
         fixture.panel.scope = new LedgerData.Entry(LedgerData.Scope.HISTORY, history, "Old run");
         assertFalse(fixture.action("Undo last removal").isEnabled());
         var current = fixture.book(10499, 600, NOW + 4);
-        assertTrue(fixture.engine.correctTransaction(current.id(), Correction.IGNORE, "current"));
+        assertTrue(FixtureReads.correct(fixture.engine, current.id(), Correction.IGNORE, "current"));
         fixture.click("Undo last removal");
         assertEquals(Correction.AUTO, current.correction());
         assertEquals(Correction.IGNORE, old.correction());
@@ -175,12 +175,12 @@ public class CogRemovalUndoTest {
     @Test public void reloadKeepsTheRemovalUndoableWithoutEditingSavedCopies() throws Exception {
         var fixture = new Fixture();
         var row = fixture.book(1275, 18_635, NOW + 1);
-        assertTrue(fixture.engine.correctTransaction(row.id(), Correction.IGNORE, "removed"));
+        assertTrue(FixtureReads.correct(fixture.engine, row.id(), Correction.IGNORE, "removed"));
         var gson = new com.google.gson.Gson();
         var state = gson.fromJson(gson.toJson(fixture.engine.exportState()), SavedState.class);
         fixture.engine.restore(state, NOW + 10);
         fixture.click("Undo last removal");
         assertEquals(18_635, fixture.engine.metrics(NOW + 20).net);
-        assertEquals(18_635, fixture.engine.session().findTransaction(row.id()).flows().get(0).unitPrice);
+        assertEquals(18_635, fixture.engine.session().lookup(row.id()).flows().get(0).unitPrice);
     }
 }

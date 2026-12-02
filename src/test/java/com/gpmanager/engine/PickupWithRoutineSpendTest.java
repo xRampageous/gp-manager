@@ -71,14 +71,14 @@ public class PickupWithRoutineSpendTest
         engine.startCustom("Nechryael", T0);
         Map<Integer, Long> held = new HashMap<>();
         held.put(first, firstQty);
-        engine.setBaseline(new ContainerSnapshot(new HashMap<>(held)));
+        engine.setBaseline(new Snapshot(new HashMap<>(held)));
         held.put(gainId, gainQty);
         held.put(after, afterQty);
         engine.markDirty();
         Transaction result = null;
         for (int i = 0; i < 3; i++)
         {
-            Transaction settled = engine.processIfDirty(new ContainerSnapshot(new HashMap<>(held)), T0 + 600L + i * 600L, null);
+            Transaction settled = engine.processIfDirty(new Snapshot(new HashMap<>(held)), T0 + 600L + i * 600L, null);
             if (settled != null)
             {
                 result = settled;

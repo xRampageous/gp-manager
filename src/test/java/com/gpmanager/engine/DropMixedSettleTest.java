@@ -78,7 +78,7 @@ public class DropMixedSettleTest
         Transaction harvest = rows.get(1);
         assertEquals(TransactionType.GAIN, harvest.type());
         assertEquals(1L, harvest.quantity(CALQUAT_FRUIT, true));
-        assertEquals("no Review", 0, engine.getReviewRows(10_000L).size());
+        assertEquals("no Review", 0, engine.getReviewRows().size());
         Metrics metrics = engine.metrics(10_000L);
         assertEquals(11L, metrics.cost);
         assertEquals(600L, metrics.income);
@@ -111,7 +111,7 @@ public class DropMixedSettleTest
         assertEquals(rows.toString(), 1, rows.size());
         assertFalse("Dropped", "Dropped".equals(rows.get(0).note()));
         assertEquals(TransactionType.UNCERTAIN, rows.get(0).type());
-        assertEquals(1, engine.getReviewRows(10_000L).size());
+        assertEquals(1, engine.getReviewRows().size());
     }
 
     @Test
@@ -145,16 +145,16 @@ public class DropMixedSettleTest
     {
         Engine engine = new Engine(valuator, new TransactionClassifier(), CONFIG);
         engine.ensureSession(1_000L);
-        engine.setBaseline(new ContainerSnapshot(new HashMap<>(baseline)));
+        engine.setBaseline(new Snapshot(new HashMap<>(baseline)));
         return engine;
     }
 
-    private static ContainerSnapshot held(Map<Integer, Long> quantities)
+    private static Snapshot held(Map<Integer, Long> quantities)
     {
-        return new ContainerSnapshot(new HashMap<>(quantities));
+        return new Snapshot(new HashMap<>(quantities));
     }
 
-    private static Transaction settle(Engine engine, ContainerSnapshot snapshot, long firstTick)
+    private static Transaction settle(Engine engine, Snapshot snapshot, long firstTick)
     {
         assertNull(engine.processIfDirty(snapshot, firstTick, null));
         assertNull(engine.processIfDirty(snapshot, firstTick + 600L, null));

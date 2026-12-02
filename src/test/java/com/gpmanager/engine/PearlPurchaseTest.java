@@ -13,9 +13,9 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 /**
- * Owner 2026-11-03: abyssal pearls are worth their alch value on their own. At Temple Supplies (a
- * shop window, OSRS Wiki) 400 pearls buy a ring of the elements, which books as a counted trade
- * at the ring's value less the pearls' worth.
+ * Owner 2026-11-19: abyssal pearls are stripped activity currencies, so at Temple Supplies (a
+ * shop window, OSRS Wiki) 400 pearls buy a ring of the elements that books as its own counted
+ * gain; the pearl leg never appears.
  */
 public class PearlPurchaseTest
 {
@@ -43,20 +43,20 @@ public class PearlPurchaseTest
     public void pearlsSpentAtTheShopBookTheRingTheyBought()
     {
         engine.startCustom("Guardians of the Rift", now);
-        engine.setBaseline(new ContainerSnapshot(new HashMap<>(inventory)));
+        engine.setBaseline(new Snapshot(new HashMap<>(inventory)));
         engine.events.put(Inbox.DIALOGUE, 0, 1L, 4, null);
         inventory.put(PEARLS, 100L);
         inventory.put(RING, 1L);
         now += 3_000L;
-        engine.processIfDirty(new ContainerSnapshot(new HashMap<>(inventory)), now, null);
-        engine.processIfDirty(new ContainerSnapshot(new HashMap<>(inventory)), now + 600L, null);
+        engine.processIfDirty(new Snapshot(new HashMap<>(inventory)), now, null);
+        engine.processIfDirty(new Snapshot(new HashMap<>(inventory)), now + 600L, null);
         List<Transaction> rows = engine.session().transactions();
         assertEquals(1, rows.size());
         Transaction bought = rows.get(0);
-        assertSame(TransactionType.TRADE, bought.type());
+        assertSame(TransactionType.GAIN, bought.type());
         assertTrue(bought.counts());
         assertFalse("not Review", ReviewRules.needsReview(bought));
-        assertEquals("the pearls cost their alch value; the ring is worth its price",
-            RING_PRICE - 400L * PEARL_ALCH, engine.metrics(now + 1_000L).net);
+        assertEquals("the stripped pearls book nothing; the ring is worth its price",
+            RING_PRICE, engine.metrics(now + 1_000L).net);
     }
 }

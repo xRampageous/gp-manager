@@ -22,7 +22,7 @@ public class BloodFuryLoadTest
         Map<Integer, Long> held = new HashMap<>();
         held.put(ItemID.BLOOD_SHARD, 1L);
         held.put(ItemID.ENCHANTED_ONYX_AMULET, 1L);
-        engine.setBaseline(new ContainerSnapshot(held));
+        engine.setBaseline(new Snapshot(held));
         engine.markDirty();
         Map<Integer, Long> attached = new HashMap<>();
         attached.put(ItemID.BLOOD_AMULET, 1L);
@@ -43,7 +43,7 @@ public class BloodFuryLoadTest
         engine.ensureSession(T0);
         Map<Integer, Long> held = new HashMap<>();
         held.put(ItemID.BLOOD_SHARD, 1L);
-        engine.setBaseline(new ContainerSnapshot(held));
+        engine.setBaseline(new Snapshot(held));
         engine.markDirty();
         assertTrue(engine.markChargeLoad(ChargeCheck.ChargedItem.BLOOD_FURY, ItemID.BLOOD_SHARD, "Blood shard",
             "149:2:0:" + ItemID.BLOOD_AMULET + ":BLOOD_FURY", 6));
@@ -60,7 +60,7 @@ public class BloodFuryLoadTest
         Transaction result = null;
         for (int i = 0; i < 3; i++)
         {
-            Transaction settled = engine.processIfDirty(new ContainerSnapshot(new HashMap<>(held)), from + 600L + i * 600L, null);
+            Transaction settled = engine.processIfDirty(new Snapshot(new HashMap<>(held)), from + 600L + i * 600L, null);
             if (settled != null)
             {
                 result = settled;

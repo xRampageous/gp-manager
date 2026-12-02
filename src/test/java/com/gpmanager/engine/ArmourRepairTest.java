@@ -46,14 +46,14 @@ public class ArmourRepairTest {
                 @Override public int stabilizationTicks() { return 0; }
             });
             engine.startCustom("Repairs",now);
-            engine.setBaseline(new ContainerSnapshot(held));
+            engine.setBaseline(new Snapshot(held));
         }
         void change(Map<Integer,Long> delta) {
             delta.forEach((id,q) -> held.merge(id,q,Long::sum));
             held.values().removeIf(q -> q == 0);
-            settle(new ContainerSnapshot(held));
+            settle(new Snapshot(held));
         }
-        void settle(ContainerSnapshot snapshot) {
+        void settle(Snapshot snapshot) {
             now += 3000;
             engine.processIfDirty(snapshot,now,null);
             engine.processIfDirty(snapshot,now+600,null);
@@ -100,7 +100,7 @@ public class ArmourRepairTest {
             Client client = (Client)Proxy.newProxyInstance(Client.class.getClassLoader(),new Class<?>[]{Client.class},
                     (p,m,a) -> m.getName().equals("getItemContainer") ? container((int)a[0] == InventoryID.INV ? inv[0] : worn[0])
                             : defaultValue(m.getReturnType()));
-            var factory = new ContainerSnapshotFactory(client,null);
+            var factory = new SnapshotFactory(client,null);
             var f = new Fixture(ids[1]);f.engine.setBaseline(factory.capture(true,false));
             worn[0] = new Item[]{new Item(ids[0],1)};inv[0] = new Item[]{new Item(COINS,8500000)};
             var snapshot = factory.capture(true,false);
@@ -118,7 +118,7 @@ public class ArmourRepairTest {
         }
         // Bonds use the same raw-id pairing, with separately tested native conversion proof.
         assertEquals(Set.of(ItemID.OSRS_BOND,ItemID.OSRS_BOND_UNTRADEABLE),new HashSet<>(families.remove("bond")));
-        assertEquals(426,seen.size());assertEquals(141,families.size());
+        assertEquals(428,seen.size());assertEquals(142,families.size());
         for (var family : families.values()) for (int i = 1; i < family.size(); i++) {
             int a = family.get(0), b = family.get(i);
             var f = new Fixture(a);f.swap(a,b,0);f.feeOnly(0);
@@ -201,11 +201,11 @@ public class ArmourRepairTest {
         var ledger = LedgerData.capture(f.engine,f.now+60000,LedgerData.Entry.current());
         assertTrue(ledger.income.groups.isEmpty());assertEquals(-1500000,ledger.cost.total);
         assertFalse(snapshot.recent.stream().anyMatch(row -> row.item == MOONS[0][0]));
-        var hud = new HudBuilder(HudBuilderTest.config(false,8),(id,q) -> null);
+        var hud = new HudBuilder(HudBuilderTest.config(false),(id,q) -> null);
         hud.update(snapshot,flow -> true,f.now);
-        for (var row : f.engine.session().transactions()) hud.tray.booked(row,f.now,false,f.now);
+        for (var row : f.engine.session().transactions()) hud.tray.booked(row, f.now, f.now);
         hud.update(snapshot,flow -> true,f.now);
-        assertEquals(-1500000,hud.lastNet);
+        assertEquals("the HUD agrees with the snapshot's fee-only net", "−1.50M", hud.current.net);
         assertTrue(hud.tray.entries().stream().noneMatch(row -> row.item != COINS));
         var copy = new Fixture();copy.engine.restore(new Gson().fromJson(new Gson().toJson(f.engine.exportState()),SavedState.class),f.now+60000);
         assertEquals(f.money().net,copy.engine.metrics(f.now+60000).net);

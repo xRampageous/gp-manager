@@ -15,7 +15,7 @@ public class ReviewHintEligibilityTest {
         JsonCodec.bind(new com.google.gson.Gson());
         var engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), new GpManagerConfig() {});
         engine.startCustom("Review eligibility", NOW);
-        engine.setBaseline(new ContainerSnapshot(Map.of(995, 1_000_000L)));
+        engine.setBaseline(new Snapshot(Map.of(995, 1_000_000L)));
         return engine;
     }
 
@@ -65,7 +65,7 @@ public class ReviewHintEligibilityTest {
         var nets = refused(engine, review, decision);
         assertEquals(2000, engine.metrics(NOW).net);
         assertEquals("neither financial choice is eligible in this state", "",
-                LedgerPage.netPreview(Engine.reviewRow(engine.session(), review, NOW), nets));
+                LedgerPage.netPreview(Engine.reviewRow(engine.session(), review), nets));
     }
 
     @Test public void delayedReviewOmitsRefusedCost() { delayed(Decision.COST); }
@@ -79,7 +79,7 @@ public class ReviewHintEligibilityTest {
         var nets = refused(engine, review, Decision.COST);
         assertEquals(Long.valueOf(600), nets.get(Decision.GAIN));
         assertEquals("If counted as a gain: Net " + Fmt.signed(600),
-                LedgerPage.netPreview(Engine.reviewRow(engine.session(), review, NOW), nets));
+                LedgerPage.netPreview(Engine.reviewRow(engine.session(), review), nets));
         assertTrue(engine.correctEntries(List.of(review.id()), Correction.REVENUE));
         assertEquals(nets.get(Decision.GAIN).longValue(), engine.metrics(NOW).net);
         assertEquals(6, EngineProbe.knownCoverageQty(engine, LOGS));

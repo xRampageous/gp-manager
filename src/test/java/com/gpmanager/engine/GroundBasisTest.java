@@ -40,18 +40,18 @@ public class GroundBasisTest
 
     private long now = 1_000L;
 
-    private static ContainerSnapshot pack(int itemId, long quantity)
+    private static Snapshot pack(int itemId, long quantity)
     {
-        return new ContainerSnapshot(Collections.singletonMap(itemId, quantity));
+        return new Snapshot(Collections.singletonMap(itemId, quantity));
     }
 
-    private void settle(Engine engine, ContainerSnapshot snapshot)
+    private void settle(Engine engine, Snapshot snapshot)
     {
         engine.markDirty();
         for (int tick = 0; tick < 4; tick++) engine.processIfDirty(snapshot, now += 600L, null);
     }
 
-    private void wait(Engine engine, ContainerSnapshot snapshot, long ticks)
+    private void wait(Engine engine, Snapshot snapshot, long ticks)
     {
         for (long tick = 0; tick < ticks; tick++) engine.processIfDirty(snapshot, now += 600L, null);
     }

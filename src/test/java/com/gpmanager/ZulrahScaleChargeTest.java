@@ -30,7 +30,7 @@ public class ZulrahScaleChargeTest
     public void theClickedHelmNamesTheRowAndALaterCheckBooksTheScalesUsed()
     {
         Engine engine = HudBuilderTest.engine();
-        ChargeIntake intake = new ChargeIntake(client(), null, HudBuilderTest.config(true, 4), engine, null);
+        ChargeIntake intake = new ChargeIntake(client(), null, HudBuilderTest.config(true), engine, null);
         intake.startCheck(ChargeCheck.ChargedItem.SERPENTINE_HELM, "worn:helm", 10, 2);
         assertTrue(intake.observeCheck("Scales: 11,000 (100.0%)", 1_000L));
         MeasuredChargeReadTracker.Baseline read = engine.checks.baseline.get("worn:helm");

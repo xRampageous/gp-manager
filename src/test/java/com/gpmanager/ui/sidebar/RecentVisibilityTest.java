@@ -1,92 +1,99 @@
 package com.gpmanager;
 
-import com.gpmanager.GpManagerConfig.LootFilter;
-
 import java.util.*;
 import net.runelite.api.gameval.ItemID;
-import net.runelite.client.config.ConfigManager;
-import net.runelite.client.util.Text;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class RecentVisibilityTest
 {
     @Test
-    public void itemMenuHidesRecentOnlyAndSavedChoiceCanBeRemoved()
+    public void hiddenGainsLeaveRecentWhileNetAndTheLedgerStayIntact()
     {
-        ConfigManager manager = IsolatedConfigManager.create(null);
-        GpManagerConfig config = manager.getConfig(GpManagerConfig.class);
         Engine engine = PresentationLifecycleTest.engine();
         long now = 1_700_000_000_000L;
         engine.startCustom("Fishing", now);
         Transaction gain = Tx.of(now, TransactionType.GAIN, Context.GENERIC, "", true,
             List.of(new Flow(385, "Shark", 2L, 900, 1_800L)));
         engine.session().addTransaction(gain, 2_000, false);
-        RecentFilter filter = new RecentFilter()
-        {
-            public boolean isFlowIncluded(Flow flow) { return true; }
-            public boolean showRecent(String name, long quantity, boolean charge)
-            {
-                return LootPresentationFilterService.listState("", config.hiddenRecentItems(), name, quantity)
-                    != LootPresentationFilterService.HIDDEN;
-            }
-            public String version() { return config.hiddenRecentItems(); }
-        };
-        LiveContext context = new LiveContext(false, filter, 0L, PvpState.NONE, "", false, "", false);
-        LiveSnapshot before = LiveSnapshot.capture(engine, now + 600L, context);
-        LivePage page = new LivePage(new LivePage.Actions()
-        {
-            public void togglePause() { }
-            public void editTarget() { }
-            public void openLedger(LedgerData.Entry entry) { }
-            public void hideRecent(String name, boolean charge)
-            {
-                manager.setConfiguration(GpManagerConfig.GROUP, "hiddenRecentItems", Text.toCSV(List.of(name)));
-            }
-        }, id -> null);
-        Table.Row row = page.rowOf(before.recent.get(0));
-        row.menu.stream().filter(menu -> "Hide item from recent".equals(menu.label))
-            .findFirst().orElseThrow(AssertionError::new).action.run();
-        LiveSnapshot hidden = LiveSnapshot.capture(engine, now + 1_200L, context);
-        assertTrue(hidden.recent.isEmpty());
+        LiveSnapshot before = LiveSnapshot.capture(engine, now + 600L,
+            hiddenContext(""));
+        LiveSnapshot hidden = LiveSnapshot.capture(engine, now + 1_200L,
+            hiddenContext("Shark"));
+        assertEquals(1, before.recent.size());
+        assertTrue("the Hidden items list removes the gain", hidden.recent.isEmpty());
         assertEquals(before.net, hidden.net);
         assertEquals(before.income, hidden.income);
         assertEquals(1, engine.session().transactions().size());
         assertNotNull(LedgerData.capture(engine, now + 1_200L,
             LivePage.entryFor(before.recent.get(0))).detail);
-        assertEquals("Shark", manager.getConfig(GpManagerConfig.class).hiddenRecentItems());
-        manager.setConfiguration(GpManagerConfig.GROUP, "hiddenRecentItems", "");
-        assertEquals(1, LiveSnapshot.capture(engine, now + 1_800L, context).recent.size());
     }
 
+    /** Owner 2026-11-24: an ordinary gain offers Hide from Recent & HUD; costs and offers do not. */
     @Test
-    public void aFinishedTradeAndASpellCanBeHiddenButAnOpenOfferCannot()
+    public void aGainOffersHideFromRecentAndHudAndOthersDoNot()
     {
-        // Owner 2026-10-08: a sold Fire rune row had no "Hide from recent".
         LivePage page = new LivePage(new LivePage.Actions()
         {
             public void togglePause() { }
             public void editTarget() { }
             public void openLedger(LedgerData.Entry entry) { }
         }, id -> null);
-        assertTrue(hides(page, recent(554, "Fire rune", true, false)));
-        assertFalse("an offer still on the exchange stays listed",
-            hides(page, recent(554, "Fire rune", true, true)));
-        assertFalse("a spell's runes are no single item", hides(page, recent(554, "Fire Strike", false, false)));
-        assertTrue("the spell has its own hide action",
-            has(page, recent(-21, "Fire Strike", false, false), "Hide spell from recent"));
-        LiveSnapshot.Recent generic = recent(560, "Cast", false, false);
-        generic.label = "Cast";
-        assertTrue("an unnamed spell can be hidden too", has(page, generic, "Hide spell from recent"));
-        assertTrue(hides(page, new LiveSnapshot.Recent(385, "Shark", null, 900L, false, false, null, 1, "r", "c",
-            "", 1L, false, false, true, null, false, 0L, false, "", false, false, null, java.util.Set.of("r"))));
+        LiveSnapshot.Recent gain = LiveProbe.recent(List.of(
+            Tx.of(1L, TransactionType.GAIN, Context.GENERIC, "", true,
+                List.of(new Flow(385, "Shark", 1L, 900, 900L)))), null).get(0);
+        assertTrue("the gain offers the new hide",
+            has(page, gain, "Hide from Recent & HUD"));
+        for (LiveSnapshot.Recent row : List.of(
+            recent(554, "Fire rune", true, false),
+            recent(554, "Fire rune", true, true),
+            recent(-21, "Fire Strike", false, false),
+            supply(385, "Shark", false)))
+        {
+            List<String> labels = page.rowOf(row).menu.stream()
+                .map(menu -> menu.label).collect(java.util.stream.Collectors.toList());
+            assertTrue(row.name + " offers no item hide: " + labels,
+                labels.stream().noneMatch(label -> label.startsWith("Hide from")));
+        }
+        assertFalse("an ordinary supply offers no charge Hide",
+            has(page, supply(385, "Shark", false), "Hide this charge"));
+        assertFalse("a spell offers no charge Hide",
+            has(page, recent(-21, "Fire Strike", false, false), "Hide this charge"));
     }
 
     @Test
-    public void aHiddenSpellUsesTheExistingListAndLeavesTheLedgerAndNetIntact()
+    public void aReviewRowOffersTheSameRemoveEntryShortcut()
     {
-        ConfigManager manager = IsolatedConfigManager.create(null);
-        GpManagerConfig config = manager.getConfig(GpManagerConfig.class);
+        List<String> calls = new ArrayList<>();
+        LivePage page = new LivePage(new LivePage.Actions()
+        {
+            public void togglePause() { }
+            public void editTarget() { }
+            public void openLedger(LedgerData.Entry entry) { }
+            public Runnable exclude(String name, Set<String> receipts)
+            {
+                calls.add("exclude");
+                return () -> { };
+            }
+        }, id -> null);
+
+        Table.Row review = page.rowOf(recent(34602, "Stuffed dog", false, false, true));
+        assertTrue("Review rows can be removed without opening the Ledger",
+            review.menu.stream().anyMatch(menu -> "Remove entry…".equals(menu.label)));
+        assertEquals(1, calls.size());
+
+        Table.Row open = page.rowOf(recent(34602, "Stuffed dog", false, true, true));
+        assertFalse("an open row is still not removable",
+            open.menu.stream().anyMatch(menu -> "Remove entry…".equals(menu.label)));
+    }
+
+    /**
+     * Owner 2026-11-21: a cast is all costs, and costs are never hidden by the display filter, so a
+     * spell row stays listed even when the Hidden items list covers every rune name.
+     */
+    @Test
+    public void aSpellSpendStaysListedWhenHiddenItemsCoversItsRunes()
+    {
         Engine engine = PresentationLifecycleTest.engine();
         long now = 1_700_000_000_000L;
         engine.startCustom("Nechryael", now);
@@ -95,39 +102,13 @@ public class RecentVisibilityTest
                 new Flow(560, "Death rune", -2L, 100, -200L), new Flow(555, "Water rune", -4L, 4, -16L)));
         cast.setAction(ActionKind.CAST);
         engine.session().addTransaction(cast, 2_000, false);
-        RecentFilter filter = new RecentFilter()
-        {
-            public boolean isFlowIncluded(Flow flow) { return true; }
-            public boolean showRecent(String name, long quantity, boolean charge)
-            {
-                return LootPresentationFilterService.listState("", config.hiddenRecentItems(), name, quantity)
-                    != LootPresentationFilterService.HIDDEN;
-            }
-            public String version() { return config.hiddenRecentItems(); }
-        };
-        LiveContext context = new LiveContext(false, filter, 0L, PvpState.NONE, "", false, "", false);
-        LiveSnapshot before = LiveSnapshot.capture(engine, now + 600L, context);
-        LiveSnapshot.Recent spell = before.recent.get(0);
+        LiveContext hidden = hiddenContext("Chaos rune,Death rune,Water rune");
+        LiveSnapshot live = LiveSnapshot.capture(engine, now + 1_200L, hidden);
+        assertEquals("the spell spend stays listed", 1, live.recent.size());
+        LiveSnapshot.Recent spell = live.recent.get(0);
         assertEquals("Ice Burst", spell.name);
-        LivePage page = new LivePage(new LivePage.Actions()
-        {
-            public void togglePause() { }
-            public void editTarget() { }
-            public void openLedger(LedgerData.Entry entry) { }
-            public void hideRecent(String name, boolean charge)
-            {
-                assertFalse("a spell is not a charge family", charge);
-                manager.setConfiguration(GpManagerConfig.GROUP, "hiddenRecentItems", name);
-            }
-        }, id -> null);
-        page.rowOf(spell).menu.stream().filter(menu -> "Hide spell from recent".equals(menu.label))
-            .findFirst().orElseThrow(AssertionError::new).action.run();
-        assertTrue(LiveSnapshot.capture(engine, now + 1_200L, context).recent.isEmpty());
-        assertEquals(before.net, LiveSnapshot.capture(engine, now + 1_200L, context).net);
+        assertEquals(-616L, live.net);
         assertNotNull(LedgerData.capture(engine, now + 1_200L, LivePage.entryFor(spell)).detail);
-        manager.setConfiguration(GpManagerConfig.GROUP, "hiddenRecentItems", "");
-        assertEquals("removing the saved name restores the spell", 1,
-            LiveSnapshot.capture(engine, now + 1_800L, context).recent.size());
     }
 
     @Test
@@ -145,27 +126,55 @@ public class RecentVisibilityTest
             public void editTarget() { }
             public void openLedger(LedgerData.Entry entry) { }
         }, id -> null);
-        assertTrue("a buried supply is still an item row", has(page, rows.get(0), "Hide item from recent"));
-        assertFalse("but it is not a charge",
-            has(page, rows.get(0), "Hide charge from recent"));
+        assertFalse("no hide label survives", has(page, rows.get(0), "Hide charge from recent")
+            || has(page, rows.get(0), "Hide item from recent"));
+    }
+
+    /** Owner 2026-11-21: the meta already says Needs review; the tip must not repeat it. */
+    @Test
+    public void aReviewRowTipNamesTheStateOnce()
+    {
+        LiveSnapshot.Recent row = recent(34602, "Stuffed dog", false, false);
+        row.tag = "review";
+        assertEquals("Stuffed dog · Needs review", LivePage.tipOf(row));
+    }
+
+    static LiveContext context(RecentFilter filter)
+    {
+        return new LiveContext(false, filter, 0L, PvpState.NONE, "", false, "", false);
+    }
+
+    static LiveContext hiddenContext(String csv)
+    {
+        return context(flow -> flow == null || !ItemFilter.matches(csv, flow.name));
     }
 
     static LiveSnapshot.Recent recent(int itemId, String name, boolean market, boolean open)
     {
+        return recent(itemId, name, market, open, false);
+    }
+
+    static LiveSnapshot.Recent recent(int itemId, String name, boolean market, boolean open, boolean review)
+    {
         return new LiveSnapshot.Recent(itemId, name, null, 1_000L, false, false, market ? "market" : null, 1, "r", "c",
-            "", 200L, true, market, true, null, false, 0L, market, market ? "Sold" : "", open, false, null, java.util.Set.of("r"));
+            "", name, 200L, true, market, true, null, review, 0L, market, market ? "Sold" : "", open, false,
+            java.util.Set.of("r"));
     }
 
-    static boolean hides(LivePage page, LiveSnapshot.Recent row)
+    static LiveSnapshot.Recent supply(int itemId, String name, boolean market)
     {
-        return page.rowOf(row).menu.stream().anyMatch(menu -> "Hide item from recent".equals(menu.label));
+        return new LiveSnapshot.Recent(itemId, name, null, 1_000L, false, false, market ? "market" : null, 1, "r", "c",
+            "", name, 200L, false, market, true, LedgerData.CostView.SUPPLIES, false, 0L, market, market ? "Sold" : "",
+            false, false, java.util.Set.of("r"));
     }
 
+    /**
+     * Owner 2026-11-21: the Hidden items list hides the charge family's gain, but its spend rows are
+     * costs and stay listed. Net and the Ledger's cost rows do not change.
+     */
     @Test
-    public void aChargeSpendHidesItsWholeFamilyAndLeavesTheItemsOtherRows()
+    public void chargeSpendsStayListedWhileHiddenItemsHidesTheGain()
     {
-        ConfigManager manager = IsolatedConfigManager.create(null);
-        GpManagerConfig config = manager.getConfig(GpManagerConfig.class);
         Engine engine = PresentationLifecycleTest.engine();
         long now = 1_700_000_000_000L;
         engine.startCustom("Teleports", now);
@@ -177,92 +186,54 @@ public class RecentVisibilityTest
                 new Flow(21173, "Burning amulet(2)", 1L, 828, 828L))), 2_000, false);
         engine.session().addTransaction(Tx.of(now + 2_000L, TransactionType.GAIN, Context.GENERIC, "", true,
             List.of(new Flow(21166, "Burning amulet(5)", 1L, 2_070, 2_070L))), 2_000, false);
-        RecentFilter filter = new RecentFilter()
-        {
-            public boolean isFlowIncluded(Flow flow) { return true; }
-            public boolean showRecent(String name, long quantity, boolean charge)
-            {
-                return LootPresentationFilterService.listState("", config.hiddenRecentItems(), name, quantity)
-                    != LootPresentationFilterService.HIDDEN
-                    && (!charge || LootPresentationFilterService.listState("", config.hiddenRecentCharges(),
-                        name, quantity) != LootPresentationFilterService.HIDDEN);
-            }
-            public String version() { return config.hiddenRecentItems() + "|" + config.hiddenRecentCharges(); }
-        };
-        LiveContext context = new LiveContext(false, filter, 0L, PvpState.NONE, "", false, "", false);
-        LiveSnapshot before = LiveSnapshot.capture(engine, now + 3_000L, context);
+        LiveSnapshot before = LiveSnapshot.capture(engine, now + 3_000L,
+            hiddenContext(""));
         assertEquals("one merged charge row and one gain", 2, before.recent.size());
-        LiveSnapshot.Recent spend = before.recent.stream().filter(row -> row.value < 0L)
-            .findFirst().orElseThrow(AssertionError::new);
-        LiveSnapshot.Recent gain = before.recent.stream().filter(row -> row.value > 0L)
-            .findFirst().orElseThrow(AssertionError::new);
-        LivePage page = new LivePage(new LivePage.Actions()
-        {
-            public void togglePause() { }
-            public void editTarget() { }
-            public void openLedger(LedgerData.Entry entry) { }
-            public void hideRecent(String name, boolean charge)
-            {
-                manager.setConfiguration(GpManagerConfig.GROUP, "hiddenRecentCharges",
-                    Text.toCSV(List.of(ActionReader.doseBase(name) + "*")));
-            }
-        }, id -> null);
-        assertTrue("a charge row keeps both options",
-            has(page, spend, "Hide item from recent") && has(page, spend, "Hide supply from recent"));
-        assertFalse("a gain is not a charge", has(page, gain, "Hide supply from recent"));
-
-        page.rowOf(spend).menu.stream().filter(menu -> "Hide supply from recent".equals(menu.label))
-            .findFirst().orElseThrow(AssertionError::new).action.run();
-        assertEquals("Burning amulet*", manager.getConfig(GpManagerConfig.class).hiddenRecentCharges());
-        assertTrue("the item itself was not hidden",
-            manager.getConfig(GpManagerConfig.class).hiddenRecentItems().isEmpty());
-
-        LiveSnapshot after = LiveSnapshot.capture(engine, now + 3_600L, context);
-        assertTrue("every spend of the family is hidden",
-            after.recent.stream().noneMatch(row -> row.value < 0L));
-        assertEquals("the gain stays listed", 1,
-            after.recent.stream().filter(row -> row.value > 0L).count());
+        LiveSnapshot after = LiveSnapshot.capture(engine, now + 3_600L,
+            hiddenContext("Burning amulet*"));
+        assertEquals("only the charge spend stays listed", 1, after.recent.size());
+        assertTrue("it is the supply row", after.recent.get(0).cost == LedgerData.CostView.SUPPLIES);
+        assertTrue("and it is still a cost", after.recent.get(0).value < 0L);
         assertEquals(before.net, after.net);
-
-        manager.setConfiguration(GpManagerConfig.GROUP, "hiddenRecentCharges", "");
-        assertEquals("removing the preference restores the spends", 1,
-            LiveSnapshot.capture(engine, now + 4_200L, context).recent.stream()
-                .filter(row -> row.value < 0L).count());
+        assertEquals(LedgerData.capture(engine, now + 3_000L, LedgerData.Entry.current()).cost.groups.size(),
+            LedgerData.capture(engine, now + 3_600L, LedgerData.Entry.current()).cost.groups.size());
     }
 
     @Test
-    public void aChargeRowIsListedNowAndHidesWithTheChargeList()
+    public void aChargeCastRowStaysListedUnderHiddenItems()
     {
-        // Owner 1.3.4: charge rows are no longer hardcoded out of Recent; the Hidden Recent
-        // charges list hides them like any supply spend.
+        // Owner 1.3.4: charge rows are no longer hardcoded out of Recent. A charge cast is a cost,
+        // so the Hidden items list leaves it listed.
         Transaction estimate = new Transaction(1_000L, TransactionType.CONSUMPTION, Context.GENERIC,
             GameData.msg("estimatedCharge") + "Trident of the Seas", "Vorkath", true,
             List.of(new Flow(560, "Death rune", -1L, 100, -100L, PriceSource.GRAND_EXCHANGE)),
             Confidence.LIKELY, "Estimated", null);
         estimate.setAction(ActionKind.CAST);
-        LiveContext context = new LiveContext(false, null, 0L, PvpState.NONE, "", false, "", false);
-        List<LiveSnapshot.Recent> visible = LiveProbe.recent(List.of(estimate), context);
-        assertEquals("a charge cast is listed by default", 1, visible.size());
+        List<LiveSnapshot.Recent> visible = LiveProbe.recent(List.of(estimate),
+            hiddenContext("Death rune"));
+        assertEquals("a charge cast stays listed", 1, visible.size());
         assertEquals("Trident of the Seas", visible.get(0).name);
         assertEquals(LedgerData.CostView.CHARGES, visible.get(0).cost);
+    }
 
-        RecentFilter hiding = new RecentFilter()
+    /** Owner 1.5.0: Always show beats the Hidden items list on the real Recent path. */
+    @Test
+    public void alwaysShowBeatsHiddenItemsOnRecent()
+    {
+        Transaction bones = Tx.of(1_000L, TransactionType.LOOT, Context.LOOT, "Vorkath", true,
+            List.of(new Flow(526, "Bones", 1L, 90, 90L)));
+        RecentFilter hidden = flow -> !ItemFilter.matches("Bones", flow.name);
+        RecentFilter always = new RecentFilter()
         {
-            public boolean isFlowIncluded(Flow flow) { return true; }
-            public boolean showRecent(String name, long quantity, boolean charge) { return !charge; }
+            public boolean isFlowIncluded(Flow flow) {
+                return !ItemFilter.matches("Bones", flow.name);
+            }
+            public boolean alwaysShows(Flow flow) {
+                return ItemFilter.matches("Bones", flow.name);
+            }
         };
-        LiveContext hidden = new LiveContext(false, hiding, 0L, PvpState.NONE, "", false, "", false);
-        assertTrue("the charge list hides it like any charge",
-            LiveProbe.recent(List.of(estimate), hidden).isEmpty());
-
-        LivePage page = new LivePage(new LivePage.Actions()
-        {
-            public void togglePause() { }
-            public void editTarget() { }
-            public void openLedger(LedgerData.Entry entry) { }
-        }, id -> null);
-        assertTrue("the charge menu is offered on it",
-            has(page, visible.get(0), "Hide supply from recent"));
+        assertTrue("the Hidden items list hides the bones", LiveProbe.recent(List.of(bones), context(hidden)).isEmpty());
+        assertEquals("Always show brings them back", 1, LiveProbe.recent(List.of(bones), context(always)).size());
     }
 
     private static boolean has(LivePage page, LiveSnapshot.Recent row, String label)
@@ -362,10 +333,8 @@ public class RecentVisibilityTest
     }
 
     @Test
-    public void groundItemsNameWildcardAndQuantityRulesStillFilterOnlyGains()
+    public void hiddenNameWildcardsStillFilterOnlyGains()
     {
-        LootPresentationFilterService ground = new LootPresentationFilterService(
-            new GroundItemsPrefs(true, "", "Dragon*, Shark<3", false));
         List<Transaction> receipts = List.of(
             Tx.of(1L, TransactionType.GAIN, Context.GENERIC, "", true,
                 List.of(new Flow(536, "Dragon bones", 1L, 2_000, 2_000L))),
@@ -374,7 +343,7 @@ public class RecentVisibilityTest
             Tx.of(3L, TransactionType.CONSUMPTION, Context.GENERIC, "Dropped", true,
                 List.of(new Flow(385, "Shark", -1L, 900, -900L))));
         LiveContext context = new LiveContext(false,
-            flow -> ground.isFlowIncluded(flow, LootFilter.FOLLOW_GROUND_ITEMS),
+            flow -> !ItemFilter.matches("Dragon*,Shark", flow.name),
             0L, PvpState.NONE, "", false, "", false);
         List<LiveSnapshot.Recent> visible = LiveProbe.recent(receipts, context);
         assertEquals("hidden gains stay off Recent; costs remain discoverable", 1, visible.size());
@@ -382,4 +351,5 @@ public class RecentVisibilityTest
         assertEquals("Shark", visible.get(0).name);
         assertEquals("Dropped", visible.get(0).label);
     }
+
 }

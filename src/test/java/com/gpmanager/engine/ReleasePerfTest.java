@@ -16,9 +16,9 @@ import org.junit.Test;
 import org.junit.experimental.categories.Category;
 
 /**
- * Release pass 2026-09-28: timing budget on a heavy profile (a running Grind at the 2,000 detailed
- * receipts the default keeps, 300 finished Grinds). Dev-only; runs when GP_PERF is set:
- * {@code GP_PERF=1 ./gradlew test --tests 'com.gpmanager.ReleasePerfTest'}. Prints median/p99.
+ * Release pass 2026-09-28: timings on a heavy profile (a running Grind at the 2,000 detailed
+ * receipts the default keeps, 300 finished Grinds). Prints median/p99; no threshold is asserted
+ * here. Dev-only; run the measurements with {@code ./gradlew perfTest}.
  */
 @Category(PerformanceBudget.class)
 public class ReleasePerfTest
@@ -27,7 +27,7 @@ public class ReleasePerfTest
     private static final Random RANDOM = new Random(20260928L);
 
     @Test
-    public void heavyProfileStaysInsideTheFrameBudget() throws Exception
+    public void heavyProfileTimings() throws Exception
     {
         Assume.assumeTrue("set GP_PERF to run", System.getenv("GP_PERF") != null);
         Engine engine = PresentationLifecycleTest.engine();
@@ -59,7 +59,7 @@ public class ReleasePerfTest
             new LiveContext(false, null, flip[0]++ % 2, PvpState.NONE, "", false, "", false)).net);
         report("Live capture (warm)", () -> LiveSnapshot.capture(engine, now, LiveContext.NONE).net);
         report("Ledger capture", () -> LedgerData.capture(engine, now, LedgerData.Entry.current()).net);
-        report("Grinds capture", () -> GrindsData.capture(engine, now, false, null).plans.size());
+        report("Grinds capture", () -> GrindsData.capture(engine, now).activities.size());
         // A flipper-sized G.E. history (the 64 retained closed lifecycles plus 8 open slots), each
         // settled by a receipt deep in the finished Grinds, so Market rows pay their receipt lookups.
         for (int i = 0; i < 72; i++)
@@ -87,7 +87,7 @@ public class ReleasePerfTest
             offer.settlementId = "compacted-" + offer.offerId;
         }
         report("Market rows x72 (compacted)", () -> engine.marketRows().size());
-        GpManagerConfig config = HudBuilderTest.config(true, 4);
+        GpManagerConfig config = HudBuilderTest.config(true);
         HudBuilder builder = new HudBuilder(config, null);
         HudOverlay overlay = new HudOverlay(builder, config);
         Graphics2D g = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB).createGraphics();
@@ -108,7 +108,7 @@ public class ReleasePerfTest
         SessionRepository repository = new SessionRepository(gson,
             FilepathTestSupport.root(java.nio.file.Files.createTempDirectory("gp-perf")), false);
         Persistence coordinator = new Persistence(null, null, repository,
-            new OrderedPersistenceWriter(repository, null), engine);
+            new PersistenceWriter(repository, null), engine);
         report("save intent (client thread)", () -> coordinator.currentIntent().base);
         // 1.1: the periodic gameplay save reuses closed sessions' JSON; every 10th is full.
         report("quick save intent (client thread)", () -> coordinator.currentIntent().base);

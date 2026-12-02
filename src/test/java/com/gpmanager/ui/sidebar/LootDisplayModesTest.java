@@ -1,50 +1,17 @@
 package com.gpmanager;
 
-import com.gpmanager.GpManagerConfig.LootFilter;
-
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
-import java.util.List;
 import net.runelite.api.WorldType;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
 
-/**
- * Owner report 2026-09-28: drops showed "?" values. Each Display loot filter mode shows the right
- * rows, every shown drop keeps its price, and no mode changes Net.
- */
+/** Ordinary main-game worlds, PvP and LMS included, price drops; only separate economies do not. */
 public class LootDisplayModesTest
 {
     private static final long T0 = 1_700_000_000_000L;
 
-    @Test
-    public void everyLootDisplayModeKeepsDropValuesAndShowsItsRows()
-    {
-        // The Ground Items lists: Iron mace highlighted, Bones hidden, Onion seed on neither.
-        LootPresentationFilterService service = new LootPresentationFilterService(
-            new GroundItemsPrefs(true, "Iron mace", "Bones", false));
-        Engine engine = PresentationLifecycleTest.engine();
-        engine.startCustom("Guard", T0);
-        book(engine, T0 + 1_000L, new Flow(1420, "Iron mace", 1, 52, 52L));
-        book(engine, T0 + 2_000L, new Flow(526, "Bones", 4, 90, 360L));
-        book(engine, T0 + 3_000L, new Flow(5319, "Onion seed", 4, 3, 12L));
-        long net = engine.metrics(T0 + 4_000L).net;
-
-        assertEquals(List.of("Onion seed", "Bones", "Iron mace"),
-            shown(engine, service, LootFilter.ALL_ITEMS));
-        assertEquals("Follow Ground Items hides the hidden list", List.of("Onion seed", "Iron mace"),
-            shown(engine, service, LootFilter.FOLLOW_GROUND_ITEMS));
-        assertEquals("Highlighted list only shows the highlighted list", List.of("Iron mace"),
-            shown(engine, service, LootFilter.HIGHLIGHTED_LIST_ONLY));
-        assertEquals("no display mode changes Net", net, engine.metrics(T0 + 5_000L).net);
-        assertEquals(52L + 360L + 12L, net);
-    }
-
-    /** Ordinary main-game worlds, PvP and LMS included, price drops; only separate economies do not. */
     @Test
     public void mainGameWorldsPriceDrops()
     {
@@ -59,27 +26,5 @@ public class LootDisplayModesTest
             assertEquals(flag + " prices drops", PriceSource.GRAND_EXCHANGE, drop.source());
             assertEquals(52L, drop.value);
         }
-    }
-
-    private static List<String> shown(Engine engine, LootPresentationFilterService service,
-        LootFilter mode)
-    {
-        RecentFilter filter = flow -> service.isFlowIncluded(flow, mode);
-        LiveSnapshot snapshot = LiveSnapshot.capture(engine, T0 + 4_000L,
-            new LiveContext(false, filter, 0L, PvpState.NONE, "", false, "", false));
-        List<String> names = new ArrayList<>();
-        for (LiveSnapshot.Recent row : snapshot.recent)
-        {
-            assertFalse(mode + ": " + row.name + " keeps its price", row.unknown);
-            assertTrue(mode + ": " + row.name + " shows a value", row.value > 0L);
-            names.add(row.name);
-        }
-        return names;
-    }
-
-    private static void book(Engine engine, long at, Flow flow)
-    {
-        engine.session().addTransaction(Tx.of(at, TransactionType.LOOT, Context.LOOT,
-            "Loot from Guard", true, Collections.singletonList(flow)), 2_000, false);
     }
 }

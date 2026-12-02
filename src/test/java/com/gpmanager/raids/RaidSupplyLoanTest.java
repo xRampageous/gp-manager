@@ -47,18 +47,18 @@ public class RaidSupplyLoanTest {
     static void settle(RaidHistoryTest f,Map<Integer,Long> items){LmsBorrowedItemsTest.settle(f.engine,items,f.now()+1000);}
     @Test public void bothSupplyShopsGrantAndUseOnlyTheirActualBorrowedFoodAtZero() {
         for(int kind:new int[]{1,3}){
-            var f=fixture(kind);f.engine.setBaseline(new ContainerSnapshot(Map.of(FOOD,2L)));
+            var f=fixture(kind);f.engine.setBaseline(new Snapshot(Map.of(FOOD,2L)));
             f.nativeRaids.menu(click(kind,FOOD,kind==1?"Take-1":"Buy-1"),f.now());
             settle(f,Map.of(FOOD,3L));assertEquals(0,f.engine.metrics(f.now()).income);
             f.engine.noteConsume(FOOD,6,false,ActionKind.EAT,null);settle(f,Map.of(FOOD,2L));
             assertEquals(0,f.engine.metrics(f.now()).cost);
             f.engine.noteConsume(FOOD,6,false,ActionKind.EAT,null);settle(f,Map.of(FOOD,1L));
-            assertEquals(100,f.engine.metrics(f.now()).cost);assertTrue(f.engine.getReviewRows(f.now()).isEmpty());
+            assertEquals(100,f.engine.metrics(f.now()).cost);assertTrue(f.engine.getReviewRows().isEmpty());
         }
     }
     @Test public void borrowedPotionTracksEveryLeftoverWithoutHidingAnOwnedBottle() {
         for(int kind:new int[]{1,3}){
-            var f=fixture(kind);f.engine.setBaseline(new ContainerSnapshot(Map.of(BREW,1L)));
+            var f=fixture(kind);f.engine.setBaseline(new Snapshot(Map.of(BREW,1L)));
             f.nativeRaids.menu(click(kind,BREW,kind==1?"Take-1":"Buy-1"),f.now());settle(f,Map.of(BREW,2L));
             f.engine.noteConsume(BREW,6,false,ActionKind.DRINK,null);settle(f,Map.of(BREW,1L,THREE,1L));
             f.engine.noteConsume(THREE,6,false,ActionKind.DRINK,null);settle(f,Map.of(BREW,1L,TWO,1L));
@@ -66,18 +66,18 @@ public class RaidSupplyLoanTest {
             f.engine.noteConsume(ONE,6,false,ActionKind.DRINK,null);settle(f,Map.of(BREW,1L,229,1L));
             assertEquals(0,f.engine.metrics(f.now()).net);assertTrue(f.engine.session().transactions().isEmpty());
             f.engine.noteConsume(BREW,6,false,ActionKind.DRINK,null);settle(f,Map.of(THREE,1L,229,1L));
-            assertEquals(-100,f.engine.metrics(f.now()).net);assertTrue(f.engine.getReviewRows(f.now()).isEmpty());
+            assertEquals(-100,f.engine.metrics(f.now()).net);assertTrue(f.engine.getReviewRows().isEmpty());
         }
     }
     @Test public void mixedStockCannotWaiveMoreDosesThanTheRaidGranted() {
-        var f=fixture(1);f.engine.setBaseline(new ContainerSnapshot(Map.of(BREW,1L)));
+        var f=fixture(1);f.engine.setBaseline(new Snapshot(Map.of(BREW,1L)));
         f.nativeRaids.menu(click(1,BREW,"Take-1"),f.now());settle(f,Map.of(BREW,2L));
         f.engine.noteConsume(BREW,6,false,ActionKind.DRINK,null);settle(f,Map.of(THREE,2L));
         assertEquals(0,f.engine.metrics(f.now()).net);
         f.engine.noteConsume(THREE,6,false,ActionKind.DRINK,null);settle(f,Map.of(TWO,2L));
         assertEquals(0,f.engine.metrics(f.now()).net); // Four raid-provided doses exhausted.
         f.engine.noteConsume(TWO,6,false,ActionKind.DRINK,null);settle(f,Map.of(TWO,1L,ONE,1L));
-        assertEquals(-100,f.engine.metrics(f.now()).net);assertTrue(f.engine.getReviewRows(f.now()).isEmpty());
+        assertEquals(-100,f.engine.metrics(f.now()).net);assertTrue(f.engine.getReviewRows().isEmpty());
     }
     @Test public void refusedConsumedExamineExpiredAndForeignClicksCannotWaiveAnOrdinaryGain() {
         for(int kind:new int[]{1,3})for(int scenario=0;scenario<5;scenario++){
@@ -113,7 +113,7 @@ public class RaidSupplyLoanTest {
         f.engine.noteConsume(ONE,6,false,ActionKind.DRINK,null);settle(f,Map.of(TWO,1L,229,1L));
         f.engine.noteConsume(TWO,6,false,ActionKind.DRINK,null);settle(f,Map.of(ONE,1L,229,1L));
         f.engine.noteConsume(ONE,6,false,ActionKind.DRINK,null);settle(f,Map.of(229,2L));
-        assertEquals(0,f.engine.metrics(f.now()).net);assertTrue(f.engine.getReviewRows(f.now()).isEmpty());
+        assertEquals(0,f.engine.metrics(f.now()).net);assertTrue(f.engine.getReviewRows().isEmpty());
     }
     @Test public void partialAllowanceKeepsOriginalPricesAndOnlyBooksThePaidDose() {
         var f=fixture(1);f.nativeRaids.menu(click(1,BREW,"Take-1"),f.now());settle(f,Map.of(BREW,1L));
@@ -123,7 +123,7 @@ public class RaidSupplyLoanTest {
         assertEquals("Remaining allowance after three free doses",1L,f.engine.raids.state.supplies.values().stream().mapToLong(Long::longValue).sum());
         f.engine.markContext(Context.TRANSFER,6,"Banked and decanted with paid stock");settle(f,Map.of(TWO,2L));f.engine.clearTransfer();
         f.engine.noteConsume(TWO,6,false,ActionKind.DRINK,null);settle(f,Map.of(ONE,2L));
-        assertEquals(100,f.engine.metrics(f.now()).cost);assertTrue(f.engine.getReviewRows(f.now()).isEmpty());
+        assertEquals(100,f.engine.metrics(f.now()).cost);assertTrue(f.engine.getReviewRows().isEmpty());
         var row=f.engine.session().transactions().stream().filter(t->t.counts()).findFirst().orElseThrow();
         assertEquals(GameData.msg("raidSupplyCredit"),row.note());
         assertEquals(200,row.flows().stream().filter(Flow::cost).findFirst().orElseThrow().unitPrice);

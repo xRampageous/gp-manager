@@ -54,12 +54,12 @@ public class LiveRecentCacheTest
 
         // A GE offer placed and progressing changes the Market rows without a new revision.
         OfferSlots ledger = new OfferSlots();
-        ledger.observe(new OfferSlots.Snapshot(0, GrandExchangeOfferState.EMPTY, 0, 0, 0, 0, 0));
-        engine.noteGeOffer(ledger.observe(new OfferSlots.Snapshot(0,
+        ledger.observe(new OfferSlots.Slot(0, GrandExchangeOfferState.EMPTY, 0, 0, 0, 0, 0));
+        engine.noteGeOffer(ledger.observe(new OfferSlots.Slot(0,
             GrandExchangeOfferState.BUYING, 385, 10, 0, 900, 0)).get(), "Shark", now + 3_000L);
         LiveSnapshot placed = LiveSnapshot.capture(engine, now + 3_100L, context);
         long revision = engine.revision();
-        engine.noteGeOffer(ledger.observe(new OfferSlots.Snapshot(0,
+        engine.noteGeOffer(ledger.observe(new OfferSlots.Slot(0,
             GrandExchangeOfferState.BUYING, 385, 10, 4, 900, 3_600)).get(), "Shark", now + 3_500L);
         assertEquals("GE progress alone books nothing", revision, engine.revision());
         LiveSnapshot progressed = LiveSnapshot.capture(engine, now + 3_600L, context);

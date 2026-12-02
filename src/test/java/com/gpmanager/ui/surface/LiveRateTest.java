@@ -26,13 +26,14 @@ public class LiveRateTest {
         Engine engine = engine();
         String id = engine.session().id();
         LiveSnapshot live = LiveSnapshot.capture(engine, NOW, null);
-        GrindsData grinds = GrindsData.capture(engine, NOW, false, id);
+        GrindsData grinds = GrindsData.capture(engine, NOW);
         assertEquals(24_000L, live.rate);
         assertEquals(live.rate, grinds.rate);
-        assertEquals(live.rate, grinds.detail.rate);
+        assertEquals(Long.valueOf(live.rate),
+            engine.summary().run(engine, engine.session(), NOW).rate);
         engine.finishCustom(NOW);
-        GrindsData closed = GrindsData.capture(engine, NOW, false, id);
-        assertTrue(closed.detail.closed);
-        assertEquals(24_000L, closed.detail.rate);
+        Session closed = engine.saved(id);
+        assertTrue(closed.isClosed());
+        assertEquals(Long.valueOf(24_000L), engine.summary().run(engine, closed, NOW).rate);
     }
 }

@@ -35,7 +35,7 @@ public class AtomicSaveRetryTest {
         }
     }
 
-    static class Writer extends OrderedPersistenceWriter {
+    static class Writer extends PersistenceWriter {
         final List<Long> waits = new CopyOnWriteArrayList<>();
         Writer(SessionRepository repository) { super(repository); resetRevision(repository.revision); }
         @Override boolean retryLater(long millis) {
@@ -66,7 +66,7 @@ public class AtomicSaveRetryTest {
             var restored = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), false).load();
             assertEquals(base + 1, restored.revision);
             assertEquals(4_650, FixtureReads.currentSession(restored).metrics(20_000L).net);
-            assertEquals(4_550, FixtureReads.currentSession(restored).compactedTransactionCount);
+            assertEquals(4_650, FixtureReads.currentSession(restored).transactions().size());
         } finally { writer.close(); }
     }
 

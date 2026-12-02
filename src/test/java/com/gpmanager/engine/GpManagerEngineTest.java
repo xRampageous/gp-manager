@@ -85,7 +85,7 @@ public class GpManagerEngineTest
         lootValues.put(100, 2L);
         Transaction loot = settle(
             engine,
-            new ContainerSnapshot(lootValues),
+            new Snapshot(lootValues),
             now + 5_400L);
 
         assertEquals(TransactionType.LOOT, loot.type());
@@ -167,7 +167,7 @@ public class GpManagerEngineTest
 
         Transaction transaction = settle(
             engine,
-            new ContainerSnapshot(finalValues),
+            new Snapshot(finalValues),
             now + 1_800L);
 
         assertNotNull(transaction);
@@ -415,7 +415,7 @@ public class GpManagerEngineTest
         allLoot.put(526, 1L);
         allLoot.put(555, 6L);
         engine.markDirty();
-        Transaction runes = settle(engine, new ContainerSnapshot(allLoot), now + 10_000L);
+        Transaction runes = settle(engine, new Snapshot(allLoot), now + 10_000L);
         assertEquals(TransactionType.LOOT, runes.type());
         assertEquals("Goblin", runes.activityName());
 
@@ -431,7 +431,7 @@ public class GpManagerEngineTest
 
     private static Transaction settle(
         Engine engine,
-        ContainerSnapshot snapshot,
+        Snapshot snapshot,
         long firstTick)
     {
         Transaction transaction = engine.processIfDirty(snapshot, firstTick, null);
@@ -441,14 +441,14 @@ public class GpManagerEngineTest
         return engine.processIfDirty(snapshot, firstTick + 1_200L, null);
     }
 
-    private static ContainerSnapshot snapshot(int itemId, long quantity)
+    private static Snapshot snapshot(int itemId, long quantity)
     {
         Map<Integer, Long> values = new HashMap<>();
         if (quantity > 0L)
         {
             values.put(itemId, quantity);
         }
-        return new ContainerSnapshot(values);
+        return new Snapshot(values);
     }
 
     @Test
@@ -502,7 +502,7 @@ public class GpManagerEngineTest
         after.put(995, 50L);
         after.put(526, 2L);
         engine.markDirty();
-        Transaction transaction = settle(engine, new ContainerSnapshot(after), now + 600L);
+        Transaction transaction = settle(engine, new Snapshot(after), now + 600L);
 
         assertEquals(TransactionType.UNCERTAIN, transaction.type());
         assertEquals(Confidence.UNCERTAIN, transaction.confidence());

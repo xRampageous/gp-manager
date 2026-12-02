@@ -1,0 +1,56 @@
+name: Review row report
+description: A Review row needs a decision, or its gain or cost looks wrong
+title: "[Review] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Open the Review row in the Ledger first. Drag a screenshot of the open row here if you can, and remove any account name you do not want public.
+        The row's right-click menu also has **Report this review**, which opens this form, and **Copy review details**, which copies the item names, the reason and the value, never your account, session or save files.
+  - type: input
+    id: version
+    attributes:
+      label: GP Manager version
+      description: Shown in RuneLite's Plugin Hub list, e.g. 1.8.0
+      placeholder: "1.8.0"
+    validations:
+      required: true
+  - type: textarea
+    id: row
+    attributes:
+      label: The Review row
+      description: The item names and quantities, the reason line, the value shown and the decisions offered.
+      placeholder: Blighted anglerfish and Blighted manta ray; Mixed gains and costs…; -6.61M; Count, Count as cost…
+    validations:
+      required: true
+  - type: textarea
+    id: action
+    attributes:
+      label: What you did in game
+      description: The actions just before the row appeared.
+      placeholder: I ate a blighted manta ray while tagging the Agility dispenser.
+    validations:
+      required: true
+  - type: dropdown
+    id: mixed
+    attributes:
+      label: Mixed changes setting
+      description: Settings › Accounting › Mixed changes
+      options:
+        - "On"
+        - "Off"
+        - "Not sure"
+  - type: dropdown
+    id: scope
+    attributes:
+      label: Ledger scope
+      options:
+        - "Live run"
+        - "All time"
+        - "A saved run"
+        - "Not sure"
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: Drag in the open Review row here. The game screen helps too if the action is not obvious.

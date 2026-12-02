@@ -4,6 +4,8 @@
 #   tracked: Castle Wars tickets and decorative armour, Soul Wars spoils, Barbarian Assault
 #   penance rewards, tithe reward gear, and the Guardians of the Rift Rewards-Guardian items
 #   (the crafted runes book too).
+# Motherlode Mine pay-dirt is the hopper's input token; cleaned ore/nuggets stay tracked.
+12011	PAYDIRT
 # Castle Wars supplies, arena ammunition and team colours (tickets and decorative armour stay tracked).
 4049	CASTLEWARS_BANDAGES
 4053	CASTLEWARS_BARRICADE

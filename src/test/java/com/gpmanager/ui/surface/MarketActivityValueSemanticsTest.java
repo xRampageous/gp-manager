@@ -314,7 +314,7 @@ public class MarketActivityValueSemanticsTest
             engine = engine(quote);
             engine.startCustom("Trading", now);
             inventory.put(COINS, 1_000_000L);
-            engine.setBaseline(new ContainerSnapshot(inventory));
+            engine.setBaseline(new Snapshot(inventory));
         }
 
         void gain(int item, long qty, long value, long at)
@@ -329,7 +329,7 @@ public class MarketActivityValueSemanticsTest
         void sell(int slot, int item, long qty, int price)
         {
             inventory.put(item, qty);
-            engine.setBaseline(new ContainerSnapshot(inventory));
+            engine.setBaseline(new Snapshot(inventory));
             offer(slot, GrandExchangeOfferState.SELLING, item, (int) qty, 0, price, 0);
             inventory.remove(item);
             settle();
@@ -359,7 +359,7 @@ public class MarketActivityValueSemanticsTest
         void partiallySoldUncollected(int slot, int item, long total, long filled, int price)
         {
             inventory.put(item, total);
-            engine.setBaseline(new ContainerSnapshot(inventory));
+            engine.setBaseline(new Snapshot(inventory));
             offer(slot, GrandExchangeOfferState.SELLING, item, (int) total, 0, price, 0);
             inventory.remove(item);
             settle();
@@ -379,7 +379,7 @@ public class MarketActivityValueSemanticsTest
         {
             now += 600L;
             engine.markDirty();
-            ContainerSnapshot snapshot = new ContainerSnapshot(inventory);
+            Snapshot snapshot = new Snapshot(inventory);
             for (int i = 0; i < 3; i++)
             {
                 engine.processIfDirty(snapshot, now, null);
@@ -392,7 +392,7 @@ public class MarketActivityValueSemanticsTest
         {
             now += 600L;
             OfferSlots.Transition transition = ledger.observe(
-                new OfferSlots.Snapshot(slot, state, item, total, traded, price, spent)).orElse(null);
+                new OfferSlots.Slot(slot, state, item, total, traded, price, spent)).orElse(null);
             if (transition != null)
             {
                 engine.noteGeOffer(transition, "Death rune", now);
@@ -425,11 +425,6 @@ public class MarketActivityValueSemanticsTest
 
     private static final class LiveNoop implements LivePage.Actions
     {
-        @Override
-        public void editTarget()
-        {
-        }
-
         @Override public void togglePause() { }
         @Override public void openLedger(LedgerData.Entry entry) { }
     }
@@ -445,7 +440,7 @@ public class MarketActivityValueSemanticsTest
             Correction correction, long previewRevision)
         { return LedgerPage.CorrectionOutcome.REFUSED; }
         @Override public void split(String id, java.util.function.BiConsumer<long[], LedgerData.CorrectionPreview> previewed) { }
-        @Override public void undoCorrection() { }
+        @Override public void undoEdit() { }
         @Override public void refresh() { }
     }
 }

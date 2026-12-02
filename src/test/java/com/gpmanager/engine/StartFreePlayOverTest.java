@@ -5,13 +5,14 @@ import static com.gpmanager.TargetFreshStartTest.coins;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotSame;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
 /**
- * Owner 1.5.2: the gear menu's Reset free-play moves the run so far to Grinds history, with
+ * Owner 1.5.2: the gear menu's Fresh start moves the run so far to Grinds history, with
  * nothing deleted, and starts a new Free play at zero that keeps the milestone.
  */
 public class StartFreePlayOverTest
@@ -74,6 +75,31 @@ public class StartFreePlayOverTest
     }
 
     @Test
+    public void restoreClearsTheWindowAndKeepsTheTarget() {
+        Engine engine = TargetFreshStartTest.engine();
+        coins(engine, 5L, 1_000L);
+        engine.setTargets(5_000_000L, null, HOUR);
+        coins(engine, HOUR + 5L, 500L);
+        assertTrue(engine.startFreePlayOver(2 * HOUR));
+        Session old = engine.history().get(0);
+        assertTrue(engine.restoreFreePlay(old.id(), 3 * HOUR));
+        assertNull("Restore clears the old session window", engine.freePlay().sessionStartAt);
+        var live = TargetFreshStartTest.live(engine, 3 * HOUR);
+        assertFalse("Live is not fresh", live.fresh);
+        assertEquals(1_500L, live.net);
+        assertEquals(500L, live.goal.current);
+    }
+
+    @Test
+    public void savedCopiesCannotBeRestored() {
+        Engine engine = TargetFreshStartTest.engine();
+        coins(engine, 5L, 1_000L);
+        engine.newLive(HOUR);
+        String saved = EngineProbe.saveLiveSession(engine, engine.session(), engine.session().sessionStartAt, HOUR);
+        assertFalse("a read-only copy is not history", engine.restoreFreePlay(saved, 2 * HOUR));
+    }
+
+    @Test
     public void anEmptyCurrentRunIsDroppedAndGrindsCannotBeRestored()
     {
         Engine engine = TargetFreshStartTest.engine();
@@ -98,15 +124,17 @@ public class StartFreePlayOverTest
         engine.startFreePlayOver(HOUR);
         engine.startCustom("Vorkath", HOUR);
         engine.finishCustom(2 * HOUR);
-        GrindsData data = GrindsData.capture(engine, 2 * HOUR, false, null);
-        long free = data.recent.stream().filter(run -> run.general).count();
-        assertEquals("the reset run and the current Free play", 2, free);
-        assertTrue(data.recent.stream().anyMatch(run -> !run.general && "Vorkath".equals(run.name)));
+        GrindsData data = GrindsData.capture(engine, 2 * HOUR);
+        GrindsData.Activity free = SidebarPanelProbe.activity(data, "free");
+        assertEquals("the reset run and the current Free play", 2, free.runs.size());
+        assertTrue(free.runs.stream().allMatch(run -> run.general));
+        assertTrue(SidebarPanelProbe.activity(data, "other").runs.stream()
+            .anyMatch(run -> "Vorkath".equals(run.name)));
     }
 
-    /** Owner live 1.5.2: a past Free play's detail page offers Restore, never Start again. */
+    /** Owner live 1.5.2: a past Free play's row offers Restore, never Start again. */
     @Test
-    public void aPastFreePlayDetailOffersRestore() throws Exception
+    public void aPastFreePlayRowOffersRestore() throws Exception
     {
         Engine engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
@@ -115,26 +143,15 @@ public class StartFreePlayOverTest
         coins(engine, now - 60_000L, 1_000L);
         engine.startFreePlayOver(now - 30_000L);
         SidebarPanel panel = MilestoneTest.onEdt(() -> new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null));
-        java.util.List<String> buttons = MilestoneTest.onEdt(() ->
+        java.util.List<String> labels = MilestoneTest.onEdt(() ->
         {
             panel.shell.show(Shell.GRINDS);
-            new GrindsController(panel).openDetail(old.id());
             SidebarPanelProbe.refresh(panel);
-            java.util.List<String> texts = new java.util.ArrayList<>();
-            collect(panel, texts);
-            return texts;
+            var row = TableRows.row(panel.plans.previous, "", old.id());
+            return row.menu.stream().map(menu -> menu.label).collect(java.util.stream.Collectors.toList());
         });
-        assertTrue("Restore is offered: " + buttons, buttons.contains("Restore"));
-        assertFalse("not Start again: " + buttons, buttons.contains("Start again"));
-    }
-
-    static void collect(java.awt.Component component, java.util.List<String> out)
-    {
-        if (component instanceof javax.swing.AbstractButton && component.isVisible())
-            out.add(((javax.swing.AbstractButton) component).getText());
-        if (component instanceof java.awt.Container)
-            for (java.awt.Component child : ((java.awt.Container) component).getComponents())
-                collect(child, out);
+        assertTrue("Restore is offered: " + labels, labels.contains("Restore…"));
+        assertFalse("not Start again: " + labels, labels.contains("Start again"));
     }
 
     @Test
@@ -150,7 +167,7 @@ public class StartFreePlayOverTest
         javax.swing.JPopupMenu menu = MilestoneTest.onEdt(() -> new GrindsController(panel).dataMenu());
         boolean enabled = true;
         for (java.awt.Component item : menu.getComponents())
-            if (item instanceof javax.swing.JMenuItem && ((javax.swing.JMenuItem) item).getText().startsWith("Reset free-play"))
+            if (item instanceof javax.swing.JMenuItem && ((javax.swing.JMenuItem) item).getText().startsWith("Fresh start"))
                 enabled = item.isEnabled();
         assertFalse("the gear item is off during a Grind", enabled);
     }

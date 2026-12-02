@@ -87,7 +87,7 @@ public class ClueClaimTest
     public void aWholeTrailBooksOnlyTheCasketsLoot()
     {
         engine.startCustom("Clues", now);
-        engine.setBaseline(new ContainerSnapshot(new HashMap<>(inventory)));
+        engine.setBaseline(new Snapshot(new HashMap<>(inventory)));
 
         change(BOX, 1L);
         change(BOX, -1L, CLUE, 1L);
@@ -107,8 +107,8 @@ public class ClueClaimTest
     {
         inventory.put(CASKET, 1L);
         engine.startCustom("Clues", now);
-        engine.setBaseline(new ContainerSnapshot(new HashMap<>(inventory)));
-        engine.beginCluePath("loot:Clue Scroll (Hard)", "Clue Scroll (Hard)");
+        engine.setBaseline(new Snapshot(new HashMap<>(inventory)));
+        engine.clues.beginClue("loot:Clue Scroll (Hard)", "Clue Scroll (Hard)");
 
         change(CASKET, -1L, PLATEBODY, 1L, COINS, 5_000L);
         assertEquals(43_000L, net());
@@ -121,7 +121,7 @@ public class ClueClaimTest
     {
         inventory.put(EMPTY_JAR, 2L);
         engine.startCustom("Hunter", now);
-        engine.setBaseline(new ContainerSnapshot(new HashMap<>(inventory)));
+        engine.setBaseline(new Snapshot(new HashMap<>(inventory)));
 
         change(EMPTY_JAR, -1L, ECLECTIC, 1L);
         assertEquals("the caught impling is worth its jar less the empty one", 19_710L, net());
@@ -141,7 +141,7 @@ public class ClueClaimTest
     public void anUntradeableThatIsNoClueIsWorthItsAlchPrice()
     {
         engine.startCustom("Clues", now);
-        engine.setBaseline(new ContainerSnapshot(new HashMap<>(inventory)));
+        engine.setBaseline(new Snapshot(new HashMap<>(inventory)));
         change(MYSTERY, 1L);
         Flow flow = engine.session().transactions().get(0).flows().get(0);
         assertEquals(PriceSource.HIGH_ALCHEMY, flow.source());
@@ -152,7 +152,7 @@ public class ClueClaimTest
     public void theIntricatePouchIsAClaimUntilOpened()
     {
         engine.startCustom("GotR", now);
-        engine.setBaseline(new ContainerSnapshot(new HashMap<>(inventory)));
+        engine.setBaseline(new Snapshot(new HashMap<>(inventory)));
 
         change(POUCH, 1L);
         assertEquals("the pouch is worth nothing yet", 0L, net());
@@ -171,8 +171,8 @@ public class ClueClaimTest
         }
         inventory.values().removeIf(quantity -> quantity == 0L);
         now += 3_000L;
-        engine.processIfDirty(new ContainerSnapshot(new HashMap<>(inventory)), now, null);
-        engine.processIfDirty(new ContainerSnapshot(new HashMap<>(inventory)), now + 600L, null);
+        engine.processIfDirty(new Snapshot(new HashMap<>(inventory)), now, null);
+        engine.processIfDirty(new Snapshot(new HashMap<>(inventory)), now + 600L, null);
     }
 
     private long net()

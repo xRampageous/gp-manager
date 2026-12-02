@@ -45,16 +45,16 @@ public class GpManagerPluginAutoStartTest
         set(plugin, "client", client);
         set(plugin, "config", config);
         set(plugin, "engine", engine);
-        set(plugin, "containers", new ContainerSnapshotFactory(client, null));
+        set(plugin, "containers", new SnapshotFactory(client, null));
 
-        Method start = GpManagerPlugin.class.getDeclaredMethod("markGameplayActivity", boolean.class);
+        Method start = GpManagerPlugin.class.getDeclaredMethod("markPlay", boolean.class);
         start.setAccessible(true);
         start.invoke(plugin, true);
         assertNotNull(engine.session());
 
         long now = System.currentTimeMillis();
         engine.markDirty();
-        ContainerSnapshot potato = new ContainerSnapshot(Collections.singletonMap(1942, 1L));
+        Snapshot potato = new Snapshot(Collections.singletonMap(1942, 1L));
         assertNull(engine.processIfDirty(potato, now + 600L, null));
         Transaction gain = engine.processIfDirty(potato, now + 1_200L, null);
 
@@ -138,7 +138,7 @@ public class GpManagerPluginAutoStartTest
         set(plugin, "client", client);
         set(plugin, "config", config);
         set(plugin, "engine", engine);
-        set(plugin, "containers", new ContainerSnapshotFactory(client, null));
+        set(plugin, "containers", new SnapshotFactory(client, null));
         set(plugin, "activity", new ActivityDetector(config, engine));
         return plugin;
     }

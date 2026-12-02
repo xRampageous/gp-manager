@@ -17,6 +17,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -51,15 +52,15 @@ public class GeUnknownBasisTaxNetTest
 
         MarketRows.Row row = market.row(VIAL);
         assertEquals(4L, row.settledQty);
-        assertEquals("Received is the actual after-tax cash", 33_128L, row.observedSettlementGp);
+        assertEquals("Received is the actual after-tax cash", 33_128L, row.cashGp);
         assertEquals(33_804L, MarketFacts.realizedGrossGp(MarketFacts.record(market.engine, row)));
-        assertEquals(-676L, row.settlementAdjustmentGp);
-        assertEquals(676L, row.inferredGeTaxGp);
-        assertEquals(8_282L, row.receivedEachGp);
+        assertEquals(-676L, row.adjustGp);
+        assertEquals(676L, row.taxGp);
+        assertEquals(8_282L, row.eachGp);
         assertEquals(MarketRows.Coverage.FULLY_UNKNOWN, row.coverage);
         assertEquals("coverage is genuinely unknown", 0L, MarketFacts.trackedQtyConsumed(MarketFacts.record(market.engine, row)));
-        assertTrue("the booked state is KNOWN_COST_ONLY", row.knownCostOnly);
-        assertTrue(row.realizedResultCorrectionAware);
+        assertTrue("the booked state is KNOWN_COST_ONLY", row.costOnly);
+        assertTrue(row.resultKnown);
         assertEquals("the booked Net contribution is exactly -tax", -676L, row.realizedResultGp);
 
         Transaction settlement = market.transaction(row.settlementId);
@@ -76,7 +77,7 @@ public class GeUnknownBasisTaxNetTest
         assertEquals("the tax lands in the Market result", -676L,
             Accounting.marketFold(market.transactions()).net());
         assertEquals("Live/grind Net reads the same booked transaction", -676L, market.net());
-        assertEquals("the row shows the collected cash", 33_128L, row.observedSettlementGp);
+        assertEquals("the row shows the collected cash", 33_128L, row.cashGp);
     }
 
     @Test
@@ -88,8 +89,8 @@ public class GeUnknownBasisTaxNetTest
 
         MarketRows.Row row = market.row(CHICKEN);
         assertEquals(MarketRows.Coverage.FULLY_UNKNOWN, row.coverage);
-        assertEquals("an exempt item never proves a tax", 0L, row.inferredGeTaxGp);
-        assertFalse(row.knownCostOnly);
+        assertEquals("an exempt item never proves a tax", 0L, row.taxGp);
+        assertFalse(row.costOnly);
         assertEquals(0L, row.realizedResultGp);
         assertEquals(0L, market.net());
         assertEquals("an exempt sale stays uncounted", 0, market.counted());
@@ -105,10 +106,10 @@ public class GeUnknownBasisTaxNetTest
 
         MarketRows.Row row = market.row(RUNE);
         assertEquals(MarketRows.Coverage.FULLY_KNOWN, row.coverage);
-        assertEquals(104L, row.inferredGeTaxGp);
-        assertEquals(5_000L, row.trackedBasisConsumedGp);
+        assertEquals(104L, row.taxGp);
+        assertEquals(5_000L, row.basisUsed);
         assertEquals("Result = after-tax Received - proven basis", 356L, row.realizedResultGp);
-        assertFalse("a full result is never KNOWN_COST_ONLY", row.knownCostOnly);
+        assertFalse("a full result is never KNOWN_COST_ONLY", row.costOnly);
         assertEquals("Net = Result; no separate tax contribution", 356L,
             Accounting.marketFold(market.transactions()).net());
         assertEquals("the earlier counted gain plus the sale Result", 5_356L, market.net());
@@ -142,6 +143,41 @@ public class GeUnknownBasisTaxNetTest
     }
 
     @Test
+    public void agingMarketSettlementKeepsItsTypedLegsOutOfOrdinaryCategories()
+    {
+        Market market = new Market();
+        market.prices.put(VIAL, 8_536L);
+        market.sellUnknown(0, VIAL, 4L, 8_536, 33_804, 33_128);
+        Transaction settlement = market.transaction(market.row(VIAL).settlementId);
+        Session session = market.engine.session();
+
+        // Retention folds the older ordinary row and keeps the Market settlement's detail.
+        Transaction evicted = Tx.of(settlement.timestamp - 1L, TransactionType.LOOT, Context.LOOT,
+            "evicted", true, Collections.singletonList(new Flow(995, "Coins", 0L, 1, 0L)));
+        session.addTransaction(evicted, 1, false);
+        assertEquals(1, session.compactBefore(settlement.timestamp, null));
+        assertNull("the ordinary row is the one folded", session.lookup(evicted.id()));
+        assertNotNull("a settlement keeps its detail at retention",
+            session.lookup(settlement.id()));
+
+        Transaction overdue = Tx.of(settlement.timestamp - 2L, TransactionType.LOOT, Context.LOOT,
+            "overdue", true, Collections.singletonList(new Flow(995, "Coins", 3L, 1, 3L)));
+        session.addTransaction(overdue, 10, false);
+        assertEquals(1, FixtureReads.compactOlderThan(market.engine, 1,
+            settlement.timestamp + 86_400_001L));
+        assertNull("an ordinary overdue row still folds", session.lookup(overdue.id()));
+        assertNotNull("the settlement survives retention", session.lookup(settlement.id()));
+
+        Metrics metrics = session.metrics(market.now + 1_000L);
+        Accounting.MarketFold fold = Accounting.marketFold(session.transactions());
+        assertEquals("only the ordinary 3 gp is a visible gain", 3L,
+            LiveSnapshot.visibleGains(metrics, fold));
+        assertEquals("no part of the sale is an ordinary cost", 0L,
+            LiveSnapshot.visibleCosts(metrics, fold));
+        assertEquals("the sale stays whole in Market", -676L, fold.net());
+    }
+
+    @Test
     public void amethystArrowFixtureCountsItsTaxOnce()
     {
         Market market = new Market();
@@ -149,9 +185,9 @@ public class GeUnknownBasisTaxNetTest
         market.sellUnknown(0, AMETHYST_ARROW, 110L, 137, 15_070, 14_850);
 
         MarketRows.Row row = market.row(AMETHYST_ARROW);
-        assertEquals(220L, row.inferredGeTaxGp);
-        assertEquals(135L, row.receivedEachGp);
-        assertTrue(row.knownCostOnly);
+        assertEquals(220L, row.taxGp);
+        assertEquals(135L, row.eachGp);
+        assertTrue(row.costOnly);
         assertEquals(-220L, row.realizedResultGp);
         assertEquals(-220L, market.net());
         assertEquals(1, market.counted());
@@ -204,7 +240,7 @@ public class GeUnknownBasisTaxNetTest
             long expectedAfter = FixtureReads.netUnder(settlement, correction);
 
             assertEquals(-676L, market.net());
-            assertTrue(market.engine.correctTransaction(settlementId, correction,
+            assertTrue(FixtureReads.correct(market.engine, settlementId, correction,
                 "test " + correction));
             assertEquals("the correction REPLACES the automatic tax (never stacks)",
                 expectedAfter, market.net());
@@ -212,15 +248,15 @@ public class GeUnknownBasisTaxNetTest
             assertNotEquals(Correction.AUTO,
                 market.engine.transactionById(corrected.settlementId).correction());
             assertFalse("a corrected sale is no longer KNOWN_COST_ONLY",
-                corrected.knownCostOnly);
+                corrected.costOnly);
             assertEquals(expectedAfter, corrected.realizedResultGp);
             assertEquals("no second tax contribution appears",
                 expectedAfter, Accounting.marketFold(market.transactions()).net());
 
-            assertTrue(market.engine.undoCorrection());
+            assertTrue(market.engine.undoEdit());
             assertEquals("Undo restores exactly -accepted tax", -676L, market.net());
             MarketRows.Row undone = market.row(VIAL);
-            assertTrue("the automatic booked state returns", undone.knownCostOnly);
+            assertTrue("the automatic booked state returns", undone.costOnly);
             assertEquals(-676L, undone.realizedResultGp);
             assertEquals(Correction.AUTO, market.transaction(settlementId).correction());
         }
@@ -234,9 +270,9 @@ public class GeUnknownBasisTaxNetTest
         market.sellUnknown(0, VIAL, 4L, 8_536, 33_804, 33_128);
         String settlementId = market.row(VIAL).settlementId;
 
-        assertTrue(market.engine.correctTransaction(settlementId, Correction.TRANSFER, "test"));
+        assertTrue(FixtureReads.correct(market.engine, settlementId, Correction.TRANSFER, "test"));
         assertEquals(0L, market.net());
-        assertTrue(market.engine.undoCorrection());
+        assertTrue(market.engine.undoEdit());
         assertEquals(-676L, market.net());
     }
 
@@ -252,8 +288,8 @@ public class GeUnknownBasisTaxNetTest
         market.sellUnknown(0, RUNE, 26L, 210, 5_460, 5_460);
 
         MarketRows.Row row = market.row(RUNE);
-        assertEquals(0L, row.inferredGeTaxGp);
-        assertFalse(row.knownCostOnly);
+        assertEquals(0L, row.taxGp);
+        assertFalse(row.costOnly);
         assertEquals(0L, row.realizedResultGp);
         assertEquals("expected/reference tax never affects Net", 0L, market.net());
     }
@@ -267,8 +303,8 @@ public class GeUnknownBasisTaxNetTest
         market.sellUnknown(0, RUNE, 100L, 100, 10_000, 9_700, true);
 
         MarketRows.Row row = market.row(RUNE);
-        assertEquals("the rule mismatch is not accepted", 0L, row.inferredGeTaxGp);
-        assertFalse(row.knownCostOnly);
+        assertEquals("the rule mismatch is not accepted", 0L, row.taxGp);
+        assertFalse(row.costOnly);
         assertNotEquals(-300L, market.net());
         assertNotEquals(-200L, market.net());
         assertEquals("the existing fail-closed path keeps the unexplained gap out of Net",
@@ -285,8 +321,8 @@ public class GeUnknownBasisTaxNetTest
 
         MarketRows.Row row = market.row(RUNE);
         assertEquals("a gross not divisible by the quantity proves no unit price", 0L,
-            row.inferredGeTaxGp);
-        assertFalse(row.knownCostOnly);
+            row.taxGp);
+        assertFalse(row.costOnly);
         assertEquals(0L, market.net());
     }
 
@@ -337,11 +373,11 @@ public class GeUnknownBasisTaxNetTest
         assertEquals(MarketRows.Coverage.PARTIALLY_KNOWN, row.coverage);
         assertEquals(4L, MarketFacts.trackedQtyConsumed(MarketFacts.record(market.engine, row)));
         assertEquals(6L, MarketFacts.unknownQtyRealized(MarketFacts.record(market.engine, row)));
-        assertEquals(380L, row.trackedBasisConsumedGp);
+        assertEquals(380L, row.basisUsed);
         assertEquals(400L, MarketFacts.knownProceedsGp(MarketFacts.record(market.engine, row)));
         assertEquals(600L, MarketFacts.unknownLiquidationGp(MarketFacts.record(market.engine, row)));
         assertEquals(20L, row.realizedResultGp);
-        assertFalse("partial basis is never KNOWN_COST_ONLY", row.knownCostOnly);
+        assertFalse("partial basis is never KNOWN_COST_ONLY", row.costOnly);
         assertEquals("the known gain plus the known partial Result", 380L + 20L, market.net());
     }
 
@@ -377,15 +413,15 @@ public class GeUnknownBasisTaxNetTest
             restored.engine.session().transactions().size());
         MarketRows.Row row = restored.row(VIAL);
         assertEquals(settlementId, row.settlementId);
-        assertTrue(row.knownCostOnly);
+        assertTrue(row.costOnly);
         assertEquals("Result stays unknown", -676L, row.realizedResultGp);
         assertEquals(-676L, restored.engine.metrics(market.now + 2_000L).net);
 
-        assertTrue(restored.engine.correctTransaction(settlementId, Correction.REVENUE, "after reload"));
+        assertTrue(FixtureReads.correct(restored.engine, settlementId, Correction.REVENUE, "after reload"));
         assertEquals(33_128L + 33_804L, restored.engine.metrics(market.now + 4_000L).net);
-        assertTrue(restored.engine.undoCorrection());
+        assertTrue(restored.engine.undoEdit());
         assertEquals(-676L, restored.engine.metrics(market.now + 6_000L).net);
-        assertTrue(restored.row(VIAL).knownCostOnly);
+        assertTrue(restored.row(VIAL).costOnly);
     }
 
     // ── fixtures ───────────────────────────────────────────────────────────────────────────────
@@ -481,7 +517,7 @@ public class GeUnknownBasisTaxNetTest
             boolean collect)
         {
             inventory.put(item, qty);
-            engine.setBaseline(new ContainerSnapshot(inventory));
+            engine.setBaseline(new Snapshot(inventory));
             offer(slot, SELLING, item, (int) qty, 0, (int) listedPrice, 0);
             inventory.put(item, 0L);
             settle();
@@ -496,7 +532,7 @@ public class GeUnknownBasisTaxNetTest
         {
             now += 5_000L;
             OfferSlots.Transition transition = ledger.observe(
-                new OfferSlots.Snapshot(slot, state, item, total, traded, price, spent))
+                new OfferSlots.Slot(slot, state, item, total, traded, price, spent))
                 .orElse(null);
             if (transition != null)
             {
@@ -508,7 +544,7 @@ public class GeUnknownBasisTaxNetTest
         {
             now += 5_000L;
             engine.markDirty();
-            ContainerSnapshot snapshot = new ContainerSnapshot(inventory);
+            Snapshot snapshot = new Snapshot(inventory);
             for (int i = 0; i < 3; i++)
             {
                 engine.processIfDirty(snapshot, now, null);
@@ -531,7 +567,7 @@ public class GeUnknownBasisTaxNetTest
         Transaction transaction(String id)
         {
             Session session = engine.session();
-            return session == null ? null : session.findTransaction(id);
+            return session == null ? null : session.lookup(id);
         }
 
         List<Transaction> transactions()

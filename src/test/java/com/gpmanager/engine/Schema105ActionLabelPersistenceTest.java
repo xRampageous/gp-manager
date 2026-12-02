@@ -224,7 +224,7 @@ public class Schema105ActionLabelPersistenceTest
         engine.finishCustom(old + 2_000L);
         FixtureReads.compactOlderThan(engine, 1, T0);
 
-        Session compacted = engine.historySession(sessionId);
+        Session compacted = engine.saved(sessionId);
         assertNotNull(compacted);
         assertTrue("the receipt detail is compacted away",
             compacted.transactions().isEmpty());

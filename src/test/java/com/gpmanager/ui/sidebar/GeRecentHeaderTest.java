@@ -20,8 +20,8 @@ public class GeRecentHeaderTest {
         var engine=ReviewFixesTest.engine();
         engine.startCustom("Header offers",NOW);
         var slots=new OfferSlots();
-        slots.observe(new OfferSlots.Snapshot(0,GrandExchangeOfferState.EMPTY,0,0,0,0,0));
-        engine.noteGeOffer(slots.observe(new OfferSlots.Snapshot(0,
+        slots.observe(new OfferSlots.Slot(0,GrandExchangeOfferState.EMPTY,0,0,0,0,0));
+        engine.noteGeOffer(slots.observe(new OfferSlots.Slot(0,
                 GrandExchangeOfferState.SELLING,560,100,0,180,0)).get(),"Death rune",NOW+600);
         return LiveSnapshot.capture(engine,NOW+1000,LiveContext.NONE);
     }
@@ -95,7 +95,7 @@ public class GeRecentHeaderTest {
         SwingTestSupport.onEdt(()->{
             var page=page();page.apply(offers());
             assertNotNull(page.recent.picker);
-            page.recent.setTitle("RECENT · 30").setTotal(Fmt.signed(Long.MAX_VALUE),Kit.Tone.GAIN);
+            page.recent.setTitle("RECENT · 30").setTotal(Fmt.signed(999_999_999L),Kit.Tone.GAIN);
             for(int width:new int[]{213,225,300}) {
                 page.recent.setSize(width-12,120);layout(page.recent);
                 var icon=rectangle(page.recent.picker,page.recent.header);

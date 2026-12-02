@@ -18,13 +18,13 @@ public class PersistenceConflictFenceTest
     private static final TrackingIdentity ALICE = new TrackingIdentity("rsprofile.alice", -1L);
     @Rule public TemporaryFolder temporary = new TemporaryFolder();
 
-    private Persistence coordinator(SessionRepository repository, OrderedPersistenceWriter writer)
+    private Persistence coordinator(SessionRepository repository, PersistenceWriter writer)
     {
         Engine engine = new Engine(d -> Collections.emptyList(),
             new TransactionClassifier(), new GpManagerConfig() {});
         return new Persistence(null, null, repository, writer, engine)
         {
-            @Override TrackingIdentity resolveCurrentIdentity() { return ALICE; }
+            @Override TrackingIdentity currentIdentity() { return ALICE; }
         };
     }
 
@@ -66,7 +66,7 @@ public class PersistenceConflictFenceTest
     {
         Path root = temporary.newFolder().toPath();
         SessionRepository repository = repository(root);
-        OrderedPersistenceWriter writer = new OrderedPersistenceWriter(repository);
+        PersistenceWriter writer = new PersistenceWriter(repository);
         Persistence coordinator = coordinator(repository, writer);
         try
         {
@@ -100,7 +100,7 @@ public class PersistenceConflictFenceTest
     {
         Path root = temporary.newFolder().toPath();
         SessionRepository repository = repository(root);
-        OrderedPersistenceWriter writer = new OrderedPersistenceWriter(repository);
+        PersistenceWriter writer = new PersistenceWriter(repository);
         Persistence coordinator = coordinator(repository, writer);
         try
         {
@@ -138,7 +138,7 @@ public class PersistenceConflictFenceTest
                 return ok;
             }
         };
-        OrderedPersistenceWriter writer = new OrderedPersistenceWriter(repository);
+        PersistenceWriter writer = new PersistenceWriter(repository);
         Persistence coordinator = coordinator(repository, writer);
         try
         {
@@ -162,7 +162,7 @@ public class PersistenceConflictFenceTest
     {
         Path root = temporary.newFolder().toPath();
         SessionRepository repository = repository(root);
-        OrderedPersistenceWriter writer = new OrderedPersistenceWriter(repository);
+        PersistenceWriter writer = new PersistenceWriter(repository);
         Persistence stale = coordinator(repository, writer);
         try
         {
@@ -174,7 +174,7 @@ public class PersistenceConflictFenceTest
         finally { writer.shutdown(Duration.ofSeconds(5)); }
 
         SessionRepository reopened = repository(root);
-        OrderedPersistenceWriter newWriter = new OrderedPersistenceWriter(reopened);
+        PersistenceWriter newWriter = new PersistenceWriter(reopened);
         Persistence fresh = coordinator(reopened, newWriter);
         try
         {

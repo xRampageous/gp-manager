@@ -45,7 +45,7 @@ public class CastWithPickupTest
         held.put(560, 100L);
         held.put(565, 100L);
         held.put(555, 100L);
-        engine.setBaseline(new ContainerSnapshot(new HashMap<>(held)));
+        engine.setBaseline(new Snapshot(new HashMap<>(held)));
         held.put(560, 96L);
         held.put(565, 98L);
         held.put(555, 94L);
@@ -54,7 +54,7 @@ public class CastWithPickupTest
         List<Transaction> booked = new ArrayList<>();
         for (int i = 0; i < 3; i++)
         {
-            Transaction settled = engine.processIfDirty(new ContainerSnapshot(new HashMap<>(held)),
+            Transaction settled = engine.processIfDirty(new Snapshot(new HashMap<>(held)),
                 T0 + 600L + i * 600L, booked::add);
             if (settled != null)
             {
@@ -93,7 +93,7 @@ public class CastWithPickupTest
     {
         Engine engine = engine();
         engine.startCustom("Nechryael", T0);
-        engine.setBaseline(new ContainerSnapshot(new HashMap<>(Map.of(
+        engine.setBaseline(new Snapshot(new HashMap<>(Map.of(
             562, 100L, 560, 100L, 555, 100L, 2434, 1L))));
         engine.noteConsume(2434, 10, false, ActionKind.DRINK, null);
         List<Transaction> booked = settle(engine, Map.of(562, 96L, 560, 98L, 555, 96L, 139, 1L));
@@ -115,7 +115,7 @@ public class CastWithPickupTest
     {
         Engine engine = engine();
         engine.startCustom("Nechryael", T0);
-        engine.setBaseline(new ContainerSnapshot(new HashMap<>(Map.of(
+        engine.setBaseline(new Snapshot(new HashMap<>(Map.of(
             562, 100L, 560, 100L, 555, 100L, 808, 100L))));
         engine.markLoot(Map.of(1359, 1L), 30, "Loot from Greater Nechryael", "Greater Nechryael");
         List<Transaction> booked = settle(engine, Map.of(562, 96L, 560, 98L, 555, 96L, 808, 97L, 1359, 1L));
@@ -134,7 +134,7 @@ public class CastWithPickupTest
     {
         Engine engine = engine();
         engine.startCustom("Nechryael", T0);
-        engine.setBaseline(new ContainerSnapshot(new HashMap<>(Map.of(562, 100L, 560, 100L, 555, 100L))));
+        engine.setBaseline(new Snapshot(new HashMap<>(Map.of(562, 100L, 560, 100L, 555, 100L))));
         List<Transaction> booked = settle(engine, Map.of(562, 146L, 560, 98L, 555, 96L));
         assertEquals(2, booked.size());
         Transaction cast = booked.stream().filter(t -> t.action() == ActionKind.CAST)
@@ -151,7 +151,7 @@ public class CastWithPickupTest
     {
         Engine engine = engine();
         engine.startCustom("Alchemy", T0);
-        engine.setBaseline(new ContainerSnapshot(new HashMap<>(Map.of(561, 100L, 554, 100L, 808, 100L))));
+        engine.setBaseline(new Snapshot(new HashMap<>(Map.of(561, 100L, 554, 100L, 808, 100L))));
         engine.noteConsume(808, 10, false, ActionKind.CAST, ActionLabel.of("High Level Alchemy"));
         List<Transaction> booked = settle(engine, Map.of(561, 99L, 554, 95L, 808, 99L, 995, 6L));
         assertEquals("the dart was alched, never fired", 1, booked.size());
@@ -166,7 +166,7 @@ public class CastWithPickupTest
         {
             Engine engine = engine();
             engine.startCustom("Nechryael", T0);
-            engine.setBaseline(new ContainerSnapshot(new HashMap<>(Map.of(562, 100L, 560, 100L, 555, 100L))));
+            engine.setBaseline(new Snapshot(new HashMap<>(Map.of(562, 100L, 560, 100L, 555, 100L))));
             if (bank) engine.markTransfer("Bank transfer", 10);
             else engine.noteDrop(560, 10);
             List<Transaction> booked = settle(engine, Map.of(562, 96L, 560, 98L, 555, 96L, 1359, 1L));
@@ -181,7 +181,7 @@ public class CastWithPickupTest
         // The existing 20261013-014425 recording: no spell click or catalytic rune spend.
         Engine engine = engine();
         engine.startCustom("Rune changes", T0);
-        engine.setBaseline(new ContainerSnapshot(new HashMap<>(Map.of(555, 100L))));
+        engine.setBaseline(new Snapshot(new HashMap<>(Map.of(555, 100L))));
         List<Transaction> booked = settle(engine, Map.of(555, 78L, 4698, 24L));
         assertEquals(1, booked.size());
         assertTrue(booked.stream().noneMatch(t -> t.action() == ActionKind.CAST));
@@ -193,7 +193,7 @@ public class CastWithPickupTest
         List<Transaction> booked = new ArrayList<>();
         for (int tick = 0; tick < 3; tick++)
         {
-            Transaction row = engine.processIfDirty(new ContainerSnapshot(new HashMap<>(after)),
+            Transaction row = engine.processIfDirty(new Snapshot(new HashMap<>(after)),
                 T0 + 600L + tick * 600L, booked::add);
             if (row != null) booked.add(row);
         }

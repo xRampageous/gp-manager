@@ -24,7 +24,7 @@ public final class PersistenceProbe
         synchronized (persistence)
         {
             persistence.engine.clearIdentity();
-            persistence.activeIdentity = null;
+            persistence.owner = null;
             persistence.repository.unbind();
             persistence.writer.resetRevision(0);
             persistence.next = 1;
@@ -45,7 +45,7 @@ public final class PersistenceProbe
     /** Use production's bounded scheduled retries; a raw repository commit may refuse a busy file. */
     public static boolean saveThroughWriter(SessionRepository repository, SavedState state) throws InterruptedException
     {
-        var writer = new OrderedPersistenceWriter(repository);
+        var writer = new PersistenceWriter(repository);
         var timeout = java.time.Duration.ofSeconds(5);
         try
         {
@@ -94,15 +94,15 @@ public final class PersistenceProbe
                 {
                     base = repository.readState(files.state).revision;
                 }
-                catch (SessionRepository.InvalidSaveException ex)
+                catch (SessionRepository.SaveException ex)
                 {
                     repository.setAside(files);
-                    base = SessionRepository.revisionOf(repository.header(files.backup));
+                    base = headerRevision(repository, files.backup);
                 }
             }
             else
             {
-                base = SessionRepository.revisionOf(repository.header(files.backup));
+                base = headerRevision(repository, files.backup);
             }
         }
         catch (java.io.IOException ex)
@@ -113,6 +113,13 @@ public final class PersistenceProbe
         return repository.owner == null
             ? new WriteIntent(null, repository.generation, base, state, null)
             : new WriteIntent(repository.owner, repository.generation, base, state, null);
+    }
+
+    private static long headerRevision(SessionRepository repository, net.runelite.client.util.Filepath file)
+        throws java.io.IOException
+    {
+        SessionRepository.Header header = repository.readHeader(file);
+        return header == null ? 0L : header.revision;
     }
 
     /**
@@ -154,14 +161,14 @@ public final class PersistenceProbe
     {
         synchronized (coordinator)
         {
-            TrackingIdentity current = coordinator.resolveCurrentIdentity();
+            TrackingIdentity current = coordinator.currentIdentity();
             if (current == null)
             {
-                return coordinator.activeIdentity == null
+                return coordinator.owner == null
                     ? "Waiting for RuneScape profile identity"
                     : "Client profile unavailable; previous account state held";
             }
-            if (coordinator.activeIdentity == null)
+            if (coordinator.owner == null)
             {
                 return "Tracking identity not bound yet";
             }
@@ -169,7 +176,7 @@ public final class PersistenceProbe
             {
                 return coordinator.reason;
             }
-            if (!current.equals(coordinator.activeIdentity))
+            if (!current.equals(coordinator.owner))
             {
                 SaveStatus status = coordinator.writer.status();
                 String detail = status == null || status.detail == null || status.detail.isEmpty()

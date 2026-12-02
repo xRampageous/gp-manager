@@ -80,7 +80,7 @@ public class LegacyGraveRepairTest
         assertEquals("reload keeps the same booked offset", 0, engine.metrics(T0 + 3L * MINUTE).net);
         engine.recheck();
         assertEquals(0, engine.metrics(T0 + 4L * MINUTE).net);
-        assertEquals(Correction.AUTO, engine.session().findTransaction(loot.id()).correction());
+        assertEquals(Correction.AUTO, engine.session().lookup(loot.id()).correction());
     }
 
     @Test
@@ -154,7 +154,7 @@ public class LegacyGraveRepairTest
                 session.metrics(T0 + MINUTE).net);
         assertEquals(Correction.AUTO, ambiguous.correction());
 
-        assertTrue(session.correctTransaction(ambiguous.id(), Correction.IGNORE, "not income"));
+        assertTrue(FixtureReads.correct(session, ambiguous.id(), Correction.IGNORE, "not income"));
         assertEquals(0, session.metrics(T0 + MINUTE).net);
         engine.recheck();
         assertEquals("an explicit decision is never re-derived", 0, session.metrics(T0 + MINUTE).net);
@@ -169,7 +169,7 @@ public class LegacyGraveRepairTest
         var session = engine.session();
         var legacyIgnored = gain(T0 + 1_000L, WHIP, "Abyssal whip", VALUE);
         session.addTransaction(legacyIgnored, 2_000, false);
-        assertTrue(session.correctTransaction(legacyIgnored.id(), Correction.IGNORE, "old cleanup"));
+        assertTrue(FixtureReads.correct(session, legacyIgnored.id(), Correction.IGNORE, "old cleanup"));
         var loot = loot(T0 + 2_000L, AVA, "Ava's accumulator", 12L);
 
         engine.recheck();
@@ -201,8 +201,8 @@ public class LegacyGraveRepairTest
 
         assertEquals(VALUE, engine.metrics(T0 + 3L * MINUTE).net);
         assertEquals(0, engine.session().correctionHistory.size());
-        assertNotNull(engine.session().findTransaction(loot.id()));
-        assertEquals(Correction.AUTO, engine.session().findTransaction(loot.id()).correction());
+        assertNotNull(engine.session().lookup(loot.id()));
+        assertEquals(Correction.AUTO, engine.session().lookup(loot.id()).correction());
     }
 
     private static Transaction loot(long at, int item, String name, long value)

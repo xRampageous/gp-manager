@@ -43,7 +43,7 @@ public class RaidHistoryTest {
                 default:return null;
             }
         });
-        plugin.containers=new ContainerSnapshotFactory(plugin.client,null);
+        plugin.containers=new SnapshotFactory(plugin.client,null);
         nativeRaids=new RaidHistory.Native(plugin); plugin.raidNative=nativeRaids;
     }
     long now(){return ReviewFixesTest.T0+tick*600;}
@@ -97,10 +97,19 @@ public class RaidHistoryTest {
     @Test public void paidDeathFeeOnly(){start();engine.markPvmDeath(5,Map.of(4151,1L), Map.of(), engine.events.owner);exit();var fee=engine.bookDeathFee(100000,null,now());assertEquals(id(),fee.flows.get(0).raid);assertEquals(-100000,net(id()));}
     @Test public void returnedGearCannotEnterRaidResult(){start();engine.markPvmDeath(5,Map.of(4151,1L), Map.of(), engine.events.owner);var returned=row(4151,1,2000000,TransactionType.TRANSFER);nativeRaids.booked(returned,false,0);assertNull(returned.flows.get(0).raid);assertEquals(0,net(id()));}
     @Test public void zeroFeeCreatesNoBooking(){start();engine.raids.death();assertNull(engine.bookDeathFee(0,null,now()));assertTrue(engine.session().transactions.isEmpty());}
+    @Test public void aFinishedRunClearsItsRaidDeathId(){
+        engine.startCustom("ToB run",now());
+        var run=engine.raids.start(1,"Test",now(),false);engine.raids.state.death=run.id;
+        assertTrue(engine.finishCustom(now()+1000));
+        assertNull("a run end drops its raid death hint",engine.raids.state.death);
+        engine.setBaseline(new Snapshot(Map.of(4151,1L)));
+        engine.markPvmDeath(10,Map.of(4151,1L),Map.of(),engine.events.owner);
+        assertTrue("a real overworld grave still arms",engine.death.wipePending());
+    }
     @Test public void laterNonRaidDeathClearsRaidFeeOwner(){start();exit();engine.markPvmDeath(5,Map.of(), Map.of(), engine.events.owner);var fee=engine.bookDeathFee(100000,null,now());assertNull(fee.flows.get(0).raid);}
     @Test public void laterUnknownDeathClearsRaidFeeOwner(){start();engine.raids.death();engine.markUnknownDeath();var fee=engine.bookDeathFee(100000,null,now());assertNull(fee.flows.get(0).raid);}
-    @Test public void ledgerIgnoreChangesRaidResult(){var row=claimed();row.applyCorrection(Correction.IGNORE, "test");engine.session().transactionChanged(row);assertEquals(0,net(id()));}
-    @Test public void retainedCompactedReceiptsKeepTotal(){var row=claimed();engine.session().transactions.remove(row);engine.session().compactTransaction(row);engine.session().notifyChanged();assertEquals(5000,net(id()));assertEquals(5000,engine.savedSession("raid:"+id()).view().scope(List.of(engine.historySession("raid:"+id()))).net);}
+    @Test public void ledgerIgnoreChangesRaidResult(){var row=claimed();row.applyCorrection(Correction.IGNORE, "test");engine.session().dirty();assertEquals(0,net(id()));}
+    @Test public void retainedCompactedReceiptsKeepTotal(){var row=claimed();engine.session().transactions.remove(row);engine.session().compactTransaction(row);engine.session().dirty();assertEquals(5000,net(id()));assertEquals(5000,engine.savedSession("raid:"+id()).view().scope(List.of(engine.saved("raid:"+id()))).net);}
     @Test public void savedWrapperIdentitySurvivesTwoLookups(){claimed();assertSame(engine.savedSession("raid:"+id()),engine.savedSession("raid:"+id()));assertNotNull(LedgerData.capture(engine,now(),LedgerData.Entry.current().withScope(LedgerData.Scope.HISTORY,"raid:"+id(),"Raid")));}
     @Test public void capturedStateIsDetached(){start();var state=engine.savedState();var copy=SaveCopies.copy(state);copy.raidHistory.runs.clear();assertEquals(1,state.raidHistory.runs.size());assertEquals(1,engine.raids.state.runs.size());}
     @Test public void frozenWriteCopiesCompactedArrays(){var row=claimed();engine.session().compactTransaction(row);var copy=SaveCopies.copy(engine.session());copy.compactedRaids.get(id())[0]=7;assertEquals(5000,engine.session().compactedRaids.get(id())[0]);}

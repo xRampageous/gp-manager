@@ -29,14 +29,14 @@ public class PaginationPresentationTest
 
         LedgerData first = LedgerData.capture(engine, now + 1_000L,
             LedgerData.Entry.current());
-        assertEquals(225, first.income.entries);
+        assertEquals(225, first.income.groups.size());
         assertEquals("every retained row reaches the page table, which pages it", 225, first.income.groups.size());
         assertEquals(22_500L, first.income.total);
 
         LedgerData searched = LedgerData.capture(engine, now + 1_000L,
             new LedgerData.Entry(LedgerData.Scope.CURRENT_GRIND, null, null,
                 LedgerData.CostView.SUPPLIES, "Item 222", null, null, null, null));
-        assertEquals("search sees the full retained set before page slicing", 1, searched.income.entries);
+        assertEquals("search sees the full retained set before page slicing", 1, searched.income.groups.size());
         assertEquals("Item 222", searched.income.groups.get(0).name);
 
         LedgerData deepLink = LedgerData.capture(engine, now + 1_000L,
@@ -61,13 +61,14 @@ public class PaginationPresentationTest
             engine.saveGrind("Saved " + i, null, null, false);
         }
 
-        GrindsData data = GrindsData.capture(engine, now + 2_000L, false, null);
-        assertEquals("every saved Grind reaches the table", 31, data.plans.size());
-        assertEquals("no Recent runs cap", 31, data.recent.stream().filter(run -> !run.general).count());
+        GrindsData data = GrindsData.capture(engine, now + 2_000L);
+        assertEquals("every saved Grind reaches the Activity list", 31,
+            data.activities.stream().filter(activity -> activity.definition != null).count());
+        assertEquals("no run cap", 31, SidebarPanelProbe.activity(data, "other").runs.size());
 
         long recentAt = Instant.parse("2024-01-01T11:00:00Z").toEpochMilli();
         long profileNow = Instant.parse("2024-01-01T13:00:00Z").toEpochMilli();
-        GrindsData.Recent sample = new GrindsData.Recent("s", "Grind", recentAt, 0L, 0L, false);
+        GrindsData.Recent sample = new GrindsData.Recent("s", "Grind", recentAt, 0L, 0L, false, false, false, false);
         String label = GrindsPage.contextLine(sample, profileNow, ZoneId.of("Pacific/Kiritimati"));
         assertTrue("Recent Grind day labels follow the supplied analytics zone", label.startsWith("Today"));
     }

@@ -97,8 +97,6 @@ public class RaidHistoryUiTest {
             assertNull("no Loot button", button(panel.raids.overview, "Loot "));
             var allLoot = panel.raids.ledger.income;
             assertTrue(allLoot.isVisible());
-            assertNotNull("loot rows are keyboard activatable", ((JComponent) allLoot.body.getComponent(0))
-                    .getInputMap(JComponent.WHEN_FOCUSED).get(KeyStroke.getKeyStroke("SPACE")));
             var labels = new ArrayList<String>();
             labels(panel.raids.overview, labels);
             assertTrue("Death fees remain a separate label", labels.stream().anyMatch(text -> text.contains("Death fees")));
@@ -108,7 +106,7 @@ public class RaidHistoryUiTest {
             assertEquals(Semantics.Table.GAINS, panel.raids.entry.table);
             assertEquals("raid:all", panel.raids.entry.session);
             assertNotNull(panel.raids.ledger.data.detail);
-            assertTrue(LedgerData.readOnly(panel.raids.ledger.data.entry));
+            assertTrue(LedgerData.readOnly(panel.engine, panel.raids.ledger.data.entry));
             assertEquals(6_000, panel.raids.ledger.data.income.total);
             assertEquals(0, panel.raids.ledger.data.cost.total);
             assertTrue(panel.raids.ledger.data.income.groups.stream().noneMatch(group ->
@@ -159,7 +157,7 @@ public class RaidHistoryUiTest {
     @Test public void anObservedAttemptRevealsTheTabAndKeepsNavigationManual() throws Exception {edt(()->{var engine=ReviewFixesTest.engine();var panel=panel(engine);engine.raids.active=engine.raids.start(2,"Normal",ReviewFixesTest.T0,false);panel.refreshNow();panel.refreshNow();assertEquals(Shell.LIVE,panel.shell.current);assertEquals(4,panel.shell.tabs.getComponentCount());});}
     @Test public void activeFormPreventsAutoNavigation() throws Exception {edt(()->{var engine=ReviewFixesTest.engine();var panel=panel(engine);panel.shell.sheetHolder.setVisible(true);engine.raids.active=engine.raids.start(2,"Normal",ReviewFixesTest.T0,false);panel.refreshNow();assertEquals(Shell.LIVE,panel.shell.current);});}
     @Test public void pickerShowsOnlyObservedKinds() throws Exception {edt(()->{var engine=ReviewFixesTest.engine();var panel=panel(engine);engine.raids.active=engine.raids.start(2,"Normal",ReviewFixesTest.T0,false);engine.raids.received(engine.raids.activeId(),engine.session(),ReviewFixesTest.T0+600);panel.refreshNow();panel.shell.show(Shell.RAIDS);panel.refreshNow();var labels=new ArrayList<String>();labels(panel.raids.body,labels);assertTrue(labels.contains("Tombs of Amascut"));assertFalse(labels.contains("Chambers of Xeric"));assertFalse(labels.contains("Theatre of Blood"));});}
-    @Test public void itemsRemainInsideRaidsWithoutLedgerLink() throws Exception {var fixture=new RaidHistoryTest();fixture.claimed();edt(()->{var panel=panel(fixture.engine);panel.refreshNow();panel.shell.show(Shell.RAIDS);panel.raids.open(2,fixture.id());panel.refreshNow();var labels=new ArrayList<String>();labels(panel.raids.body,labels);assertFalse(labels.contains("Open in Ledger"));assertTrue(labels.contains("Copy summary"));assertNotNull(panel.raids.ledger.data);assertTrue(LedgerData.readOnly(panel.raids.ledger.data.entry));});}
+    @Test public void itemsRemainInsideRaidsWithoutLedgerLink() throws Exception {var fixture=new RaidHistoryTest();fixture.claimed();edt(()->{var panel=panel(fixture.engine);panel.refreshNow();panel.shell.show(Shell.RAIDS);panel.raids.open(2,fixture.id());panel.refreshNow();var labels=new ArrayList<String>();labels(panel.raids.body,labels);assertFalse(labels.contains("Open in Ledger"));assertTrue(labels.contains("Copy summary"));assertNotNull(panel.raids.ledger.data);assertTrue(LedgerData.readOnly(panel.engine, panel.raids.ledger.data.entry));});}
     @Test public void accountSuspendClearsRaidSelection() throws Exception {edt(()->{var engine=ReviewFixesTest.engine();var panel=panel(engine);var run=engine.raids.start(2,"Normal",ReviewFixesTest.T0,false);panel.raids.open(2,run.id);panel.suspend();assertNull(panel.raids.selected);assertEquals(3,panel.shell.tabs.getComponentCount());});}
     @Test public void otherRaidProgressKeepsTheSelectedReceiptsAndNotesInsideThePanel() throws Exception {
         var fixture=new RaidHistoryTest();fixture.claimed();String selected=fixture.id();
@@ -177,24 +175,27 @@ public class RaidHistoryUiTest {
                 assertTrue("embedded receipt notes fit at 213px",component.getPreferredSize().width<=177);
         });
     }
-    @Test public void failedOutcomeUsesFailedAndActualDeathFeeOnly() throws Exception {
+    @Test public void failedOutcomeNeedsItsActualDeathFeeToStayListed() throws Exception {
         var fixture=new TfaHistoryTest();fixture.syntheticParticipant();
         fixture.f.nativeRaids.chat("You failed to survive the Fractured Archive.",fixture.f.now());
         String id=fixture.f.engine.raids.state.runs.get(0).id;
+        assertTrue(fixture.f.engine.raids.state.runs.get(0).failed);
         edt(()->{
             var panel=panel(fixture.f.engine);panel.refreshNow();panel.shell.show(Shell.RAIDS);
-            panel.raids.open(3,id);panel.refreshNow();
-            var labels=new ArrayList<String>();labels(panel.raids.detail,labels);
-            assertTrue(labels.stream().anyMatch(text->text.contains("Failed")));
-            assertFalse(labels.stream().anyMatch(text->text.contains("Incomplete")||text.contains("Death / reclaim")));
+            panel.raids.open(3,null);panel.refreshNow();
+            assertTrue("a failed attempt without a fee is not listed",panel.raids.history.rows.isEmpty());
+            var labels=new ArrayList<String>();labels(panel.raids.body,labels);
+            assertFalse(labels.stream().anyMatch(text->text.contains("Failed")));
         });
         fixture.f.engine.bookDeathFee(125000,null,fixture.f.now());
         edt(()->{
             var panel=panel(fixture.f.engine);panel.refreshNow();panel.shell.show(Shell.RAIDS);
             panel.raids.open(3,id);panel.refreshNow();
+            assertEquals("Death Fee",panel.raids.history.rows.get(0).name);
             var labels=new ArrayList<String>();labels(panel.raids.detail,labels);
             assertTrue(labels.stream().anyMatch(text->text.contains("Death Fee")));
             assertFalse(labels.stream().anyMatch(text->text.contains("Failed")));
+            assertFalse(labels.stream().anyMatch(text->text.contains("Incomplete")||text.contains("Death / reclaim")));
         });
     }
     static void labels(Component component,java.util.List<String> labels) {

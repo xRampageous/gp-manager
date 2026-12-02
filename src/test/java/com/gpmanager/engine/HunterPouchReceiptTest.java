@@ -90,7 +90,7 @@ public class HunterPouchReceiptTest
                     default: return null;
                 }
             });
-            plugin.containers = new ContainerSnapshotFactory(plugin.client, null);
+            plugin.containers = new SnapshotFactory(plugin.client, null);
             plugin.lookup = new ItemLookup(null) {
                 @Override ItemComposition composition(int id)
                 {
@@ -128,7 +128,7 @@ public class HunterPouchReceiptTest
             return engine;
         }
 
-        ContainerSnapshot capture()
+        Snapshot capture()
         {
             return plugin.containers.capture(false, false);
         }

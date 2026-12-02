@@ -14,7 +14,19 @@ import net.runelite.client.util.Filepath;
 
 final class SimulationSupport
 {
-    static ContainerSnapshot empty() { return new ContainerSnapshot(java.util.Collections.emptyMap()); }
+    static Snapshot empty() { return new Snapshot(java.util.Collections.emptyMap()); }
+
+    /** The retired Session.correctTransaction seam, for simulations only. */
+    static boolean correct(Session session, String id, Correction decision, String reason) {
+        if (session == null || id == null || id.isEmpty()) return false;
+        var transaction = session.lookup(id);
+        return transaction != null && session.correct(java.util.Collections.singletonList(transaction),
+                decision == null ? Correction.AUTO : decision, reason);
+    }
+
+    static boolean correct(Engine engine, String id, Correction decision, String reason) {
+        return engine != null && correct(engine.session(), id, decision, reason);
+    }
 
     static Session currentSession(SavedState state) {
         return state.customSession != null ? state.customSession : state.generalSession;
@@ -93,7 +105,7 @@ final class SimulationSupport
         return new Engine(valuator, new TransactionClassifier(), config);
     }
 
-    static ContainerSnapshot snapshot(Object... itemQuantityPairs)
+    static Snapshot snapshot(Object... itemQuantityPairs)
     {
         if (itemQuantityPairs.length % 2 != 0)
         {
@@ -109,12 +121,12 @@ final class SimulationSupport
                 quantities.put(itemId, quantity);
             }
         }
-        return new ContainerSnapshot(quantities);
+        return new Snapshot(quantities);
     }
 
     static Transaction settle(
         Engine engine,
-        ContainerSnapshot snapshot,
+        Snapshot snapshot,
         long firstTick)
     {
         Transaction transaction = engine.processIfDirty(snapshot, firstTick, null);
@@ -215,6 +227,10 @@ final class SimulationSupport
 
         void finish() throws IOException
         {
+            if (cases.isEmpty())
+            {
+                throw new IllegalStateException(name + " simulation ran no cases");
+            }
             Files.createDirectories(output);
             Path textReport = output.resolve("simulation-report.txt");
             Path csvReport = output.resolve("simulation-report.csv");
@@ -265,6 +281,8 @@ final class SimulationSupport
                 }
             }
 
+            requireReport(textReport);
+            requireReport(csvReport);
             System.out.println("Report: " + textReport.toAbsolutePath());
             System.out.println("CSV report: " + csvReport.toAbsolutePath());
             if (passed != cases.size())
@@ -274,9 +292,12 @@ final class SimulationSupport
             }
         }
 
-        Path getOutput()
+        private static void requireReport(Path report) throws IOException
         {
-            return output;
+            if (!Files.isRegularFile(report) || Files.size(report) == 0L)
+            {
+                throw new IllegalStateException("missing or empty simulation report: " + report.toAbsolutePath());
+            }
         }
 
         private static long elapsedMillis(long startedNanos)

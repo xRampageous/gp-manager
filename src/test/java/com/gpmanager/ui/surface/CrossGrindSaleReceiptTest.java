@@ -43,13 +43,13 @@ public class CrossGrindSaleReceiptTest
     {
         Fixture fixture = new Fixture();
         fixture.engine.startCustom("Grind A", T0);
-        fixture.engine.setBaseline(new ContainerSnapshot(fixture.inventory));
+        fixture.engine.setBaseline(new Snapshot(fixture.inventory));
         String grindA = fixture.engine.session().id();
         fixture.placeAndSell(0, SHARK, QTY, GROSS, T0 + 1_000L);
 
         fixture.engine.finishCustom(T0 + 5_000L);
         fixture.engine.startCustom("Grind B", T0 + 6_000L);
-        fixture.engine.setBaseline(new ContainerSnapshot(fixture.inventory));
+        fixture.engine.setBaseline(new Snapshot(fixture.inventory));
         Session grindB = fixture.engine.session();
         fixture.collectAlone(0, SHARK, RECEIVED, T0 + 10_000L);
 
@@ -61,16 +61,16 @@ public class CrossGrindSaleReceiptTest
         assertEquals("Grind B pays exactly the proven tax", -TAX, fixture.engine.metrics(T0 + 11_000L).net);
 
         MarketRows.Row row = fixture.row(SHARK);
-        assertEquals("the row follows its settlement's session", grindB.id(), row.scopeSessionId);
+        assertEquals("the row follows its settlement's session", grindB.id(), row.scopeId);
         assertEquals("Grind A", row.listedDuring);
         List<String> lines = MarketText.humanLines(row, false);
         assertTrue("labelled with the listing Grind: " + lines, lines.contains("Listed during|Grind A"));
         assertTrue(lines.contains("Received|" + Fmt.exact(RECEIVED) + " gp"));
 
         LedgerData current = fixture.capture(LedgerData.Scope.CURRENT_GRIND, null, null);
-        assertEquals("the collecting Grind shows the sale once", 1, current.market.receipts);
+        assertEquals("the collecting Grind shows the sale once", 1, FixtureReads.receiptCount(current.market.groups));
         LedgerData origin = fixture.capture(LedgerData.Scope.HISTORY, grindA, "Grind A");
-        assertEquals("the closed origin Grind is not rewritten", 0, origin.market.receipts);
+        assertEquals("the closed origin Grind is not rewritten", 0, FixtureReads.receiptCount(origin.market.groups));
         assertEquals(0L, origin.net);
     }
 
@@ -79,11 +79,11 @@ public class CrossGrindSaleReceiptTest
     {
         Fixture fixture = new Fixture();
         fixture.engine.ensureSession(T0);
-        fixture.engine.setBaseline(new ContainerSnapshot(fixture.inventory));
+        fixture.engine.setBaseline(new Snapshot(fixture.inventory));
         fixture.placeAndSell(0, SHARK, QTY, GROSS, T0 + 1_000L);
 
         fixture.engine.startCustom("Grind B", T0 + 6_000L);
-        fixture.engine.setBaseline(new ContainerSnapshot(fixture.inventory));
+        fixture.engine.setBaseline(new Snapshot(fixture.inventory));
         fixture.collectAlone(0, SHARK, RECEIVED, T0 + 10_000L);
 
         MarketRows.Row row = fixture.row(SHARK);
@@ -96,7 +96,7 @@ public class CrossGrindSaleReceiptTest
     {
         Fixture fixture = new Fixture();
         fixture.engine.startCustom("Grind A", T0);
-        fixture.engine.setBaseline(new ContainerSnapshot(fixture.inventory));
+        fixture.engine.setBaseline(new Snapshot(fixture.inventory));
         fixture.placeAndSell(0, SHARK, QTY, GROSS, T0 + 1_000L);
         fixture.collectAlone(0, SHARK, RECEIVED, T0 + 10_000L);
 
@@ -146,7 +146,7 @@ public class CrossGrindSaleReceiptTest
         void placeAndSell(int slot, int item, long qty, long gross, long at)
         {
             inventory.put(item, qty);
-            engine.setBaseline(new ContainerSnapshot(inventory));
+            engine.setBaseline(new Snapshot(inventory));
             offer(slot, SELLING, item, (int) qty, 0, 978, 0, at);
             inventory.put(item, 0L);
             settleAt(at + 100L);
@@ -197,7 +197,7 @@ public class CrossGrindSaleReceiptTest
             int price, int spent, long at)
         {
             OfferSlots.Transition transition = ledger.observe(
-                new OfferSlots.Snapshot(slot, state, item, total, traded, price, spent)).orElse(null);
+                new OfferSlots.Slot(slot, state, item, total, traded, price, spent)).orElse(null);
             if (transition != null)
             {
                 engine.noteGeOffer(transition, "Shark", at);
@@ -207,7 +207,7 @@ public class CrossGrindSaleReceiptTest
         private void settleAt(long at)
         {
             engine.markDirty();
-            ContainerSnapshot snapshot = new ContainerSnapshot(inventory);
+            Snapshot snapshot = new Snapshot(inventory);
             engine.processIfDirty(snapshot, at, null);
             engine.processIfDirty(snapshot, at + 1L, null);
         }

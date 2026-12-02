@@ -23,7 +23,7 @@ public class SmeltingSupplyTest
         engine.startCustom("Smithing", T0);
         Map<Integer, Long> held = new HashMap<>();
         held.put(IRON_ORE, 7L);
-        engine.setBaseline(new ContainerSnapshot(new HashMap<>(held)));
+        engine.setBaseline(new Snapshot(new HashMap<>(held)));
 
         // The furnace's Smelt click (or a failed-smelt message) keeps the run in PRODUCTION.
         engine.markContext(Context.PRODUCTION, 6, "Smelting");
@@ -51,7 +51,7 @@ public class SmeltingSupplyTest
         engine.startCustom("Smithing", T0);
         Map<Integer, Long> held = new HashMap<>();
         held.put(IRON_ORE, 7L);
-        engine.setBaseline(new ContainerSnapshot(new HashMap<>(held)));
+        engine.setBaseline(new Snapshot(new HashMap<>(held)));
 
         held.put(IRON_ORE, 6L);
         Transaction gone = settle(engine, held, T0 + 600L);
@@ -65,7 +65,7 @@ public class SmeltingSupplyTest
         Transaction result = null;
         for (int i = 0; i < 3; i++)
         {
-            Transaction settled = engine.processIfDirty(new ContainerSnapshot(new HashMap<>(held)), now + i * 600L, null);
+            Transaction settled = engine.processIfDirty(new Snapshot(new HashMap<>(held)), now + i * 600L, null);
             if (settled != null)
             {
                 result = settled;

@@ -108,6 +108,23 @@ public class QuiverSupportTest {
         }
     }
 
+    @Test public void deathOwnedReadsTheQuiverBeforeTheClientStripsTheKit() throws Exception {
+        Harness h = new Harness(); h.equipQuiver(); h.ammo = 250;
+        h.capture(); h.tick++; h.capture(); h.tick++; h.ammo = 0;
+        assertEquals("the two-tick-old quiver is the death-held state",
+            250L, h.factory.captureDeathOwned().quantity(ItemID.DRAGON_ARROW));
+    }
+
+    @Test public void aQuiverDeathIsOwnershipNeutralInsteadOfAFiredArrow() throws Exception {
+        Harness h = new Harness(); h.equipQuiver(); h.ammo = 250;
+        h.engine.setBaseline(h.capture());
+        h.tick++; h.capture(); h.tick++; h.ammo = 0;
+        h.engine.markPvmDeath(20, h.factory.captureDeathOwned().items, Map.of(), h.engine.events.owner);
+        h.settle();
+        assertEquals(0L, h.net());
+        assertTrue("the death transfer is explanation-only", h.rows().stream().noneMatch(Transaction::counts));
+    }
+
     @Test public void loadingSmallAmountsDoesNotSpendAndOtherOwnersPrimeAgain() throws Exception {
         Harness h=new Harness(); h.equipQuiver(); h.check(10); h.progress(100);
         ChargeCheck.ChargedItem variant=ChargeCheck.supported(ItemID.DIZANAS_QUIVER_CHARGED);
@@ -140,7 +157,7 @@ public class QuiverSupportTest {
         int ammo, tick = 10;
         final Client client;
         final ItemLookup lookup;
-        final ContainerSnapshotFactory factory;
+        final SnapshotFactory factory;
         final Engine engine;
         final ChargeIntake charges;
         final GpManagerPlugin plugin;
@@ -170,7 +187,7 @@ public class QuiverSupportTest {
                     return found;
                 }
             };
-            factory = new ContainerSnapshotFactory(client, lookup);
+            factory = new SnapshotFactory(client, lookup);
             Valuation valuation = ModelProbe.valuation(CONFIG, this::composition, id -> 20);
             engine = new Engine(deltas -> {
                 List<Flow> flows = new ArrayList<>();
@@ -188,7 +205,7 @@ public class QuiverSupportTest {
             }
         }
         void equipQuiver() { worn.put(EquipmentInventorySlot.CAPE.getSlotIdx(), new Item(ItemID.DIZANAS_QUIVER_CHARGED,1)); }
-        ContainerSnapshot capture() { return factory.capture(true,false); }
+        Snapshot capture() { return factory.capture(true,false); }
         void settle() {
             for (int i=0;i<2;i++) { tick++; engine.processIfDirty(capture(),T0+tick*600L,null); }
         }

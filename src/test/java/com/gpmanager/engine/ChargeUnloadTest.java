@@ -35,7 +35,7 @@ public class ChargeUnloadTest
         engine.startCustom("Nechryael", T0);
         Map<Integer, Long> held = new HashMap<>();
         held.put(ItemID.TOTS_CHARGED, 1L);
-        engine.setBaseline(new ContainerSnapshot(new HashMap<>(held)));
+        engine.setBaseline(new Snapshot(new HashMap<>(held)));
         held.remove(ItemID.TOTS_CHARGED);
         held.put(ItemID.TOTS_UNCHARGED, 1L);
         held.put(ItemID.DEATHRUNE, 100L);
@@ -45,7 +45,7 @@ public class ChargeUnloadTest
         Transaction result = null;
         for (int i = 0; i < 3; i++)
         {
-            Transaction settled = engine.processIfDirty(new ContainerSnapshot(new HashMap<>(held)), T0 + 600L + i * 600L, null);
+            Transaction settled = engine.processIfDirty(new Snapshot(new HashMap<>(held)), T0 + 600L + i * 600L, null);
             if (settled != null)
             {
                 result = settled;
@@ -82,7 +82,7 @@ public class ChargeUnloadTest
             }
         };
         engine.startCustom("Nechryael", T0);
-        engine.setBaseline(new ContainerSnapshot(new HashMap<>(held)));
+        engine.setBaseline(new Snapshot(new HashMap<>(held)));
         intake.armCheck(click(ItemID.TOTS_CHARGED), "uncharge", "Trident of the seas");
         long now = T0;
         // The "Really uncharge?" prompt sits open for twelve ticks: the click's own context lapses.
@@ -90,7 +90,7 @@ public class ChargeUnloadTest
         {
             tick[0]++;
             intake.watchReturn();
-            assertNull(engine.processIfDirty(new ContainerSnapshot(new HashMap<>(held)), now += 600L, null));
+            assertNull(engine.processIfDirty(new Snapshot(new HashMap<>(held)), now += 600L, null));
         }
         held.remove(ItemID.TOTS_CHARGED);
         held.put(ItemID.TOTS_UNCHARGED, 1L);
@@ -101,7 +101,7 @@ public class ChargeUnloadTest
         {
             tick[0]++;
             intake.watchReturn();
-            Transaction settled = engine.processIfDirty(new ContainerSnapshot(new HashMap<>(held)), now += 600L, null);
+            Transaction settled = engine.processIfDirty(new Snapshot(new HashMap<>(held)), now += 600L, null);
             if (settled != null)
             {
                 result = settled;

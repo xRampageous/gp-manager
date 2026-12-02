@@ -49,12 +49,12 @@ public class MemoirsAndEssenceTest
         assertTrue(ActionSignals.isSpend("activate"));
         Engine engine = HudBuilderTest.engine();
         engine.ensureSession(T0);
-        engine.setBaseline(new ContainerSnapshot(new HashMap<>(Map.of(ItemID.BLOOD_ESSENCE_INACTIVE, 2L))));
+        engine.setBaseline(new Snapshot(new HashMap<>(Map.of(ItemID.BLOOD_ESSENCE_INACTIVE, 2L))));
         engine.noteConsume(ItemID.BLOOD_ESSENCE_INACTIVE, 6, false, null, null);
         engine.markDirty();
         for (int tick = 1; tick <= 5; tick++)
         {
-            engine.processIfDirty(new ContainerSnapshot(new HashMap<>(Map.of(ItemID.BLOOD_ESSENCE_INACTIVE, 1L, ItemID.BLOOD_ESSENCE_ACTIVE, 1L))),
+            engine.processIfDirty(new Snapshot(new HashMap<>(Map.of(ItemID.BLOOD_ESSENCE_INACTIVE, 1L, ItemID.BLOOD_ESSENCE_ACTIVE, 1L))),
                 T0 + tick * 600L, null);
         }
         assertTrue(engine.session().transactions().toString(),
@@ -66,13 +66,13 @@ public class MemoirsAndEssenceTest
     {
         Engine engine = HudBuilderTest.engine();
         engine.ensureSession(T0);
-        engine.setBaseline(new ContainerSnapshot(new HashMap<>(RUNES)));
+        engine.setBaseline(new Snapshot(new HashMap<>(RUNES)));
         if (inspected)
         {
             Client client = (Client) Proxy.newProxyInstance(Client.class.getClassLoader(), new Class<?>[]{Client.class},
                 (proxy, method, args) -> "getTickCount".equals(method.getName()) ? 10 : null);
-            ChargeIntake intake = new ChargeIntake(client, null, HudBuilderTest.config(true, 4), engine, null);
-            intake.onMenuOptionClicked(ChargeLoadAnyItemTest.click(MenuAction.GAME_OBJECT_FIRST_OPTION, "Inspect", null),
+            ChargeIntake intake = new ChargeIntake(client, null, HudBuilderTest.config(true), engine, null);
+            intake.onMenuClick(ChargeLoadAnyItemTest.click(MenuAction.GAME_OBJECT_FIRST_OPTION, "Inspect", null),
                 "inspect", "old memorial");
         }
         engine.markDirty();
@@ -80,7 +80,7 @@ public class MemoirsAndEssenceTest
         RUNES.forEach((id, quantity) -> after.put(id, quantity - 20L));
         for (int tick = 1; tick <= 5; tick++)
         {
-            engine.processIfDirty(new ContainerSnapshot(new HashMap<>(after)), T0 + tick * 600L, null);
+            engine.processIfDirty(new Snapshot(new HashMap<>(after)), T0 + tick * 600L, null);
         }
         return engine;
     }

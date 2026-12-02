@@ -15,13 +15,15 @@ public class ShopCurrencyMatcherTest {
     @Parameterized.Parameters(name = "{1}")
     public static Object[][] currencies() {
         return new Object[][] {
-            {6529, "Tokkul"}, {25527, "Stardust"}, {21341, "Unidentified minerals"},
-            {12012, "Golden nugget"}, {24711, "Hallowed mark"}, {4067, "Castle wars ticket"},
+            // 2026-11-19: stardust, minerals, nuggets, hallowed marks and abyssal pearls left
+            // the priced shop currencies for the minigame_items strip (owner decision);
+            // their grant/spend/shop-spend contract is pinned in MinigameItemsTest.
+            {6529, "Tokkul"}, {4067, "Castle wars ticket"},
             {21656, "Mermaid's tear"}, {11849, "Mark of Grace"}, {28134, "Anima-infused bark"},
             {6306, "Trading sticks"}, {4278, "Ecto-token"}, {29480, "Agility arena ticket"},
             {29482, "Brimhaven voucher"}, {8951, "Pieces of eight"}, {30038, "Termites"},
-            {1464, "Archery ticket"}, {26792, "Abyssal pearls"}, {25588, "Spirit flakes"},
-            {22820, "Molch pearl"}
+            {1464, "Archery ticket"}, {25588, "Spirit flakes"},
+            {22820, "Molch pearl"}, {ItemID.MINNOW, "Minnow"}
         };
     }
 
@@ -42,12 +44,12 @@ public class ShopCurrencyMatcherTest {
             @Override public int stabilizationTicks() { return 0; }
         });
         engine.startCustom("Shop currency", NOW);
-        engine.setBaseline(new ContainerSnapshot(Map.of(currency, 100L, REWARD, 10L)));
+        engine.setBaseline(new Snapshot(Map.of(currency, 100L, REWARD, 10L)));
         return engine;
     }
 
     private Transaction change(Engine engine, boolean buy) {
-        var next = new ContainerSnapshot(Map.of(currency, buy ? 90L : 110L, REWARD, buy ? 11L : 9L));
+        var next = new Snapshot(Map.of(currency, buy ? 90L : 110L, REWARD, buy ? 11L : 9L));
         engine.processIfDirty(next, NOW + 3000, null);
         engine.processIfDirty(next, NOW + 3600, null);
         var rows = engine.session().transactions();
@@ -77,8 +79,17 @@ public class ShopCurrencyMatcherTest {
         assertEquals(200, engine.metrics(NOW + 4000).net);
     }
 
-    @Test public void withoutShopOrDialogueTheSameChangeStaysReview() {
+    @Test public void withoutShopOrDialogueNonGpTicketsDoNotBook() {
         var engine = engine(true);
+        if (currency == 29480 || currency == 4067)
+        {
+            var next = new Snapshot(Map.of(currency, 90L, REWARD, 11L));
+            engine.processIfDirty(next, NOW + 3000, null);
+            engine.processIfDirty(next, NOW + 3600, null);
+            assertTrue(engine.session().transactions().toString(), engine.session().transactions().stream()
+                .noneMatch(row -> row.flows().stream().anyMatch(flow -> flow.item == currency)));
+            return;
+        }
         assertTrue(ReviewRules.needsReview(change(engine, true)));
         assertEquals(0, engine.metrics(NOW + 4000).net);
     }
@@ -95,7 +106,7 @@ public class ShopCurrencyMatcherTest {
     @Test public void mixedCurrencyAndOtherGainsDoNotBecomeAShopSale() {
         var engine = engine(true);
         engine.events.put(Inbox.DIALOGUE, 0, 1L, 4, null);
-        var next = new ContainerSnapshot(Map.of(currency, 110L, REWARD, 9L, ItemID.COINS, 50L));
+        var next = new Snapshot(Map.of(currency, 110L, REWARD, 9L, ItemID.COINS, 50L));
         engine.processIfDirty(next, NOW + 3000, null);
         engine.processIfDirty(next, NOW + 3600, null);
         assertTrue(ReviewRules.needsReview(engine.session().transactions().get(0)));

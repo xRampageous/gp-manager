@@ -45,8 +45,8 @@ public class GePerFillTaxTest
         assertEquals("exactly the per-fill tax is counted", -80L, fixture.net());
         assertEquals(0, fixture.reviewRows());
         MarketRows.Row row = fixture.row();
-        assertEquals(80L, row.inferredGeTaxGp);
-        assertTrue("the receipt shows the proven tax", row.knownCostOnly);
+        assertEquals(80L, row.taxGp);
+        assertTrue("the receipt shows the proven tax", row.costOnly);
     }
 
     @Test
@@ -60,7 +60,7 @@ public class GePerFillTaxTest
 
         assertEquals(-100L, fixture.net());
         assertEquals(0, fixture.reviewRows());
-        assertEquals(100L, fixture.row().inferredGeTaxGp);
+        assertEquals(100L, fixture.row().taxGp);
     }
 
     @Test
@@ -75,7 +75,7 @@ public class GePerFillTaxTest
 
         assertEquals("exactly the proven tax is counted", -50L, fixture.net());
         assertEquals(0, fixture.reviewRows());
-        assertEquals("the receipt shows the proven tax", 50L, fixture.row().inferredGeTaxGp);
+        assertEquals("the receipt shows the proven tax", 50L, fixture.row().taxGp);
     }
 
     @Test
@@ -202,7 +202,7 @@ public class GePerFillTaxTest
             engine.startCustom("Trading", T0);
             inventory.put(COINS, 1_000_000L);
             inventory.put(item, stock);
-            engine.setBaseline(new ContainerSnapshot(inventory));
+            engine.setBaseline(new Snapshot(inventory));
         }
 
         /** List the whole stack in one slot, then observe each fill as its own offer update. */
@@ -270,14 +270,14 @@ public class GePerFillTaxTest
         private void offer(int slot, GrandExchangeOfferState state, long total, long traded, long spent,
             long at)
         {
-            ledger.observe(new OfferSlots.Snapshot(slot, state, item, (int) total, (int) traded, 137,
+            ledger.observe(new OfferSlots.Slot(slot, state, item, (int) total, (int) traded, 137,
                 (int) spent)).ifPresent(transition -> engine.noteGeOffer(transition, "Item", at));
         }
 
         private void settle(long at)
         {
             engine.markDirty();
-            ContainerSnapshot snapshot = new ContainerSnapshot(inventory);
+            Snapshot snapshot = new Snapshot(inventory);
             engine.processIfDirty(snapshot, at, null);
             engine.processIfDirty(snapshot, at + 1L, null);
         }

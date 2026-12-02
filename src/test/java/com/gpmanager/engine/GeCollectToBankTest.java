@@ -163,14 +163,14 @@ public class GeCollectToBankTest
     private void offer(int slot, GrandExchangeOfferState state, int total, int price, int traded, int spent, long at)
     {
         int item = state == EMPTY ? 0 : state == BUYING || state == BOUGHT ? ItemID.WILD_CAVE_SHARD : RUNE;
-        ledger.observe(new OfferSlots.Snapshot(slot, state, item, total, traded, price, spent))
+        ledger.observe(new OfferSlots.Slot(slot, state, item, total, traded, price, spent))
             .ifPresent(transition -> engine.noteGeOffer(transition, "Item " + item, at));
     }
 
     private void settle(long at)
     {
         engine.markDirty();
-        ContainerSnapshot snapshot = new ContainerSnapshot(new HashMap<>(inventory));
+        Snapshot snapshot = new Snapshot(new HashMap<>(inventory));
         engine.processIfDirty(snapshot, at, null);
         engine.processIfDirty(snapshot, at + 1L, null);
     }
@@ -197,7 +197,7 @@ public class GeCollectToBankTest
             }
         });
         engine.startCustom("Trading", T0);
-        engine.setBaseline(new ContainerSnapshot(new HashMap<>(inventory)));
+        engine.setBaseline(new Snapshot(new HashMap<>(inventory)));
         return engine;
     }
 }

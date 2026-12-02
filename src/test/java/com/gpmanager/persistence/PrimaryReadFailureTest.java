@@ -65,7 +65,7 @@ public class PrimaryReadFailureTest {
         HeaderFailures(Path directory) {
             super(new Gson(), FilepathTestSupport.root(directory), false);
         }
-        @Override JsonObject header(Filepath path) throws IOException {
+        @Override SessionRepository.Header readHeader(Filepath path) throws IOException {
             String name = path.getFileName().toString();
             if (name.equals("sessions.backup.json") && (denyBackup || denyBackupReads > 0)) {
                 if (denyBackupReads > 0) denyBackupReads--;
@@ -79,7 +79,7 @@ public class PrimaryReadFailureTest {
                     throw new AccessDeniedException(path.toString());
                 }
             }
-            return super.header(path);
+            return super.readHeader(path);
         }
         @Override void setAside(ScopeFiles files) {
             if (failPreservation) return;
@@ -151,7 +151,7 @@ public class PrimaryReadFailureTest {
         var repository = new HeaderFailures(directory);
         seed(repository);
         long base = repository.revision;
-        var writer = new OrderedPersistenceWriter(repository);
+        var writer = new PersistenceWriter(repository);
         writer.resetRevision(base);
         repository.remaining = 2;
         try {
@@ -173,7 +173,7 @@ public class PrimaryReadFailureTest {
         seed(repository);
         long base = repository.revision;
         byte[] primary = Files.readAllBytes(directory.resolve("sessions.json"));
-        var writer = new OrderedPersistenceWriter(repository);
+        var writer = new PersistenceWriter(repository);
         writer.resetRevision(base);
         repository.fail = true;
         try {
@@ -285,7 +285,7 @@ public class PrimaryReadFailureTest {
         Files.delete(directory.resolve("sessions.json"));
         long base = repository.load().revision;
         assertEquals(1, base);
-        var writer = new OrderedPersistenceWriter(repository);
+        var writer = new PersistenceWriter(repository);
         writer.resetRevision(base);
         repository.denyBackupReads = 2;
         try {
@@ -310,7 +310,7 @@ public class PrimaryReadFailureTest {
         Files.delete(directory.resolve("sessions.json"));
         long base = repository.load().revision;
         byte[] backup = Files.readAllBytes(directory.resolve("sessions.backup.json"));
-        var writer = new OrderedPersistenceWriter(repository);
+        var writer = new PersistenceWriter(repository);
         writer.resetRevision(base);
         repository.denyBackup = true;
         try {
@@ -345,7 +345,7 @@ public class PrimaryReadFailureTest {
         long base = repository.load().revision;
         assertEquals("load recovered the backup and preserved the corrupt primary", 1, base);
         assertEquals(1, corruptCopies(directory));
-        var writer = new OrderedPersistenceWriter(repository);
+        var writer = new PersistenceWriter(repository);
         writer.resetRevision(base);
         repository.denyBackupReads = 2;
         try {
@@ -452,7 +452,7 @@ public class PrimaryReadFailureTest {
         assertEquals(4_650, FixtureReads.currentSession(restored).metrics(20_000L).net);
     }
 
-    @Test public void twoDeniedReadsCannotRollBackTheLastFiftyCompactedGains() throws Exception {
+    @Test public void twoDeniedReadsCannotRollBackTheLastSave() throws Exception {
         Path directory = temporary.newFolder().toPath();
         var repository = new ReadFailures(directory, false);
         seed(repository);
@@ -467,7 +467,7 @@ public class PrimaryReadFailureTest {
         assertArrayEquals(backup, Files.readAllBytes(directory.resolve("sessions.backup.json")));
         assertEquals("no recovery notice for a good primary", "", repository.recovery);
         assertEquals(4_600, FixtureReads.currentSession(repository.load()).metrics(20_000L).net);
-        assertEquals(4_500, FixtureReads.currentSession(repository.load()).compactedTransactionCount);
+        assertEquals(4_600, FixtureReads.currentSession(repository.load()).transactions().size());
     }
 
     @Test public void oneDeniedReadStillRetriesAndLoadsTheCurrentSave() throws Exception {
@@ -533,7 +533,7 @@ public class PrimaryReadFailureTest {
         repository.bindIdentity(bob);
         seed(repository);
         var engine = TargetFreshStartTest.engine();
-        var writer = new OrderedPersistenceWriter(repository);
+        var writer = new PersistenceWriter(repository);
         var disk = new Persistence(null, null, repository, writer, engine);
         JsonCodec.bind(repository.gson);
         try {
@@ -544,11 +544,11 @@ public class PrimaryReadFailureTest {
             repository.failedPrimary = repository.scopeDir(bob).joinSegment("sessions.json");
             repository.remaining = 2;
             assertFalse(disk.switchIdentity(bob, true));
-            assertEquals(alice, disk.activeIdentity);
+            assertEquals(alice, disk.owner);
             assertEquals(123, engine.metrics(20_000L).net);
             assertTrue("a failed load is visible", disk.saveStatus().isFailure());
             assertTrue(disk.switchIdentity(bob, true));
-            assertEquals(bob, disk.activeIdentity);
+            assertEquals(bob, disk.owner);
             assertEquals(4_600, engine.metrics(20_000L).net);
             assertFalse(disk.saveStatus().isFailure());
         } finally {

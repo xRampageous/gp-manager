@@ -15,6 +15,8 @@ import net.runelite.api.events.MenuOptionClicked;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 /** The interaction tracker titles NPCs only: scenery and opponent names never publish. */
 public class InteractionContextTrackerTest
@@ -50,6 +52,54 @@ public class InteractionContextTrackerTest
         assertEquals("Vorkath", harness.last());
     }
 
+    @Test
+    public void aCombatNpcFactSurvivesTheDisplaySettingForDeathSafety()
+    {
+        Harness harness = new Harness(false);
+        harness.interact(harness.npc("Vorkath", 732));
+        assertTrue("the tracker still records the raw target", harness.tracker.rawPvmContext());
+        assertFalse("the activity presentation stays gated", harness.tracker.pvmContext());
+        assertEquals("nothing is published with detection off", "", harness.last());
+        assertEquals(GpManagerPlugin.DeathOutcome.TRACK_PVM_RECLAIM,
+            GpManagerPlugin.deathOutcome(true, 0, false, harness.tracker.rawPvmContext(),
+                PvpContext.DANGEROUS_PVP));
+    }
+
+    @Test
+    public void aDeathPathStillSeesTheRawNpcFactWhenTheActivityDisplayIsOff()
+    {
+        LootingBagPkLossTest.Fixture fixture = new LootingBagPkLossTest.Fixture();
+        fixture.detectActivity = false;
+        fixture.plugin.combat = 0;
+        fixture.local = LootingBagPkLossTest.proxy(Player.class, (method, args) ->
+            "isDead".equals(method) ? false : null);
+        List<String> published = new ArrayList<>();
+        fixture.plugin.targets.bindPresentation(() -> true,
+            (name, combat) -> published.add(name == null ? "" : name));
+
+        NPC vorkath = LootingBagPkLossTest.proxy(NPC.class, (method, args) ->
+        {
+            if ("getName".equals(method)) return "Vorkath";
+            if ("getCombatLevel".equals(method)) return 732;
+            return null;
+        });
+        fixture.plugin.onInteractingChanged(new InteractingChanged(fixture.local, vorkath));
+        assertTrue("the tracker still records the raw combat-NPC fact",
+            fixture.plugin.targets.rawPvmContext());
+        assertFalse("the activity presentation stays gated",
+            fixture.plugin.targets.pvmContext());
+        assertTrue("nothing is published with detection off",
+            published.stream().allMatch(String::isEmpty));
+
+        fixture.die();
+
+        assertTrue("the death path classifies a PvM reclaim from the raw fact",
+            fixture.engine.death.wipePending());
+        assertTrue(fixture.engine.death.isAwaiting());
+        assertTrue("death handling never publishes an activity name",
+            published.stream().allMatch(String::isEmpty));
+    }
+
     private static final class Harness
     {
         private final Engine engine;
@@ -60,12 +110,23 @@ public class InteractionContextTrackerTest
 
         Harness()
         {
+            this(true);
+        }
+
+        Harness(final boolean detectActivity)
+        {
             GpManagerConfig config = new GpManagerConfig()
             {
                 @Override
                 public int stabilizationTicks()
                 {
                     return 0;
+                }
+
+                @Override
+                public boolean autoActivityDetection()
+                {
+                    return detectActivity;
                 }
             };
             engine = new Engine(deltas ->
@@ -106,7 +167,7 @@ public class InteractionContextTrackerTest
 
         void clickObject(String option, int id)
         {
-            tracker.onMenuOptionClicked(new MenuOptionClicked(menu(option, id, MenuAction.GAME_OBJECT_FIRST_OPTION)));
+            tracker.onMenuClick(new MenuOptionClicked(menu(option, id, MenuAction.GAME_OBJECT_FIRST_OPTION)));
         }
 
         Player player(String name)

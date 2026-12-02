@@ -105,12 +105,12 @@ public class PvpContextTest
         assertEquals(TransactionType.PK_LOOT, loot.type());
         assertEquals(1_000_000L, engine.bestKill());
 
-        assertTrue(engine.correctTransaction(loot.id(), Correction.IGNORE, "not mine"));
+        assertTrue(FixtureReads.correct(engine, loot.id(), Correction.IGNORE, "not mine"));
         assertEquals("an excluded kill receipt leaves the encounter but not its value", 1,
             engine.session().pk().kills);
         assertEquals(0L, engine.bestKill());
 
-        assertTrue(engine.correctTransaction(loot.id(), Correction.REVENUE, "counted again"));
+        assertTrue(FixtureReads.correct(engine, loot.id(), Correction.REVENUE, "counted again"));
         assertEquals(1_000_000L, engine.bestKill());
 
         engine.markPkDeath(4_000L, java.util.Collections.emptyMap(), null, engine.events.owner);
@@ -135,7 +135,7 @@ public class PvpContextTest
     private static Transaction settle(Engine engine, Map<Integer, Long> quantities, long now)
     {
         engine.markDirty();
-        ContainerSnapshot snapshot = new ContainerSnapshot(quantities);
+        Snapshot snapshot = new Snapshot(quantities);
         Transaction result = engine.processIfDirty(snapshot, now, null);
         return result != null ? result : engine.processIfDirty(snapshot, now + 1L, null);
     }

@@ -52,16 +52,16 @@ public class SessionTargetCountTest
         timed.setTimeTarget(120_000L, T0);
         timed.activeTimeTargetSetMillis = 0L;
         timed.sessionStartAt = null;
-        assertTrue(timed.pauseTimeTarget(T0 + 30_000L));
+        assertTrue(ModelProbe.pauseTimeTarget(timed, T0 + 30_000L));
         long atPause = timed.elapsed(T0 + 30_000L);
         assertEquals("the window freezes", atPause,
             timed.timeWindowMillis(timed.elapsed(T0 + 90_000L)));
         assertEquals("and stays frozen as the run runs on", atPause,
             timed.timeWindowMillis(timed.elapsed(T0 + 200_000L)));
-        assertTrue(timed.resumeTimeTarget(T0 + 200_000L));
+        assertTrue(ModelProbe.resumeTimeTarget(timed, T0 + 200_000L));
         assertEquals("resume keeps the counted window", atPause,
             timed.timeWindowMillis(timed.elapsed(T0 + 200_000L)));
-        assertTrue(timed.pauseTimeTarget(T0 + 210_000L));
+        assertTrue(ModelProbe.pauseTimeTarget(timed, T0 + 210_000L));
         timed.rearmTimeTarget(T0 + 220_000L);
         assertFalse("re-arming clears the timer pause", timed.timeTargetPaused());
     }
@@ -72,19 +72,19 @@ public class SessionTargetCountTest
     {
         Session session = new Session("Vorkath", T0, SessionMode.GENERAL);
         assertTrue(session.setNetTarget(200_000L, 10_000_000L, 0L));
-        assertEquals("a set aim starts at zero", 0L, session.targetProgress(10_000_000L));
+        assertEquals("a set aim starts at zero", 0L, session.progress(10_000_000L));
 
         assertFalse("re-saving while working keeps the count",
             session.setNetTarget(200_000L, 10_100_000L, 0L));
-        assertEquals(100_000L, session.targetProgress(10_100_000L));
+        assertEquals(100_000L, session.progress(10_100_000L));
 
         assertTrue(session.setNetTarget(300_000L, 10_150_000L, 0L));
         assertEquals("a changed aim counts from its own set", 0L,
-            session.targetProgress(10_150_000L));
+            session.progress(10_150_000L));
 
         assertTrue("re-saving a reached aim begins again",
             session.setNetTarget(300_000L, 10_500_000L, 0L));
-        assertEquals(0L, session.targetProgress(10_500_000L));
+        assertEquals(0L, session.progress(10_500_000L));
 
         assertTrue(session.setNetTarget(null, 10_500_000L, 0L));
         assertEquals("clearing forgets the baseline", 0L, session.profitTargetSetNet());

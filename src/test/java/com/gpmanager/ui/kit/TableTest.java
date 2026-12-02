@@ -174,14 +174,6 @@ public class TableTest
     }
 
     @Test
-    public void fillFitsRowsToTheRoomLeft()
-    {
-        assertEquals(3, Table.fits(10, Kit.ICON_ROW));
-        assertEquals(10, Table.fits(10 * Kit.ICON_ROW + 5, Kit.ICON_ROW));
-        assertEquals(15, Table.fits(2_000, Kit.ROW));
-    }
-
-    @Test
     public void unchangedPageIsNotRebuilt()
     {
         Table table = new Table("GAINS").setRows(rows(3));

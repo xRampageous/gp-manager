@@ -57,18 +57,18 @@ public class HandoffAccountingReviewTest {
         assertTrue(ReviewRules.needsReview(unresolved));
         assertFalse("the captured share stays with its Review", engine.basis.known(ITEM).availableQty > 0);
         // Only the pre-existing, untracked spare remains in the carried inventory.
-        engine.setBaseline(new ContainerSnapshot(Map.of(ITEM, 1L, 995, 10_000L)));
+        engine.setBaseline(new Snapshot(Map.of(ITEM, 1L, 995, 10_000L)));
         var slots = new OfferSlots();
-        slots.observe(new OfferSlots.Snapshot(1, GrandExchangeOfferState.EMPTY, 0, 0, 0, 0, 0));
-        engine.noteGeOffer(slots.observe(new OfferSlots.Snapshot(1, GrandExchangeOfferState.SELLING,
+        slots.observe(new OfferSlots.Slot(1, GrandExchangeOfferState.EMPTY, 0, 0, 0, 0, 0));
+        engine.noteGeOffer(slots.observe(new OfferSlots.Slot(1, GrandExchangeOfferState.SELLING,
                 ITEM, 1, 0, 150, 0)).get(), "Iron dagger", NOW + 600);
         settle(engine, Map.of(995, 10_000L), NOW + 1200);
-        engine.noteGeOffer(slots.observe(new OfferSlots.Snapshot(1, GrandExchangeOfferState.SOLD,
+        engine.noteGeOffer(slots.observe(new OfferSlots.Slot(1, GrandExchangeOfferState.SOLD,
                 ITEM, 1, 1, 150, 147)).get(), "Iron dagger", NOW + 3600);
         settle(engine, Map.of(995, 10_147L), NOW + 4200);
         var sale = engine.marketRows().get(0);
         assertTrue(ReviewRules.needsReview(unresolved));
-        assertEquals("the first captured sale's share is not available to this spare", 0, sale.trackedBasisConsumedGp);
+        assertEquals("the first captured sale's share is not available to this spare", 0, sale.basisUsed);
         assertEquals("this fixture has no independently proven tax", 0, sale.realizedResultGp);
         assertEquals("this fixture has no independently proven tax", 100, engine.metrics(NOW + 6000).net);
     }
@@ -78,7 +78,7 @@ public class HandoffAccountingReviewTest {
         var unresolved = handoff(engine, true);
         assertEquals(0, engine.basis.known(ITEM).availableQty);
         engine.basis.release(ITEM, 1, 0);
-        assertTrue(engine.correctTransaction(unresolved.id(), Correction.COST, "Owner decision"));
+        assertTrue(FixtureReads.correct(engine, unresolved.id(), Correction.COST, "Owner decision"));
         assertEquals("unrelated free stock is not consumed", 1, engine.basis.known(ITEM).availableQty);
         assertEquals("unrelated free stock is not consumed", 0, engine.basis.known(ITEM).availableBasisGp);
     }
@@ -88,7 +88,7 @@ public class HandoffAccountingReviewTest {
         var unresolved = handoff(engine, true, 2, 1);
         assertEquals("an unfilled counter is not a proven return", 0, engine.basis.known(ITEM).availableQty);
         assertEquals(0, engine.basis.known(ITEM).availableBasisGp);
-        assertTrue(engine.correctTransaction(unresolved.id(), Correction.REVENUE, "Owner decision"));
+        assertTrue(FixtureReads.correct(engine, unresolved.id(), Correction.REVENUE, "Owner decision"));
         assertEquals("the decision cannot return unobserved stock", 0,
                 engine.basis.known(ITEM).availableQty);
         assertEquals(0, engine.basis.known(ITEM).availableBasisGp);
@@ -100,7 +100,7 @@ public class HandoffAccountingReviewTest {
         var zeroReview = zeroHandoff(zero);
         zero.basis.release(ITEM, 1, 100);
         zero.basis.known(ITEM).acquiredAt = NOW;
-        assertTrue(zero.correctTransaction(zeroReview.id(), Correction.REVENUE, "Owner decision"));
+        assertTrue(FixtureReads.correct(zero, zeroReview.id(), Correction.REVENUE, "Owner decision"));
         assertEquals("known-zero coverage consumes nothing", 1, zero.basis.known(ITEM).availableQty);
         assertEquals(100, zero.basis.known(ITEM).availableBasisGp);
 
@@ -108,7 +108,7 @@ public class HandoffAccountingReviewTest {
         var unknownReview = unknownHandoff(unknown);
         unknown.basis.release(ITEM, 1, 100);
         unknown.basis.known(ITEM).acquiredAt = NOW;
-        assertTrue(unknown.correctTransaction(unknownReview.id(), Correction.REVENUE, "Owner decision"));
+        assertTrue(FixtureReads.correct(unknown, unknownReview.id(), Correction.REVENUE, "Owner decision"));
         assertEquals("unknown coverage consumes nothing", 1, unknown.basis.known(ITEM).availableQty);
         assertEquals(100, unknown.basis.known(ITEM).availableBasisGp);
     }
@@ -185,7 +185,7 @@ public class HandoffAccountingReviewTest {
         assertEquals("application matches the previewed Net", 300, engine.metrics(NOW + 30).net);
         assertEquals(history + 1, engine.session().correctionHistory.size());
         assertEquals("one grouped undo unit", 2, engine.session().latestCorrection().changes().size());
-        assertTrue(engine.undoCorrection());
+        assertTrue(engine.undoEdit());
         assertEquals(0, engine.metrics(NOW + 31).net);
         assertEquals(Correction.AUTO, first.correction());
         assertEquals(Correction.AUTO, second.correction());
@@ -223,14 +223,14 @@ public class HandoffAccountingReviewTest {
         var engine = engine();
         var review = handoff(engine, true);
         var saved = SaveCopies.copy(engine.savedState());
-        assertTrue(engine.correctTransaction(review.id(), Correction.COST, "Live decision"));
+        assertTrue(FixtureReads.correct(engine, review.id(), Correction.COST, "Live decision"));
         var json = new com.google.gson.Gson().toJson(saved);
         var restored = engine();
         restored.restore(new com.google.gson.Gson().fromJson(json, SavedState.class), NOW + 100);
-        var restoredReview = restored.session().findTransaction(review.id());
+        var restoredReview = restored.session().lookup(review.id());
         assertTrue(restored.session().canCorrect(restoredReview, Correction.COST));
         assertEquals(0, restored.basis.known(ITEM).availableQty);
-        assertTrue(restored.correctTransaction(review.id(), Correction.COST, "Detached decision"));
+        assertTrue(FixtureReads.correct(restored, review.id(), Correction.COST, "Detached decision"));
         assertEquals(0, restored.basis.known(ITEM).availableQty);
         assertEquals(0, restored.basis.known(ITEM).availableBasisGp);
     }
@@ -240,7 +240,7 @@ public class HandoffAccountingReviewTest {
         var review = handoff(engine, true);
         var forecasts = engine.reviewNets(review.id());
         assertTrue(forecasts.containsKey(Decision.GAIN));
-        assertTrue(engine.correctTransaction(review.id(), Correction.REVENUE, "Owner decision"));
+        assertTrue(FixtureReads.correct(engine, review.id(), Correction.REVENUE, "Owner decision"));
         assertEquals((long) forecasts.get(Decision.GAIN), engine.metrics(NOW + 20).net);
     }
 
@@ -253,6 +253,6 @@ public class HandoffAccountingReviewTest {
     private static void settle(Engine engine, Map<Integer, Long> inventory, long at) {
         engine.markDirty();
         for (int tick = 0; tick < 3; tick++)
-            engine.processIfDirty(new ContainerSnapshot(inventory), at + tick * 600, null);
+            engine.processIfDirty(new Snapshot(inventory), at + tick * 600, null);
     }
 }

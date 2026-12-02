@@ -34,7 +34,7 @@ public class PluginProductionResumeTest
         harness.plugin.activity.armProduction("Fletching", T0);
         Transaction before = harness.make(Skill.FLETCHING, T0 + 600L);
         harness.disable(T0 + 2_000L);
-        harness.inventory = new ContainerSnapshot(Map.of(LOG, 5L, BOW, 10L)); // Churn while disabled is baseline material.
+        harness.inventory = new Snapshot(Map.of(LOG, 5L, BOW, 10L)); // Churn while disabled is baseline material.
         harness.enable(T0 + 3_000L);
         Transaction after = harness.make(Skill.FLETCHING, T0 + 3_600L);
         assertEquals(TransactionType.PROCESSING, after.type());
@@ -123,7 +123,7 @@ public class PluginProductionResumeTest
         harness.xp.put(Skill.FLETCHING, 1_100);
         harness.plugin.onStatChanged(new StatChanged(Skill.FLETCHING, 1_100, 1, 1));
         assertEquals(PauseReason.MANUAL, harness.plugin.engine.current.pauseReason());
-        assertNull(harness.plugin.engine.processIfDirty(new ContainerSnapshot(Map.of(BOW, 1L)), T0 + 3_000L, null));
+        assertNull(harness.plugin.engine.processIfDirty(new Snapshot(Map.of(BOW, 1L)), T0 + 3_000L, null));
         assertTrue(harness.plugin.engine.current.transactions().isEmpty());
     }
 
@@ -132,7 +132,7 @@ public class PluginProductionResumeTest
         boolean ready = true;
         @Override boolean canIngest() { return ready; }
         @Override void installPresentation() { }
-        @Override void removePresentation() { }
+        @Override void removeUi() { }
         @Override void pulse() { }
     }
 
@@ -140,7 +140,7 @@ public class PluginProductionResumeTest
     {
         Plugin plugin = new Plugin();
         Map<Skill, Integer> xp = new EnumMap<>(Skill.class);
-        ContainerSnapshot inventory = new ContainerSnapshot(Map.of(LOG, 1L));
+        Snapshot inventory = new Snapshot(Map.of(LOG, 1L));
         List<Runnable> callbacks = new ArrayList<>();
 
         Harness()
@@ -183,9 +183,9 @@ public class PluginProductionResumeTest
             {
                 @Override public void invokeLater(Runnable task) { callbacks.add(task); }
             };
-            plugin.containers = new ContainerSnapshotFactory(plugin.client, null)
+            plugin.containers = new SnapshotFactory(plugin.client, null)
             {
-                @Override ContainerSnapshot capture(boolean equipment, boolean pouch) { return inventory; }
+                @Override Snapshot capture(boolean equipment, boolean pouch) { return inventory; }
             };
             // Disk/UI are excluded; the real plugin enable, disable, baseline and XP handlers run.
             plugin.storage = new Persistence(plugin.client, null, null, null, plugin.engine)
@@ -224,7 +224,7 @@ public class PluginProductionResumeTest
             Map<Integer, Long> next = new java.util.HashMap<>(inventory.items);
             next.merge(LOG, -1L, Long::sum);
             next.merge(BOW, 1L, Long::sum);
-            inventory = new ContainerSnapshot(next);
+            inventory = new Snapshot(next);
             plugin.engine.markDirty();
             assertNull(plugin.engine.processIfDirty(inventory, now, null));
             Transaction row = plugin.engine.processIfDirty(inventory, now + 600L, null);

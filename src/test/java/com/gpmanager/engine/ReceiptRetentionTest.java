@@ -101,7 +101,7 @@ public class ReceiptRetentionTest
         session.addTransaction(receipt(now - 200L * DAY + 1_000L, 100L), 10, false);
         session.addTransaction(receipt(now - 200L * DAY + 61_000L, 250L), 10, false);
         session.addTransaction(receipt(now - 200L * DAY + 62_500L, -40L), 10, false);
-        String encounter = session.addEncounter(true, now - 200L * DAY + 62_000L);
+        String encounter = session.addEncounter(true);
         session.attachToEncounter(session.transactions().get(1).id(), encounter, false);
         session.close(now - 200L * DAY + 120_000L);
 
@@ -145,11 +145,12 @@ public class ReceiptRetentionTest
     }
 
     @Test
-    public void shippingRetentionWindowsAreBoundedAndUnknownReadsAs90Days()
+    public void shippingRetentionWindowsAreBoundedAndTheDefaultIs365Days()
     {
         assertEquals(Arrays.asList(30, 90, 180, 365), Arrays.asList(
             Retention.DAYS_30.getDays(), Retention.DAYS_90.getDays(),
             Retention.DAYS_180.getDays(), Retention.DAYS_365.getDays()));
+        assertEquals(Retention.DAYS_365, new GpManagerConfig() { }.receiptRetentionDays());
         assertEquals(4, Retention.values().length);
         for (Retention period : Retention.values())
         {

@@ -15,7 +15,7 @@ public class PlatinumCustodyTest {
     LongSupplier previous;
     @Before public void clock() { previous = SafeMath.clock; SafeMath.clock = () -> NOW; }
     @After public void restoreClock() { SafeMath.clock = previous; }
-    static ContainerSnapshot cash(long tokens) {
+    static Snapshot cash(long tokens) {
         return factory(tokens == 0 ? Map.of() : Map.of(TOKENS, tokens), Map.of()).capture(true, false);
     }
     static ItemContainer box(int tokens, int coins) {
@@ -31,7 +31,7 @@ public class PlatinumCustodyTest {
         engine.markPvmDeath(20, before.items, engine.bagStock(), engine.events.owner);
         engine.rememberBag(Map.of());
         settle(engine, FixtureReads.empty(), NOW + 1000);
-        assertTrue(engine.noteReclaimIntent(BossRetrievalCatalogue.serviceFor("Loot", "Grave"), 20));
+        assertTrue(engine.death.noteReclaimIntent(BossRetrievalCatalogue.serviceFor("Loot", "Grave"), 20));
         settle(engine, cash(2), NOW + 20_000);
         assertEquals(0, engine.metrics(NOW + 30_000).income);
         assertEquals(100, engine.metrics(NOW + 30_000).cost); // only the destroyed empty bag
@@ -60,11 +60,11 @@ public class PlatinumCustodyTest {
         Engine engine = engine(); int key = ItemID.WILDY_LOOT_KEY0;
         engine.setBaseline(FixtureReads.empty());
         engine.markPkLoot(Map.of(key, 1L), 50, NOW);
-        settle(engine, new ContainerSnapshot(Map.of(key, 1L)), NOW + 600);
+        settle(engine, new Snapshot(Map.of(key, 1L)), NOW + 600);
         var receipt = engine.session().transactions().get(0);
-        engine.setChestVisible(true);
-        engine.observeKeyContainer(key, Map.of(TOKENS, 2L));
-        engine.observeKeyContainer(key, Map.of());
+        engine.claims.setLootChestVisible(true);
+        engine.claims.observeKeyContents(key, Map.of(TOKENS, 2L));
+        engine.claims.observeKeyContents(key, Map.of());
         settle(engine, cash(2), NOW + 10_000);
         var received = engine.session().transactions().stream()
                 .filter(row -> row.flows().stream().anyMatch(flow -> flow.item == COINS && flow.quantity > 0))
@@ -81,7 +81,7 @@ public class PlatinumCustodyTest {
         engine.setBaseline(cash(1));
         settle(engine, cash(0), NOW + 600);
         assertEquals(0, engine.metrics(NOW + 10_000).cost);
-        assertTrue(engine.noteReclaimIntent(BossRetrievalCatalogue.serviceFor("Loot", "Grave"), 20));
+        assertTrue(engine.death.noteReclaimIntent(BossRetrievalCatalogue.serviceFor("Loot", "Grave"), 20));
         settle(engine, cash(3), NOW + 20_000);
         assertEquals(0, engine.metrics(NOW + 30_000).income);
         assertFalse(FixtureReads.deathStatus(engine).pending);
@@ -93,7 +93,7 @@ public class PlatinumCustodyTest {
         var plugin = new GpManagerPlugin(); plugin.engine = engine;
         plugin.client = LootingBagMovementTest.proxy(Client.class, (method, args) ->
                 method.equals("getTickCount") ? tick[0] : method.equals("getItemContainer") ? contents[0] : null);
-        plugin.containers = new ContainerSnapshotFactory(plugin.client, null);
+        plugin.containers = new SnapshotFactory(plugin.client, null);
         plugin.bankAll(539); contents[0] = box(0, 0); tick[0]++;
         plugin.chestChanged(581, contents[0]); plugin.chestChanged(581, contents[0]);
         assertEquals(2007, engine.metrics(NOW + 10_000).income);

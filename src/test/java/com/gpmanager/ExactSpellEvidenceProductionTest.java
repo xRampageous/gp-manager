@@ -103,7 +103,7 @@ public class ExactSpellEvidenceProductionTest
         h.animate("Ice Burst", 1979);
         h.inventory.put(DEATH_RUNE, 19L);
         h.inventory.put(WATER_RUNE, 19L);
-        h.engine.processIfDirty(new ContainerSnapshot(h.inventory), T0 + 100L, null);
+        h.engine.processIfDirty(new Snapshot(h.inventory), T0 + 100L, null);
         h.animate("Ice Barrage", 1979);
         h.inventory.put(DEATH_RUNE, 18L);
         h.inventory.put(WATER_RUNE, 18L);
@@ -197,7 +197,7 @@ public class ExactSpellEvidenceProductionTest
         for (int tick = 0; tick < 6; tick++)
         {
             h.inventory.put(ItemID.COINS, 100_001L + tick);
-            h.engine.processIfDirty(new ContainerSnapshot(h.inventory), T0 + tick * 600L, null);
+            h.engine.processIfDirty(new Snapshot(h.inventory), T0 + tick * 600L, null);
         }
         settleStable(h.engine, h.inventory, T0 + 4_000L);
         Transaction cast = h.engine.session().transactions().stream()
@@ -212,7 +212,7 @@ public class ExactSpellEvidenceProductionTest
         h.animate("Ice Burst", 1979);
         h.inventory.put(DEATH_RUNE, 19L);
         h.inventory.put(WATER_RUNE, 19L);
-        h.engine.processIfDirty(new ContainerSnapshot(h.inventory), T0 + 100L, null);
+        h.engine.processIfDirty(new Snapshot(h.inventory), T0 + 100L, null);
         h.client.autocastEnabled = false;
         h.animate("Ice Burst", 1979);
         h.inventory.put(DEATH_RUNE, 18L);
@@ -388,7 +388,7 @@ public class ExactSpellEvidenceProductionTest
         harness.engine.pauseForLifecycle(T0 + 200L);
         harness.tickStable(2, T0 + 300L);
         harness.engine.resume(T0 + 1_000L, PauseReason.LIFECYCLE);
-        harness.engine.setBaseline(new ContainerSnapshot(harness.inventory));
+        harness.engine.setBaseline(new Snapshot(harness.inventory));
         Transaction cast = harness.settle(ICE_BURST_RUNES, T0 + 2_000L);
 
         assertNotNull(cast);
@@ -500,7 +500,7 @@ public class ExactSpellEvidenceProductionTest
 
         void tickStable(int ticks, long now)
         {
-            ContainerSnapshot snapshot = new ContainerSnapshot(inventory);
+            Snapshot snapshot = new Snapshot(inventory);
             for (int i = 0; i < ticks; i++)
             {
                 engine.processIfDirty(snapshot, now + i * 600L, null);
@@ -522,7 +522,7 @@ public class ExactSpellEvidenceProductionTest
         {
             harness.inventory.put(rune, 20L);
         }
-        engine.setBaseline(new ContainerSnapshot(harness.inventory));
+        engine.setBaseline(new Snapshot(harness.inventory));
         return harness;
     }
 
@@ -551,7 +551,7 @@ public class ExactSpellEvidenceProductionTest
     private static Transaction settleStable(Engine engine, Map<Integer, Long> next, long now)
     {
         engine.markDirty();
-        ContainerSnapshot snapshot = new ContainerSnapshot(next);
+        Snapshot snapshot = new Snapshot(next);
         Transaction result = null;
         for (int i = 0; i < 3; i++)
         {

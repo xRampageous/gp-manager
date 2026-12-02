@@ -401,7 +401,7 @@ public class LedgerOverviewModesTest
         assertEquals("the fence clears the open detail", "OVERVIEW", onEdt(() -> LedgerPageProbe.drill(page)));
         onEdt(() ->
         {
-            harness.selectionChanged(null, null, null);
+            harness.select(null, null, null);
             return null;
         });
         assertFalse("the next owner starts on the overview", onEdt(() -> detailOpen(page)));
@@ -494,7 +494,7 @@ public class LedgerOverviewModesTest
             {
                 inventory.put(item, 10L);
             }
-            engine.setBaseline(new ContainerSnapshot(inventory));
+            engine.setBaseline(new Snapshot(inventory));
         }
 
         void sell(int slot, int item, int price)
@@ -504,7 +504,7 @@ public class LedgerOverviewModesTest
             now += 600L;
             inventory.remove(item);
             engine.markDirty();
-            ContainerSnapshot snapshot = new ContainerSnapshot(inventory);
+            Snapshot snapshot = new Snapshot(inventory);
             for (int i = 0; i < 3; i++)
             {
                 engine.processIfDirty(snapshot, now, null);
@@ -530,7 +530,7 @@ public class LedgerOverviewModesTest
         private void settle()
         {
             engine.markDirty();
-            ContainerSnapshot snapshot = new ContainerSnapshot(inventory);
+            Snapshot snapshot = new Snapshot(inventory);
             for (int i = 0; i < 3; i++)
             {
                 engine.processIfDirty(snapshot, now, null);
@@ -542,7 +542,7 @@ public class LedgerOverviewModesTest
             int price, int spent)
         {
             OfferSlots.Transition transition = ledger.observe(
-                new OfferSlots.Snapshot(slot, state, item, total, traded, price, spent)).orElse(null);
+                new OfferSlots.Slot(slot, state, item, total, traded, price, spent)).orElse(null);
             if (transition != null)
             {
                 engine.noteGeOffer(transition, marketName(transition.current.item),
@@ -585,13 +585,13 @@ public class LedgerOverviewModesTest
 
         void auz(String groupId)
         {
-            selectionChanged(null, null, groupId);
+            select(null, null, groupId);
         }
 
         @Override
-        public void selectionChanged(String transactionId, String contributionId, String groupId)
+        public void select(String transactionId, String contribId, String groupId)
         {
-            entry = entry.withSelection(transactionId, contributionId, groupId);
+            entry = entry.withSelection(transactionId, contribId, groupId);
             page.apply(data());
         }
 
@@ -627,7 +627,7 @@ public class LedgerOverviewModesTest
 
         @Override public void split(String id, java.util.function.BiConsumer<long[], LedgerData.CorrectionPreview> previewed) { }
 
-        @Override public void undoCorrection() { }
+        @Override public void undoEdit() { }
 
 
         @Override public void refresh() { }

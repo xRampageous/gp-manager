@@ -57,7 +57,7 @@ public class ChestConsumeOwnerTest
             engine.ensureSession(T0);
             engine.setBaseline(FixtureReads.empty());
             persistence = new Persistence(null, null, null, null, engine);
-            persistence.activeIdentity = new TrackingIdentity("rsprofile.alice", 1L);
+            persistence.owner = new TrackingIdentity("rsprofile.alice", 1L);
             persistence.fence();
             rewards = (ItemContainer) Proxy.newProxyInstance(ItemContainer.class.getClassLoader(),
                 new Class<?>[]{ItemContainer.class},
@@ -72,7 +72,7 @@ public class ChestConsumeOwnerTest
                 });
             plugin.engine = engine;
             plugin.client = client;
-            plugin.containers = new ContainerSnapshotFactory(client, null);
+            plugin.containers = new SnapshotFactory(client, null);
         }
 
         void bankAll()
@@ -105,7 +105,7 @@ public class ChestConsumeOwnerTest
             // An account switch fences the owner while the first portion is being booked.
             fence[0] = new Thread(() ->
             {
-                rig.persistence.activeIdentity = new TrackingIdentity("rsprofile.bob", 2L);
+                rig.persistence.owner = new TrackingIdentity("rsprofile.bob", 2L);
                 rig.persistence.fence();
                 fenced.set(true);
             });
@@ -134,9 +134,9 @@ public class ChestConsumeOwnerTest
     {
         Rig rig = new Rig();
         rig.bankAll();
-        rig.persistence.activeIdentity = new TrackingIdentity("rsprofile.bob", 2L);
+        rig.persistence.owner = new TrackingIdentity("rsprofile.bob", 2L);
         rig.persistence.fence();
-        rig.persistence.activeIdentity = new TrackingIdentity("rsprofile.alice", 1L);
+        rig.persistence.owner = new TrackingIdentity("rsprofile.alice", 1L);
         rig.persistence.fence();
         rig.chest[0] = new Item[0];
         rig.tick[0]++;

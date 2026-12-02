@@ -62,7 +62,7 @@ public class SeedlingSaplingTest {
             });
             plugin.engine = engine;
             plugin.config = ReviewFixesTest.CONFIG;
-            plugin.containers = new ContainerSnapshotFactory(plugin.client, null);
+            plugin.containers = new SnapshotFactory(plugin.client, null);
             plugin.targets = GpManagerPluginProbe.tracker(plugin.client, engine, plugin.config);
             plugin.charges = new ChargeIntake(plugin.client, null, plugin.config, engine, null);
             plugin.activity = new ActivityDetector(plugin.config, engine);
@@ -70,7 +70,7 @@ public class SeedlingSaplingTest {
             engine.setBaseline(capture());
         }
 
-        ContainerSnapshot capture() {
+        Snapshot capture() {
             return plugin.containers.capture(false, false);
         }
 
@@ -113,7 +113,7 @@ public class SeedlingSaplingTest {
             assertEquals("the seedling is its sapling", 1L, sown.quantity(SAPLING, true));
             assertEquals(1L, sown.quantity(SEED, false));
             assertEquals(1L, sown.quantity(POT, false));
-            assertEquals("no Review", 0, f.engine.getReviewRows(T0 + 100_000L).size());
+            assertEquals("no Review", 0, f.engine.getReviewRows().size());
             assertEquals(140_000L - 135_000L - 40L, f.engine.metrics(T0 + 100_000L).net);
         }
     }
@@ -131,7 +131,7 @@ public class SeedlingSaplingTest {
 
         f.become(Map.of(SAPLING, 1L, CAN_7, 1L));
         assertEquals("growing into the sapling books nothing", 1, f.rows().size());
-        assertEquals(0, f.engine.getReviewRows(T0 + 100_000L).size());
+        assertEquals(0, f.engine.getReviewRows().size());
     }
 
     @Test

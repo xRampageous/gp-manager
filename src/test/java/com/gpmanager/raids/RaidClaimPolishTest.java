@@ -59,7 +59,7 @@ public class RaidClaimPolishTest {
     @Test public void sourceBackedDelayedSettleNeedsNoReviewOrSecondBooking() {
         var f=new RaidHistoryTest();f.start();f.complete();f.take();f.inv();f.deplete();
         f.engine.markLoot(java.util.Map.of(565,50L),50,"Raid rewards","Tombs of Amascut");
-        var snapshot=new ContainerSnapshot(java.util.Map.of(565,50L));
+        var snapshot=new Snapshot(java.util.Map.of(565,50L));
         assertNull(f.engine.processIfDirty(snapshot,f.now(),null));f.tick+=4;
         var row=f.engine.processIfDirty(snapshot,f.now(),null);assertNotNull(row);
         f.nativeRaids.booked(row,false,0);assertEquals(5000,f.net(f.id()));

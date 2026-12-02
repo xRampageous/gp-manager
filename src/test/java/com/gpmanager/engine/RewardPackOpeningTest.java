@@ -10,7 +10,8 @@ import org.junit.runner.RunWith;
 import org.junit.runners.Parameterized;
 import static org.junit.Assert.*;
 
-/** Wiki-pinned shop packs; current HA policy stays intact, optional Loot Tracker is absent. */
+/** Wiki-pinned shop packs bought with stripped activity currencies (owner 2026-11-19): the
+ * pack keeps its own HA, the currency never books, and the optional Loot Tracker is absent. */
 @RunWith(Parameterized.class)
 public class RewardPackOpeningTest {
     @Parameterized.Parameters(name="{0}: {1}") public static Object[][] packs() {
@@ -58,22 +59,22 @@ public class RewardPackOpeningTest {
             @Override public int stabilizationTicks(){return 0;}
         });
         engine.startCustom("Reward pack",now);
-        engine.setBaseline(new ContainerSnapshot(Map.of()));
+        engine.setBaseline(new Snapshot(Map.of()));
         return engine;
     }
     private Transaction settle(Engine engine, Map<Integer,Long> held) {
         now += 3000;
-        engine.processIfDirty(new ContainerSnapshot(held),now,null);
-        engine.processIfDirty(new ContainerSnapshot(held),now + 600,null);
+        engine.processIfDirty(new Snapshot(held),now,null);
+        engine.processIfDirty(new Snapshot(held),now + 600,null);
         var rows = engine.session().transactions();
         return rows.isEmpty() ? null : rows.get(rows.size()-1);
     }
     @Test public void openingAfterPurchaseBooksTheContentsWithoutOptionalLootTracker() {
         var engine = engine();
         settle(engine,Map.of(currency,(long)cost));
-        assertEquals((long)cost*currencyHa,engine.metrics(now+1000).net);
+        assertEquals("the stripped currency grant books nothing (owner 2026-11-19)",0L,engine.metrics(now+1000).net);
         engine.events.put(Inbox.DIALOGUE,0,1,4,null);
-        assertEquals(TransactionType.TRADE,settle(engine,Map.of(pack,1L)).type());
+        assertEquals(TransactionType.GAIN,settle(engine,Map.of(pack,1L)).type());
         assertEquals("held pack retains its current own HA",ha,engine.metrics(now+1000).net);
         engine.events.drop(Inbox.DIALOGUE);
         var opened = settle(engine,Map.of(reward,(long)quantity));
@@ -87,15 +88,17 @@ public class RewardPackOpeningTest {
         var flow = values.value(Map.of(pack,1L),now).get(0);
         assertEquals(ha,flow.unitPrice);
         assertEquals(PriceSource.HIGH_ALCHEMY,flow.source());
-        assertEquals(currencyHa,values.value(Map.of(currency,1L),now).get(0).unitPrice);
+        var currencyFlow = values.value(Map.of(currency,1L),now).get(0);
+        assertEquals("a stripped activity currency never prices", PriceSource.UNPRICED, currencyFlow.source());
+        assertEquals(0, currencyFlow.unitPrice);
     }
 
     @Test public void anExecutedShopSaleStillBooksATrade() {
-        var engine=engine();engine.setBaseline(new ContainerSnapshot(Map.of(pack,1L)));
+        var engine=engine();engine.setBaseline(new Snapshot(Map.of(pack,1L)));
         engine.markContext(Context.MARKET,4,"sell 1 "+name);
         var sale=settle(engine,Map.of(currency,1L));
         assertEquals(TransactionType.TRADE,sale.type());
-        assertEquals("Exchanged",Semantics.verbOf(sale));
-        assertEquals(currencyHa-ha,engine.metrics(now+1000).net);
+        assertEquals("Traded",Semantics.verbOf(sale));
+        assertEquals("the pack leaves at its own HA; the currency receipt never books",-ha,engine.metrics(now+1000).net);
     }
 }

@@ -148,11 +148,11 @@ public class ChargeLoadArmingTest
         engine.ensureSession(1_000L);
         ChargeIntake intake = intake(selecting(null), engine);
         Widget trident = item(ItemID.TOTS_CHARGED, 0);
-        intake.onMenuOptionClicked(click(MenuAction.CC_OP, "uncharge", trident), "uncharge", "trident of the seas");
+        intake.onMenuClick(click(MenuAction.CC_OP, "uncharge", trident), "uncharge", "trident of the seas");
         assertEquals(ChargeCheck.ChargedItem.TRIDENT_SEAS, (intake.engine.events.peek(Inbox.UNCHARGE) == null ? null : intake.engine.events.peek(Inbox.UNCHARGE).variant));
-        intake.onMenuOptionClicked(click(MenuAction.WIDGET_CONTINUE, "continue", null), "continue", "");
+        intake.onMenuClick(click(MenuAction.WIDGET_CONTINUE, "continue", null), "continue", "");
         assertEquals("answering the prompt keeps watching", ChargeCheck.ChargedItem.TRIDENT_SEAS, (intake.engine.events.peek(Inbox.UNCHARGE) == null ? null : intake.engine.events.peek(Inbox.UNCHARGE).variant));
-        intake.onMenuOptionClicked(click(MenuAction.WALK, "walk here", null), "walk here", "");
+        intake.onMenuClick(click(MenuAction.WALK, "walk here", null), "walk here", "");
         assertNull("walking away ends it, so later runes stay loot", (intake.engine.events.peek(Inbox.UNCHARGE) == null ? null : intake.engine.events.peek(Inbox.UNCHARGE).variant));
     }
 

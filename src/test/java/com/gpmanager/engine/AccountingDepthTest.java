@@ -78,48 +78,48 @@ public class AccountingDepthTest
     public void utilityContainersAndDepositBoxEmpty()
     {
         assertEquals("forestry_kit",
-            UtilityContainerCatalogue.familyFor("Forestry kit"));
+            ContainerCatalogue.familyFor("Forestry kit"));
         assertEquals("plank_sack",
-            UtilityContainerCatalogue.familyFor("Plank sack"));
+            ContainerCatalogue.familyFor("Plank sack"));
         assertEquals("silk_lined_herb_sack",
-            UtilityContainerCatalogue.familyFor("Silk-lined herb sack"));
+            ContainerCatalogue.familyFor("Silk-lined herb sack"));
         assertEquals("pre_pot_device",
-            UtilityContainerCatalogue.familyFor("Pre-pot device"));
+            ContainerCatalogue.familyFor("Pre-pot device"));
         assertEquals("pre_pot_device",
-            UtilityContainerCatalogue.familyFor("Filled Pre-pot device"));
-        assertTrue(UtilityContainerCatalogue.isNeutral(
-            UtilityContainerCatalogue.classify("Fill", false)));
-        assertTrue(UtilityContainerCatalogue.isNeutral(
-            UtilityContainerCatalogue.classify("Empty", false)));
-        assertEquals(UtilityContainerCatalogue.Kind.EMPTY_TO_BANK,
-            UtilityContainerCatalogue.classify("Empty", true));
-        assertTrue(UtilityContainerCatalogue.isNeutral(
-            UtilityContainerCatalogue.Kind.EMPTY_TO_BANK));
+            ContainerCatalogue.familyFor("Filled Pre-pot device"));
+        assertTrue(ContainerCatalogue.isNeutral(
+            ContainerCatalogue.classify("Fill", false)));
+        assertTrue(ContainerCatalogue.isNeutral(
+            ContainerCatalogue.classify("Empty", false)));
+        assertEquals(ContainerCatalogue.Kind.EMPTY_TO_BANK,
+            ContainerCatalogue.classify("Empty", true));
+        assertTrue(ContainerCatalogue.isNeutral(
+            ContainerCatalogue.Kind.EMPTY_TO_BANK));
         // Wiki storage items added from the 2026-09-13 research pass.
-        assertEquals("bolt_pouch", UtilityContainerCatalogue.familyFor("Bolt pouch"));
-        assertEquals("tackle_box", UtilityContainerCatalogue.familyFor("Tackle box"));
-        assertEquals("reagent_pouch", UtilityContainerCatalogue.familyFor("Reagent pouch"));
-        assertEquals("huntsmans_kit", UtilityContainerCatalogue.familyFor("Huntsman's kit"));
-        assertEquals("meat_pouch", UtilityContainerCatalogue.familyFor("Large meat pouch"));
-        assertEquals("fur_pouch", UtilityContainerCatalogue.familyFor("Small fur pouch"));
+        assertEquals("bolt_pouch", ContainerCatalogue.familyFor("Bolt pouch"));
+        assertEquals("tackle_box", ContainerCatalogue.familyFor("Tackle box"));
+        assertEquals("reagent_pouch", ContainerCatalogue.familyFor("Reagent pouch"));
+        assertEquals("huntsmans_kit", ContainerCatalogue.familyFor("Huntsman's kit"));
+        assertEquals("meat_pouch", ContainerCatalogue.familyFor("Large meat pouch"));
+        assertEquals("fur_pouch", ContainerCatalogue.familyFor("Small fur pouch"));
         // 2026 container families found by the gap pass (owner 2026-10-13): the gem
         // pouch/satchel/tote/sack chain and the upgraded baskets.
-        assertEquals("gem_pouch", UtilityContainerCatalogue.familyFor("Gem pouch"));
-        assertEquals("gem_satchel", UtilityContainerCatalogue.familyFor("Gem satchel"));
-        assertEquals("gem_tote", UtilityContainerCatalogue.familyFor("Gem tote"));
-        assertEquals("gem_sack", UtilityContainerCatalogue.familyFor("Gem sack"));
-        assertEquals("forestry_basket", UtilityContainerCatalogue.familyFor("Forestry basket"));
-        assertEquals("fish_sack_barrel", UtilityContainerCatalogue.familyFor("Fish sack barrel"));
+        assertEquals("gem_pouch", ContainerCatalogue.familyFor("Gem pouch"));
+        assertEquals("gem_satchel", ContainerCatalogue.familyFor("Gem satchel"));
+        assertEquals("gem_tote", ContainerCatalogue.familyFor("Gem tote"));
+        assertEquals("gem_sack", ContainerCatalogue.familyFor("Gem sack"));
+        assertEquals("forestry_basket", ContainerCatalogue.familyFor("Forestry basket"));
+        assertEquals("fish_sack_barrel", ContainerCatalogue.familyFor("Fish sack barrel"));
         // The rune pouch is normally tracked through its varbits; its custody options must stay
         // neutral regardless, so an untracked pouch cannot book revenue or cost.
-        assertEquals("rune_pouch", UtilityContainerCatalogue.familyFor("Rune pouch"));
-        assertEquals("rune_pouch", UtilityContainerCatalogue.familyFor("Divine rune pouch"));
-        assertTrue(UtilityContainerCatalogue.isCustodyOption("Empty"));
-        assertTrue(UtilityContainerCatalogue.isCustodyOption("Use"));
-        assertTrue(UtilityContainerCatalogue.isCustodyOption("Store"));
-        assertTrue(UtilityContainerCatalogue.isCustodyOption("Remove-1"));
-        assertTrue(UtilityContainerCatalogue.isCustodyOption("Withdraw-5"));
-        assertFalse(UtilityContainerCatalogue.isCustodyOption("Drop"));
+        assertEquals("rune_pouch", ContainerCatalogue.familyFor("Rune pouch"));
+        assertEquals("rune_pouch", ContainerCatalogue.familyFor("Divine rune pouch"));
+        assertTrue(ContainerCatalogue.isCustodyOption("Empty"));
+        assertTrue(ContainerCatalogue.isCustodyOption("Use"));
+        assertTrue(ContainerCatalogue.isCustodyOption("Store"));
+        assertTrue(ContainerCatalogue.isCustodyOption("Remove-1"));
+        assertTrue(ContainerCatalogue.isCustodyOption("Withdraw-5"));
+        assertFalse(ContainerCatalogue.isCustodyOption("Drop"));
     }
 
     @Test

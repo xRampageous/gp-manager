@@ -8,7 +8,6 @@ import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.LongSupplier;
 import javax.imageio.ImageIO;
 import javax.swing.AbstractButton;
@@ -37,57 +36,11 @@ public class ControlAcceptanceTest {
             SidebarPanelProbe.refresh(panel);
             assertEquals(Shell.LEDGER, panel.shell.current);
             assertEquals(LedgerData.Entry.current().scope, panel.scope.scope);
-            assertEquals("", panel.ledgerSearch);
+            assertFalse("opening the Ledger starts without a search field", panel.ledger.searching);
+            assertNull("the search field is not attached", panel.ledger.search.getParent());
             assertEquals(1_500L, panel.ledger.data.net);
             assertEquals("opening the breakdown preserves the fresh Live window", before,
                     new Gson().toJson(panel.engine.exportState()));
-            return null;
-        });
-    }
-
-    @Test public void hiddenItemsSuppliesAndSpellsKeepTheirBookingsAndAcknowledgeTheAction() throws Exception {
-        onEdt(() -> {
-            SidebarPanel panel = SavedSessionTest.panel(SavedSessionTest.window());
-            AtomicInteger hidden = new AtomicInteger();
-            panel.bindFilter(new RecentFilter() {
-                public boolean isFlowIncluded(Flow flow) { return true; }
-                public void hideRecent(String name, boolean supply) {
-                    assertEquals(name.equals("Prayer potion"), supply);
-                    hidden.incrementAndGet();
-                }
-            });
-            String before = new Gson().toJson(panel.engine.exportState());
-            for (String name : new String[]{"Rune kiteshield", "Prayer potion", "Ice Burst"}) {
-                panel.new LiveActions().hideRecent(name, name.equals("Prayer potion"));
-                assertEquals("Hidden from Recent · " + name + " · Totals unchanged.", ShellProbe.noticeText(panel.shell));
-                assertEquals(before, new Gson().toJson(panel.engine.exportState()));
-            }
-            assertEquals(3, hidden.get());
-            return null;
-        });
-    }
-
-    @Test public void missingFilterDoesNotClaimThatAnItemWasHidden() throws Exception {
-        onEdt(() -> {
-            SidebarPanel panel = SavedSessionTest.panel(SavedSessionTest.window());
-            panel.new LiveActions().hideRecent("Rune kiteshield", false);
-            assertEquals("", ShellProbe.noticeText(panel.shell));
-            return null;
-        });
-    }
-
-    @Test public void hidingCannotDismissAnUnresolvedSaveFailure() throws Exception {
-        onEdt(() -> {
-            SidebarPanel panel = SavedSessionTest.panel(SavedSessionTest.window());
-            AtomicInteger hidden = new AtomicInteger();
-            panel.bindFilter(new RecentFilter() {
-                public boolean isFlowIncluded(Flow flow) { return true; }
-                public void hideRecent(String name, boolean supply) { hidden.incrementAndGet(); }
-            });
-            panel.shell.notifySticky("Save failed", "Retry when storage is available", null, null);
-            panel.new LiveActions().hideRecent("Rune kiteshield", false);
-            assertEquals(1, hidden.get());
-            assertEquals("Save failed · Retry when storage is available", ShellProbe.noticeText(panel.shell));
             return null;
         });
     }
@@ -101,27 +54,6 @@ public class ControlAcceptanceTest {
             assertNotNull(gear);
             assertEquals("GP Manager actions", gear.getAccessibleContext().getAccessibleName());
             assertEquals("GP Manager actions", gear.getToolTipText());
-            return null;
-        });
-    }
-
-    @Test public void ledgerTabKeepsFocusedKeyboardBindings() throws Exception {
-        onEdt(() -> {
-            SidebarPanel panel = SavedSessionTest.panel(SavedSessionTest.window());
-            JComponent tab = panel.shell.buttons.get(Shell.LEDGER);
-            assertTrue("Tab may focus Ledger", tab.isFocusable());
-            assertTrue(tab.getFocusTraversalKeysEnabled());
-            for (String stroke : new String[]{"SPACE", "ENTER"}) {
-                Object key = tab.getInputMap(JComponent.WHEN_FOCUSED).get(KeyStroke.getKeyStroke(stroke));
-                assertNotNull("focused tab binding: " + stroke, tab.getActionMap().get(key));
-            }
-            Path audit = Path.of("build", "control-acceptance", "keyboard-audit.txt");
-            Files.createDirectories(audit.getParent());
-            Files.writeString(audit, "OFFLINE_SWING_MODEL_CHECK; no OS/game input\n"
-                    + "Ledger tab focusable=" + tab.isFocusable() + ", focused Space/Enter bindings=present\n"
-                    + "Hero Net focused Enter binding=" + panel.live.hero.net.getInputMap().get(KeyStroke.getKeyStroke("ENTER")) + "\n"
-                    + "Hero Net focused Space binding=" + panel.live.hero.net.getInputMap().get(KeyStroke.getKeyStroke("SPACE")) + "\n"
-                    + "Native focus traversal, OS DPI and live RuneLite remain owner checks.\n");
             return null;
         });
     }
@@ -166,7 +98,7 @@ public class ControlAcceptanceTest {
                 for (int width : new int[]{213, 225, 300}) {
                     size(recent, width - 2 * Kit.GAP);
                     assertNull(find(recent, "Ledger"));
-                    assertNull(recent.action);
+                    assertNull("Recent has no sort toggle", recent.action);
                     assertNull(recent.previous.getParent());
                     assertNull(recent.next.getParent());
                     assertEquals(1, recent.right.getComponentCount());
@@ -177,6 +109,44 @@ public class ControlAcceptanceTest {
             } finally { panel.shell.timer.stop(); }
             return null;
         });
+    }
+
+    @Test public void activityRowsStayNameAndNetAtRealWidths() throws Exception {
+        onEdt(() -> {
+            Engine engine = PresentationLifecycleTest.engine();
+            long now = System.currentTimeMillis() - 2L * 3_600_000L;
+            engine.startGrind("Wilderness Agility Course veteran", null, null, null, now);
+            engine.session().addTransaction(ActivityRunsGroupingTest.booked(now + 1_000L, 1_234_000L), 2_000, false);
+            String runId = engine.session().id();
+            engine.finishCustom(now + 3_600_000L);
+            SidebarPanel panel = new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null);
+            panel.shell.show(Shell.GRINDS);
+            SidebarPanelProbe.refresh(panel);
+            for (int width : new int[]{213, 225, 300}) {
+                Table previous = panel.plans.previous;
+                assertTrue("the previous run is listed", previous.isVisible());
+                size(previous, width - 2 * Kit.GAP);
+                Table.Row row = TableRows.row(previous, "", runId);
+                assertNotNull(row);
+                assertTrue("name always renders: " + row.name, row.name.contains("Wilderness"));
+                assertEquals("Net always renders", Fmt.signed(1_234_000L), row.value);
+                assertTrue("the Previous title fits " + width,
+                    previous.header.getPreferredSize().width <= width);
+                assertNull("Grinds has no page bar", panel.plans.pageBar());
+                assertNotNull("Start stays in the CURRENT section", find(panel.plans.runLists, "Start"));
+            }
+            return null;
+        });
+    }
+
+    static javax.swing.JLabel labelContaining(Component root, String text) {
+        if (root instanceof javax.swing.JLabel && ((javax.swing.JLabel) root).getText().contains(text))
+            return (javax.swing.JLabel) root;
+        if (root instanceof Container) for (Component child : ((Container) root).getComponents()) {
+            javax.swing.JLabel found = labelContaining(child, text);
+            if (found != null) return found;
+        }
+        return null;
     }
 
     static AbstractButton byTooltip(Component root, String text) {

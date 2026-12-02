@@ -14,7 +14,7 @@ public class ActivityMetadataTest {
     @Test public void readingTheActivityDoesNotCalculateMoney() throws Exception {
         onEdt(() -> {
             var engine = new CountingEngine(); engine.ensureSession(1_000);
-            engine.setDetectedActivity("Vorkath", 2_000);
+            engine.setActivity("Vorkath");
             var panel = RateRestartTest.panel(engine); engine.folds = 0;
             for (int i = 0; i < 100; i++) assertEquals("Vorkath", panel.activityLabel());
             assertEquals("activity presentation never folds receipt totals", 0, engine.folds);
@@ -38,9 +38,9 @@ public class ActivityMetadataTest {
         onEdt(() -> {
             var engine = new CountingEngine(); engine.ensureSession(1_000);
             var panel = RateRestartTest.panel(engine);
-            engine.setDetectedActivity("Fishing", 2_000); assertEquals("Fishing", panel.activityLabel());
-            engine.setDetectedActivity("Theatre of Blood", 3_000); assertEquals("Theatre of Blood", panel.activityLabel());
-            engine.setDetectedActivity("Magic", 4_000); assertEquals("", panel.activityLabel());
+            engine.setActivity("Fishing"); assertEquals("Fishing", panel.activityLabel());
+            engine.setActivity("Theatre of Blood"); assertEquals("Theatre of Blood", panel.activityLabel());
+            engine.setActivity("Magic"); assertEquals("", panel.activityLabel());
             assertTrue(engine.session().transactions().isEmpty());
             return null;
         });

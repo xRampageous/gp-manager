@@ -62,7 +62,7 @@ public class OwnerGapsTest
         Transaction drop = change(CLUE, 1L);
         assertTrue("a clue drop books now", drop != null);
         HudTray tray = new HudTray();
-        tray.booked(drop, now, false, now);
+        tray.booked(drop, now, now);
         HudTray.Entry entry = tray.entries().get(0);
         assertEquals("Clue scroll (hard)", entry.name);
         assertEquals("worth nothing yet, and no question mark", "", HudBuilder.value(entry));
@@ -73,8 +73,8 @@ public class OwnerGapsTest
     public void openingCasketsIsOneRowPerCasketTypeWithItsTotal()
     {
         HudTray tray = new HudTray();
-        tray.booked(opened(PLATEBODY, 38_000L), now, false, now);
-        tray.booked(opened(PLATEBODY, 38_000L), now + 600L, false, now + 600L);
+        tray.booked(opened(PLATEBODY, 38_000L), now, now);
+        tray.booked(opened(PLATEBODY, 38_000L), now + 600L, now + 600L);
         assertEquals("one row, not one per reward", 1, tray.entries().size());
         HudTray.Entry casket = tray.entries().get(0);
         assertEquals("Reward casket (hard)", casket.name);
@@ -82,7 +82,7 @@ public class OwnerGapsTest
         assertEquals(76_000L, casket.value);
         assertEquals("Opened", tray.label());
 
-        tray.booked(opened(THIRD_AGE, 900_000_000L), now + 1_200L, false, now + 1_200L);
+        tray.booked(opened(THIRD_AGE, 900_000_000L), now + 1_200L, now + 1_200L);
         assertTrue("a big drop keeps its own gold row", tray.entries().stream()
             .anyMatch(entry -> entry.item == THIRD_AGE && entry.gold));
 
@@ -135,9 +135,9 @@ public class OwnerGapsTest
     @Test
     public void thePvpTutorialArenaIsALendingZone()
     {
-        assertTrue(MinigameRegionHints.pvpTutorial(10588));
-        assertTrue("Ferox Enclave itself is not", !MinigameRegionHints.pvpTutorial(12344));
-        assertTrue("the Gauntlet keeps its own rule", MinigameRegionHints.isNeutralZoneRegion(7512) && !MinigameRegionHints.pvpTutorial(7512));
+        assertTrue(MinigameHints.pvpTutorial(10588));
+        assertTrue("Ferox Enclave itself is not", !MinigameHints.pvpTutorial(12344));
+        assertTrue("the Gauntlet keeps its own rule", MinigameHints.isNeutralZoneRegion(7512) && !MinigameHints.pvpTutorial(7512));
     }
 
     private Transaction opened(int reward, long value)
@@ -150,7 +150,7 @@ public class OwnerGapsTest
     private void start()
     {
         engine.startCustom("Gaps", now);
-        engine.setBaseline(new ContainerSnapshot(new HashMap<>(inventory)));
+        engine.setBaseline(new Snapshot(new HashMap<>(inventory)));
     }
 
     private Transaction change(Object... idsAndDeltas)
@@ -162,8 +162,8 @@ public class OwnerGapsTest
         inventory.values().removeIf(quantity -> quantity == 0L);
         int before = engine.session().transactions().size();
         now += 3_000L;
-        engine.processIfDirty(new ContainerSnapshot(new HashMap<>(inventory)), now, null);
-        engine.processIfDirty(new ContainerSnapshot(new HashMap<>(inventory)), now + 600L, null);
+        engine.processIfDirty(new Snapshot(new HashMap<>(inventory)), now, null);
+        engine.processIfDirty(new Snapshot(new HashMap<>(inventory)), now + 600L, null);
         List<Transaction> all = engine.session().transactions();
         return all.size() > before ? all.get(all.size() - 1) : null;
     }

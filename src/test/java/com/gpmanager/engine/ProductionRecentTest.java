@@ -47,7 +47,7 @@ public class ProductionRecentTest
                 @Override public int stabilizationTicks() { return 0; }
             });
             engine.ensureSession(at);
-            engine.setBaseline(new ContainerSnapshot(new HashMap<>(before)));
+            engine.setBaseline(new Snapshot(new HashMap<>(before)));
             plugin.client = LootingBagMovementTest.proxy(Client.class, (method, args) -> {
                 if (method.equals("getGameState")) return GameState.LOGGED_IN;
                 if (method.equals("getTickCount")) return 100;
@@ -55,7 +55,7 @@ public class ProductionRecentTest
             });
             plugin.engine = engine;
             plugin.config = new GpManagerConfig() {};
-            plugin.containers = new ContainerSnapshotFactory(plugin.client, null);
+            plugin.containers = new SnapshotFactory(plugin.client, null);
             plugin.targets = GpManagerPluginProbe.tracker(plugin.client, engine, plugin.config);
             plugin.charges = new ChargeIntake(plugin.client, null, plugin.config, engine, null);
             plugin.activity = new ActivityDetector(plugin.config, engine);
@@ -73,7 +73,7 @@ public class ProductionRecentTest
             Transaction result = null;
             for (int i = 0; i < 3; i++)
             {
-                Transaction row = engine.processIfDirty(new ContainerSnapshot(new HashMap<>(after)), at += 600, null);
+                Transaction row = engine.processIfDirty(new Snapshot(new HashMap<>(after)), at += 600, null);
                 if (row != null) result = row;
             }
             return result;
@@ -232,7 +232,7 @@ public class ProductionRecentTest
             if (inventoryFirst)
             {
                 f.engine.markDirty();
-                assertNull(f.engine.processIfDirty(new ContainerSnapshot(after),f.at+=600,null));
+                assertNull(f.engine.processIfDirty(new Snapshot(after),f.at+=600,null));
             }
             f.use(false);
             Transaction result=f.become(after);
@@ -261,12 +261,12 @@ public class ProductionRecentTest
             f.use(false);
             switch(boundary)
             {
-                case "tracking": f.engine.resetTracking(false); break;
+                case "tracking": f.engine.resetSignals(false); break;
                 case "priming": f.engine.beginPriming(); break;
                 case "action": f.engine.clearActionEvidence(); break;
                 default: f.engine.events.owner(1);
             }
-            f.engine.setBaseline(new ContainerSnapshot(before));
+            f.engine.setBaseline(new Snapshot(before));
             assertEquals(boundary,TransactionType.UNCERTAIN,
                 f.become(Map.of(2307,1L,1931,1L,1935,1L)).type());
         }

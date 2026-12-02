@@ -48,7 +48,7 @@ public class AtesTeleportInterfaceTest
     {
         Harness h = new Harness(
             container(EquipmentInventorySlot.AMULET.getSlotIdx(), PENDANT), emptyContainer());
-        h.intake.onMenuOptionClicked(
+        h.intake.onMenuClick(
             ChargeLoadAnyItemTest.click(MenuAction.CC_OP, "kastori",
                 ChargeLoadAnyItemTest.widget(0, InterfaceID.PendantOfAtes.TELEPORT_AUBURN, -1)),
             "kastori", "");
@@ -62,7 +62,7 @@ public class AtesTeleportInterfaceTest
     public void aDestinationClickBooksOneTearFromThePack()
     {
         Harness h = new Harness(emptyContainer(), container(0, PENDANT));
-        h.intake.onMenuOptionClicked(
+        h.intake.onMenuClick(
             ChargeLoadAnyItemTest.click(MenuAction.CC_OP, "nemus",
                 ChargeLoadAnyItemTest.widget(0, InterfaceID.PendantOfAtes.TELEPORT_TLATI, -1)),
             "nemus", "");
@@ -73,7 +73,7 @@ public class AtesTeleportInterfaceTest
     public void withoutAPendantNothingBooks()
     {
         Harness h = new Harness(emptyContainer(), emptyContainer());
-        h.intake.onMenuOptionClicked(
+        h.intake.onMenuClick(
             ChargeLoadAnyItemTest.click(MenuAction.CC_OP, "kastori",
                 ChargeLoadAnyItemTest.widget(0, InterfaceID.PendantOfAtes.TELEPORT_TLATI, -1)),
             "kastori", "");
@@ -85,7 +85,7 @@ public class AtesTeleportInterfaceTest
     {
         Harness h = new Harness(
             container(EquipmentInventorySlot.AMULET.getSlotIdx(), PENDANT), emptyContainer());
-        h.intake.onMenuOptionClicked(
+        h.intake.onMenuClick(
             ChargeLoadAnyItemTest.click(MenuAction.CC_OP, "close",
                 ChargeLoadAnyItemTest.widget(0, InterfaceID.PendantOfAtes.CLOSE, -1)),
             "close", "");
@@ -96,7 +96,7 @@ public class AtesTeleportInterfaceTest
     public void theMinimenuDestinationStillBooksOnce()
     {
         Harness h = new Harness(emptyContainer(), emptyContainer());
-        h.intake.onMenuOptionClicked(
+        h.intake.onMenuClick(
             ChargeLoadAnyItemTest.click(MenuAction.CC_OP, "darkfrost",
                 ChargeLoadAnyItemTest.widget(PENDANT, InterfaceID.Inventory.ITEMS, 0)),
             "darkfrost", "");
@@ -112,7 +112,7 @@ public class AtesTeleportInterfaceTest
         // CC_OP_LOW_PRIORITY with itemId -1 and the worn-amulet widget.
         Harness h = new Harness(
             container(EquipmentInventorySlot.AMULET.getSlotIdx(), PENDANT), emptyContainer());
-        h.intake.onMenuOptionClicked(
+        h.intake.onMenuClick(
             ChargeLoadAnyItemTest.click(MenuAction.CC_OP_LOW_PRIORITY, "nemus retreat",
                 ChargeLoadAnyItemTest.widget(-1, InterfaceID.Wornitems.UNIVERSE, -1)),
             "nemus retreat", "pendant of ates");
@@ -126,7 +126,7 @@ public class AtesTeleportInterfaceTest
     {
         Harness h = new Harness(
             container(EquipmentInventorySlot.AMULET.getSlotIdx(), PENDANT), emptyContainer());
-        h.intake.onMenuOptionClicked(
+        h.intake.onMenuClick(
             ChargeLoadAnyItemTest.click(MenuAction.CC_OP_LOW_PRIORITY, "the fisher's flute",
                 ChargeLoadAnyItemTest.widget(-1, InterfaceID.Wornitems.UNIVERSE, -1)),
             "the fisher's flute", "kharedst's memoirs");
@@ -170,7 +170,7 @@ public class AtesTeleportInterfaceTest
         // Owner live 2026-10-12: "already at that location" booked no charge.
         Harness h = new Harness(
             container(EquipmentInventorySlot.AMULET.getSlotIdx(), PENDANT), emptyContainer());
-        h.intake.onMenuOptionClicked(
+        h.intake.onMenuClick(
             ChargeLoadAnyItemTest.click(MenuAction.CC_OP_LOW_PRIORITY, "nemus retreat",
                 ChargeLoadAnyItemTest.widget(-1, InterfaceID.Wornitems.UNIVERSE, -1)),
             "nemus retreat", "pendant of ates");
@@ -190,7 +190,7 @@ public class AtesTeleportInterfaceTest
             container(EquipmentInventorySlot.AMULET.getSlotIdx(), PENDANT), emptyContainer());
         for (String option : new String[] {"nemus retreat", "kastori"})
         {
-            h.intake.onMenuOptionClicked(
+            h.intake.onMenuClick(
                 ChargeLoadAnyItemTest.click(MenuAction.CC_OP_LOW_PRIORITY, option,
                     ChargeLoadAnyItemTest.widget(-1, InterfaceID.Wornitems.UNIVERSE, -1)),
                 option, "pendant of ates");
@@ -219,7 +219,7 @@ public class AtesTeleportInterfaceTest
             {
                 Harness h = new Harness(
                     container(EquipmentInventorySlot.AMULET.getSlotIdx(), PENDANT), emptyContainer());
-                h.intake.onMenuOptionClicked(
+                h.intake.onMenuClick(
                     ChargeLoadAnyItemTest.click(MenuAction.CC_OP_LOW_PRIORITY, "nemus retreat",
                         ChargeLoadAnyItemTest.widget(-1, InterfaceID.Wornitems.UNIVERSE, -1)),
                     "nemus retreat", "pendant of ates");
@@ -253,7 +253,7 @@ public class AtesTeleportInterfaceTest
 
         Harness h = new Harness(
             container(EquipmentInventorySlot.AMULET.getSlotIdx(), PENDANT), emptyContainer());
-        h.intake.onMenuOptionClicked(
+        h.intake.onMenuClick(
             ChargeLoadAnyItemTest.click(MenuAction.CC_OP_LOW_PRIORITY, "kastori",
                 ChargeLoadAnyItemTest.widget(-1, InterfaceID.Wornitems.UNIVERSE, -1)),
             "kastori", "pendant of ates");
@@ -272,7 +272,7 @@ public class AtesTeleportInterfaceTest
             ChatMessageType.PUBLICCHAT, ChatMessageType.CLAN_CHAT, ChatMessageType.PRIVATECHAT})
         {
             Harness h = new Harness(emptyContainer(), container(0, PENDANT));
-            h.intake.onMenuOptionClicked(
+            h.intake.onMenuClick(
                 ChargeLoadAnyItemTest.click(MenuAction.CC_OP, "kastori",
                     ChargeLoadAnyItemTest.widget(0, InterfaceID.PendantOfAtes.TELEPORT_AUBURN, -1)),
                 "kastori", "");
@@ -303,7 +303,7 @@ public class AtesTeleportInterfaceTest
                 id -> id == TEAR ? 1_000 : 0);
             engine = new Engine(valuation, new TransactionClassifier(), CONFIG);
             engine.startCustom("Ates", T0);
-            engine.setBaseline(new ContainerSnapshot(new HashMap<>()));
+            engine.setBaseline(new Snapshot(new HashMap<>()));
             intake = new ChargeIntake(client(worn, inventory), lookup(), CONFIG, engine, valuation);
         }
     }

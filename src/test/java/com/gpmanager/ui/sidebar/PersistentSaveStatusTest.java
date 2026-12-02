@@ -82,6 +82,41 @@ public class PersistentSaveStatusTest
         });
     }
 
+    @Test
+    public void aRecoveryToastIsAnnouncedOncePerOrigin() throws Exception
+    {
+        FakePersist persist = new FakePersist();
+        SidebarPanel panel = onEdt(() -> new SidebarPanel(engine(), new GpManagerConfig() {}, null, null, persist));
+        Shell shell = panel.shell;
+        onEdt(() ->
+        {
+            persist.status = new SaveStatus(SaveStatus.State.OK, "", false, "backup-2026");
+            panel.showPersistenceWarning();
+            assertTrue(ShellProbe.noticeText(shell).startsWith("Recovered from backup"));
+            assertTrue("routine recovery keeps its auto-dismiss timer", shell.timer.isRunning());
+            shell.dismiss();
+            panel.showPersistenceWarning();
+            panel.showPersistenceWarning();
+            assertFalse("a repeated refresh must not re-present the same recovery",
+                shell.notice.isVisible());
+
+            persist.status = new SaveStatus(SaveStatus.State.OK, "", false, "backup-2027");
+            panel.showPersistenceWarning();
+            assertTrue("a different recovery origin is new news", shell.notice.isVisible());
+            assertTrue(ShellProbe.noticeText(shell).contains("backup-2027"));
+            shell.dismiss();
+
+            persist.status = new SaveStatus(SaveStatus.State.OK, "", false, "");
+            panel.showPersistenceWarning();
+            assertFalse("an empty origin presents nothing", shell.notice.isVisible());
+            persist.status = new SaveStatus(SaveStatus.State.OK, "", false, "backup-2027");
+            panel.showPersistenceWarning();
+            assertTrue("the empty origin clears the memory, so the same origin presents again",
+                shell.notice.isVisible());
+            return null;
+        });
+    }
+
     private static Engine engine()
     {
         return new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(),

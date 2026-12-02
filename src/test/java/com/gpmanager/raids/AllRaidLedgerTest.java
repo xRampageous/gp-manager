@@ -30,11 +30,11 @@ public class AllRaidLedgerTest {
     }
     @Test public void allViewFollowsLedgerCorrections() {
         var row=loot(3,10);assertEquals(1000,net());row.applyCorrection(Correction.IGNORE, "test");
-        f.engine.session().transactionChanged(row);assertEquals(0,net());
+        f.engine.session().dirty();assertEquals(0,net());
     }
     @Test public void compactedMoneyIsIncludedWithoutDoubleCountingRaidTotals() {
         var first=loot(0,10);loot(1,20);var owner=f.engine.session();
-        owner.transactions.remove(first);owner.compactTransaction(first);owner.notifyChanged();
+        owner.transactions.remove(first);owner.compactTransaction(first);owner.dirty();
         assertEquals(3000,net());assertEquals(1,f.engine.savedSession("raid:all").session.transactions().size());
     }
     @Test public void prunedPerKindAggregateIsIncluded() {
@@ -45,7 +45,7 @@ public class AllRaidLedgerTest {
     @Test public void allViewIsReadOnlyAndCached() {
         loot(2,10);assertSame(f.engine.savedSession("raid:all"),f.engine.savedSession("raid:all"));
         var entry=LedgerData.Entry.current().withScope(LedgerData.Scope.HISTORY,"raid:all","All raids");
-        assertTrue(LedgerData.readOnly(entry));assertNotNull(LedgerData.capture(f.engine,f.now(),entry));
+        assertTrue(LedgerData.readOnly(f.engine, entry));assertNotNull(LedgerData.capture(f.engine,f.now(),entry));
     }
     @Test public void allViewDoesNotBecomeAnotherCanonicalOrSavedSession() {
         loot(2,10);int before=f.engine.sessions().size();net();

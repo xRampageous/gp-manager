@@ -245,12 +245,12 @@ public class BlastFurnaceCofferTest
         JsonCodec.bind(new Gson());
         Rig rig = new Rig();
         SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(root), true);
-        OrderedPersistenceWriter writer = new OrderedPersistenceWriter(repository);
+        PersistenceWriter writer = new PersistenceWriter(repository);
         TrackingIdentity[] who = {alice};
         Persistence coordinator = new Persistence(null, null, repository, writer, rig.engine)
         {
             @Override
-            TrackingIdentity resolveCurrentIdentity()
+            TrackingIdentity currentIdentity()
             {
                 return who[0];
             }

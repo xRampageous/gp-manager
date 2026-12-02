@@ -50,18 +50,18 @@ public class HerbBoxTest
         assertEquals(TransactionType.GAIN, settle(engine, snapshot(1L, 1L), 1_600L).type());
         assertEquals("the last herb empties the box", TransactionType.GAIN, settle(engine, snapshot(0L, 2L), 6_000L).type());
         assertEquals(456L, engine.metrics(20_000L).net);
-        assertEquals(0, engine.getReviewRows(20_000L).size());
+        assertEquals(0, engine.getReviewRows().size());
     }
 
-    private static ContainerSnapshot snapshot(long boxes, long herbs)
+    private static Snapshot snapshot(long boxes, long herbs)
     {
         Map<Integer, Long> held = new HashMap<>();
         if (boxes > 0) held.put(ItemID.NZONE_HERBBOX, boxes);
         if (herbs > 0) held.put(ItemID.UNIDENTIFIED_MARENTILL, herbs);
-        return new ContainerSnapshot(held);
+        return new Snapshot(held);
     }
 
-    private static Transaction settle(Engine engine, ContainerSnapshot snapshot, long firstTick)
+    private static Transaction settle(Engine engine, Snapshot snapshot, long firstTick)
     {
         Transaction row = null;
         for (long t = firstTick; row == null && t < firstTick + 4_000L; t += 600L) row = engine.processIfDirty(snapshot, t, null);

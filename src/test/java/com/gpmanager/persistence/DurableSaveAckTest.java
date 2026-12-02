@@ -68,7 +68,7 @@ public class DurableSaveAckTest
         final Path root;
         final FlakyRepository repository;
         final List<Long> pauses = Collections.synchronizedList(new ArrayList<>());
-        final OrderedPersistenceWriter writer;
+        final PersistenceWriter writer;
         final Engine engine = new Engine(d -> Collections.emptyList(), new TransactionClassifier(),
             new GpManagerConfig() {});
         volatile TrackingIdentity who = ALICE;
@@ -93,13 +93,13 @@ public class DurableSaveAckTest
         {
             this.root = root;
             repository = new FlakyRepository(root);
-            writer = production ? new OrderedPersistenceWriter(repository)
+            writer = production ? new PersistenceWriter(repository)
                 : executor == null ? new PausingWriter(repository, pauses)
                 : new PausingWriter(repository, executor, pauses);
             coordinator = new Persistence(null, null, repository, writer, engine)
             {
                 @Override
-                TrackingIdentity resolveCurrentIdentity()
+                TrackingIdentity currentIdentity()
                 {
                     return who;
                 }
@@ -130,7 +130,7 @@ public class DurableSaveAckTest
     }
 
     /** Records each retry delay and lets the drain reschedule immediately. */
-    private static final class PausingWriter extends OrderedPersistenceWriter
+    private static final class PausingWriter extends PersistenceWriter
     {
         final List<Long> pauses;
 
@@ -327,11 +327,11 @@ public class DurableSaveAckTest
             }
         };
         List<Long> pauses = Collections.synchronizedList(new ArrayList<>());
-        OrderedPersistenceWriter writer = new PausingWriter(gated, pauses);
+        PersistenceWriter writer = new PausingWriter(gated, pauses);
         Persistence coordinator = new Persistence(null, null, gated, writer, engine)
         {
             @Override
-            TrackingIdentity resolveCurrentIdentity()
+            TrackingIdentity currentIdentity()
             {
                 return ALICE;
             }
@@ -379,7 +379,7 @@ public class DurableSaveAckTest
             rig.who = BOB;
 
             assertFalse("the failed final save refuses the switch", rig.coordinator.switchIdentity(BOB, true));
-            assertSame(ALICE, rig.coordinator.activeIdentity);
+            assertSame(ALICE, rig.coordinator.owner);
             assertEquals("Alice's unsaved state is kept", "Alice latest", rig.engine.session().name());
             assertEquals("Seed", rig.disk(ALICE));
             assertEquals("nothing reached Bob's folder", null, rig.disk(BOB));
@@ -412,14 +412,14 @@ public class DurableSaveAckTest
             rig.who = null;
 
             rig.coordinator.onHashInvalidated();
-            assertSame("the owner is not cleared over an unsaved snapshot", ALICE, rig.coordinator.activeIdentity);
+            assertSame("the owner is not cleared over an unsaved snapshot", ALICE, rig.coordinator.owner);
             assertEquals("Alice latest", rig.engine.session().name());
             assertFalse(rig.coordinator.isTrackingReady());
 
             rig.repository.failures.set(0);
             rig.coordinator.onHashInvalidated();
             assertEquals("Alice latest", rig.disk(ALICE));
-            assertEquals(null, rig.coordinator.activeIdentity);
+            assertEquals(null, rig.coordinator.owner);
         }
         finally
         {
@@ -519,7 +519,7 @@ public class DurableSaveAckTest
         repository.bindIdentity(ALICE);
         repository.load();
         repository.failures.set(Integer.MAX_VALUE);
-        OrderedPersistenceWriter writer = new OrderedPersistenceWriter(repository, executor)
+        PersistenceWriter writer = new PersistenceWriter(repository, executor)
         {
             @Override boolean retryLater(long millis)
             {
@@ -570,12 +570,12 @@ public class DurableSaveAckTest
             }
         };
         List<Long> pauses = Collections.synchronizedList(new ArrayList<>());
-        OrderedPersistenceWriter writer = new PausingWriter(repository, pauses);
+        PersistenceWriter writer = new PausingWriter(repository, pauses);
         Engine engine = new Engine(d -> Collections.emptyList(), new TransactionClassifier(), new GpManagerConfig() {});
         Persistence coordinator = new Persistence(null, null, repository, writer, engine)
         {
             @Override
-            TrackingIdentity resolveCurrentIdentity()
+            TrackingIdentity currentIdentity()
             {
                 return ALICE;
             }

@@ -42,7 +42,7 @@ public class SnapshotDetachCostTest
         engine.current = session;
         SessionRepository repository = new SessionRepository(gson,
             FilepathTestSupport.root(java.nio.file.Files.createTempDirectory("gp-capture-cost")), false);
-        Persistence persistence = new Persistence(null, null, repository, new OrderedPersistenceWriter(repository, null), engine);
+        Persistence persistence = new Persistence(null, null, repository, new PersistenceWriter(repository, null), engine);
         long bestNanos = Long.MAX_VALUE;
         for (int i = 0; i < 8; i++)
         {

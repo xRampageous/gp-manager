@@ -102,7 +102,7 @@ public class MarketEconomyGateTest
 
         assertTrue("the gate never queried the automatic market", seam.asked.isEmpty());
         assertEquals("100 unpriced flows are not 100 Review decisions",
-            0, engine.getReviewRows(T0 + 200L).size());
+            0, engine.getReviewRows().size());
         assertEquals(0L, engine.metrics(T0 + 200L).net);
 
         assertEquals(0, LiveSnapshot.capture(engine, T0 + 200L, null).reviews);
@@ -133,7 +133,7 @@ public class MarketEconomyGateTest
         Flow ordinary = service.value(Collections.singletonMap(561, 1L), T0).get(0);
         assertEquals(PriceSource.UNPRICED, ordinary.source());
         assertEquals("unknown on a special world is not zero truth", 0L, ordinary.value);
-        assertFalse(service.automaticMarketQuotesAvailable());
+        assertFalse(service.getEconomyState() == Valuation.Economy.NORMAL || service.hardcore());
     }
 
     @Test
@@ -147,7 +147,7 @@ public class MarketEconomyGateTest
             service.value(Collections.singletonMap(560, 1L), T0).get(0).source());
 
         service.setEconomy(Valuation.Economy.NORMAL);
-        assertTrue(service.automaticMarketQuotesAvailable());
+        assertTrue(service.getEconomyState() == Valuation.Economy.NORMAL || service.hardcore());
         assertEquals(PriceSource.GRAND_EXCHANGE,
             service.value(Collections.singletonMap(560, 1L), T0).get(0).source());
     }

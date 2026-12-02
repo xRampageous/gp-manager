@@ -59,15 +59,15 @@ public class DropBankBoundaryTest
         return engine;
     }
 
-    private static ContainerSnapshot held(long logs, long air)
+    private static Snapshot held(long logs, long air)
     {
         Map<Integer, Long> items = new HashMap<>();
         if (logs > 0) items.put(LOGS, logs);
         if (air > 0) items.put(AIR, air);
-        return new ContainerSnapshot(items);
+        return new Snapshot(items);
     }
 
-    private void tick(Engine e, ContainerSnapshot inventory)
+    private void tick(Engine e, Snapshot inventory)
     {
         e.processIfDirty(inventory, now += 600, null);
     }
@@ -93,7 +93,7 @@ public class DropBankBoundaryTest
         e.bankClosed();
     }
 
-    private void bankTicks(Engine e, ContainerSnapshot inventory, int ticks)
+    private void bankTicks(Engine e, Snapshot inventory, int ticks)
     {
         for (int i = 0; i < ticks; i++)
         {
@@ -104,7 +104,7 @@ public class DropBankBoundaryTest
         }
     }
 
-    private void closeAndPickUp(Engine e, ContainerSnapshot inventory)
+    private void closeAndPickUp(Engine e, Snapshot inventory)
     {
         closeBank(e);
         for (int i = 0; i < 4; i++) tick(e, held(0, 0));
@@ -372,7 +372,7 @@ public class DropBankBoundaryTest
         plugin.onMenuOptionClicked(new MenuOptionClicked(drop));
         plugin.onItemContainerChanged(new ItemContainerChanged(InventoryID.INV, null));
         tick(e, held(0, 0));
-        GpManagerPluginProbe.set(plugin, "containers", new ContainerSnapshotFactory(client, null));
+        GpManagerPluginProbe.set(plugin, "containers", new SnapshotFactory(client, null));
         ItemContainer emptyBank = (ItemContainer) Proxy.newProxyInstance(ItemContainer.class.getClassLoader(),
             new Class<?>[] {ItemContainer.class}, (proxy, method, args) -> "getItems".equals(method.getName())
                 ? new net.runelite.api.Item[0] : zero(method.getReturnType()));

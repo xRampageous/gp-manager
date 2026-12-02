@@ -23,12 +23,12 @@ public class HudInsightTest
     @Test
     public void aStreakTitlesTheHudWithItsKillCount()
     {
-        HudBuilder builder = new HudBuilder(config(true, 4), null);
+        HudBuilder builder = new HudBuilder(config(true), null);
         builder.update(grind(10_000L, null), f -> true, NOW - 1L);
         builder.interaction("Greater Nechryael", true);
         for (int i = 0; i < 3; i++)
         {
-            builder.tray.kill("Greater Nechryael", NOW - 1L + i, false);
+            builder.tray.kill("Greater Nechryael");
         }
         assertEquals("KC: 3", builder.update(grind(100_000L, null), f -> true, NOW).title);
     }
@@ -36,12 +36,12 @@ public class HudInsightTest
     @Test
     public void aStaleTargetDropsTheKillCountTitle()
     {
-        HudBuilder builder = new HudBuilder(config(true, 4), null);
+        HudBuilder builder = new HudBuilder(config(true), null);
         builder.update(grind(10_000L, null), f -> true, NOW - 1L);
         builder.interaction("Guard", true);
         for (int i = 0; i < 2; i++)
         {
-            builder.tray.kill("Guard", NOW - 1L + i, false);
+            builder.tray.kill("Guard");
         }
         builder.interaction("", false);
         String title = builder.update(grind(100_000L, null), f -> true, NOW).title;
@@ -51,44 +51,46 @@ public class HudInsightTest
     @Test
     public void killsShowNetPerKillAfterSupplies()
     {
-        HudBuilder builder = new HudBuilder(config(true, 4), null);
+        HudBuilder builder = new HudBuilder(config(true), null);
         builder.update(grind(10_000L, null), f -> true, NOW - 1L);
         builder.interaction("Vorkath", true);
         for (int i = 0; i < 3; i++)
         {
-            builder.tray.kill("Vorkath", NOW - 1L + i, false);
+            builder.tray.kill("Vorkath");
         }
         HudFrame s = builder.update(grind(100_000L, null), f -> true, NOW);
         assertEquals("KC: 3", s.title);
         assertEquals("kills leave the context line to other news", "", s.context);
-        assertEquals("the tray heading carries the streak's own Net per kill", "Vorkath · +30.0k/kill", s.trayLabel);
+        assertEquals("the tray heading carries the run's whole Net per kill", "Looted · +33.3k/kill", s.trayLabel);
     }
 
-    /** Owner 1.1: a merged mixed streak measures its Net per kill from where it first began. */
+    /** Owner 1.8.0: rotation is one run; the heading divides the whole run by every kill. */
     @Test
-    public void aMergedStreakMeasuresPerKillFromItsFirstStart()
+    public void rotationMeasuresTheWholeRunPerKill()
     {
-        HudBuilder builder = new HudBuilder(config(true, 4), null);
+        HudBuilder builder = new HudBuilder(config(true), null);
         builder.update(grind(10_000L, null), f -> true, NOW - 4L);
-        builder.tray.kill("Guard", NOW - 4L, false);
+        builder.tray.kill("Guard");
         builder.update(grind(20_000L, null), f -> true, NOW - 3L);
-        builder.tray.kill("Man", NOW - 3L, false);
+        builder.tray.kill("Man");
         builder.update(grind(30_000L, null), f -> true, NOW - 2L);
-        builder.tray.kill("Guard", NOW - 2L, false);
+        builder.tray.kill("Guard");
         HudFrame s = builder.update(grind(40_000L, null), f -> true, NOW);
-        assertEquals("Guard & Man · +10.0k/kill", s.trayLabel);
+        assertEquals("Looted · +13.3k/kill", s.trayLabel);
+        assertEquals("each NPC keeps its own count", 2, builder.tray.killsOf("Guard"));
+        assertEquals(1, builder.tray.killsOf("Man"));
     }
 
     /** Owner 2026-10-01: an ended streak says so with its final count. */
     @Test
     public void anEndedStreakShowsItsFinalCountAndTheFolioKeepsIt()
     {
-        HudBuilder builder = new HudBuilder(config(true, 4), null);
+        HudBuilder builder = new HudBuilder(config(true), null);
         builder.update(grind(10_000L, null), f -> true, NOW - 1L);
         builder.interaction("Guard", true);
         for (int i = 0; i < 12; i++)
         {
-            builder.tray.kill("Guard", NOW - 1L + i, false);
+            builder.tray.kill("Guard");
         }
         assertEquals("KC: 12", builder.update(grind(100_000L, null), f -> true, NOW).title);
 
@@ -98,7 +100,7 @@ public class HudInsightTest
         HudFrame later = builder.update(grind(100_000L, null), f -> true, endedAt + 5_000L);
 
         builder.interaction("Hill Giant", true);
-        builder.tray.kill("Hill Giant", endedAt + 6_000L, false);
+        builder.tray.kill("Hill Giant");
         HudFrame next = builder.update(grind(100_000L, null), f -> true, endedAt + 6_000L);
     }
 
@@ -108,7 +110,7 @@ public class HudInsightTest
     {
         Engine fresh = engine();
         fresh.ensureSession(NOW);
-        HudFrame s = new HudBuilder(config(false, 4), null)
+        HudFrame s = new HudBuilder(config(false), null)
             .update(LiveSnapshot.capture(fresh, NOW + 1_000L, null), f -> true, NOW + 1_000L);
         assertEquals("—", s.net);
     }
@@ -118,14 +120,14 @@ public class HudInsightTest
     {
         Engine free = engine();
         free.ensureSession(NOW);
-        HudBuilder builder = new HudBuilder(config(false, 4), null);
+        HudBuilder builder = new HudBuilder(config(false), null);
         builder.update(LiveSnapshot.capture(free, NOW, null), f -> true, NOW);
-        builder.tray.booked(receipt(NOW + 1L, TransactionType.LOOT, flow(1511, "Logs", 11L, 23)), NOW + 1L, false, NOW + 1L);
+        builder.tray.booked(receipt(NOW + 1L, TransactionType.LOOT, flow(1511, "Logs", 11L, 23)), NOW + 1L, NOW + 1L);
         HudFrame freePlay = builder.update(LiveSnapshot.capture(free, NOW + 2L, null), f -> true, NOW + 2L);
 
         HudFrame grinding = builder.update(grind(0L, null), f -> true, NOW + 3L);
         assertTrue("a new Grind starts with a clean tray", grinding.rows.isEmpty());
-        builder.tray.booked(receipt(NOW + 4L, TransactionType.LOOT, flow(1511, "Logs", 1L, 23)), NOW + 4L, false, NOW + 4L);
+        builder.tray.booked(receipt(NOW + 4L, TransactionType.LOOT, flow(1511, "Logs", 1L, 23)), NOW + 4L, NOW + 4L);
     }
 
     @Test
@@ -133,11 +135,11 @@ public class HudInsightTest
     {
         Engine engine = engine();
         engine.startCustom("Vorkath", NOW);
-        HudBuilder builder = new HudBuilder(config(true, 4), null);
+        HudBuilder builder = new HudBuilder(config(true), null);
         builder.update(LiveSnapshot.capture(engine, NOW, null), f -> true, NOW);
         engine.session().addTransaction(receipt(NOW + 1L, TransactionType.LOOT,
             flow(536, "Dragon bones", 1L, 1_000_000)), 2_000, false);
-        builder.tray.booked(receipt(NOW + 1L, TransactionType.LOOT, flow(536, "Dragon bones", 1L, 1_000_000)), NOW + 1L, false, NOW + 1L);
+        builder.tray.booked(receipt(NOW + 1L, TransactionType.LOOT, flow(536, "Dragon bones", 1L, 1_000_000)), NOW + 1L, NOW + 1L);
         HudFrame first = builder.update(LiveSnapshot.capture(engine, NOW + 2L, null), f -> true,
             NOW + 2L);
         assertEquals(1, first.rows.size());

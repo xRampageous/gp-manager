@@ -62,12 +62,21 @@ public class RecentExcludeTest {
             });
         }
 
-        void press(String text) throws Exception {
+        void removeOne() throws Exception {
             onEdt(() -> {
-                var button = button(panel.ledger.detail, text);
-                assertNotNull("Missing " + text + " control", button);
+                var button = button(panel.shell.sheet, "Remove");
+                assertNotNull("Missing Remove control", button);
                 button.doClick();
                 panel.refreshNow();
+                return null;
+            });
+        }
+
+        void cancel() throws Exception {
+            onEdt(() -> {
+                var button = button(panel.shell.sheet, "Cancel");
+                assertNotNull("Missing Cancel control", button);
+                button.doClick();
                 return null;
             });
         }
@@ -79,24 +88,27 @@ public class RecentExcludeTest {
         var menu = f.exclude(10499);
         assertEquals("Remove entry…", menu.label);
         f.open(menu);
-        assertEquals(Correction.IGNORE, f.panel.ledger.pendingCorrection);
-        assertEquals(row.id(), f.panel.ledger.transaction);
-        assertEquals(-600, f.panel.ledger.preview.change);
+        assertTrue("the question opens on Live", onEdt(() -> f.panel.shell.sheet.isVisible()));
+        assertEquals(Shell.LIVE, onEdt(() -> f.panel.shell.current));
+        String question = onEdt(() -> text(f.panel.shell.sheet));
+        assertTrue(question, question.contains("Remove Ava's accumulator") && question.contains("−600"));
         assertEquals("opening the preview cannot change money", 600, f.engine.metrics(NOW + 2_000).net);
         assertEquals(0, f.saves.get());
 
-        f.press("Cancel");
+        f.cancel();
         assertTrue(row.counts());
         assertEquals(0, f.saves.get());
         f.open(menu);
-        f.press("Confirm");
+        f.removeOne();
         assertEquals(Correction.IGNORE, row.correction());
         assertEquals(0, f.engine.metrics(NOW + 2_000).net);
         assertEquals("the normal mutation path saves the decision", 1, f.saves.get());
         assertEquals(600, row.flows().get(0).unitPrice);
         assertEquals(600, row.flows().get(0).value);
-        assertTrue("removed bookings leave the ordinary table", f.panel.ledger.data.income.groups.isEmpty());
         onEdt(() -> {
+            f.panel.openEntry(com.gpmanager.LedgerData.Entry.current());
+            f.panel.refreshNow();
+            assertTrue("removed bookings leave the ordinary table", f.panel.ledger.data.income.groups.isEmpty());
             LedgerPageProbe.toggleCorrected(f.panel.ledger);
             assertEquals("the separate audit remains available", 1, f.panel.ledger.corrected.rows.size());
             f.panel.ledger.corrected.rows.get(0).open.run();
@@ -105,7 +117,7 @@ public class RecentExcludeTest {
             assertEquals(row.id(), f.panel.ledger.data.detail.exact.transaction);
             return null;
         });
-        onEdt(() -> { f.panel.ledger.actions.undoCorrection(); return null; });
+        onEdt(() -> { f.panel.ledger.actions.undoEdit(); return null; });
         assertEquals(600, f.engine.metrics(NOW + 2_000).net);
         assertEquals(2, f.saves.get());
     }
@@ -127,7 +139,7 @@ public class RecentExcludeTest {
         assertFalse(latest.counts());
         assertEquals(0, f.engine.metrics(NOW + 3_000).net);
         assertEquals("one save for the whole row", 1, f.saves.get());
-        assertTrue("one Undo brings both back", f.engine.undoCorrection());
+        assertTrue("one Undo brings both back", f.engine.undoEdit());
         assertTrue(first.counts() && latest.counts());
         assertEquals(300, f.engine.metrics(NOW + 3_000).net);
     }
@@ -206,7 +218,7 @@ public class RecentExcludeTest {
         assertFalse(onEdt(() -> f.panel.shell.sheet.isVisible()));
         assertTrue(first.counts() && latest.counts());
         assertEquals(0, f.saves.get());
-        assertFalse("nothing to undo", f.engine.undoCorrection());
+        assertFalse("nothing to undo", f.engine.undoEdit());
     }
 
     @Test public void aQueuedWholeRowRemovalCannotCrossAnOwnerOrRunChange() throws Exception {
@@ -228,7 +240,7 @@ public class RecentExcludeTest {
             });
             queued.forEach(Runnable::run);
             assertTrue(first.counts() && latest.counts());
-            assertFalse("nothing to undo", f.engine.undoCorrection());
+            assertFalse("nothing to undo", f.engine.undoEdit());
         }
     }
 
@@ -241,7 +253,7 @@ public class RecentExcludeTest {
         var next = PresentationLifecycleTest.engine();
         next.restore(SaveCopies.copy(f.engine.savedState()), NOW + 5_000);
         assertEquals("the removal was saved", 0, next.metrics(NOW + 5_000).net);
-        assertTrue("one Undo after reload brings both back", next.undoCorrection());
+        assertTrue("one Undo after reload brings both back", next.undoEdit());
         assertEquals(300, next.metrics(NOW + 5_000).net);
         assertTrue(next.session().transactions().stream()
                 .filter(row -> row.id().equals(first.id()) || row.id().equals(latest.id())).allMatch(Transaction::counts));
@@ -252,9 +264,10 @@ public class RecentExcludeTest {
         var row = f.book(NOW + 1_000, new Flow(10499, "Ava's accumulator", 1, 600, 600),
                 new Flow(19564, "Royal seed pod", 1, 12, 12));
         f.open(f.exclude(10499));
-        assertEquals("the preview must show the complete booking's impact", -612,
-                f.panel.ledger.preview.change);
-        f.press("Confirm");
+        String question = onEdt(() -> text(f.panel.shell.sheet));
+        assertTrue("the preview must show the complete booking's impact: " + question,
+                question.contains("−612"));
+        f.removeOne();
         assertEquals(0, f.engine.metrics(NOW + 2_000).net);
         assertEquals(2, row.flows().size());
         assertEquals(12, row.flows().get(1).unitPrice);
@@ -274,8 +287,8 @@ public class RecentExcludeTest {
                 menu.action.run();
                 return null;
             });
-            assertNull("a stale Recent menu cannot open a correction on a different scope",
-                    f.panel.ledger.pendingCorrection);
+            assertFalse("a stale Recent menu cannot open a question on a different scope",
+                    f.panel.shell.sheet.isVisible());
             assertTrue(original.counts());
             assertEquals(0, f.saves.get());
         }
@@ -286,7 +299,7 @@ public class RecentExcludeTest {
         var original = f.book(NOW + 1_000, new Flow(536, "Dragon bones", 1, 100, 100));
         f.open(f.exclude(536));
         f.book(NOW + 2_000, new Flow(385, "Shark", 1, 900, 900));
-        f.press("Confirm");
+        f.removeOne();
         assertTrue(original.counts());
         assertEquals(1_000, f.engine.metrics(NOW + 3_000).net);
     }
@@ -297,7 +310,7 @@ public class RecentExcludeTest {
         f.open(f.exclude(536));
         var queued = new ArrayList<Runnable>();
         f.panel.mutationOwner = queued::add;
-        f.press("Confirm");
+        f.removeOne();
         assertTrue(row.counts());
         onEdt(() -> { f.panel.suspend(); f.panel.resume(); return null; });
         queued.forEach(Runnable::run);
@@ -322,16 +335,16 @@ public class RecentExcludeTest {
         var gson = new com.google.gson.Gson();
         String stock = gson.toJson(f.engine.basis.stock), flows = gson.toJson(gain.flows());
         f.open(menu);
-        assertNotNull(onEdt(() -> button(f.panel.ledger.detail, "Confirm")));
+        assertNotNull(onEdt(() -> button(f.panel.shell.sheet, "Remove")));
         assertTrue(gain.counts());
         assertEquals(600, f.engine.metrics(NOW + 4_000).net);
-        f.press("Confirm");
+        f.removeOne();
         assertEquals(Correction.IGNORE, gain.correction());
         assertEquals(-400, f.engine.metrics(NOW + 4_000).net);
         assertEquals(stock, gson.toJson(f.engine.basis.stock));
         assertEquals(flows, gson.toJson(gain.flows()));
         assertEquals(1, f.saves.get());
-        assertTrue(f.engine.undoCorrection());
+        assertTrue(f.engine.undoEdit());
         assertEquals(600, f.engine.metrics(NOW + 4_000).net);
         assertEquals(stock, gson.toJson(f.engine.basis.stock));
     }
@@ -353,17 +366,17 @@ public class RecentExcludeTest {
                     .findFirst().orElseThrow();
         });
         f.open(menu);
-        assertNotNull(onEdt(() -> button(f.panel.ledger.detail, "Confirm")));
+        assertNotNull(onEdt(() -> button(f.panel.shell.sheet, "Remove")));
         assertEquals(before, gson.toJson(gain));
         assertEquals(0, f.saves.get());
         assertEquals(0, f.engine.metrics(NOW).net);
-        f.press("Confirm");
+        f.removeOne();
         assertEquals(Correction.IGNORE, gain.correction());
         assertEquals(-18_635, f.engine.metrics(NOW).net);
         assertEquals(stock, gson.toJson(f.engine.basis.stock));
         assertEquals(18_635, gain.flows().get(0).unitPrice);
         assertEquals(1, f.saves.get());
-        assertTrue(f.engine.undoCorrection());
+        assertTrue(f.engine.undoEdit());
         assertEquals(0, f.engine.metrics(NOW).net);
         assertEquals(stock, gson.toJson(f.engine.basis.stock));
     }
@@ -390,12 +403,12 @@ public class RecentExcludeTest {
             var directory = java.nio.file.Path.of("build", "recent-exclude-20261029", "previews");
             java.nio.file.Files.createDirectories(directory);
             for (int width : new int[] {213, 225, 300}) {
-                var body = f.panel.ledger.body;
+                var body = f.panel.shell.sheet;
                 DirectHeaderControlsTest.size(body, width);
-                var confirm = button(f.panel.ledger.detail, "Confirm");
-                assertNotNull(confirm);
-                var bounds = DirectHeaderControlsTest.bounds(confirm, body);
-                assertTrue("Confirm must stay within " + width + " px", bounds.x >= 0 && bounds.getMaxX() <= width);
+                var remove = button(body, "Remove");
+                assertNotNull(remove);
+                var bounds = DirectHeaderControlsTest.bounds(remove, body);
+                assertTrue("Remove must stay within " + width + " px", bounds.x >= 0 && bounds.getMaxX() <= width);
                 var image = new java.awt.image.BufferedImage(width, body.getHeight(),
                         java.awt.image.BufferedImage.TYPE_INT_ARGB);
                 var graphics = image.createGraphics();
@@ -407,7 +420,7 @@ public class RecentExcludeTest {
         });
     }
 
-    @Test public void openOffersAndUncountedReviewRowsKeepTheirExistingActions() throws Exception {
+    @Test public void openOffersKeepTheirActionAndReviewRowsUseTheSharedShortcut() throws Exception {
         var f = new Fixture();
         f.book(NOW + 1_000, new Flow(536, "Dragon bones", 1, 100, 100));
         onEdt(() -> {
@@ -417,7 +430,8 @@ public class RecentExcludeTest {
             row.open = false;
             row.ledgerReview = true;
             var menu = f.panel.live.rowOf(row).menu;
-            assertFalse(menu.stream().anyMatch(item -> item.label.startsWith("Remove")));
+            assertTrue("Review rows use the same confirmation/Undo path",
+                menu.stream().anyMatch(item -> item.label.startsWith("Remove")));
             assertTrue(menu.stream().anyMatch(item -> item.label.equals("Open in Ledger")));
             return null;
         });

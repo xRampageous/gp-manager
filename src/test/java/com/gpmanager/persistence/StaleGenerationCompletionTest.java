@@ -72,14 +72,14 @@ public class StaleGenerationCompletionTest
     {
         final GatedRepository repository;
         final ExecutorService executor = Executors.newSingleThreadExecutor();
-        final OrderedPersistenceWriter writer;
+        final PersistenceWriter writer;
         final Engine engine;
         final Persistence coordinator;
 
         Rig(Path root)
         {
             repository = new GatedRepository(root);
-            writer = new OrderedPersistenceWriter(repository, executor);
+            writer = new PersistenceWriter(repository, executor);
             engine = EngineTestFixtures.engine(new GpManagerConfig()
             {
                 @Override public boolean autoStartSession() { return false; }
@@ -189,7 +189,7 @@ public class StaleGenerationCompletionTest
         {
             rig.startParkedAliceSave();
             PersistenceProbe.unbindWithoutSave(rig.coordinator);
-            assertNull(rig.coordinator.getActiveIdentity());
+            assertNull(rig.coordinator.getOwner());
             assertFalse(rig.repository.isBound());
             SaveStatus unboundStatus = rig.writer.status();
             long unboundGeneration = rig.repository.generation;

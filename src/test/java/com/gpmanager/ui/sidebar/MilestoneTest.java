@@ -48,17 +48,19 @@ public class MilestoneTest
         assertEquals(Long.valueOf(1_000_000_000L), engine.freePlay().milestoneGp);
     }
 
-    /** The HUD+ kill-streak line measures the whole run, so a target start never moves it. */
+    /** The HUD+ per-run line measures the whole run, so a target start never moves it. */
     @Test
     public void aTargetStartLeavesTheHudNetBaseWhole()
     {
         Engine engine = TargetFreshStartTest.engine();
         coins(engine, 5L, 1_000L);
-        HudBuilder builder = new HudBuilder(HudBuilderTest.config(false, 4), null);
+        HudBuilder builder = new HudBuilder(HudBuilderTest.config(false), null);
         builder.update(live(engine, 10L), f -> true, 10L);
         engine.setTargets(5_000_000L, null, 20L);
-        builder.update(live(engine, 30L), f -> true, 30L);
-        assertEquals(1_000L, builder.lastNet);
+        builder.tray.kill("Vorkath");
+        builder.tray.kill("Vorkath");
+        assertEquals("the whole run over two kills", "Looted · +500/kill",
+            builder.update(live(engine, 30L), f -> true, 30L).trayLabel);
     }
 
     @Test
@@ -72,7 +74,7 @@ public class MilestoneTest
         assertTrue("a milestone pick", onEdt(() ->
         {
             grinds.openTargets();
-            assertEquals("Set a Target", shell.heading);
+            assertEquals("Set a Target", ShellProbe.sheetTitle(shell));
             boolean picked = ShellProbe.pressSheetText(shell, "5b");
             ShellProbe.pressSheet(shell, "Save");
             return picked;

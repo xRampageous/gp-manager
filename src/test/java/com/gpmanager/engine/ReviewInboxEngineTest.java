@@ -23,11 +23,12 @@ public class ReviewInboxEngineTest
         engine.session().addTransaction(first, 20, false);
         engine.session().addTransaction(second, 20, false);
         engine.session().addTransaction(otherReason, 20, false);
-        assertTrue(engine.correctTransaction(second.id(), Correction.COST, "Owner already decided"));
+        assertTrue(FixtureReads.correct(engine, second.id(), Correction.COST, "Owner already decided"));
 
-        List<ReviewRow> rows = engine.getReviewRows(now);
+        List<ReviewRow> rows = engine.getReviewRows();
         assertEquals(2, rows.size());
-        assertEquals(5_000L, Math.max(rows.get(0).ageMillis, rows.get(1).ageMillis));
+        assertEquals(now - 1_000L, rows.get(0).at);
+        assertEquals(now - 5_000L, rows.get(1).at);
         assertEquals("Mixed inventory change", rows.get(1).why);
         ReviewRow row = rows.get(0);
         assertEquals(otherReason.id(), row.transaction);
@@ -51,24 +52,24 @@ public class ReviewInboxEngineTest
         engine.session().addTransaction(first, 20, false);
         engine.session().addTransaction(second, 20, false);
         engine.session().addTransaction(handCorrected, 20, false);
-        assertTrue(engine.correctTransaction(handCorrected.id(), Correction.COST, "Single decision"));
+        assertTrue(FixtureReads.correct(engine, handCorrected.id(), Correction.COST, "Single decision"));
 
         assertEquals(2, engine.applyDecision(engine.previewDecision(Decision.GAIN, row -> true, now)));
         assertEquals(2, latestDecision(engine).changes().size());
         assertEquals(250L, engine.metrics(now).net);
         assertEquals(Correction.COST, handCorrected.correction());
-        assertEquals(0, engine.getReviewRows(now).size());
+        assertEquals(0, engine.getReviewRows().size());
 
         Gson gson = new Gson();
         Session restored = gson.fromJson(gson.toJson(engine.session()), Session.class);
         assertEquals(250L, restored.metrics(now).net);
-        assertTrue(restored.undoCorrection());
+        assertTrue(restored.undoEdit());
         assertEquals(Correction.AUTO, find(restored, first.id()).correction());
         assertEquals(Correction.AUTO, find(restored, second.id()).correction());
         assertEquals(Correction.COST, find(restored, handCorrected.id()).correction());
         assertEquals(-50L, restored.metrics(now + 1L).net);
         assertTrue(restored.correctionHistory.get(restored.correctionHistory.size() - 1).undone);
-        assertTrue(engine.undoCorrection());
+        assertTrue(engine.undoEdit());
         assertTrue(latestDecision(engine).undone);
     }
 
@@ -84,7 +85,7 @@ public class ReviewInboxEngineTest
         engine.session().addTransaction(first, 20, false);
         engine.session().addTransaction(second, 20, false);
         engine.session().addTransaction(handCorrected, 20, false);
-        assertTrue(engine.correctTransaction(handCorrected.id(), Correction.COST, "Single"));
+        assertTrue(FixtureReads.correct(engine, handCorrected.id(), Correction.COST, "Single"));
 
         Engine.DecisionPreview gain = engine.previewDecision(Decision.GAIN, row -> true, now);
         assertEquals("exact affected rows from canonical ids", 2, gain.rowCount());
@@ -108,7 +109,7 @@ public class ReviewInboxEngineTest
         assertEquals(3, engine.applyDecision(fresh));
         assertEquals("applied delta equals the previewed delta", -50L + 305L, engine.metrics(now).net);
         assertEquals("one undo unit for the whole batch", 3, latestDecision(engine).changes().size());
-        assertTrue(engine.undoCorrection());
+        assertTrue(engine.undoEdit());
         assertEquals(-50L, engine.metrics(now + 1L).net);
     }
 

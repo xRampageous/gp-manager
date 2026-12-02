@@ -18,13 +18,13 @@ public class HudResetPresentationTest
     @Test
     public void aFactoryResetStartsTheHudTripClean()
     {
-        GpManagerConfig config = config(false, 4);
+        GpManagerConfig config = config(false);
         HudBuilder builder = new HudBuilder(config, null);
         builder.update(grind(150_000L, null), f -> true, NOW);
-        builder.tray.booked(receipt(NOW, TransactionType.LOOT, flow(11286, "Draconic visage", 1L, 2_500_000)), NOW, false, NOW);
+        builder.tray.booked(receipt(NOW, TransactionType.LOOT, flow(11286, "Draconic visage", 1L, 2_500_000)), NOW, NOW);
         for (int k = 0; k < 3; k++)
         {
-            builder.tray.kill("Vorkath", NOW + k, false);
+            builder.tray.kill("Vorkath");
         }
         builder.update(grind(50_000L, null), f -> true, NOW + 600_000L);
         assertTrue(!builder.tray.entries.isEmpty());
@@ -45,11 +45,11 @@ public class HudResetPresentationTest
     @Test
     public void aFactoryResetHidesHudLikeANewInstallUntilPlay()
     {
-        GpManagerConfig config = config(true, 4);
+        GpManagerConfig config = config(true);
         HudBuilder builder = new HudBuilder(config, null);
         Engine engine = engine();
         engine.ensureSession(NOW);
-        builder.tray.booked(receipt(NOW, TransactionType.LOOT, flow(11286, "Draconic visage", 1L, 2_500_000)), NOW, false, NOW);
+        builder.tray.booked(receipt(NOW, TransactionType.LOOT, flow(11286, "Draconic visage", 1L, 2_500_000)), NOW, NOW);
         assertTrue("the running profile shows",
             builder.update(LiveSnapshot.capture(engine, NOW + 10L, null), f -> true, NOW + 10L).visible);
 
@@ -59,7 +59,7 @@ public class HudResetPresentationTest
             builder.update(LiveSnapshot.capture(engine, NOW + 20L, null), f -> true, NOW + 20L).visible);
 
         engine.ensureSession(NOW + 30L);
-        builder.tray.booked(receipt(NOW + 30L, TransactionType.LOOT, flow(536, "Dragon bones", 1L, 2_000)), NOW + 30L, false, NOW + 30L);
+        builder.tray.booked(receipt(NOW + 30L, TransactionType.LOOT, flow(536, "Dragon bones", 1L, 2_000)), NOW + 30L, NOW + 30L);
         HudFrame back = builder.update(LiveSnapshot.capture(engine, NOW + 30L, null), f -> true, NOW + 30L);
         assertTrue("play brings it back", back.visible);
         assertEquals("only the new loot", 1, back.rows.size());

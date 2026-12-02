@@ -33,7 +33,7 @@ public final class HudPreview
         free.session().addTransaction(receipt(now - 1_000L, TransactionType.LOOT,
             flow(995, "Coins", 100_000L, 1)), 2_000, false);
         free.setMilestone(100_000L);
-        GpManagerConfig milestoneConfig = HudBuilderTest.config(false, 4);
+        GpManagerConfig milestoneConfig = HudBuilderTest.config(false);
         HudBuilder milestone = new HudBuilder(milestoneConfig, HudPreview::icon);
         milestone.update(LiveSnapshot.capture(free, now, null), f -> true, now);
         canvas(out, "hud-milestone.png", milestone, milestoneConfig, 520, 160);
@@ -83,10 +83,10 @@ public final class HudPreview
         raidBuilder.update(LiveSnapshot.capture(raid, now - 1_200L, null), f -> true, now - 1_200L);
         for (int i = 0; i < 15; i++)
         {
-            raidTray.kill("Verzik Vitur", now - 1_000L + i, false);
+            raidTray.kill("Verzik Vitur");
         }
-        // An update inside the streak records its base at the pre-chest net, so the heading can
-        // show the Net per kill.
+        // An update inside the run keeps the tray scoped to it, so the heading can show the Net
+        // per kill.
         raidBuilder.update(LiveSnapshot.capture(raid, now - 900L, null), f -> true, now - 900L);
         raidBuilder.interaction("Verzik Vitur", true);
         add(raid, raidTray, now - 300L, flow(22486, "Scythe of vitur", 1L, 1_219_300_000));
@@ -125,23 +125,20 @@ public final class HudPreview
 
     private static void compactRows(File out, long now) throws IOException
     {
-        for (int mode : new int[]{0, 1, 2})
-            for (int width : new int[]{120, 213, 225, 300})
+        for (int width : new int[]{120, 213, 225, 300})
+        {
+            GpManagerConfig config = new GpManagerConfig()
             {
-                GpManagerConfig config = new GpManagerConfig()
-                {
-                    @Override public boolean hudCompactItems() { return mode > 0; }
-                    @Override public boolean hudSemiCompactValues() { return mode == 2; }
-                    @Override public boolean hudHideWhenIdle() { return false; }
-                    @Override public boolean reducedMotion() { return true; }
-                    @Override public int hudMaxWidth() { return width; }
-                };
-                HudBuilder builder = new HudBuilder(config, HudPreview::icon);
-                builder.tray.booked(receipt(now, TransactionType.LOOT, flow(1201, "Rune kiteshield", 1, 31_799)), now, false, now);
-                builder.tray.booked(receipt(now, TransactionType.LOOT, flow(560, "Death rune", 20_000, 10_000)), now, false, now);
-                builder.update(HudBuilderTest.grind(200_031_799L, null), item -> true, now + 1000);
-                canvas(out, "hud-" + (mode == 2 ? "semi-compact" : mode == 1 ? "compact" : "named") + "-" + width + ".png", builder, config, 400, 180);
-            }
+                @Override public boolean hudHideWhenIdle() { return false; }
+                @Override public boolean reducedMotion() { return true; }
+                @Override public int hudMaxWidth() { return width; }
+            };
+            HudBuilder builder = new HudBuilder(config, HudPreview::icon);
+            builder.tray.booked(receipt(now, TransactionType.LOOT, flow(1201, "Rune kiteshield", 1, 31_799)), now, now);
+            builder.tray.booked(receipt(now, TransactionType.LOOT, flow(560, "Death rune", 20_000, 10_000)), now, now);
+            builder.update(HudBuilderTest.grind(200_031_799L, null), item -> true, now + 1000);
+            canvas(out, "hud-compact-" + width + ".png", builder, config, 400, 180);
+        }
     }
 
     private static void emptyAndFiltered(File out, long now) throws IOException
@@ -158,7 +155,7 @@ public final class HudPreview
         HudBuilder builder = new HudBuilder(config, HudPreview::icon);
         builder.update(LiveSnapshot.capture(engine, now, null), f -> true, now);
         shot(out, "hud-empty.png", builder, config);
-        builder.tray.booked(receipt(now, TransactionType.LOOT, flow(526, "Bones", 1L, 41)), now, false, now);
+        builder.tray.booked(receipt(now, TransactionType.LOOT, flow(526, "Bones", 1L, 41)), now, now);
         engine.session().addTransaction(receipt(now, TransactionType.LOOT, flow(526, "Bones", 1L, 41)), 2_000, false);
         builder.update(LiveSnapshot.capture(engine, now + 10L, null), f -> false, now + 10L);
         shot(out, "hud-filtered.png", builder, config);
@@ -201,7 +198,7 @@ public final class HudPreview
     private static void add(Engine engine, HudTray tray, long at, Flow item)
     {
         engine.session().addTransaction(receipt(at, TransactionType.LOOT, item), 2_000, false);
-        tray.booked(receipt(at, TransactionType.LOOT, item), at, false, at);
+        tray.booked(receipt(at, TransactionType.LOOT, item), at, at);
     }
 
     /** A stand-in sprite: RuneLite's item images are 36 x 32. */

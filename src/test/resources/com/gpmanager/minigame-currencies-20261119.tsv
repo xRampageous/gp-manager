@@ -1,0 +1,22 @@
+# Activity currencies and skilling intermediates (owner 2026-11-19, reversing the 2026-11-03
+#   alch pricing): stardust, unidentified minerals, golden nuggets, abyssal pearls and all six
+#   hallowed-mark rows exist only inside their earn-to-spend loop, so their grant and shop spend
+#   never book; the shop reward does. Barronite shards and deposits (Camdozaal) and daeyalt
+#   shards and essence (the daeyalt essence mine) are the same kind of mined intermediate; the
+#   barronite mace and runes crafted from daeyalt essence still book.
+# Unpinned variants stay out until their identity is pinned: CAMDOZAAL_BARRONITE_SHARD_2.._7,
+#   the STAR_DUST pack forms, ABYSSAL_PEARL_2.._5 and the Meiyerditch daeyalt ore.
+25527	STAR_DUST
+21341	MGUILD_MINERALS
+12012	MOTHERLODE_NUGGET
+26792	ABYSSAL_PEARL
+24711	HALLOWED_MARK
+24713	HALLOWED_MARK_2
+24714	HALLOWED_MARK_3
+24715	HALLOWED_MARK_4
+24716	HALLOWED_MARK_5
+24717	HALLOWED_MARK_25
+25676	CAMDOZAAL_BARRONITE_SHARD
+25684	CAMDOZAAL_BARRONITE_DEPOSIT
+24706	DAEYALT_SHARD
+24704	BLANKRUNE_DAEYALT

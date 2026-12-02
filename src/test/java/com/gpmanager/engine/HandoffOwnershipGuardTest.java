@@ -54,10 +54,10 @@ public class HandoffOwnershipGuardTest {
         engine.exchange.releaseShare(record, returned);
         record.returnedQty = returned;
         engine.exchange.now = NOW + 10;
-        var previous = new OfferSlots.Snapshot(0, GrandExchangeOfferState.SELLING, ITEM, 2, (int) filled,
+        var previous = new OfferSlots.Slot(0, GrandExchangeOfferState.SELLING, ITEM, 2, (int) filled,
                 150, (int) (filled * 150));
         engine.exchange.baseline.put(0, previous);
-        engine.exchange.observe(previous, new OfferSlots.Snapshot(0, GrandExchangeOfferState.SELLING,
+        engine.exchange.observe(previous, new OfferSlots.Slot(0, GrandExchangeOfferState.SELLING,
                 882, 1, 0, 10, 0), "Bronze arrow");
         for (var review : engine.exchange.rows) engine.session().addTransaction(review, 2000, false);
         assertEquals("only the explicitly observed return is retained", returned, record.returnedQty);
@@ -65,25 +65,25 @@ public class HandoffOwnershipGuardTest {
     }
 
     private static void sellUntrackedSpare(Engine engine) {
-        engine.setBaseline(new ContainerSnapshot(Map.of(ITEM, 1L, 995, 10_000L)));
+        engine.setBaseline(new Snapshot(Map.of(ITEM, 1L, 995, 10_000L)));
         var slots = new OfferSlots();
-        slots.observe(new OfferSlots.Snapshot(1, GrandExchangeOfferState.EMPTY, 0, 0, 0, 0, 0));
-        engine.noteGeOffer(slots.observe(new OfferSlots.Snapshot(1, GrandExchangeOfferState.SELLING,
+        slots.observe(new OfferSlots.Slot(1, GrandExchangeOfferState.EMPTY, 0, 0, 0, 0, 0));
+        engine.noteGeOffer(slots.observe(new OfferSlots.Slot(1, GrandExchangeOfferState.SELLING,
                 ITEM, 1, 0, 150, 0)).get(), "Iron dagger", NOW + 600);
         settle(engine, Map.of(995, 10_000L), NOW + 1200);
-        engine.noteGeOffer(slots.observe(new OfferSlots.Snapshot(1, GrandExchangeOfferState.SOLD,
+        engine.noteGeOffer(slots.observe(new OfferSlots.Slot(1, GrandExchangeOfferState.SOLD,
                 ITEM, 1, 1, 150, 147)).get(), "Iron dagger", NOW + 3600);
         settle(engine, Map.of(995, 10_147L), NOW + 4200);
         var sale = engine.marketRows().stream().filter(row -> row.itemId == ITEM).findFirst().get();
-        System.out.println("spare basis=" + sale.trackedBasisConsumedGp + " result=" + sale.realizedResultGp
+        System.out.println("spare basis=" + sale.basisUsed + " result=" + sale.realizedResultGp
                 + " net=" + engine.metrics(NOW + 6000).net);
-        assertEquals("unreturned custody basis is unavailable to the spare", 0, sale.trackedBasisConsumedGp);
+        assertEquals("unreturned custody basis is unavailable to the spare", 0, sale.basisUsed);
         assertEquals("the fixture has no independently proven tax", 200, engine.metrics(NOW + 6000).net);
     }
 
     private static void settle(Engine engine, Map<Integer, Long> inventory, long at) {
         engine.markDirty();
-        for (int tick = 0; tick < 3; tick++) engine.processIfDirty(new ContainerSnapshot(inventory), at + tick * 600, null);
+        for (int tick = 0; tick < 3; tick++) engine.processIfDirty(new Snapshot(inventory), at + tick * 600, null);
     }
 
     @Test public void unfilledCapturedStockIsNotAProvenReturn() {
@@ -111,7 +111,7 @@ public class HandoffOwnershipGuardTest {
         gain(engine, NOW + 2, 1, FOUR);
         gain(engine, NOW + 3, 1, FOUR);
         assertEquals(Long.MAX_VALUE, engine.basis.known(ITEM).availableBasisGp);
-        assertFalse("lost saturation must refuse before changing the receipt", engine.correctTransaction(
+        assertFalse("lost saturation must refuse before changing the receipt", FixtureReads.correct(engine, 
                 first.id(), Correction.COST, "Owner decision"));
         assertEquals(Correction.AUTO, first.correction());
         assertEquals(Long.MAX_VALUE, engine.metrics(NOW + 20).net);
@@ -139,7 +139,7 @@ public class HandoffOwnershipGuardTest {
         var first = gain(engine, NOW + 1, 1, 100);
         gain(engine, NOW + 2, 1, 100);
         gain(engine, NOW + 3, 1, 100);
-        assertTrue(engine.correctTransaction(first.id(), Correction.COST, "Owner decision"));
+        assertTrue(FixtureReads.correct(engine, first.id(), Correction.COST, "Owner decision"));
         assertEquals(200, engine.basis.known(ITEM).availableBasisGp);
     }
 
@@ -174,9 +174,9 @@ public class HandoffOwnershipGuardTest {
         var engine = engine();
         var sink = uncertain(engine, "a-sink", -1);
         var gain = uncertain(engine, "b-gain", 1);
-        assertTrue(engine.correctTransaction(sink.id(), Correction.REVENUE, "First owner decision"));
+        assertTrue(FixtureReads.correct(engine, sink.id(), Correction.REVENUE, "First owner decision"));
         assertFalse(engine.session().canCorrect(gain, Correction.REVENUE));
-        assertFalse(engine.correctTransaction(gain.id(), Correction.REVENUE, "Second owner decision"));
+        assertFalse(FixtureReads.correct(engine, gain.id(), Correction.REVENUE, "Second owner decision"));
         assertEquals(0, engine.basis.known(ITEM).availableBasisGp);
     }
 
@@ -186,7 +186,7 @@ public class HandoffOwnershipGuardTest {
         assertEquals(1, engine.basis.known(ITEM).availableQty);
         assertEquals(100, engine.basis.known(ITEM).availableBasisGp);
         var review = engine.session().transactions().stream().filter(ReviewRules::needsReview).findFirst().get();
-        assertTrue(engine.correctTransaction(review.id(), Correction.COST, "Owner decision"));
+        assertTrue(FixtureReads.correct(engine, review.id(), Correction.COST, "Owner decision"));
         assertEquals(1, engine.basis.known(ITEM).availableQty);
         assertEquals(100, engine.basis.known(ITEM).availableBasisGp);
     }
@@ -221,9 +221,9 @@ public class HandoffOwnershipGuardTest {
         assertFalse(review.handoffHeld);
         var restored = engine();
         restored.restore(saved, NOW + 100);
-        var detached = restored.session().findTransaction(review.id());
+        var detached = restored.session().lookup(review.id());
         assertTrue(detached.handoffHeld);
-        assertTrue(restored.correctTransaction(detached.id(), Correction.COST, "Detached owner"));
+        assertTrue(FixtureReads.correct(restored, detached.id(), Correction.COST, "Detached owner"));
         assertEquals(0, restored.basis.known(ITEM).availableQty);
     }
 
@@ -234,12 +234,12 @@ public class HandoffOwnershipGuardTest {
         gain(engine, NOW + 3, 1, FOUR);
         var restored = engine();
         restored.restore(SaveCopies.copy(engine.savedState()), NOW + 100);
-        assertFalse(restored.correctTransaction(first.id(), Correction.COST, "Unsafe inverse"));
+        assertFalse(FixtureReads.correct(restored, first.id(), Correction.COST, "Unsafe inverse"));
         assertEquals(Long.MAX_VALUE, restored.basis.known(ITEM).availableBasisGp);
         assertTrue("financial removal retains its physical booking", restored.correctEntries(
                 List.of(first.id()), Correction.IGNORE));
         assertEquals(Long.MAX_VALUE, restored.basis.known(ITEM).availableBasisGp);
-        assertTrue(restored.undoCorrection());
+        assertTrue(restored.undoEdit());
         assertEquals(Long.MAX_VALUE, restored.metrics(NOW + 101).net);
     }
 
@@ -251,13 +251,13 @@ public class HandoffOwnershipGuardTest {
                 List.of(new Flow(ITEM, "Iron dagger", 1, FOUR, FOUR, PriceSource.MANUAL_OVERRIDE)),
                 Confidence.UNCERTAIN, "Review", null);
         engine.session().addTransaction(last, 2000, false);
-        assertTrue(engine.correctTransaction(last.id(), Correction.REVENUE, "Count gain"));
-        assertFalse(engine.undoCorrection());
+        assertTrue(FixtureReads.correct(engine, last.id(), Correction.REVENUE, "Count gain"));
+        assertFalse(engine.undoEdit());
         assertEquals(Correction.REVENUE, last.correction());
         assertEquals(Long.MAX_VALUE, engine.basis.known(ITEM).availableBasisGp);
         var restored = engine();
         restored.restore(SaveCopies.copy(engine.savedState()), NOW + 100);
-        assertFalse(restored.undoCorrection());
+        assertFalse(restored.undoEdit());
         assertEquals(Long.MAX_VALUE, restored.basis.known(ITEM).availableBasisGp);
     }
 
@@ -283,10 +283,10 @@ public class HandoffOwnershipGuardTest {
         var engine = engine();
         handoff(engine, 1);
         var review = engine.session().transactions().stream().filter(ReviewRules::needsReview).findFirst().get();
-        assertTrue(engine.correctTransaction(review.id(), Correction.TRANSFER, "Neutral decision"));
+        assertTrue(FixtureReads.correct(engine, review.id(), Correction.TRANSFER, "Neutral decision"));
         assertTrue(review.handoffHeld);
         engine.basis.release(ITEM, 1, 50);
-        assertTrue(engine.correctTransaction(review.id(), Correction.REVENUE, "Financial decision"));
+        assertTrue(FixtureReads.correct(engine, review.id(), Correction.REVENUE, "Financial decision"));
         assertFalse(review.handoffHeld);
         assertEquals(1, engine.basis.known(ITEM).availableQty);
         assertEquals(50, engine.basis.known(ITEM).availableBasisGp);

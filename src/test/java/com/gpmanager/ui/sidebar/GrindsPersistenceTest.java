@@ -85,7 +85,7 @@ public class GrindsPersistenceTest
         restored.restore(state, now + 3_000L);
         assertEquals(1, restored.plans(true).size());
         assertEquals("display names never link history", 0,
-            restored.linkedSessions(grind.id()).size());
+            EngineProbe.linkedSessions(restored, grind.id()).size());
     }
 
     @Test
@@ -97,7 +97,7 @@ public class GrindsPersistenceTest
         engine.session().setNetTarget(5_000_000L, 0, 0);
         engine.session().setTimeTarget(3L * 3_600_000L, now);
         long setAt = engine.session().timeSetMillis();
-        engine.session().pauseTimeTarget(now + 500L);
+        ModelProbe.pauseTimeTarget(engine.session(), now + 500L);
         engine.session().profitTargetSetNet = 12_345L;
         String sessionId = engine.session().id();
         SavedState.SavedGrind grind = engine.saveGrind("Vorkath", 5_000_000L, 3L * 3_600_000L, true);
@@ -115,17 +115,17 @@ public class GrindsPersistenceTest
         assertEquals(Long.valueOf(3L * 3_600_000L), reloaded.timeTargetMillis());
         assertTrue(reloaded.favorite);
         assertEquals("lineage round-trips by stable id", 1,
-            restored.linkedSessions(grind.id()).size());
+            EngineProbe.linkedSessions(restored, grind.id()).size());
         assertEquals("the actual target snapshot round-trips", Long.valueOf(5_000_000L),
-            restored.historySession(sessionId).targetGp());
+            restored.saved(sessionId).targetGp());
         assertEquals(Long.valueOf(3L * 3_600_000L),
-            restored.historySession(sessionId).timeTargetMillis());
+            restored.saved(sessionId).timeTargetMillis());
         assertEquals("the count baseline round-trips", setAt,
-            restored.historySession(sessionId).timeSetMillis());
+            restored.saved(sessionId).timeSetMillis());
         assertTrue("the timer pause round-trips",
-            restored.historySession(sessionId).timeTargetPaused());
+            restored.saved(sessionId).timeTargetPaused());
         assertEquals("the Net baseline round-trips", 12_345L,
-            restored.historySession(sessionId).profitTargetSetNet());
+            restored.saved(sessionId).profitTargetSetNet());
     }
 
     @Test

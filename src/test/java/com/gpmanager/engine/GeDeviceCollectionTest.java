@@ -25,22 +25,22 @@ public class GeDeviceCollectionTest {
                 return flows;
             },new TransactionClassifier(),new GpManagerConfig(){public int stabilizationTicks(){return 1;}});
             engine.ensureSession(now);
-            engine.setBaseline(new ContainerSnapshot(inventory));
+            engine.setBaseline(new Snapshot(inventory));
         }
         void event(GrandExchangeOfferState state,int item,int total,int traded,int price,int spent) {
             now+=600;
-            slots.observe(new OfferSlots.Snapshot(0,state,item,total,traded,price,spent))
+            slots.observe(new OfferSlots.Slot(0,state,item,total,traded,price,spent))
                 .ifPresent(t->engine.noteGeOffer(t,"Nature rune",now));
         }
         void seed(GrandExchangeOfferState state,boolean late) {
             slots.beginSeed();
-            var initial=new OfferSlots.Snapshot(0,late?EMPTY:state,late?0:RUNE,late?0:10,late?0:10,late?0:210,late?0:2100);
-            slots.observe(initial);slots.finishSeed();engine.seedGeSlots(Map.of(0,initial),now);
+            var initial=new OfferSlots.Slot(0,late?EMPTY:state,late?0:RUNE,late?0:10,late?0:10,late?0:210,late?0:2100);
+            slots.observe(initial);slots.finishSeed();engine.seedGeSlots(Map.of(0,initial),now,id -> "");
             if(late) event(state,RUNE,10,10,210,2100);
         }
         void settle() {
             engine.markDirty();
-            for(int i=0;i<4;i++){now+=600;engine.processIfDirty(new ContainerSnapshot(inventory),now,null);}
+            for(int i=0;i<4;i++){now+=600;engine.processIfDirty(new Snapshot(inventory),now,null);}
         }
         void collect(boolean buy,boolean bank) {
             engine.noteGeCollect(now);
@@ -57,14 +57,14 @@ public class GeDeviceCollectionTest {
         long net(){return engine.metrics(now).net;}
         void absentLogin(int mode) {
             now+=100_000;
-            engine.exchange.clearPending();
-            if(mode==0) engine.seedGeSlots(Map.of(0,new OfferSlots.Snapshot(0,EMPTY,0,0,0,0,0)),now);
-            else if(mode==1) engine.seedGeSlots(Map.of(0,new OfferSlots.Snapshot(0,SELLING,RUNE,10,0,210,0)),now);
+            engine.exchange.clear();
+            if(mode==0) engine.seedGeSlots(Map.of(0,new OfferSlots.Slot(0,EMPTY,0,0,0,0,0)),now,id -> "");
+            else if(mode==1) engine.seedGeSlots(Map.of(0,new OfferSlots.Slot(0,SELLING,RUNE,10,0,210,0)),now,id -> "");
             else {
-                engine.seedGeSlots(Map.of(0,new OfferSlots.Snapshot(0,EMPTY,0,0,0,0,0)),now);
+                engine.seedGeSlots(Map.of(0,new OfferSlots.Slot(0,EMPTY,0,0,0,0,0)),now,id -> "");
                 event(SELLING,RUNE,10,0,210,0);
             }
-            now+=GeCustodyLedger.UNOBSERVED_GRACE_MILLIS+GeCustodyLedger.LOGIN_REPLAY_MILLIS+1000;
+            now+=GeCustodyLedger.UNOBSERVED_GRACE+GeCustodyLedger.LOGIN_REPLAY_MILLIS+1000;
             engine.tickGe(now);
         }
         void listAndFill(int total,int filled) {
@@ -130,8 +130,8 @@ public class GeDeviceCollectionTest {
     @Test public void remoteCancellationReturnsPrincipalWithoutCreatingIncome() {
         for(boolean buy:new boolean[]{false,true}) {
             H h=new H();h.slots.beginSeed();
-            var snapshot=new OfferSlots.Snapshot(0,buy?CANCELLED_BUY:CANCELLED_SELL,RUNE,10,0,210,0);
-            h.slots.observe(snapshot);h.slots.finishSeed();h.engine.seedGeSlots(Map.of(0,snapshot),h.now);
+            var snapshot=new OfferSlots.Slot(0,buy?CANCELLED_BUY:CANCELLED_SELL,RUNE,10,0,210,0);
+            h.slots.observe(snapshot);h.slots.finishSeed();h.engine.seedGeSlots(Map.of(0,snapshot),h.now,id -> "");
             h.engine.noteGeCollect(h.now);h.event(EMPTY,0,0,0,0,0);
             h.inventory.merge(buy?COINS:RUNE,buy?2100L:10L,Long::sum);h.settle();
             assertEquals(0,h.reviews());assertEquals(0,h.trades());assertEquals(0,h.net());

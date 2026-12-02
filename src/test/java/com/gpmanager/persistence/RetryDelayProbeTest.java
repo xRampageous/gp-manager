@@ -9,7 +9,7 @@ import static org.junit.Assert.*;
 /** Deterministic scheduler: no sleeps, real files, game client, or wall-clock timing tolerance. */
 public class RetryDelayProbeTest {
     @Test public void daemonSchedulerDefaultsMatchTheRemovedRedundantSetters() {
-        var executor=(ScheduledThreadPoolExecutor) OrderedPersistenceWriter.daemonExecutor("gp-manager-offline-probe");
+        var executor=(ScheduledThreadPoolExecutor) PersistenceWriter.daemonExecutor("gp-manager-offline-probe");
         try {
             assertTrue(executor.getExecuteExistingDelayedTasksAfterShutdownPolicy());
             assertFalse(executor.getContinueExistingPeriodicTasksAfterShutdownPolicy());
@@ -40,7 +40,7 @@ public class RetryDelayProbeTest {
         return new WriteIntent(new TrackingIdentity("rsprofile.probe",-1),repo.generation,0,state,null);
     }
     @Test public void flushDoesNotRunThePendingRetryAheadOfItsScheduledDelay() {
-        var repo=new Repository();var executor=new Scheduler();var writer=new OrderedPersistenceWriter(repo,executor);
+        var repo=new Repository();var executor=new Scheduler();var writer=new PersistenceWriter(repo,executor);
         try {
             assertTrue(writer.submit(intent(repo,1)));assertEquals(1,repo.calls);
             assertFalse(writer.flush(Duration.ZERO));
@@ -49,7 +49,7 @@ public class RetryDelayProbeTest {
         } finally { executor.shutdown(); }
     }
     @Test public void queuedRetryCannotStartAfterTheShutdownRetryWindowExpired() {
-        var repo=new Repository();var executor=new Scheduler();var writer=new OrderedPersistenceWriter(repo,executor);
+        var repo=new Repository();var executor=new Scheduler();var writer=new PersistenceWriter(repo,executor);
         try {
             assertTrue(writer.submit(intent(repo,1)));
             writer.shutdown(Duration.ZERO);
@@ -61,7 +61,7 @@ public class RetryDelayProbeTest {
         } finally { executor.shutdown(); }
     }
     @Test public void aNewSnapshotCoalescesWhileTheExistingDelayRemainsInForce() {
-        var repo=new Repository();var executor=new Scheduler();var writer=new OrderedPersistenceWriter(repo,executor);
+        var repo=new Repository();var executor=new Scheduler();var writer=new PersistenceWriter(repo,executor);
         try {
             assertTrue(writer.submit(intent(repo,1)));assertTrue(writer.submit(intent(repo,2)));
             assertEquals("coalescing does not bypass the existing scheduled delay",1,repo.calls);

@@ -70,7 +70,7 @@ public class SaveSnapshotIsolationTest {
         Gson gson = new Gson();
         SessionRepository repository = new SessionRepository(gson,
                 FilepathTestSupport.root(Files.createTempDirectory("gp-detached-contract")), false);
-        Persistence disk = new Persistence(null, null, repository, new OrderedPersistenceWriter(repository, null), engine);
+        Persistence disk = new Persistence(null, null, repository, new PersistenceWriter(repository, null), engine);
         WriteIntent intent = disk.currentIntent();
         assertNull("capture must not encode JSON", intent.json);
         return intent.state;
@@ -108,19 +108,19 @@ public class SaveSnapshotIsolationTest {
     @Test public void capturedSessionsHaveNoRuntimeListenersObserversOrMemo() throws Exception {
         Gson gson = new Gson();
         SavedState source = gson.fromJson(seed(SavedState.class, "root"), SavedState.class);
-        source.generalSession.changeListener = () -> { throw new AssertionError("live listener escaped"); };
-        source.generalSession.ownedValueObserver = new TrackedBasisLedger();
-        source.generalSession.saveStamp = 17;
+        source.generalSession.listener = () -> { throw new AssertionError("live listener escaped"); };
+        source.generalSession.basis = new BasisLedger();
+        source.generalSession.stamp = 17;
         Transaction receipt = source.generalSession.transactions.get(0);
         receipt.memo = new Object[]{"old"};
-        receipt.castItemId = 123;
+        receipt.cast = 123;
         SavedState copy = capture(source);
-        assertNull(copy.generalSession.changeListener);
-        assertNull(copy.generalSession.ownedValueObserver);
-        assertEquals(0, copy.generalSession.saveStamp);
+        assertNull(copy.generalSession.listener);
+        assertNull(copy.generalSession.basis);
+        assertEquals(0, copy.generalSession.stamp);
         assertNull(copy.generalSession.transactions.get(0).memo);
-        assertEquals(0, copy.generalSession.transactions.get(0).castItemId);
-        assertEquals(17, source.generalSession.saveStamp);
-        assertEquals(123, receipt.castItemId);
+        assertEquals(0, copy.generalSession.transactions.get(0).cast);
+        assertEquals(17, source.generalSession.stamp);
+        assertEquals(123, receipt.cast);
     }
 }

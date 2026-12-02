@@ -182,12 +182,12 @@ public class LivePresentationTest
     }
 
     @Test
-    public void targetCardShowsProgressOrTheNetTotalSetsOne() throws Exception
+    public void targetCardShowsProgressButTheHeroIsReadOnly() throws Exception
     {
         LivePage without = pageWithSession(6_400L, null, false);
-        assertTrue("the Net total says it sets a target", onEdt(() -> without.hero.net.getToolTipText()).contains("click to set a target"));
         assertFalse("no target row or card", anyContains(labels(without), "TARGET"));
-        assertTrue("clicking the Net total sets a target", without.hero.net.getMouseListeners().length > 0);
+        assertFalse("Net no longer opens a target", clickable(without.hero.net));
+        assertFalse("the ACTIVE clock no longer opens Session controls", clickable(without.hero.clock));
 
         LivePage with = pageWithSession(6_400L, 1_000_000L, false);
         assertTrue("the target is clearly labelled", anyContains(labels(with), "TARGET · 1.00M"));
@@ -195,15 +195,15 @@ public class LivePresentationTest
             onEdt(() -> HeroProbe.netText(with.hero)).equals(Fmt.signed(6_400L) + "/1.00M"));
         assertEquals("the pair is never duplicated on the card",
             1, Collections.frequency(labels(with), Fmt.signed(6_400L) + "/1.00M"));
+        assertFalse("the target card is display-only", clickable(with.target));
+        assertFalse("the live clock stays read-only", clickable(with.hero.clock));
 
         LivePage big = pageWithSession(11_600_000L, 1_000_000L, false);
         assertEquals("a long pair uses the tight form",
             Fmt.signed(11_600_000L) + "/1.00M", onEdt(() -> HeroProbe.netText(big.hero)));
         assertTrue("the hero names the exact aim on hover",
             onEdt(() -> with.hero.net.getToolTipText()).contains("of 1,000,000 gp"));
-        assertTrue("clicking the card edits the target", with.target.getMouseListeners().length > 0);
 
-        // Owner 2026-09-28: Free play can hold a target too.
         Engine engine = PresentationLifecycleTest.engine();
         engine.ensureSession(System.currentTimeMillis());
         SidebarPanel panel = onEdt(() ->
@@ -213,7 +213,6 @@ public class LivePresentationTest
             return created;
         });
         LivePage free = (LivePage) SidebarPanelProbe.livePage(panel);
-        assertTrue("Free play offers a target", onEdt(() -> free.hero.net.getToolTipText()).contains("click to set a target"));
         engine.setTargets(500_000L, null, System.currentTimeMillis());
         onEdt(() ->
         {
@@ -221,6 +220,7 @@ public class LivePresentationTest
             return null;
         });
         assertTrue("a Free play target shows its card", anyContains(labels(free), "TARGET · 500k"));
+        assertFalse("Free play is display-only too", clickable(free.hero.net));
     }
 
     /** Owner 2026-10-01 (F10): a time-only target keeps its card, with tracked-time progress. */
@@ -243,7 +243,7 @@ public class LivePresentationTest
         // Owner 1.5.2: the time is said once, "5h 00m left of 5h 00m · 0%".
         assertTrue("the time target keeps its card", labels(page).contains("TARGET"));
         assertTrue("a fresh set starts its own count at zero", anyContains(labels(page),
-            " left of " + Fmt.durationShort(5L * 3_600_000L) + " · 0%"));
+            " left of " + Fmt.shortMs(5L * 3_600_000L) + " · 0%"));
         assertEquals("a time target leaves the hero on the plain Net",
             Fmt.signed(200_000L), onEdt(() -> HeroProbe.netText(page.hero)));
         // Owner live 2026-10-13: the window counts from the set moment, not the run's start.
@@ -255,7 +255,7 @@ public class LivePresentationTest
             return null;
         });
         assertTrue("the window counts from when it was set", anyContains(labels(page),
-            " left of " + Fmt.durationShort(5L * 3_600_000L) + " · " + Fmt.percent(20L * 60_000L / (double) (5L * 3_600_000L))));
+            " left of " + Fmt.shortMs(5L * 3_600_000L) + " · " + Fmt.percent(20L * 60_000L / (double) (5L * 3_600_000L))));
         assertTrue("one line says it", labels(page).stream().noneMatch(label -> label.endsWith(" left")));
         assertFalse("with no projected Net", anyContains(labels(page), "projected"));
     }
@@ -293,58 +293,12 @@ public class LivePresentationTest
         assertEquals("the pair is never duplicated on the card",
             1, Collections.frequency(labels, Fmt.signed(100_000L) + " / " + Fmt.compact(200_000L)));
         assertTrue("the time line rides under it", anyContains(labels,
-            " left of " + Fmt.durationShort(5L * 3_600_000L) + " · " + Fmt.percent(20L * 60_000L / (double) (5L * 3_600_000L))));
+            " left of " + Fmt.shortMs(5L * 3_600_000L) + " · " + Fmt.percent(20L * 60_000L / (double) (5L * 3_600_000L))));
         assertTrue("said once, with no projection", labels.stream().noneMatch(label -> label.endsWith(" left"))
             && !anyContains(labels, "projected"));
     }
 
     /** A completed aim swaps the pace line for the Again / Done / Edit row (owner live 2026-10-13). */
-    @Test
-    public void bothTargetReachedStatesShowTheCompletedRow() throws Exception
-    {
-        // Net reached, time pending: the completed row replaces the countdown.
-        Engine reachedNet = PresentationLifecycleTest.engine();
-        long now = System.currentTimeMillis();
-        reachedNet.startCustom("Vorkath", now - 20L * 60_000L);
-        reachedNet.session().addTransaction(
-            booked(now - 15L * 60_000L, "Dragon bones", 1, 1, 100_000, 100_000L), 2_000, false);
-        reachedNet.setTargets(10_000L, 5L * 3_600_000L, System.currentTimeMillis());
-        // The aim counts the run's net (baseline at zero), not from this mid-test save.
-        reachedNet.session().profitTargetSetNet = 0L;
-        reachedNet.session().sessionStartAt = null;
-        reachedNet.session().profitTargetSetActiveMillis = 0L;
-        SidebarPanel netPanel = onEdt(() ->
-        {
-            SidebarPanel created = new SidebarPanel(reachedNet, PresentationLifecycleTest.config(), null, null, null);
-            SidebarPanelProbe.refresh(created);
-            return created;
-        });
-        LivePage netPage = (LivePage) SidebarPanelProbe.livePage(netPanel);
-        assertTrue("a reached Net offers the completed row",
-            anyContains(labels(netPage), "\u21BB") && anyContains(labels(netPage), "\u2713")
-                && anyContains(labels(netPage), "\u2026"));
-
-        // Time reached, net pending: the time line stays and the row appears too.
-        Engine reachedTime = PresentationLifecycleTest.engine();
-        reachedTime.startCustom("Vorkath", now - 10L * 60_000L);
-        reachedTime.session().addTransaction(
-            booked(now - 5L * 60_000L, "Dragon bones", 1, 1, 100_000, 100_000L), 2_000, false);
-        reachedTime.setTargets(200_000L, 5L * 60_000L, System.currentTimeMillis());
-        // The window is the run's whole 10m, past the 5m target (the count starts at the run).
-        reachedTime.session().activeTimeTargetSetMillis = 0L;
-        reachedTime.session().sessionStartAt = null;
-        SidebarPanel timePanel = onEdt(() ->
-        {
-            SidebarPanel created = new SidebarPanel(reachedTime, PresentationLifecycleTest.config(), null, null, null);
-            SidebarPanelProbe.refresh(created);
-            return created;
-        });
-        LivePage timePage = (LivePage) SidebarPanelProbe.livePage(timePanel);
-        assertTrue("the window says it is done", anyContains(labels(timePage), "Time target reached"));
-        assertTrue("a reached window offers the completed row too",
-            anyContains(labels(timePage), "\u21BB"));
-    }
-
     /** Owner 1.5.2: a reached aim adds no projection; the hero's GP/h already says the pace. */
     @Test
     public void aReachedAimAddsNoProjection() throws Exception
@@ -388,97 +342,6 @@ public class LivePresentationTest
         LivePage freshPage = (LivePage) SidebarPanelProbe.livePage(freshPanel);
         assertFalse("no established rate, no projection",
             anyContains(labels(freshPage), "in 1h"));
-    }
-
-    /**
-     * Owner 1.5.2: the card offers Edit, Pause (a running timer), Done and Again. Done clears the
-     * target and the session keeps counting; Again is a new session with the same target.
-     */
-    @Test
-    public void targetCardOffersDoneAndAgain() throws Exception
-    {
-        Engine engine = PresentationLifecycleTest.engine();
-        long now = System.currentTimeMillis();
-        engine.startCustom("Vorkath", now - 20L * 60_000L);
-        engine.setTargets(200_000L, 5L * 60_000L, now - 10L * 60_000L);
-        engine.session().addTransaction(
-            booked(now - 5L * 60_000L, "Dragon bones", 1, 1, 100_000, 100_000L), 2_000, false);
-        String runId = engine.session().id();
-        Long session = engine.session().sessionStartAt;
-        SidebarPanel panel = onEdt(() ->
-        {
-            SidebarPanel created = new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null);
-            SidebarPanelProbe.refresh(created);
-            return created;
-        });
-        LivePage page = (LivePage) SidebarPanelProbe.livePage(panel);
-        assertTrue("Again is always there", onEdt(() -> page.againButton.isVisible()));
-        assertTrue("so is Done", onEdt(() -> page.doneButton.isVisible()));
-        assertTrue(onEdt(() -> page.editButton.isVisible()));
-
-        onEdt(() ->
-        {
-            page.againButton.doClick();
-            return null;
-        });
-        assertEquals("Again keeps the run", runId, engine.session().id());
-        assertEquals("and the target", Long.valueOf(200_000L), engine.session().targetGp());
-        assertNotEquals("with a new session", session, engine.session().sessionStartAt);
-        assertEquals("that counts from zero", 0L,
-            engine.session().targetProgress(engine.metrics(System.currentTimeMillis()).net));
-        assertFalse(engine.session().timeTargetPaused());
-
-        engine.session().addTransaction(
-            booked(System.currentTimeMillis() + 1L, "Zulrah's scales", 12934, 1, 40_000, 40_000L), 2_000, false);
-        Long afterAgain = engine.session().sessionStartAt;
-        onEdt(() ->
-        {
-            SidebarPanelProbe.refresh(panel);
-            page.doneButton.doClick();
-            return null;
-        });
-        assertNull("Done clears the Net aim", engine.session().targetGp());
-        assertNull("and the timer", engine.session().timeTargetMillis());
-        assertEquals("the session keeps counting", afterAgain, engine.session().sessionStartAt);
-        assertEquals(40_000L, onEdt(() ->
-            LiveSnapshot.capture(engine, System.currentTimeMillis() + 2L, null)).net);
-
-        // The timer's own pause (owner live 2026-10-14): the run itself keeps tracking.
-        Engine timed = PresentationLifecycleTest.engine();
-        long now3 = System.currentTimeMillis();
-        timed.startCustom("Vorkath", now3 - 5L * 60_000L);
-        timed.session().setTimeTarget(5L * 60_000L, now3);
-        SidebarPanel third = onEdt(() ->
-        {
-            SidebarPanel created = new SidebarPanel(timed, PresentationLifecycleTest.config(), null, null, null);
-            SidebarPanelProbe.refresh(created);
-            return created;
-        });
-        LivePage thirdPage = (LivePage) SidebarPanelProbe.livePage(third);
-        assertTrue("a running timer offers its cluster",
-            onEdt(() -> thirdPage.top.isVisible()));
-        assertFalse("with no bottom row while it runs",
-            onEdt(() -> thirdPage.targetActions.isVisible()));
-        assertEquals("with the pause icon", "||", onEdt(() -> thirdPage.pause.getText()));
-        onEdt(() ->
-        {
-            thirdPage.pause.doClick();
-            return null;
-        });
-        assertTrue("the timer pauses", timed.session().timeTargetPaused());
-        assertFalse("the run itself keeps tracking", timed.session().paused);
-        onEdt(() ->
-        {
-            SidebarPanelProbe.refresh(third);
-            return null;
-        });
-        assertEquals("with the resume icon", "\u25B6", onEdt(() -> thirdPage.pause.getText()));
-        onEdt(() ->
-        {
-            thirdPage.pause.doClick();
-            return null;
-        });
-        assertFalse("Resume runs the timer again", timed.session().timeTargetPaused());
     }
 
     /** Owner live 2026-10-14: a Net aim counts what the run earns after it is set. */
@@ -551,8 +414,8 @@ public class LivePresentationTest
         assertTrue("no offers, no GE icon", onEdt(() -> tips(before.recent.header).stream().noneMatch(tip -> tip.contains("Grand Exchange"))));
 
         OfferSlots ledger = new OfferSlots();
-        ledger.observe(new OfferSlots.Snapshot(0, net.runelite.api.GrandExchangeOfferState.EMPTY, 0, 0, 0, 0, 0));
-        engine.noteGeOffer(ledger.observe(new OfferSlots.Snapshot(0,
+        ledger.observe(new OfferSlots.Slot(0, net.runelite.api.GrandExchangeOfferState.EMPTY, 0, 0, 0, 0, 0));
+        engine.noteGeOffer(ledger.observe(new OfferSlots.Slot(0,
             net.runelite.api.GrandExchangeOfferState.SELLING, 560, 100, 0, 180, 0)).get(), "Death rune", now + 2_000L);
         LivePage open = page(engine);
         assertTrue("the GE icon's tooltip names the offer", onEdt(() -> tips(open.recent.header).stream()
@@ -745,7 +608,7 @@ public class LivePresentationTest
             SidebarPanelProbe.refresh(created);
             return created;
         });
-        assertEquals("plain running needs no status word", "", LivePage.wordOf(SidebarPanelProbe.live(panel)));
+        assertEquals("plain running reads Live", "LIVE", LivePage.wordOf(SidebarPanelProbe.live(panel)));
         engine.session().pause(now + 1_000L, PauseReason.IDLE);
         onEdt(() ->
         {
@@ -803,7 +666,7 @@ public class LivePresentationTest
         long now = System.currentTimeMillis();
         engine.startCustom("Wilderness", now);
         engine.session().addTransaction(booked(now + 1_000L, "Dragon bones", 1, 1, 3_200, 3_200), 2_000, false);
-        engine.session().addEncounter(false, now + 1_500L);
+        engine.session().addEncounter(false);
 
         SidebarPanel panel = onEdt(() -> new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null));
         onEdt(() ->
@@ -831,6 +694,13 @@ public class LivePresentationTest
     }
 
     // ---- helpers ----
+
+    private static boolean clickable(java.awt.Component component)
+    {
+        return java.util.Arrays.stream(component.getMouseListeners())
+            .anyMatch(listener -> listener instanceof java.awt.event.MouseAdapter
+                && !(listener instanceof javax.swing.ToolTipManager));
+    }
 
     private static LivePage pageWithSession(long net, @Nullable Long target, boolean review) throws Exception
     {
@@ -1095,11 +965,11 @@ public class LivePresentationTest
         Engine engine = PresentationLifecycleTest.engine();
         engine.ensureSession(1_000L);
         SidebarPanel panel = onEdt(() -> new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null));
-        engine.setDetectedActivity("Magic", 2_000L);
+        engine.setActivity("Magic");
         assertEquals("", onEdt(panel::activityLabel));
         for (String name : List.of("Woodcutting", "Fishing", "Mining", "Vorkath", "Theatre of Blood"))
         {
-            engine.setDetectedActivity(name, 2_100L);
+            engine.setActivity(name);
             assertEquals("keep generic skills and named activities", name, onEdt(panel::activityLabel));
         }
         engine.startCustom("Magic", 3_000L);

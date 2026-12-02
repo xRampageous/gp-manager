@@ -6,6 +6,8 @@
 # Bond conversion additionally requires its accepted native quote and measured transition.
 13190	bond	OSRS_BOND
 13192	bond	OSRS_BOND_UNTRADEABLE
+24736	endurance	RING_OF_ENDURANCE
+24844	endurance	RING_OF_ENDURANCE_NOCHARGES
 4508	castlewars_sword_3	CASTLEWARS_SWORD_3
 4509	castlewars_armour_body_3	CASTLEWARS_ARMOUR_BODY_3
 4510	castlewars_armour_legs_3	CASTLEWARS_ARMOUR_LEGS_3

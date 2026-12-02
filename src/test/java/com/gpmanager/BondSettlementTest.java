@@ -22,11 +22,11 @@ public class BondSettlementTest {
         var f=new BondConversionTest.Fixture(0); f.accept();
         var older=Map.of(BondConversionTest.OLD,1L,995,100L);
         f.f.engine.markDirty();
-        assertNull(f.f.engine.processIfDirty(new ContainerSnapshot(older),f.f.at+=600,null));
+        assertNull(f.f.engine.processIfDirty(new Snapshot(older),f.f.at+=600,null));
         nativeResult(f,100);
         f.f.engine.noteCast(ActionLabel.of("Wind Strike"));
         // The existing spell boundary settles the older pickup before staging the newer snapshot.
-        f.f.engine.processIfDirty(new ContainerSnapshot(f.inventory),f.f.at+=600,null);
+        f.f.engine.processIfDirty(new Snapshot(f.inventory),f.f.at+=600,null);
         f.f.become(f.inventory);
         assertEquals(-357123+100,f.f.live().net);
         assertFalse("the older pickup consumed the bond proof and the later pair returned as Review",f.reviewed());
@@ -36,7 +36,7 @@ public class BondSettlementTest {
         var f=new BondConversionTest.Fixture(0); f.accept();
         var older=Map.of(BondConversionTest.OLD,1L,995,100L);
         f.f.engine.markDirty();
-        assertNull(f.f.engine.processIfDirty(new ContainerSnapshot(older),f.f.at+=600,null));
+        assertNull(f.f.engine.processIfDirty(new Snapshot(older),f.f.at+=600,null));
         nativeResult(f,100);
         f.f.engine.bankContents(Map.of(),f.f.at+600,row->{});
         assertNotNull("the earlier pickup contains neither measured bond leg",
@@ -65,7 +65,7 @@ public class BondSettlementTest {
         String prices=JsonCodec.gson().toJson(neutral.flows());
         var restored=ProductionRecipeTest.engine();
         restored.restore(SaveCopies.copy(f.f.engine.savedState()),f.f.at);
-        assertEquals(prices,JsonCodec.gson().toJson(restored.session().findTransaction(neutral.id()).flows()));
+        assertEquals(prices,JsonCodec.gson().toJson(restored.session().lookup(neutral.id()).flows()));
         var fee=live.recent.stream().filter(row->row.value==-357123).findFirst().orElseThrow();
         var ledger=LedgerData.capture(f.f.engine,f.f.at+1,LivePage.entryFor(fee));
         assertEquals(live.net,ledger.detail.group.value);
@@ -87,7 +87,7 @@ public class BondSettlementTest {
     @Test public void consecutiveConversionsWithDifferingSharesUseTheirOwnLegs() {
         var f=new BondConversionTest.Fixture(0);
         f.inventory.put(BondConversionTest.OLD,2L);
-        f.f.engine.setBaseline(new ContainerSnapshot(f.inventory));
+        f.f.engine.setBaseline(new Snapshot(f.inventory));
         f.accept();
         f.inventory.put(BondConversionTest.OLD,1L); f.inventory.put(BondConversionTest.NEW,1L);
        
@@ -108,10 +108,10 @@ public class BondSettlementTest {
     @Test public void coinOnlyBankDepositCannotUseThePaymentCredit() {
         var f=new BondConversionTest.Fixture(1_000_000); f.accept();
         f.f.engine.markTransfer("Bank transfer",6); f.f.engine.markDirty();
-        f.f.engine.processIfDirty(new ContainerSnapshot(Map.of(BondConversionTest.OLD,1L,995,900000L)),f.f.at+=600,null);
+        f.f.engine.processIfDirty(new Snapshot(Map.of(BondConversionTest.OLD,1L,995,900000L)),f.f.at+=600,null);
         nativeResult(f,542877);
         f.f.engine.noteCast(ActionLabel.of("Wind Strike"));
-        f.f.engine.processIfDirty(new ContainerSnapshot(f.inventory),f.f.at+=600,null);
+        f.f.engine.processIfDirty(new Snapshot(f.inventory),f.f.at+=600,null);
         f.f.become(f.inventory);
         assertEquals("a neutral bank deposit is not an inventory fee payment",-357123,f.f.live().net);
         assertEquals(357123,f.f.live().cost);
@@ -124,7 +124,7 @@ public class BondSettlementTest {
     static BondConversionTest.Fixture twice(long gained) {
         var f=new BondConversionTest.Fixture(1_000_000);
         f.inventory.put(BondConversionTest.OLD,2L);
-        f.f.engine.setBaseline(new ContainerSnapshot(f.inventory)); f.accept();
+        f.f.engine.setBaseline(new Snapshot(f.inventory)); f.accept();
         f.inventory.put(BondConversionTest.OLD,1L); f.inventory.put(BondConversionTest.NEW,1L);
         f.inventory.put(995,642877L);
         f.accept(); f.f.engine.markLoot(Map.of(995,gained),4,"Coin drop","Loot");
@@ -173,11 +173,11 @@ public class BondSettlementTest {
     static BondConversionTest.Fixture buy() {
         var f=new BondConversionTest.Fixture(0);
         f.inventory.clear(); f.inventory.put(995,2_000_000L);
-        f.f.engine.setBaseline(new ContainerSnapshot(f.inventory));
+        f.f.engine.setBaseline(new Snapshot(f.inventory));
         var slots=new OfferSlots();
         for(var snap:List.of(
-            new OfferSlots.Snapshot(0,GrandExchangeOfferState.BUYING,BondConversionTest.NEW,1,0,1_200_000,0),
-            new OfferSlots.Snapshot(0,GrandExchangeOfferState.BOUGHT,BondConversionTest.NEW,1,1,1_200_000,1_200_000))) {
+            new OfferSlots.Slot(0,GrandExchangeOfferState.BUYING,BondConversionTest.NEW,1,0,1_200_000,0),
+            new OfferSlots.Slot(0,GrandExchangeOfferState.BOUGHT,BondConversionTest.NEW,1,1,1_200_000,1_200_000))) {
             slots.observe(snap).ifPresent(t->f.f.engine.noteGeOffer(t,"Old school bond",f.f.at));
             if(snap.state==GrandExchangeOfferState.BUYING) {
                 f.inventory.put(995,800000L); f.f.become(f.inventory);

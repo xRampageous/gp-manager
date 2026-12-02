@@ -97,7 +97,7 @@ public class LongHistoryPerformanceTest {
         sampler.scheduleAtFixedRate(() -> peak.accumulateAndGet(memory.getHeapMemoryUsage().getUsed(), Math::max),
                 0, 5, TimeUnit.MILLISECONDS);
         var repository = new SessionRepository(GSON, FilepathTestSupport.root(directory), false);
-        var writer = new OrderedPersistenceWriter(repository);
+        var writer = new PersistenceWriter(repository);
         var persistence = new Persistence(null, null, repository, writer, engine);
         var previousClock = SafeMath.clock;
         SafeMath.clock = () -> NOW;
@@ -123,8 +123,8 @@ public class LongHistoryPerformanceTest {
             engine.snapshot = null;
             measure(report, "Live_cold", 1, () -> LiveSnapshot.capture(engine, NOW, LiveContext.NONE).net);
             measure(report, "Live_warm", 100, () -> LiveSnapshot.capture(engine, NOW, LiveContext.NONE).net);
-            measure(report, "Grinds_cold", 1, () -> GrindsData.capture(engine, NOW, false, null).plans.size());
-            measure(report, "Grinds_warm", 100, () -> GrindsData.capture(engine, NOW, false, null).plans.size());
+            measure(report, "Grinds_cold", 1, () -> GrindsData.capture(engine, NOW).activities.size());
+            measure(report, "Grinds_warm", 100, () -> GrindsData.capture(engine, NOW).activities.size());
             System.gc();
             report.append("heap_after_gc_bytes=").append(memory.getHeapMemoryUsage().getUsed()).append('\n');
         } finally {
@@ -167,7 +167,8 @@ public class LongHistoryPerformanceTest {
             engine.session().addTransaction(row, config.maxTransactionsPerSession(), false);
         }
         assertEquals(SESSIONS, engine.history.size());
-        assertEquals(config.maxTransactionsPerSession(), engine.session().transactions().size());
+        // The rows inserted above, not the configured 30,000 session cap.
+        assertEquals(ACTIVE_ROWS, engine.session().transactions().size());
         int folded = FixtureReads.compactOlderThan(engine, period.days, NOW);
         assertTrue("old details must actually compact", folded > 0);
         assertEquals("a second sweep does no repeated work", 0, FixtureReads.compactOlderThan(engine, period.days, NOW));
@@ -200,7 +201,7 @@ public class LongHistoryPerformanceTest {
         measure(report, prefix + "Ledger", 100,
                 () -> LedgerData.capture(engine, NOW, LedgerData.Entry.current()).net);
         measure(report, prefix + "Grinds", 100,
-                () -> GrindsData.capture(engine, NOW, false, null).plans.size());
+                () -> GrindsData.capture(engine, NOW).activities.size());
         measure(report, prefix + "All raids warm", 100,
                 () -> engine.savedSession("raid:all").session.metrics(NOW).net);
 
@@ -217,7 +218,7 @@ public class LongHistoryPerformanceTest {
         assertNull("temporary GE index must be released", engine.holders);
         {
             var repository = new SessionRepository(GSON, FilepathTestSupport.root(temporary), false);
-            var writer = new OrderedPersistenceWriter(repository, null);
+            var writer = new PersistenceWriter(repository, null);
             var persistence = new Persistence(null, null, repository, writer, engine);
             measure(report, prefix + "save intent", 100, () -> persistence.currentIntent().base);
             String json = GSON.toJson(persistence.currentIntent().state);

@@ -44,7 +44,7 @@ public class BondLifecycleAccountingTest {
 
     static void offer(BondConversionTest.Fixture f, OfferSlots slots, GrandExchangeOfferState state,
             int traded, int spent) {
-        var snap=new OfferSlots.Snapshot(1,state,BondConversionTest.NEW,1,traded,1_500_000,spent);
+        var snap=new OfferSlots.Slot(1,state,BondConversionTest.NEW,1,traded,1_500_000,spent);
         slots.observe(snap).ifPresent(t->f.f.engine.noteGeOffer(t,"Old school bond",f.f.at+=600));
     }
 
