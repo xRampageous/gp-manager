@@ -4849,7 +4849,6 @@ class GrindsController implements GrindsPage.Actions {
         menu.add(item("Back up profile", storage != null && !storage.readOnly(), () -> off(() -> storage.writeBackup(now()), backup -> shell.tell(
                                 msg("profileBacked"), valueOf(backup.getFileName()), false), msg("backupFailed"))));
         menu.add(item(msg("copyData"), () -> copyDataPath()));
-        menu.add(item("Report a bug", () -> LinkBrowser.browse(msg("bugReport"))));
         menu.add(item("Discord", () -> LinkBrowser.browse(msg("discord")))); menu.addSeparator();
         Session current; CorrectionRecord correction;
         synchronized (engine) {

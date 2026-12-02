@@ -44,7 +44,6 @@ barrowsWear	Equipment wear
 barrowsGear	Equipment wore down or was repaired: the same item, so neutral. Repair fees still count.
 drunkChugging	Drunk from the chugging barrel: one dose of each potion in it, as the game's own lines name them.
 gameCounted	The game counted these charges out when you uncharged 
-bugReport	https://github.com/xRampageous/gp-manager/issues/new/choose
 reviewReport	https://github.com/xRampageous/gp-manager/issues/new?template=review_report.yml
 changelog	https://github.com/xRampageous/gp-manager/blob/main/CHANGELOG.md
 discord	https://discord.gg/sRV2AdBD9U

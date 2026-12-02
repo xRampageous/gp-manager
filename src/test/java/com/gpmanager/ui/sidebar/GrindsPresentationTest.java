@@ -738,7 +738,8 @@ public class GrindsPresentationTest
                 gear.add(((javax.swing.JMenuItem) item).getText());
             }
         }
-        assertEquals(java.util.Arrays.asList("Back up profile", "Copy data folder path", "Report a bug",
+        // Discord is the bug-report route; the gear no longer opens a GitHub form (owner 2026-12-02).
+        assertEquals(java.util.Arrays.asList("Back up profile", "Copy data folder path",
             "Discord", "Undo last removal", "Fresh start…", "Delete Profile…"), gear);
         assertTrue("no standalone Search page", java.util.Arrays.stream(ShellProbe.tabLabels(panel.shell))
             .noneMatch(label -> label.equalsIgnoreCase("Search") || label.equalsIgnoreCase("Tools")));
