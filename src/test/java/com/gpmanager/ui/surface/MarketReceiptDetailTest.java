@@ -520,7 +520,7 @@ public class MarketReceiptDetailTest
         GeOffer record = new GeOffer("offer-1", 0, GeOffer.Side.SELL, CHAOS,
             "Chaos rune", offered, 104L, T0, "session");
         record.setStage(GeOffer.Stage.OPEN);
-        record.setConfidence(GeOffer.CustodyConfidence.CONFIRMED);
+        record.setConfidence(GeOffer.Trust.CONFIRMED);
         record.setCapturedQty(offered);
         record.setFilledQty(filled);
         record.setSpentGp(spent);

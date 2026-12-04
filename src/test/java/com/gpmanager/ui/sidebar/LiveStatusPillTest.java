@@ -67,8 +67,8 @@ public class LiveStatusPillTest {
             snapshot.paused = false;
             snapshot.warming = false;
             page.apply(snapshot);
-            assertEquals("Live", page.hero.word.getText());
-            assertTrue(page.hero.word.isVisible());
+            assertEquals("", page.hero.word.getText());
+            assertFalse(page.hero.word.isVisible());
             assertEquals(Kit.LABEL, page.hero.word.getForeground());
             return null;
         });
@@ -129,7 +129,7 @@ public class LiveStatusPillTest {
         onEdt(() -> {
             LivePage page = MilestoneTest.page();
             LiveSnapshot snapshot = TargetFreshStartTest.live(TargetFreshStartTest.engine(),20L);
-            page.apply(snapshot); assertEquals("Live", page.hero.word.getText()); assertTrue(page.hero.word.isVisible());
+            page.apply(snapshot); assertEquals("", page.hero.word.getText()); assertFalse(page.hero.word.isVisible());
             snapshot.offline = true; page.apply(snapshot);
             assertEquals("Logged out", page.hero.word.getText());
             assertNull(page.pageBar());

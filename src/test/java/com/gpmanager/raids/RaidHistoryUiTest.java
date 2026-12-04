@@ -151,6 +151,25 @@ public class RaidHistoryUiTest {
             assertEquals(before, graph(fixture.engine));
         });
     }
+    /** P8: the all-families rows keep the full raid name on hover when the row ellipsizes. */
+    @Test public void allFamiliesRowsKeepTheFullRaidNameForTheNarrowEllipsis() throws Exception {
+        var fixture=new RaidHistoryTest();
+        fixture.claimed();
+        fixture.engine.raids.start(0,"Normal",fixture.now(),false);
+        fixture.engine.raids.start(1,"Normal",fixture.now(),false);
+        edt(()->{
+            var panel=panel(fixture.engine);panel.refreshNow();panel.shell.show(Shell.RAIDS);
+            panel.raids.open(null,null);panel.refreshNow();
+            Table.Row toa=panel.raids.history.rows.stream()
+                .filter(row->"Tombs of Amascut".equals(row.name)).findFirst().orElse(null);
+            assertNotNull("the family row is listed",toa);
+            assertTrue("the narrow row may ellipsize its full name",toa.fitName);
+            assertTrue("the tooltip starts with the full raid name: "+toa.tip,
+                toa.tip.startsWith("Tombs of Amascut \u00b7 "));
+            assertTrue("the tooltip keeps the duration: "+toa.tip,
+                toa.tip.matches("Tombs of Amascut \u00b7 .+"));
+        });
+    }
     void edt(Runnable task) throws Exception {SwingUtilities.invokeAndWait(task);}
     SidebarPanel panel(Engine engine) {var panel=new SidebarPanel(engine,ReviewFixesTest.CONFIG,null,null,null);panel.active=true;return panel;}
     @Test public void noHistoryHidesFourthTab() throws Exception {edt(()->{var panel=panel(ReviewFixesTest.engine());panel.refreshNow();assertEquals(3,panel.shell.tabs.getComponentCount());});}

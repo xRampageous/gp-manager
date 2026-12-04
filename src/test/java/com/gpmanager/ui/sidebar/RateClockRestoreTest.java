@@ -207,9 +207,11 @@ public class RateClockRestoreTest {
             javax.swing.JButton reset = buttons.stream().filter(b -> b.getText().equals("Reset")).findFirst().get();
             javax.swing.JButton target = buttons.stream().filter(b -> b.getText().equals("Target…")).findFirst().get();
             javax.swing.JButton cancel = buttons.stream().filter(b -> b.getText().equals("Cancel")).findFirst().get();
-            assertEquals(3, buttons.size());
-            assertSame("all three choices share the footer", reset.getParent(), cancel.getParent());
+            javax.swing.JButton discard = buttons.stream().filter(b -> b.getText().equals("Discard")).findFirst().get();
+            assertEquals(4, buttons.size());
+            assertSame("all four choices share the footer", reset.getParent(), cancel.getParent());
             assertSame(target.getParent(), cancel.getParent());
+            assertSame(discard.getParent(), cancel.getParent());
             for (int width : new int[]{173, 185, 260}) {
                 DirectHeaderControlsTest.size(panel.shell.sheet, width);
                 assertTrue("compact sheet at " + width, panel.shell.sheet.getHeight() <= 220);

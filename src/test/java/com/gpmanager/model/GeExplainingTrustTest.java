@@ -11,20 +11,20 @@ public class GeExplainingTrustTest
     @Test
     public void anAmbiguousSideCannotExplainAnItemLoss()
     {
-        GeCustodyLedger ledger = ledger(GeOffer.Side.AMBIGUOUS, GeOffer.CustodyConfidence.CONFIRMED);
+        GeCustodyLedger ledger = ledger(GeOffer.Side.AMBIGUOUS, GeOffer.Trust.CONFIRMED);
         assertNull(ledger.explaining(new Flow(ItemID.ABYSSAL_WHIP, "Abyssal whip", -1L, 1_000L, -1_000L)));
     }
 
     @Test
     public void aNonConfirmedOfferCannotExplainACancelledGain()
     {
-        GeCustodyLedger ledger = ledger(GeOffer.Side.SELL, GeOffer.CustodyConfidence.AMBIGUOUS);
+        GeCustodyLedger ledger = ledger(GeOffer.Side.SELL, GeOffer.Trust.AMBIGUOUS);
         ledger.records.get(0).cleared = true;
         ledger.records.get(0).offerState = "CANCELLED_SELL";
         assertNull(ledger.explaining(new Flow(ItemID.ABYSSAL_WHIP, "Abyssal whip", 1L, 1_000L, 1_000L)));
     }
 
-    private static GeCustodyLedger ledger(GeOffer.Side side, GeOffer.CustodyConfidence confidence)
+    private static GeCustodyLedger ledger(GeOffer.Side side, GeOffer.Trust confidence)
     {
         GeCustodyLedger ledger = new GeCustodyLedger();
         ledger.now = 2_000L;

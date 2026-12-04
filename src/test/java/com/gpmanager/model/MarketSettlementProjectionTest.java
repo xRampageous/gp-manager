@@ -209,7 +209,7 @@ public class MarketSettlementProjectionTest
             MarketRows.lifecycleOf(ambiguous));
 
         GeOffer legacy = sell(10, 0, 4, 28, 0, 0, 0, 0);
-        legacy.setConfidence(GeOffer.CustodyConfidence.LEGACY_UNBASED);
+        legacy.setConfidence(GeOffer.Trust.LEGACY_UNBASED);
         assertEquals(MarketRows.Lifecycle.UNAVAILABLE,
             MarketRows.lifecycleOf(legacy));
         assertEquals("unknown basis is never presented as a value", -1L,

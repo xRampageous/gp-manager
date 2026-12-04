@@ -119,6 +119,47 @@ public class ResetSafetyCopyTest
         }
     }
 
+    /** Delete Profile keeps My Grinds; only the financial history is destroyed. */
+    @Test
+    public void deleteProfileKeepsSavedGrinds() throws Exception
+    {
+        Path directory = temporary.newFolder().toPath();
+        try (Fixture fixture = new Fixture(directory))
+        {
+            Persistence persistence = fixture.persistence;
+            SavedState.SavedGrind grind = persistence.engine.saveGrind("Zulrah", 1_000_000L, null, true);
+            assertNotNull(grind);
+            assertFalse(grind.id().isEmpty());
+
+            Persistence.ResetOutcome reset = persistence.factoryReset(NOW + 1_000L, false);
+            assertTrue(reset.getDetail(), reset.isApplied());
+            assertNull("the financial history still clears", persistence.engine.session());
+
+            SavedState.SavedGrind kept = persistence.engine.plan(grind.id());
+            assertNotNull("the saved Grind survives Delete Profile", kept);
+            assertEquals("Zulrah", kept.name());
+            assertTrue("its favourite flag survives", kept.favorite);
+
+            assertEquals(1, persistence.engine.savedState().savedGrinds().size());
+            SavedState.SavedGrind saved = persistence.engine.savedState().savedGrinds().get(0);
+            assertEquals("the saved payload keeps the same id", grind.id(), saved.id());
+            assertEquals("Zulrah", saved.name());
+
+            // A fresh repository reads the committed profile: the Grind is durable, not just in memory.
+            assertTrue("the fresh profile saves after the reset", persistence.saveNow());
+            SessionRepository reopened = new SessionRepository(new Gson(),
+                FilepathTestSupport.root(directory), true);
+            reopened.bindIdentity(PROFILE);
+            SavedState reloaded = reopened.load();
+            assertNull("the reset clears the financial history on disk", reloaded.generalSession);
+            assertEquals(1, reloaded.savedGrinds().size());
+            SavedState.SavedGrind reloadedGrind = reloaded.savedGrinds().get(0);
+            assertEquals("the saved Grind survives a reload", grind.id(), reloadedGrind.id());
+            assertEquals("Zulrah", reloadedGrind.name());
+            assertTrue("its favourite flag survives a reload", reloadedGrind.favorite);
+        }
+    }
+
     @Test
     public void anEarlierBackupIsKeptAndResetWritesItsOwnCopy() throws Exception
     {

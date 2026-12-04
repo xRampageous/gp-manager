@@ -9,7 +9,6 @@ import com.gpmanager.ChargeDelta.CheckResult;
 import com.gpmanager.SavedState.PendingClaim;
 import net.runelite.api.gameval.*;
 import net.runelite.api.gameval.ItemID;
-import net.runelite.api.gameval.AnimationID;
 
 import static net.runelite.api.gameval.InventoryID.*;
 import static net.runelite.api.gameval.VarbitID.*;
@@ -152,6 +151,7 @@ public class GpManagerPlugin extends Plugin {
         try {
             var panel = new SidebarPanel(engine, config, itemManager, repository, storage);
             panel.spriteManager = spriteManager; GrindsController.bondPrice = () -> bondGp;
+            panel.markInviteSeen = this::markInviteSeen;
             panel.mutationOwner = clientThread::invoke; panel.bindPvp(() -> currentPvp);
             panel.bindLoggedIn(() -> loggedIn); panel.bindHopping(() -> previousState == HOPPING);
             var builder = new HudBuilder(config, (id, quantity) -> itemManager.getImage(id, quantity, false));
@@ -208,6 +208,11 @@ public class GpManagerPlugin extends Plugin {
         }
     }
 
+    /** The invite flag write runs on the client thread; its config listener reads client state. */
+    void markInviteSeen() {
+        clientThread.invokeLater(() -> configManager.setConfiguration(GpManagerConfig.GROUP, "discordInviteSeen", true));
+    }
+
     /** Removes the sidebar button and detaches presentation. */
     void removeUi() {
         hud = null;
@@ -222,7 +227,7 @@ public class GpManagerPlugin extends Plugin {
      * client access is legal; the EDT reads the cached sample through {@code currentPvp}.
      */
     void samplePvpState() {
-        var local = localPlayer();
+        var local = self();
         int skull = local == null ? SkullIcon.NONE : local.getSkullIcon();
         boolean possible = pvp.context.isDangerous(), skulled = skull != SkullIcon.NONE,
             protect = varbit(PRAYER_PROTECTITEM) == 1;
@@ -250,7 +255,7 @@ public class GpManagerPlugin extends Plugin {
     }
 
     void rememberBag(ItemContainer bag) {
-        var contents = numberMap();
+        var contents = nums();
         for (Item item : bag.getItems())
             if (item != null && item.getId() > 0 && item.getQuantity() > 0)
                 contents.merge(item.getId(), (long) item.getQuantity(), Long::sum);
@@ -361,7 +366,7 @@ public class GpManagerPlugin extends Plugin {
                     if (online) storage.switchProfile(identityAtStart);
                 });
         // History always loads and saves locally, isolated by account.
-        if (client.getGameState() == LOGGED_IN) beginOfferSeed(); installPresentation();
+        if (client.getGameState() == LOGGED_IN) beginOffer(); installPresentation();
         targets.bindPresentation(this::canIngest, this::interactionChanged);
         // startUp runs on the EDT; world type and the inventory baseline are client-thread reads.
         clientThread.invokeLater(() -> {
@@ -371,7 +376,7 @@ public class GpManagerPlugin extends Plugin {
     }
 
     protected void shutDown() {
-        engine.drop(CHECK_LINK);
+        engine.drop(CHECK);
         // The durable General tracker and any custom session are saved in
         // place. Shutdown must not turn either into history or merge owners.
         engine.pauseForLifecycle(now()); storage.shutdown(); experience.clear(); targets.clear();
@@ -450,13 +455,13 @@ public class GpManagerPlugin extends Plugin {
         // login. Re-priming the baseline there swallowed whatever changed on the way -- a teleport
         // tablet breaking never booked. Only the location-bound trackers reset on a load.
         if (state == LOADING) {
-            clearLocationState(); return;
+            clearLocation(); return;
         }
         if (state == LOGGED_IN && previous == LOADING) {
             activity.syncSession(); pulse(); return;
         }
         if (state != LOGGED_IN) {
-            offers.beginSeed(); seedTicks = 0; charges.resetTransient(); clearLocationState();
+            offers.beginSeed(); seedTicks = 0; charges.resetTransient(); clearLocation();
             idle.clear();
             // A resolved key-chest click or death-key snapshot never crosses a logout or hop.
             if (engine != null) engine.claims.clearEvidence();
@@ -464,7 +469,7 @@ public class GpManagerPlugin extends Plugin {
             net.clear();
         }
         if (state == LOGGED_IN) {
-            beginOfferSeed(); storage.syncIdentityAsync(); pulse();
+            beginOffer(); storage.syncIdentityAsync(); pulse();
         } else if (state == LOGIN_SCREEN || state == HOPPING) {
             experience.clear();
             if (storage.isTrackingReady()) {
@@ -501,7 +506,7 @@ public class GpManagerPlugin extends Plugin {
     public void onAccountHashChanged(AccountHashChanged event) {
         beginOwnerSwitch();
         if (client.getAccountHash() == -1) {
-            storage.hashInvalidatedAsync(); syncOwnerScope();
+            storage.hashInvalidatedAsync(); syncOwner();
         } else storage.syncIdentityAsync();
         pulse();
     }
@@ -512,14 +517,14 @@ public class GpManagerPlugin extends Plugin {
      */
     void beginOwnerSwitch() {
         containers.ownerSwitch(); net.clear(); takeAt = -1; storage.fence();
-        combat = 0; hurtTick = -1; beginOfferSeed(); charges.resetOwner(); targets.clear();
+        combat = 0; hurtTick = -1; beginOffer(); charges.resetOwner(); targets.clear();
         // A key-chest click, a death-key snapshot or a visible loot chest belongs to the owner
         // that produced it; the tick decay is fenced here, so clear it at the boundary.
         if (engine != null) engine.claims.clearEvidence();
     }
 
     /** Region load / logout: location-bound trackers reset; the baseline does not. */
-    void clearLocationState() {
+    void clearLocation() {
         targets.clear(); zones.reset();
     }
 
@@ -545,7 +550,7 @@ public class GpManagerPlugin extends Plugin {
         }
         if (loginAutoStart) engine.resume(now, LIFECYCLE, IDLE, RECOVERY);
         else engine.resume(now, LIFECYCLE);
-        rebaseline(); activity.syncSession(); syncOwnerScope(); pulse();
+        rebaseline(); activity.syncSession(); syncOwner(); pulse();
     }
 
     /**
@@ -557,13 +562,13 @@ public class GpManagerPlugin extends Plugin {
     }
 
     /** Same-turn owner rebind so a custom start/finish or account switch never lingers one tick. */
-    void syncOwnerScope() {
+    void syncOwner() {
         String scope = storage != null && storage.isTrackingReady()
                         ? String.valueOf(System.identityHashCode(engine.session())) : "held";
         ownerScopeChanged(scope);
     }
 
-    void beginOfferSeed() {
+    void beginOffer() {
         offers.beginSeed();
         // Hide the prior profile's observations until a fresh complete seed arrives.
         // Give RuneLite time to deliver the documented EMPTY-slot replay and
@@ -590,7 +595,7 @@ public class GpManagerPlugin extends Plugin {
             // Schema-104 custody baseline: resume exact persisted lifecycles, quarantine offers
             // first seen already open, and never replay pre-existing progress as a fill.
             // Progress made while the client was away is taken from the slot once, here.
-            engine.seedGeSlots(this.offers.snapshots(), now(), this::geOfferName);
+            engine.seedGeSlots(this.offers.snapshots(), now(), this::geOffer);
             for (int slot = 0; slot < offers.length; slot++) {
                 int id = slot < 6 ? TRADINGPOST_SELL_0 + slot : slot == 6 ? GE_COLLECT_6 : GE_COLLECT_7;
                 geBox(id, container(id));
@@ -673,9 +678,9 @@ public class GpManagerPlugin extends Plugin {
      * so a looting-bag pickup never inherits another source's quantity as bag stock.
      */
     void bagSettle() {
-        var missing = numberMap(); var due = engine.events.all(BAG_GAIN); due.removeIf(e -> tick() <= e.at);
+        var missing = nums(); var due = engine.events.all(BAG_GAIN); due.removeIf(e -> tick() <= e.at);
         due.sort((a, b) -> Boolean.compare(a.flag, b.flag));
-        for (var e : due) missing.put(e.item, sum(e.qty, missing.getOrDefault(e.item, e.held - inventoryQuantity(e.item))));
+        for (var e : due) missing.put(e.item, sum(e.qty, missing.getOrDefault(e.item, e.held - inventory(e.item))));
         for (var e : due) {
             missing.merge(e.item, -engine.bagged(e, positive(missing.get(e.item))), SafeMath::sum); e.qty = 0;
         }
@@ -685,7 +690,7 @@ public class GpManagerPlugin extends Plugin {
     Map<Integer, Long> lastPack = Map.of();
 
     /** Fish counted into the trawling nets and not yet taken into the pack, by item. */
-    final Map<Integer, Long> net = numberMap();
+    final Map<Integer, Long> net = nums();
 
     /** The pack before a "take from the net" line, that line's tick, and what the nets held then. */
     Map<Integer, Long> beforeTake = Map.of(), taking = Map.of(); int takeAt = -1;
@@ -698,7 +703,7 @@ public class GpManagerPlugin extends Plugin {
      */
     void handover() {
         taking.replaceAll((id, held) -> {
-            long moved = max(0, min(held, inventoryQuantity(id) - amount(beforeTake, id)));
+            long moved = max(0, min(held, inventory(id) - amount(beforeTake, id)));
             engine.bagged(id, -moved); beforeTake.merge(id, moved, Long::sum);
             if (!tookAll) net.computeIfPresent(id, (key, left) -> left - moved); return held - moved;
         });
@@ -726,13 +731,22 @@ public class GpManagerPlugin extends Plugin {
             return false;
         int source = containers.canonical(selected.getItemId()), target = containers.canonical(clicked.getItemId());
         if (source == ItemID.LOOTING_BAG) source = target; else if (target != ItemID.LOOTING_BAG) return false;
-        long held = inventoryQuantity(source); if (source == ItemID.LOOTING_BAG || held <= 0) return false;
+        long held = inventory(source); if (source == ItemID.LOOTING_BAG || held <= 0) return false;
         var e = engine.events.add(BAG_STORE, source, held, consumeTicks(), null); e.held = held; e.flag = true;
         return true;
     }
 
+    /**
+     * The bank interface is loaded, a bank-tag tab's items are visible, or a bank/deposit-box panel
+     * is visible. The tag tab hides the ordinary item panel and may arrive without its loaded event.
+     */
+    boolean banking() {
+        return bankInterfaceOpen || Widgets.isBankOpen(client)
+                || Widgets.visible(client, Bankmain.BANKTAGS_DISPLAY_ITEMS);
+    }
+
     void closeHiddenBank() {
-        if (!Widgets.isBankOpen(client)) engine.bankClosed();
+        if (!banking()) engine.bankClosed();
     }
 
     @Subscribe
@@ -763,7 +777,7 @@ public class GpManagerPlugin extends Plugin {
         // Observation only: custody owns offer-based classification through its item- and
         // side-scoped offer records. A passive progress or slot transition must never arm
         // MARKET context for whatever inventory change settles next.
-        engine.noteGeOffer(transition, geOfferName(observedItem), now());
+        engine.noteGeOffer(transition, geOffer(observedItem), now());
         // Fill progress is evidence only; money is booked from the settled inventory movement.
     }
 
@@ -790,14 +804,14 @@ public class GpManagerPlugin extends Plugin {
 
     @Subscribe
     public void onGraphicChanged(GraphicChanged event) {
-        if (skip(event) || event.getActor() != localPlayer()) return;
+        if (skip(event) || event.getActor() != self()) return;
         charges.spotAnims(event.getActor().getSpotAnims(), now());
     }
 
     @Subscribe
     public void onHitsplatApplied(HitsplatApplied event) {
         if (skip(event)) return; var hitsplat = event.getHitsplat(); if (hitsplat == null) return;
-        var self = localPlayer();
+        var self = self();
         if (self != null && event.getActor() == self) {
             // Incoming damage: the client names no attacker, so the honest attribution is an
             // engaged player on either side of the target. This keeps PvP death evidence alive
@@ -823,7 +837,7 @@ public class GpManagerPlugin extends Plugin {
 
     @Subscribe
     public void onAnimationChanged(AnimationChanged event) {
-        if (skip(event) || event.getActor() != localPlayer()) return;
+        if (skip(event) || event.getActor() != self()) return;
         int animation = event.getActor().getAnimation(); charges.onAnimation(animation, now());
         if (Spells.CAST_ANIMATIONS.containsKey(animation)) {
             int spell = client.getVarpValue(AUTOCAST_SPELL_OBJ);
@@ -892,7 +906,7 @@ public class GpManagerPlugin extends Plugin {
         // does not show, so the engine books the difference (owner live 2026-10-16).
         var award = pattern("bag-reward").matcher(message);
         if (award.matches() && carries(ItemID.LOOTING_BAG_OPEN)) {
-            var items = numberMap();
+            var items = nums();
             bagAward(award.group(1)).forEach((name, quantity) -> {
                                 for (var price : lookup.find(name))
                                     if (price.getName().equalsIgnoreCase(name)) {
@@ -914,7 +928,7 @@ public class GpManagerPlugin extends Plugin {
             return;
         // Any unrelated chat between click and numeric response makes the target
         // association uncertain; the next Check must establish fresh intent.
-        engine.drop(CHECK_LINK);
+        engine.drop(CHECK);
         // The Guardians of the Rift pool's left-click deposit resolves a few ticks after the
         // click, outside the menu's correlation window; its own line marks the custody
         // (owner 2026-10-13).
@@ -1047,7 +1061,7 @@ public class GpManagerPlugin extends Plugin {
         // Bank on the GE collection box sends the remaining item stack directly to the bank, so
         // no inventory callback follows; the offer itself supplies the exact quantity.
         if ("bank".equals(option) && ge) {
-            engine.noteGeBanked(identifier, geOfferName(identifier), now()); if (sidebar != null) sidebar.refresh();
+            engine.noteGeBanked(identifier, geOffer(identifier), now()); if (sidebar != null) sidebar.refresh();
         }
         if ("revert".equals(option) || "dismantle".equals(option))
             engine.dismantle(dismantling = identifier);
@@ -1091,7 +1105,7 @@ public class GpManagerPlugin extends Plugin {
             int id = containers.canonical(event.getId());
             engine.events.drop(GROUND_CLICK, v -> v.item != id);
             var e = engine.events.add(GROUND_CLICK, id, 1, 5, null);
-            e.at = tick(); e.x = event.getParam0(); e.y = param; e.held = inventoryQuantity(id);
+            e.at = tick(); e.x = event.getParam0(); e.y = param; e.held = inventory(id);
             // A separate pickup ends this item's earlier collection, including any excess upper
             // bound left by a partial hold empty. Other fish can still arrive in later callbacks.
             if (takeAt == tick()) {
@@ -1137,7 +1151,7 @@ public class GpManagerPlugin extends Plugin {
         var retrieval = BossRetrievalCatalogue.serviceFor(option, target);
         if (retrieval != null) {
             // Long window: dialogue + confirm + coins + items can take several ticks.
-            boolean armed = engine.death.noteReclaimIntent(retrieval, max(CORRELATION_TICKS * 4, stableTicks(30)));
+            boolean armed = engine.death.noteReclaimIntent(retrieval, max(CORRELATION_TICKS * 4, stable(30)));
             if (armed) {
                 activity.observe("Death reclaim", true); return;
             }
@@ -1170,7 +1184,7 @@ public class GpManagerPlugin extends Plugin {
         // treating a bank action as a hard neutral transfer. Direct withdraw clicks latch too:
         // the bank can close before its inventory change stabilizes or its BANK callback arrives.
         // Withdraw-X only opens a quantity prompt; its BANK callback proves the actual movement.
-        if ((bankInterfaceOpen || Widgets.isBankOpen(client)) && (has(joined, "bank", "deposit")
+        if (banking() && (has(joined, "bank", "deposit")
                         || option.startsWith("withdraw") && !"withdraw-x".equals(option))) {
             active();
             if (joined.contains("deposit box"))
@@ -1216,7 +1230,7 @@ public class GpManagerPlugin extends Plugin {
     }
 
     /** The configured stabilization ticks plus {@code a}. */
-    int stableTicks(int extra) {
+    int stable(int extra) {
         return config.stabilizationTicks() + extra;
     }
 
@@ -1230,15 +1244,15 @@ public class GpManagerPlugin extends Plugin {
      * window.
      */
     int consumeTicks() {
-        return max(CORRELATION_TICKS * 2, stableTicks(16));
+        return max(CORRELATION_TICKS * 2, stable(16));
     }
 
     /** MARKET context lifetime for GE / player-trade inventory settlement. */
     int marketTicks() {
-        return max(CORRELATION_TICKS * 2, stableTicks(8));
+        return max(CORRELATION_TICKS * 2, stable(8));
     }
 
-    static final int LOOT_MEMORY_TICKS = 50; // a drop stays matchable for 30 s
+    static final int LOOT_MEMORY = 50; // a drop stays matchable for 30 s
 
     @Subscribe
     public void onNpcLootReceived(NpcLootReceived event) {
@@ -1249,7 +1263,7 @@ public class GpManagerPlugin extends Plugin {
             activity.observe(npc, true); engine.recordAction(npc);
             if (builder != null) builder.tray.kill(npc);
         }
-        engine.markLoot(expectedLoot(event.getItems()), LOOT_MEMORY_TICKS, "Loot from " + npc, npc);
+        engine.markLoot(expectedLoot(event.getItems()), LOOT_MEMORY, "Loot from " + npc, npc);
         offerReward(false, npc, event.getItems(), 1);
     }
 
@@ -1280,16 +1294,16 @@ public class GpManagerPlugin extends Plugin {
     public void onPlayerLootReceived(PlayerLootReceived event) {
         if (!canIngest()) return; markPlay();
         // A safe arena kill (LMS, Castle Wars, PvP Arena) is never a dangerous-PvP encounter.
-        if (pvp.sample(localPlayer()).isSafe()) return; activity.observe("PKing", true);
+        if (pvp.sample(self()).isSafe()) return; activity.observe("PKing", true);
         if (!config.enablePkTracking()) return;
         // PvP keeps your own results only; opponent names are never stored (SIDEBAR_SPEC.md §6b).
-        engine.markPkLoot(expectedLoot(event.getItems()), LOOT_MEMORY_TICKS, now()); persist();
+        engine.markPkLoot(expectedLoot(event.getItems()), LOOT_MEMORY, now()); persist();
         combat = 0; hurtTick = -1;
     }
 
     @Subscribe
     public void onInteractingChanged(InteractingChanged event) {
-        var self = localPlayer();
+        var self = self();
         if (event.getSource() == self) {
             if (event.getTarget() instanceof NPC)
                 // Use the existing authorized lifecycle for an actual interaction, never a menu
@@ -1313,7 +1327,7 @@ public class GpManagerPlugin extends Plugin {
 
     @Subscribe
     public void onActorDeath(ActorDeath event) {
-        long owner = engine.events.owner; var player = localPlayer();
+        long owner = engine.events.owner; var player = self();
         // A staged death in the Gauntlet or the PvP tutorial loses nothing (owner 2026-10-09).
         if (!canIngest() || player == null || event.getActor() != player || zones.isInside()
                 || MinigameHints.pvpTutorial(regionId()))
@@ -1375,7 +1389,7 @@ public class GpManagerPlugin extends Plugin {
     }
 
     Map<Integer, Long> expectedLoot(Collection<ItemStack> items) {
-        var expected = numberMap();
+        var expected = nums();
         for (var item : items)
             if (item != null && item.getId() >= 0 && item.getQuantity() > 0)
                 expected.merge(lookup == null ? item.getId() : lookup.canon(item.getId()),
@@ -1416,9 +1430,9 @@ public class GpManagerPlugin extends Plugin {
         try {
             quantity = digits(normalize(count.getText())); fee = digits(money.group(1));
         } catch (NumberFormatException ignored) { return; }
-        if (quantity <= 0 || quantity > inventoryQuantity(ItemID.OSRS_BOND_UNTRADEABLE) || fee <= 0) return;
+        if (quantity <= 0 || quantity > inventory(ItemID.OSRS_BOND_UNTRADEABLE) || fee <= 0) return;
         markPlay(true); if (!engine.live()) return;
-        engine.events.add(BOND_PAYMENT, toInt(quantity), fee, 50, null).held = inventoryQuantity(ItemID.COINS);
+        engine.events.add(BOND_PAYMENT, toInt(quantity), fee, 50, null).held = inventory(ItemID.COINS);
     }
 
     /**
@@ -1452,16 +1466,16 @@ public class GpManagerPlugin extends Plugin {
     }
 
     Map<Integer, Long> counts(ItemContainer container) {
-        var counts = numberMap(); containers.mergeContainer(counts, container); return counts;
+        var counts = nums(); containers.mergeContainer(counts, container); return counts;
     }
 
-    long inventoryQuantity(int item) {
+    long inventory(int item) {
         return amount(counts(container(INV)), item);
     }
 
     /** The Agility course the player stands in, or null outside one. */
     String course() {
-        var local = localPlayer();
+        var local = self();
         return local == null || local.getWorldLocation() == null ? null
                         : AgilityCourses.courseName(local.getWorldLocation().getRegionID());
     }
@@ -1469,7 +1483,7 @@ public class GpManagerPlugin extends Plugin {
     /** The taken item vanished beside you while an open bag was carried: it may be in the bag. */
     @Subscribe
     public void onItemDespawned(ItemDespawned event) {
-        var local = localPlayer();
+        var local = self();
         var item = event.getItem();
         Point at = event.getTile() == null ? null : event.getTile().getSceneLocation();
         var e = item == null ? null : engine.events.peek(GROUND_CLICK, v -> v.item == containers.canonical(item.getId()));
@@ -1537,7 +1551,7 @@ public class GpManagerPlugin extends Plugin {
         if (fee != null && fee.owner == engine.events.owner && tick() - fee.at > 2) engine.fee(fee, now());
         bagSettle(); pipePickups(); engine.tickAutoStart(now()); engine.tickMilestone(now());
         advanceGeOfferSeed(); activity.syncSession(); raidActivity();
-        boolean bankOpen = Widgets.isBankOpen(client); var player = localPlayer(); pvp.sample(player);
+        boolean bankOpen = banking(); var player = self(); pvp.sample(player);
         samplePvpState(); var tile = player == null ? null : player.getWorldLocation();
         // An instance's real map region, as the Gauntlet and arena ids are (owner 2026-10-09).
         if (tile != null) applyNeutralZone(regionId()); servantTalk(); charges.drank(now());
@@ -1545,7 +1559,7 @@ public class GpManagerPlugin extends Plugin {
         // change is a purchase, an items-for-coins change a sale (owner 1.3.4).
         if (Widgets.visible(client, ChatLeft.UNIVERSE)
                 || Widgets.visible(client, Chatmenu.UNIVERSE) || Widgets.isShopOpen(client))
-            engine.events.put(DIALOGUE, 0, 1, stableTicks(4), null);
+            engine.events.put(DIALOGUE, 0, 1, stable(4), null);
         boolean activeAnimation = player != null && player.getAnimation() != -1,
             activeInteraction = player != null && player.getInteracting() != null;
         // Moving is not AFK: it holds off and lifts AFK pause, but never starts tracking (owner 1.5.0).
@@ -1554,7 +1568,7 @@ public class GpManagerPlugin extends Plugin {
         else if (moved) active(); else idleTick(afk);
         targets.onGameTick();
         if (bankOpen) {
-            engine.bankOpened(max(CORRELATION_TICKS, stableTicks(2)));
+            engine.bankOpened(max(CORRELATION_TICKS, stable(2)));
             // Rising edge only — Banking ends combat soft-stick so Dark wizard
             // cannot reappear the moment the bank closes.
             if (!bankReset) {
@@ -1616,12 +1630,12 @@ public class GpManagerPlugin extends Plugin {
         // leave:
         // nothing there, or just after, is profit or loss (owner 2026-10-09).
         if (MinigameHints.pvpTutorial(region))
-            engine.markTransfer("PvP tutorial", stableTicks(8));
+            engine.markTransfer("PvP tutorial", stable(8));
         var signal = zones.onRegion(region, varbit(BR_INGAME) == 1);
         if (signal == ZoneTracker.Signal.ENTERED) {
-            engine.beginNeutralZone(); engine.markTransfer(msg("zoneLeft"), stableTicks(4));
+            engine.beginNeutralZone(); engine.markTransfer(msg("zoneLeft"), stable(4));
         } else if (signal == ZoneTracker.Signal.INSIDE)
-            engine.markTransfer(msg("zoneStored"), stableTicks(4));
+            engine.markTransfer(msg("zoneStored"), stable(4));
         else if (signal == ZoneTracker.Signal.LEFT) engine.endNeutralZone(consumeTicks());
     }
 
@@ -1633,7 +1647,7 @@ public class GpManagerPlugin extends Plugin {
     void servantTalk() {
         if (!matches("servant", normalize(Widgets.text(client, ChatLeft.NAME)))
                 || !client.getTopLevelWorldView().isInstance()) return;
-        String line = normalize(Widgets.text(client, ChatLeft.TEXT)); engine.events.put(SERVANT, 0, 1, stableTicks(4), null);
+        String line = normalize(Widgets.text(client, ChatLeft.TEXT)); engine.events.put(SERVANT, 0, 1, stable(4), null);
         if (rule("sawmill", line))
             engine.events.put(SAWMILL, 0, 1, 200, null);
     }
@@ -1641,8 +1655,8 @@ public class GpManagerPlugin extends Plugin {
     int regionId() {
         int region = -1;
         try {
-            if (client != null && localPlayer() != null && localPlayer().getWorldLocation() != null)
-                region = WorldPoint.fromLocalInstance(client, localPlayer().getLocalLocation()).getRegionID();
+            if (client != null && self() != null && self().getWorldLocation() != null)
+                region = WorldPoint.fromLocalInstance(client, self().getLocalLocation()).getRegionID();
         } catch (Exception ignored) {
             // Live signals are best-effort.
         }
@@ -1707,7 +1721,7 @@ public class GpManagerPlugin extends Plugin {
         return client.getVarbitValue(id);
     }
 
-    Player localPlayer() {
+    Player self() {
         return client.getLocalPlayer();
     }
 
@@ -1837,7 +1851,7 @@ public class GpManagerPlugin extends Plugin {
 
     /** An offer's recorded name only counts once the composition resolved it; the
      * composition-less placeholder stays blank so a later resolved name can heal it. */
-    String geOfferName(int id) {
+    String geOffer(int id) {
         if (id <= 0 || lookup == null || lookup.composition(id) == null) return "";
         String name = itemName(id);
         return name == null || name.isBlank() || name.equals("null") || name.startsWith("Item ") ? "" : name;
@@ -1995,10 +2009,10 @@ class AgilityCourses {
 @Singleton
 @RequiredArgsConstructor(onConstructor_ = @Inject)
 class InteractionContextTracker {
-    static final long RELEASE_GRACE_MILLIS = 4000; final Client client;
+    static final long RELEASE_GRACE = 4000; final Client client;
     final Engine engine; final GpManagerConfig config;
     String owner = "", name = "", presented = ""; boolean npc, presentedCombat;
-    long releasedAt, targetAt; BooleanSupplier ingestion = () -> false;
+    long released, targetAt; BooleanSupplier ingestion = () -> false;
     BiConsumer<String, Boolean> presentation = (name, combat) -> {};
 
     void bindPresentation(BooleanSupplier ready, BiConsumer<String, Boolean> changed) {
@@ -2019,7 +2033,7 @@ class InteractionContextTracker {
      * NPC?", not "may the activity HUD show a name?".
      */
     boolean rawPvmContext() {
-        return ready() && npc && (releasedAt == 0 || now() - releasedAt < RELEASE_GRACE_MILLIS);
+        return ready() && npc && (released == 0 || now() - released < RELEASE_GRACE);
     }
 
     boolean ready() {
@@ -2045,7 +2059,7 @@ class InteractionContextTracker {
         } else if (target instanceof Player)
             // Opponent names are never display evidence; PvP reads as its activity.
             set("", false);
-        else releasedAt = now();
+        else released = now();
     }
 
     /** Scenery is never an activity; any other intentional action cancels a non-combat target. */
@@ -2064,7 +2078,7 @@ class InteractionContextTracker {
     /** Release grace expiry for non-combat targets; a combat target lives out the label timeout. */
     void onGameTick() {
         long now = now();
-        if (releasedAt != 0 && now - releasedAt >= RELEASE_GRACE_MILLIS && !npc) {
+        if (released != 0 && now - released >= RELEASE_GRACE && !npc) {
             set("", false); return;
         }
         if (npc && !empty(name) && targetAt != 0 && now - targetAt >= max(1000, config.activityLabelSeconds() * 1000))
@@ -2072,7 +2086,7 @@ class InteractionContextTracker {
     }
 
     void set(String next, boolean combat) {
-        String n = string(next).trim(); releasedAt = 0; if (!n.isEmpty()) targetAt = now();
+        String n = string(next).trim(); released = 0; if (!n.isEmpty()) targetAt = now();
         boolean changed = !n.equals(name) || combat != npc; name = n; npc = combat;
         // The raw target is recorded even with detection off (death safety); the activity label
         // only follows the display setting, and turning it off blanks a label already shown.
@@ -2238,7 +2252,7 @@ enum PvpContext {
  * the receipts carrying its id (loot less the supplies attached to it). While those receipts are
  * live the best kill is read from them, so a correction or undo shows at once.
  */
-class PkTally extends SaveCopies {
+class PkTally extends Copy {
     static final String KILL = "kill:", DEATH = "death:";
 
     int kills, deaths;
@@ -2360,7 +2374,7 @@ class SnapshotFactory {
     /** Confirmed coal-bag stock, or -1 until Check/fill/empty says how much it holds. */
     int coalBag = -1;
     /** Inventory before this tick's bag inference, and the smithing/chat evidence for it. */
-    Map<Integer, Long> coalBefore = Map.of(); int coalTick = -1, coalXp = -1, coalCount;
+    Map<Integer, Long> coalBefore = Map.of(); int coalTick = -1, coalXp = -1, coal;
     /** Quiver ammo by tick: the client strips the kit a tick or two before ActorDeath. */
     final ArrayDeque<Map<Integer, Long>> quiverHistory = new ArrayDeque<>();
     int quiverTick = -1;
@@ -2385,7 +2399,7 @@ class SnapshotFactory {
 
     /** Login, hop or owner boundary: neither hidden stock survives without a fresh game signal. */
     void resetStocks() {
-        coalBag = -1; coalBefore = Map.of(); coalTick = coalXp = -1; coalCount = 0; zorya = 0;
+        coalBag = -1; coalBefore = Map.of(); coalTick = coalXp = -1; coal = 0; zorya = 0;
         quiverHistory.clear(); quiverTick = -1;
     }
 
@@ -2397,7 +2411,7 @@ class SnapshotFactory {
         }
         if (matches("coal-bag-empty", message) || matches("coal-bag-bank", message)) {
             coalBag = 0; coalBefore = Map.of();
-        } else if (matches("coal-mined", message)) coalCount++;
+        } else if (matches("coal-mined", message)) coal++;
     }
 
     /** Zorya's tome charges from chat; 0 is also its dead varbit (owner recording 2026-12-01). */
@@ -2418,7 +2432,7 @@ class SnapshotFactory {
      *     them when the bag is opened, so they would drift.
      */
     Snapshot capture(boolean includeEquipment, boolean includePouch) {
-        var counts = numberMap(); mergeContainer(counts, client.getItemContainer(INV));
+        var counts = nums(); mergeContainer(counts, client.getItemContainer(INV));
         if (includeEquipment) {
             var gear = client.getItemContainer(WORN); mergeContainer(counts, gear);
             // Blue Moon's Weapon Freeze holds the weapon in ice until it is punched free (or
@@ -2458,7 +2472,7 @@ class SnapshotFactory {
         // A carried item that holds its charges as items (stored_charges.tsv: the ash sanctifier,
         // Obligator, archivist's folio, Zorya's tome) counts them as those items, so charging nets
         // to zero and each spent charge is a cost.
-        mergeStoredCharges(counts); return new Snapshot(cash(counts));
+        mergeCharges(counts); return new Snapshot(cash(counts));
     }
 
     /** Item, charge varbit, charges per set, then quantity/item pairs (stored_charges.tsv). */
@@ -2477,13 +2491,13 @@ class SnapshotFactory {
      * event.
      */
     Snapshot captureDeathHeld() {
-        var counts = numberMap(); mergeContainer(counts, client.getItemContainer(INV));
+        var counts = nums(); mergeContainer(counts, client.getItemContainer(INV));
         mergeContainer(counts, client.getItemContainer(WORN)); return new Snapshot(cash(counts));
     }
 
     /** Ownership at death includes stored charges and the pre-death quiver varps. */
     Snapshot captureDeathOwned() {
-        var counts = new HashMap<>(captureDeathHeld().items); mergeStoredCharges(counts, true);
+        var counts = new HashMap<>(captureDeathHeld().items); mergeCharges(counts, true);
         if (!quiverHistory.isEmpty()) {
             var history = new ArrayList<>(quiverHistory);
             history.get(max(0, history.size() - 3)).forEach((id, qty) -> counts.merge(id, qty, Long::sum));
@@ -2491,9 +2505,9 @@ class SnapshotFactory {
         return new Snapshot(counts);
     }
 
-    void mergeStoredCharges(Map<Integer, Long> counts) { mergeStoredCharges(counts, false); }
+    void mergeCharges(Map<Integer, Long> counts) { mergeCharges(counts, false); }
 
-    void mergeStoredCharges(Map<Integer, Long> counts, boolean death) {
+    void mergeCharges(Map<Integer, Long> counts, boolean death) {
         // A counter shared by alternative items (the celestial ring and signet) is one pool.
         var read = new HashSet<Integer>();
         for (int[] row : STORED)
@@ -2521,7 +2535,7 @@ class SnapshotFactory {
     /** A known bag count moves with measured ore→bar and loose-coal deltas; unknown stays unknown. */
     void inferCoalBag(Map<Integer, Long> counts) {
         if (!hasBag(counts)) {
-            coalBag = -1; coalBefore = Map.of(); coalTick = coalXp = -1; coalCount = 0; return;
+            coalBag = -1; coalBefore = Map.of(); coalTick = coalXp = -1; coal = 0; return;
         }
         int tick = client.getTickCount(); if (tick == coalTick) return; coalTick = tick;
         int xp = client.getSkillExperience(Skill.SMITHING);
@@ -2541,13 +2555,13 @@ class SnapshotFactory {
                 coalBag = spent <= coalBag ? coalBag - (int) spent : -1;
             }
             ItemContainer bag = client.getItemContainer(INV);
-            if (coalBag >= 0 && coalCount > 0 && bag != null && stream(bag.getItems())
+            if (coalBag >= 0 && coal > 0 && bag != null && stream(bag.getItems())
                     .anyMatch(item -> item != null && item.getId() == ItemID.COAL_BAG_OPEN))
                 coalBag = min(any(counts.keySet(), id -> id == ItemID.SKILLCAPE_SMITHING
                         || id == ItemID.SKILLCAPE_SMITHING_TRIMMED || id == ItemID.SKILLCAPE_MAX
-                        || id == ItemID.SKILLCAPE_MAX_WORN) ? 36 : 27, coalBag + coalCount);
+                        || id == ItemID.SKILLCAPE_MAX_WORN) ? 36 : 27, coalBag + coal);
         }
-        coalBefore = new HashMap<>(counts); coalXp = xp; coalCount = 0;
+        coalBefore = new HashMap<>(counts); coalXp = xp; coal = 0;
     }
 
     /** The quiver's ammo; the same read keeps six ticks for an ActorDeath after the client strips it. */
@@ -2620,7 +2634,7 @@ class Snapshot {
 
 
     Map<Integer, Long> diff(Snapshot previous) {
-        var result = numberMap(); var ids = new HashSet<>(items.keySet()); ids.addAll(previous.items.keySet());
+        var result = nums(); var ids = new HashSet<>(items.keySet()); ids.addAll(previous.items.keySet());
         for (var id : ids) {
             long current = amount(items, id),
                 previousQuantity = amount(previous.items, id), delta = current - previousQuantity;
@@ -2873,25 +2887,25 @@ class ChargeIntake {
     int eyeGraphic, eyeAnimation, eyeTick = -1, eyeWeapon; String eyeTarget;
 
     /** A melee hit awaiting its same-tick XP confirmation, so a login's first hit counts. */
-    int furyTick = -1;
+    int fury = -1;
 
     /** Eye charging mode per target identity: true when that staff's own line said runes, so
      * each cast then spends 2 death and 1 chaos. */
     final Map<String, Boolean> runes = new HashMap<>();
 
     /** How long an Uncharge click waits for its returned components: 50 ticks, 30 seconds. */
-    static final int RETURN_TICKS = 50;
+    static final int RETURN = 50;
 
     /** A Check command has one physical target and a short inclusive client-tick window. */
     Observation checkIntent() {
-        return engine.peek(CHECK_LINK);
+        return engine.peek(CHECK);
     }
 
     boolean startCheck(ChargedItem variant, String id, int tick, int ticks) {
-        engine.drop(CHECK_LINK);
+        engine.drop(CHECK);
         if (variant == null || !variant.implemented || blank(id) || ticks <= 0)
             return false;
-        var e = engine.events.add(CHECK_LINK, -1, 1, ticks, null); e.variant = variant; e.id = id; e.at = tick + ticks;
+        var e = engine.events.add(CHECK, -1, 1, ticks, null); e.variant = variant; e.id = id; e.at = tick + ticks;
         return true;
     }
 
@@ -2899,7 +2913,7 @@ class ChargeIntake {
         var e = checkIntent();
         String id = e != null && tick <= e.at && read != null && read.supported && read.variant == e.variant ? e.id
                         : null;
-        engine.drop(CHECK_LINK); return id;
+        engine.drop(CHECK); return id;
     }
 
     /**
@@ -2909,9 +2923,9 @@ class ChargeIntake {
      * the vial).
      */
     void resetTransient() {
-        blessing = -1; engine.drop(CHECK_LINK); eyeGraphics.clear(); eyeAnimations.clear();
+        blessing = -1; engine.drop(CHECK); eyeGraphics.clear(); eyeAnimations.clear();
         eyeGraphic = 0; eyeAnimation = 0; eyeTick = -1; eyeWeapon = 0;
-        eyeTarget = null; furyTick = -1; runes.clear(); dart = -1;
+        eyeTarget = null; fury = -1; runes.clear(); dart = -1;
         engine.drop(UNCHARGE); attack = -1; engine.resetChecks(null); engine.clearChargeLoad();
     }
 
@@ -2996,7 +3010,7 @@ class ChargeIntake {
                 // A mode switch's vanished component is a load or unload, never spend.
                 return null;
         }
-        var lost = flowList();
+        var lost = fresh();
         for (var component : delta.componentDeltas) {
             Flow loss = chargeFlow(read.variant, component.itemId, component.quantityDelta, now, false);
             if (loss == null) return null; lost.add(loss);
@@ -3034,9 +3048,9 @@ class ChargeIntake {
         }
         attackXp |= melee; otherXp |= other;
         attackUntil = otherXp ? -1 : attackXp ? tick + 8 : attackUntil;
-        if (melee && furyTick == tick) {
+        if (melee && fury == tick) {
             // The hit that opened this fight lands before its XP in the same tick.
-            furyTick = -1; if (furyAmulet() != null) bookFury(now);
+            fury = -1; if (furyAmulet() != null) bookFury(now);
         }
     }
 
@@ -3054,7 +3068,7 @@ class ChargeIntake {
     }
 
     /** The doses a chug drank this tick, booked as one row on the next game tick. */
-    final List<Flow> drank = flowList();
+    final List<Flow> drank = fresh();
 
     /**
      * A chug drinks one dose of every potion in the chugging barrel, never touching the inventory.
@@ -3150,7 +3164,7 @@ class ChargeIntake {
         }
         // Answering the Uncharge prompt keeps the return watch; any other action ends it, so a
         // declined prompt never turns later loot of the same runes or scales into a transfer.
-        if (!isDialogAnswer(event, option)) engine.drop(UNCHARGE);
+        if (!isDialog(event, option)) engine.drop(UNCHARGE);
         armCheck(event, option, target); armLoad(event, option);
         // The memoirs are charged at the Old Memorial: the runes move into the book (owner 1.2).
         if ("inspect".equals(option) && target.contains("old memorial"))
@@ -3281,7 +3295,7 @@ class ChargeIntake {
         if (damage > 0) {
             int tick = client.getTickCount();
             if (furyAmulet() != null)
-                if (furyMelee(tick)) bookFury(now); else furyTick = tick;
+                if (furyMelee(tick)) bookFury(now); else fury = tick;
 
         }
         if (variant == null) return;
@@ -3354,7 +3368,7 @@ class ChargeIntake {
     }
 
     /** How long after a pendant click its refusal message still cancels the estimate. */
-    static final long REFUSAL_WINDOW_MILLIS = 3000;
+    static final long REFUSAL_WINDOW = 3000;
 
     /** The newest pendant click's estimate, so a refusal can remove exactly that row (1.3.4). */
     String atesOwner, atesReceipt; long atesAt;
@@ -3366,7 +3380,7 @@ class ChargeIntake {
      */
     void refusedTeleport(long now) {
         String identity = atesOwner, id = atesReceipt; atesOwner = null; atesReceipt = null;
-        if (identity == null || id == null || now - atesAt > REFUSAL_WINDOW_MILLIS)
+        if (identity == null || id == null || now - atesAt > REFUSAL_WINDOW)
             return;
         engine.forfeitEstimate(identity, id);
     }
@@ -3472,7 +3486,7 @@ class ChargeIntake {
             long[] loss = dartLoss(cape == null || cape.getId() <= 0 ? "" : itemName(cape.getId()));
             accrueInto(variant, dart, loss[0], loss[1], recipe);
         }
-        var flows = flowList();
+        var flows = fresh();
         for (var entry : recipe.entrySet()) {
             Flow flow = chargeFlow(variant, entry.getKey(), -entry.getValue(), now, true); if (flow == null) return null;
             flows.add(flow);
@@ -3500,7 +3514,7 @@ class ChargeIntake {
      * contains identity only; any other menu action supersedes the pending link.
      */
     void armCheck(MenuOptionClicked event, String option, String target) {
-        engine.drop(CHECK_LINK); int raw = weaponId(event);
+        engine.drop(CHECK); int raw = weaponId(event);
         var variant = supported(raw); if (variant == null) variant = supportedForName(target);
         if ("configure-charges".equals(option)) {
             // The bank's Configure-Charges loads or removes charges with bank items the plugin
@@ -3522,12 +3536,12 @@ class ChargeIntake {
             if (variant.isCommittedLoad()) return;
             // The return is the player's own charge investment coming back: an
             // ownership-neutral transfer, never income (owner 2026-09-29).
-            markReturnTransfer();
+            markReturn();
             // Most weapons ask to confirm first, so the components can land long after this short
             // context: keep watching for them (watchReturn) instead of booking them as a gain.
             if (client != null) {
-                var e = engine.events.put(UNCHARGE, -1, 1, RETURN_TICKS, null); e.variant = variant;
-                e.at = client.getTickCount() + RETURN_TICKS; e.data = inventoryCounts();
+                var e = engine.events.put(UNCHARGE, -1, 1, RETURN, null); e.variant = variant;
+                e.at = client.getTickCount() + RETURN; e.data = inventoryCounts();
             }
             return;
         }
@@ -3543,31 +3557,43 @@ class ChargeIntake {
 
     /**
      * Each tick before booking: an Uncharge's own components landing make that change a transfer.
+     * The watch itself stays for its whole window, so a split return (astral, then nature) is still
+     * custody when the second stack lands (owner 2026-12-04).
      */
     void watchReturn() {
         var e = engine.peek(UNCHARGE); if (e == null || client == null) return;
         if (client.getTickCount() > e.at) {
             engine.drop(UNCHARGE); return;
         }
-        if (!returnLanded(e.variant, (Map<Integer, Long>) e.data, inventoryCounts(), this::itemName)) return;
-        markReturnTransfer(); engine.drop(UNCHARGE);
+        var before = (Map<Integer, Long>) e.data; var after = inventoryCounts();
+        if (returnLanded(e.variant, before, after, this::itemName)) markReturn();
+        // Advance the baseline every tick, so unrelated additive loot cannot poison the shape test.
+        e.data = after;
     }
 
     /** The returned charge is the player's own investment coming back: ownership-neutral. */
-    void markReturnTransfer() {
+    void markReturn() {
         transfer("charge-unload");
     }
 
-    /** A click that answers a chat dialog (the "Really uncharge?" Yes/No), not a new action. */
-    static boolean isDialogAnswer(MenuOptionClicked event, String option) {
-        return event.getMenuAction() == MenuAction.WIDGET_CONTINUE || "yes".equals(option) || "continue".equals(option);
+    /**
+     * A click that answers a chat dialog (the "Really uncharge?" Yes/No), not a new action. The real
+     * chatbox option carries a period ("Yes."), so it must still keep the return watch.
+     */
+    static boolean isDialog(MenuOptionClicked event, String option) {
+        return event.getMenuAction() == MenuAction.WIDGET_CONTINUE || "yes".equals(option)
+                || "yes.".equals(option) || "continue".equals(option);
     }
 
-    /** True when an item that loads this weapon (its scales, darts or runes) increased. */
+    /** True when a whole-use stack that loads this weapon (its scales, darts or runes) increased. */
     static boolean returnLanded(ChargedItem variant, Map<Integer, Long> before, Map<Integer, Long> after,
             IntFunction<String> names) {
-        return any(after.entrySet(), item -> item.getValue() > amount(before, item.getKey())
-                        && isLoadComponent(variant, item.getKey(), names.apply(item.getKey())));
+        return any(after.entrySet(), item -> {
+            long gained = item.getValue() - amount(before, item.getKey());
+            return gained > 0 && item.getKey() != ItemID.COINS
+                    && isLoadComponent(variant, item.getKey(), names.apply(item.getKey()))
+                    && gained % variant.recipe.getOrDefault(item.getKey(), 1L) == 0;
+        });
     }
 
     String itemName(int id) {
@@ -3577,7 +3603,7 @@ class ChargeIntake {
 
     /** Canonical inventory quantities, so noted or placeholder ids compare as the item itself. */
     Map<Integer, Long> inventoryCounts() {
-        var inventory = container(INV); var counts = numberMap(); if (inventory == null) return counts;
+        var inventory = container(INV); var counts = nums(); if (inventory == null) return counts;
         for (Item item : inventory.getItems()) {
             if (item == null || item.getId() <= 0 || item.getQuantity() <= 0) continue;
             int id = canonical(item.getId());
@@ -3596,7 +3622,7 @@ class ChargeIntake {
      */
     void armLoad(MenuOptionClicked event, String option) {
         // Answering the "How many charges?" prompt is part of the same load (owner 1.2).
-        if (isDialogAnswer(event, option)) return;
+        if (isDialog(event, option)) return;
         // A right-click Charge prompt arms its load in armCheck (the Tonalztics of Ralos).
         if ("charge".equals(option)) return;
         // On a widget-target click the clicked widget is the target; the item being used is the
@@ -4032,7 +4058,7 @@ class ChargeDelta {
         if (result != CheckResult.SPEND || variant == null || !variant.implemented || componentDeltas.isEmpty()
                 || losses == null || losses.size() != componentDeltas.size())
             return 0;
-        var expected = numberMap(); var actual = numberMap();
+        var expected = nums(); var actual = nums();
         long cost = 0;
         try {
             for (var component : componentDeltas) {
@@ -4079,7 +4105,7 @@ class MeasuredChargeReadTracker {
         /**
          * Component units loaded into the weapon since this read, which its next Check adds back.
          */
-        final Map<Integer, Long> loaded = numberMap();
+        final Map<Integer, Long> loaded = nums();
     }
 
     /**
@@ -4168,7 +4194,7 @@ class MeasuredChargeReadTracker {
  * snapshot. Chest contents never become durable provenance. Invoked only under the engine monitor.
  */
 class KeyClaims {
-    static final int OPEN_WINDOW_TICKS = 4, DEATH_WINDOW_TICKS = 8, CLAIM_EVIDENCE_TICKS = 4;
+    static final int OPEN_WINDOW = 4, DEATH_WINDOW_TICKS = 8, CLAIM_EVIDENCE_TICKS = 4;
     static final int[] KEY_ITEM_IDS = intColumn("loot_key_slots", 0),
         KEY_CONTAINER_IDS = intColumn("loot_key_slots", 1);
     static final String LOOT_KEY_NOTE = msg("lootKey"); List<PendingClaim> claims = new ArrayList<>();
@@ -4179,7 +4205,7 @@ class KeyClaims {
     /** A key loss seen while armed whose contents have not settled yet. */
     ChestOpen used;
 
-    Map<Integer, Long> keysAtDeath; int deathTicks;
+    Map<Integer, Long> keysAtDeath; int death;
     boolean visible; Map<Integer, Map<Integer, Long>> contents = new HashMap<>();
 
     /**
@@ -4287,19 +4313,19 @@ class KeyClaims {
     // -- Short-lived evidence --
     /** All transient evidence goes; the durable claims stay. */
     void clearEvidence() {
-        cancelChest(); keysAtDeath = null; deathTicks = 0; visible = false;
+        cancelChest(); keysAtDeath = null; death = 0; visible = false;
         contents.clear(); removed.clear();
     }
 
     synchronized void tick() {
         open = open == null || --open.ticks <= 0 ? null : open; used = used == null || --used.ticks <= 0 ? null : used;
-        if (deathTicks > 0 && --deathTicks == 0) keysAtDeath = null; removed.values().removeIf(removed -> --removed.ticks <= 0);
+        if (death > 0 && --death == 0) keysAtDeath = null; removed.values().removeIf(removed -> --removed.ticks <= 0);
     }
 
     /** Arms (or disarms) ordinary key-chest provenance from an actual chest object click. */
     synchronized boolean chestClick(String option, String target) {
-        var entry = KeyChestCatalogue.entryForMenu(option, target); used = null;
-        open = entry == null ? null : new ChestOpen(entry.keyItemId, 0, entry.chestName, OPEN_WINDOW_TICKS);
+        var entry = Chests.entryForMenu(option, target); used = null;
+        open = entry == null ? null : new ChestOpen(entry.keyItemId, 0, entry.chestName, OPEN_WINDOW);
         return open != null;
     }
 
@@ -4317,7 +4343,7 @@ class KeyClaims {
             if (sourced) cancelChest();
             else if (open != null && lost.size() == 1 && lost.containsKey(open.key)) {
                 // The key left before its contents: remember the use for a few ticks.
-                used = new ChestOpen(open.key, lost.get(open.key), open.chest, OPEN_WINDOW_TICKS); open = null;
+                used = new ChestOpen(open.key, lost.get(open.key), open.chest, OPEN_WINDOW); open = null;
             }
             return null;
         }
@@ -4328,7 +4354,7 @@ class KeyClaims {
             if (lost.size() != 1 || armed != null && armed.key != loss.getKey()) {
                 cancelChest(); return null;
             }
-            key = loss.getKey(); quantity = loss.getValue(); var entries = KeyChestCatalogue.entriesForKey(key);
+            key = loss.getKey(); quantity = loss.getValue(); var entries = Chests.entriesForKey(key);
             name = open != null && open.key == key ? open.chest : entries.size() == 1 ? entries.get(0).chestName : null;
             used = null;
         } else if (used != null) {
@@ -4339,7 +4365,7 @@ class KeyClaims {
             // relabel a later, unrelated key loss and contents change.
             open = null; return null;
         }
-        var sourceChest = sourced ? KeyChestCatalogue.forChest(sourceActivity) : null;
+        var sourceChest = sourced ? Chests.forChest(sourceActivity) : null;
         if (sourced && (sourceChest == null || !name.equalsIgnoreCase(sourceChest.chestName))) {
             cancelChest(); return null;
         }
@@ -4350,11 +4376,11 @@ class KeyClaims {
 
     synchronized void beginLocalDeath(Map<Integer, Long> keyInventory) {
         var keys = keys(keyInventory); keysAtDeath = keys.isEmpty() ? null : keys;
-        deathTicks = keysAtDeath == null ? 0 : DEATH_WINDOW_TICKS;
+        death = keysAtDeath == null ? 0 : DEATH_WINDOW_TICKS;
     }
 
     boolean settlingDeath() {
-        return keysAtDeath != null && deathTicks > 0;
+        return keysAtDeath != null && death > 0;
     }
 
     synchronized void setLootChestVisible(boolean visible) {
@@ -4434,7 +4460,7 @@ class KeyClaims {
             }
         }
         if (keysAtDeath.isEmpty()) {
-            keysAtDeath = null; deathTicks = 0;
+            keysAtDeath = null; death = 0;
         }
     }
 
@@ -4568,8 +4594,8 @@ class ClueCostPairing {
  * live acceptance must confirm consumption for those families.
  */
 @UtilityClass
-class KeyChestCatalogue {
-    final List<Entry> ENTRIES = SaveCopies.list(rows("key_chests"),
+class Chests {
+    final List<Entry> ENTRIES = Copy.list(rows("key_chests"),
                     row -> new Entry(parseInt(row[0]), row[1], Boolean.parseBoolean(row[2])));
 
     /** Catalogue entries for a key item; Larran's key has both chest variants. */
@@ -4623,7 +4649,7 @@ class KeyChestCatalogue {
 class DeferredClaims {
     /** A key/chest claim or a pouch. */
     static boolean of(int id) {
-        return KeyChestCatalogue.isDeferredKey(id) || POUCHES.contains(id);
+        return Chests.isDeferredKey(id) || POUCHES.contains(id);
     }
 
     /** Coin pouches and the Guardians of the Rift intricate pouch: contents book when opened. */
@@ -4640,7 +4666,7 @@ class RewardChestCatalogue {
 
     /** True when this LT/event name is a reward chest / raid / clue pool — not floor loot. */
     static boolean isRewardChest(String raw) {
-        if (blank(raw)) return false; if (KeyChestCatalogue.forChest(raw) != null) return true;
+        if (blank(raw)) return false; if (Chests.forChest(raw) != null) return true;
         String name = lower(raw); return any(RULES.values(), c -> has(name, c));
     }
 }
@@ -4659,7 +4685,7 @@ class LootKeyManifestReader {
         for (int index = 0; index < 5; index++) {
             int key = KeyClaims.keyItemId(index); var keyContents = client.getItemContainer(KeyClaims.keyContainerId(index));
             if (keyContents == null) continue;
-            var rawManifest = KeyClaims.manifestFromContainer(keyContents, this::isNestedContainerItem); var manifest = numberMap();
+            var rawManifest = KeyClaims.manifestFromContainer(keyContents, this::isNestedContainerItem); var manifest = nums();
             for (var item : rawManifest.entrySet()) {
                 int canonical = lookup == null ? item.getKey() : lookup.canon(item.getKey());
                 long quantity = item.getValue(); if (canonical <= 0 || quantity <= 0) continue;

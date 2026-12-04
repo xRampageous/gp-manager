@@ -19,6 +19,7 @@ import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -30,6 +31,7 @@ public class SaveFormatC3Test
 {
     private static final long NOW = System.currentTimeMillis();
     private static final TrackingIdentity ALICE = new TrackingIdentity("rsprofile.c3-a", 33);
+    private static final TrackingIdentity BOB = new TrackingIdentity("rsprofile.c3-b", 66);
 
     @Rule public TemporaryFolder temporary = new TemporaryFolder();
 
@@ -84,6 +86,11 @@ public class SaveFormatC3Test
         {
             return files.filter(path -> path.getFileName().toString().equals(name)).findFirst().orElseThrow();
         }
+    }
+
+    private static Path primary(Path directory, TrackingIdentity identity)
+    {
+        return FilepathTestSupport.path(repository(directory).scopeDir(identity)).resolve("sessions.json");
     }
 
     private static JsonObject json(Path path) throws IOException
@@ -237,6 +244,61 @@ public class SaveFormatC3Test
             assertFalse("a newer-format primary is never renamed as corruption",
                 files.anyMatch(path -> path.getFileName().toString().startsWith("sessions.corrupt-")));
         }
+    }
+
+    @Test
+    public void aNewerSchemaLoadsReadOnlyAndRefusesMutations() throws Exception
+    {
+        Path directory = temporary.newFolder().toPath();
+        seed(directory);
+        Path primary = file(directory, "sessions.json");
+        patch(primary, "schemaVersion", new com.google.gson.JsonPrimitive(SavedState.CURRENT_SCHEMA_VERSION + 1));
+        byte[] primaryBytes = Files.readAllBytes(primary);
+
+        try (Loaded loaded = new Loaded(directory))
+        {
+            assertNull("a newer schema is not read into a writable profile", loaded.engine.session());
+            assertTrue("a newer schema locks the profile", loaded.engine.readOnly());
+            assertFalse("a correction is refused", loaded.engine.correctEntries(
+                Collections.singletonList("row"), Correction.IGNORE));
+            assertFalse("the profile cannot be reset", loaded.disk.factoryReset(NOW, false).isApplied());
+            assertFalse("no write may be attempted", loaded.disk.saveNow());
+        }
+        assertArrayEquals("the newer-schema primary is untouched", primaryBytes, Files.readAllBytes(primary));
+    }
+
+    /**
+     * A newer-schema scope stays read-only each time it is loaded: visiting a writable profile in
+     * between must not unlock the newer file.
+     */
+    @Test
+    public void aNewerSchemaScopeStaysReadOnlyAcrossAWritableScope() throws Exception
+    {
+        Path directory = temporary.newFolder().toPath();
+        seed(directory);
+        SessionRepository bob = repository(directory);
+        bob.bindIdentity(BOB);
+        assertTrue(bob.save(new WriteIntent(BOB, bob.generation, bob.revision, state("Bob"), null)));
+
+        Path primary = primary(directory, ALICE);
+        patch(primary, "schemaVersion", new com.google.gson.JsonPrimitive(SavedState.CURRENT_SCHEMA_VERSION + 1));
+        byte[] primaryBytes = Files.readAllBytes(primary);
+
+        try (Loaded loaded = new Loaded(directory))
+        {
+            assertTrue("the newer schema opens read-only", loaded.engine.readOnly());
+            assertNull("and is never read into a writable profile", loaded.engine.session());
+
+            assertTrue("the writable profile loads between visits", loaded.disk.switchIdentity(BOB, true));
+            assertEquals("Bob", loaded.engine.session().name());
+            assertFalse("the writable profile is editable", loaded.engine.readOnly());
+
+            assertTrue("the newer-schema profile loads again", loaded.disk.switchIdentity(ALICE, true));
+            assertTrue("the newer schema is still read-only", loaded.engine.readOnly());
+            assertNull("and is still not read", loaded.engine.session());
+            assertFalse("no write may be attempted", loaded.disk.saveNow());
+        }
+        assertArrayEquals("the newer-schema primary is untouched", primaryBytes, Files.readAllBytes(primary));
     }
 
     @Test

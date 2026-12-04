@@ -390,7 +390,7 @@ public class HardcoreWorldGeTaxTest
         SavedState state = h.engine.savedState();
         assertEquals(110, state.schemaVersion);
 
-        SavedState copy = SaveCopies.copy(state);
+        SavedState copy = Copy.copy(state);
         assertEquals(Valuation.Economy.HARDCORE, copy.geCustody().get(0).economy);
         GeCustodyLedger adopted = new GeCustodyLedger();
         adopted.adoptFrom(h.engine.exchange);

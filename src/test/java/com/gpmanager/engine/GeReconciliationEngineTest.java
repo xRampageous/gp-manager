@@ -349,7 +349,7 @@ public class GeReconciliationEngineTest
         Harness h = new Harness();
         h.relog(new OfferSlots.Slot(1, BOUGHT, LOGS, 10, 10, 48, 480));
         assertEquals("no pre-logout snapshot: the completed offer cannot be dated",
-            GeOffer.CustodyConfidence.LEGACY_UNBASED, h.record(LOGS).getConfidence());
+            GeOffer.Trust.LEGACY_UNBASED, h.record(LOGS).getConfidence());
         assertTrue(h.counted().isEmpty());
     }
 
@@ -364,7 +364,7 @@ public class GeReconciliationEngineTest
         h.offer(0, BUYING, SHARK, 10, 8, 800, 6_400);
         assertNull("a different item in the same slot retires the old offer", h.record(LOGS));
         assertEquals("and starts a quarantined one, not progress",
-            GeOffer.CustodyConfidence.AMBIGUOUS, h.record(SHARK).getConfidence());
+            GeOffer.Trust.AMBIGUOUS, h.record(SHARK).getConfidence());
         assertTrue(h.counted().isEmpty());
     }
 

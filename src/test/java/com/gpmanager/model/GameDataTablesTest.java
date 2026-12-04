@@ -222,7 +222,7 @@ public class GameDataTablesTest
     public void keyChestEntriesKeepTheirOrder()
     {
         List<String> loaded = new ArrayList<>();
-        for (KeyChestCatalogue.Entry entry : FixtureReads.entries())
+        for (Chests.Entry entry : FixtureReads.entries())
         {
             loaded.add(entry.getKeyItemId() + "|" + entry.getChestName() + "|" + entry.isTradeable());
         }

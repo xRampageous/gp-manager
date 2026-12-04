@@ -249,7 +249,7 @@ public class RepricedBasisTest {
         gain(engine, NOW + 1);
         engine.recheck();
         var restored = engine(100, PriceSource.GRAND_EXCHANGE);
-        restored.restore(SaveCopies.copy(engine.savedState()), NOW + 100);
+        restored.restore(Copy.copy(engine.savedState()), NOW + 100);
         restored.recheck();
         coverage(restored, 1, 100);
         assertEquals(100, restored.metrics(NOW + 200).net);
@@ -262,7 +262,7 @@ public class RepricedBasisTest {
         var engine = engine(100, PriceSource.GRAND_EXCHANGE);
         gain(engine, NOW + 1);
         engine.recheck();
-        var originalOwner = SaveCopies.copy(engine.savedState());
+        var originalOwner = Copy.copy(engine.savedState());
         engine.restore(new SavedState(null, null, List.of()), NOW + 100);
         engine.recheck();
         coverage(engine, 0, 0);

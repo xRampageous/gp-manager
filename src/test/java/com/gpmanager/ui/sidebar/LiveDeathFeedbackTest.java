@@ -115,7 +115,8 @@ public class LiveDeathFeedbackTest {
         try {
             for(int width:new int[]{213,225,300})for(String mode:List.of("auto-safe","auto-danger","always-safe")){
                 var config=new GpManagerConfig(){@Override public PvpView pvpView(){
-                    return mode.equals("always-safe")?PvpView.Always:PvpView.Auto;}};
+                    return mode.equals("always-safe")?PvpView.Always:PvpView.Auto;}
+                    @Override public boolean discordInviteSeen(){return true;}};
                 var panel=new SidebarPanel(DeathViewTest.populated(),config,null,null,null);
                 panel.bindPvp(()->new PvpState(mode.equals("auto-danger"),false,false,75000));
                 var frame=new javax.swing.JFrame("Offline live feedback preview");

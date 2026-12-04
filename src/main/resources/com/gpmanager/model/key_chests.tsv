@@ -1,4 +1,4 @@
-# Key/chest pairs (OSRS Wiki; sources in KeyChestCatalogue). Order matters: a key's first row is its default chest.
+# Key/chest pairs (OSRS Wiki; sources in Chests). Order matters: a key's first row is its default chest.
 # key item id <TAB> chest name <TAB> key tradeable <TAB> RuneLite gameval ItemID name
 989	Crystal chest	true	CRYSTAL_KEY
 23951	Elven Crystal Chest	false	PRIF_CRYSTAL_KEY

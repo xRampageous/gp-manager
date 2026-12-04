@@ -228,7 +228,7 @@ public class CustodyHandoffDecisionTest {
 
     @Test public void detachedSavedCoverageKeepsItsDecisionRightsAfterLiveMutation() {
         var f = new Fixture(1, 1, 100, PriceSource.GRAND_EXCHANGE);
-        var saved = SaveCopies.copy(f.engine.savedState());
+        var saved = Copy.copy(f.engine.savedState());
         assertTrue(FixtureReads.correct(f.engine, f.review.id(), Correction.COST, "Live decision"));
         assertEquals(0, f.engine.basis.known(ITEM).availableQty);
         var restored = knownEngine();

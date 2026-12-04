@@ -106,13 +106,15 @@ public class SessionRepositoryRecoveryTest
                     Collections.singletonList(new Flow(995, "Coins", 1, 1, 1))), 100, false);
             }
             SessionRepository writer = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), false);
-            assertTrue("durable save cycle " + i, PersistenceProbe.saveThroughWriter(writer,
-                new SavedState(session, null, Collections.emptyList())));
+            assertTrue("durable save cycle " + i, PersistenceProbe.saveThroughWriterWithRetry(writer,
+                new SavedState(session, null, Collections.emptyList()), "durable save cycle " + i));
             SavedState reloaded = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), false).load();
             session = FixtureReads.currentSession(reloaded);
             assertEquals((i + 1L) * 50L, session.metrics(20_000L).net);
             assertEquals((i + 1L) * 50L, session.transactions().size());
             assertEquals(SavedState.CURRENT_SCHEMA_VERSION, reloaded.schemaVersion);
+            // A retry must resume the durable lineage, never quietly restart it at revision 1.
+            assertEquals("durable revision cycle " + i, i + 1L, reloaded.revision);
         }
         assertEquals(0L, session.compactedTransactionCount);
     }

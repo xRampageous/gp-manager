@@ -25,7 +25,7 @@ public class DelayedPriceRetryTest {
   assertTrue(h.engine.doseRetries.isEmpty());h.ready();h.engine.retryDose(at+999999);assertTrue(ReviewRules.needsReview(row));assertEquals(0,h.engine.metrics(at).net);
  }
  @Test public void aFutureRetryDoesNotBlockAnotherReadyRowAndOnlyOneRunsPerTick(){
-  var h=new DelayedPriceFixture();var first=h.sip();freshQueue(h,first);var second=SaveCopies.copy(first);second.id=Phrases.uuid();h.engine.add(second,false);
+  var h=new DelayedPriceFixture();var first=h.sip();freshQueue(h,first);var second=Copy.copy(first);second.id=Phrases.uuid();h.engine.add(second,false);
   tick(h,START+5000);assertEquals(2,h.engine.doseRetries.size());assertEquals(1,h.engine.doseRetries.stream().mapToInt(value->value.attempts).sum());
   tick(h,START+5600);assertEquals(2,h.engine.doseRetries.stream().mapToInt(value->value.attempts).sum());
  }
@@ -48,17 +48,17 @@ public class DelayedPriceRetryTest {
  }
  @Test public void restoreIndexesCanonicalRowsAndExcludesSavedSnapshots(){
   var h=new DelayedPriceFixture();var row=h.sip();String id=EngineProbe.saveLiveSession(h.engine, h.engine.session(),h.engine.session().sessionStartAt,START+5000);assertNotNull(id);
-  var restored=new DelayedPriceFixture();restored.engine.restore(SaveCopies.copy(h.engine.savedState()),START+10000);assertEquals(1,restored.engine.doseRetries.size());restored.ready();restored.engine.retryDose(START+60000);
+  var restored=new DelayedPriceFixture();restored.engine.restore(Copy.copy(h.engine.savedState()),START+10000);assertEquals(1,restored.engine.doseRetries.size());restored.ready();restored.engine.retryDose(START+60000);
   assertFalse(ReviewRules.needsReview(restored.engine.session().transactions.get(0)));assertTrue(ReviewRules.needsReview(restored.engine.savedSession(id).session.transactions.get(0)));
  }
  @Test public void profileInstallTransfersOnlyTheNewOwnersQueue(){
   var h=new DelayedPriceFixture();var oldRow=h.sip();String before=json(oldRow);var other=new DelayedPriceFixture();var newRow=other.sip();
-  var draft=h.engine.prepareProfile("other",SaveCopies.copy(other.engine.savedState()),START+10000);h.engine.installProfile(draft,"other");assertEquals(1,h.engine.doseRetries.size());h.ready();h.engine.retryDose(START+60000);
+  var draft=h.engine.prepareProfile("other",Copy.copy(other.engine.savedState()),START+10000);h.engine.installProfile(draft,"other");assertEquals(1,h.engine.doseRetries.size());h.ready();h.engine.retryDose(START+60000);
   assertEquals(before,json(oldRow));assertFalse(ReviewRules.needsReview(h.engine.session().transactions.get(0)));assertEquals(newRow.id(),h.engine.session().transactions.get(0).id());
  }
  @Test public void aHistorySessionsDoseRetrySurvivesProfileInstall(){
   var h=new DelayedPriceFixture();h.engine.startCustom("Old",START);h.sip();h.engine.finishCustom(START+5000);
-  var draft=h.engine.prepareProfile("other",SaveCopies.copy(h.engine.savedState()),START+10000);
+  var draft=h.engine.prepareProfile("other",Copy.copy(h.engine.savedState()),START+10000);
   h.engine.installProfile(draft,"other");
   var history=h.engine.history.stream().filter(s->"Old".equals(s.name())).findFirst().orElseThrow();
   var row=history.transactions().get(0);assertTrue(ReviewRules.needsReview(row));h.ready();
@@ -72,7 +72,7 @@ public class DelayedPriceRetryTest {
  @Test public void exhaustedReviewsWaitForTheNextProfileLoad(){
   var h=new DelayedPriceFixture();var row=h.sip();freshQueue(h,row);while(!h.engine.doseRetries.isEmpty())h.engine.retryDose(Math.max(START,h.engine.doseRetries.peek().at));
   h.ready();SafeMath.clock=()->START+2000000;h.engine.recheck();assertTrue(ReviewRules.needsReview(row));
-  h.engine.restore(SaveCopies.copy(h.engine.savedState()),START+2000000);h.engine.retryDose(START+2000000);assertFalse(ReviewRules.needsReview(h.engine.session().transactions.get(0)));assertEquals(-1000,h.engine.metrics(START+2000000).net);
+  h.engine.restore(Copy.copy(h.engine.savedState()),START+2000000);h.engine.retryDose(START+2000000);assertFalse(ReviewRules.needsReview(h.engine.session().transactions.get(0)));assertEquals(-1000,h.engine.metrics(START+2000000).net);
  }
  @Test public void normalizerIsTheSinglePairAuthority(){
   var h=new DelayedPriceFixture();var row=h.sip();freshQueue(h,row);h.ready();int[] calls={0};
@@ -88,14 +88,14 @@ public class DelayedPriceRetryTest {
   h.engine.retryDose(START+60000);assertEquals(before,json(row));assertTrue(ReviewRules.needsReview(row));
  }
  @Test public void theLoginScanDoesNotBypassTheOneRowTickBudget(){
-  var h=new DelayedPriceFixture();var first=h.sip();freshQueue(h,first);var second=SaveCopies.copy(first);second.id=Phrases.uuid();second.timestamp++;h.engine.add(second,false);h.ready();
+  var h=new DelayedPriceFixture();var first=h.sip();freshQueue(h,first);var second=Copy.copy(first);second.id=Phrases.uuid();second.timestamp++;h.engine.add(second,false);h.ready();
   h.engine.recheck();assertTrue(ReviewRules.needsReview(first));assertTrue(ReviewRules.needsReview(second));
   tick(h,START+60000);assertEquals(1,sessionReviews(h));tick(h,START+60600);assertEquals(0,sessionReviews(h));assertEquals(-2000,h.engine.metrics(START+60600).net);
  }
  long sessionReviews(DelayedPriceFixture h){return h.engine.session().transactions.stream().filter(ReviewRules::needsReview).count();}
  @Test public void restoredCandidatesUseReceiptOrderWhenTheirDeadlinesMatch(){
-  var h=new DelayedPriceFixture();var first=h.sip();var second=SaveCopies.copy(first);second.id=Phrases.uuid();second.timestamp++;var third=SaveCopies.copy(second);third.id=Phrases.uuid();third.timestamp++;
-  h.engine.session().transactions=new ArrayList<>(List.of(third,second,first));h.engine.restore(SaveCopies.copy(h.engine.savedState()),START+10000);h.ready();
+  var h=new DelayedPriceFixture();var first=h.sip();var second=Copy.copy(first);second.id=Phrases.uuid();second.timestamp++;var third=Copy.copy(second);third.id=Phrases.uuid();third.timestamp++;
+  h.engine.session().transactions=new ArrayList<>(List.of(third,second,first));h.engine.restore(Copy.copy(h.engine.savedState()),START+10000);h.ready();
   for(var expected:List.of(first,second,third)){assertEquals(expected.id(),h.engine.doseRetries.peek().row.id());h.engine.retryDose(START+60000);}
   assertEquals(0,sessionReviews(h));assertEquals(-3000,h.engine.metrics(START+60000).net);
  }

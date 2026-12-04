@@ -52,7 +52,7 @@ public class GrindsHistoryLookupTest {
         var retained = new Session("Retained", NOW, SessionMode.GENERAL);
         retained.addTransaction(gain(NOW, 500), 2_000, false);
         retained.close(NOW + 60_000L);
-        var alias = SaveCopies.copy(retained);
+        var alias = Copy.copy(retained);
         alias.addTransaction(gain(NOW + 1, 900), 2_000, false);
         engine.history.add(retained);
         var snapshot = engine.summary();

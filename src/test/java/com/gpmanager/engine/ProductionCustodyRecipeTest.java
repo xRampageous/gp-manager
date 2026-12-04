@@ -116,7 +116,7 @@ public class ProductionCustodyRecipeTest {
         String original=JsonCodec.gson().toJson(made.flows());
         assertTrue(f.engine.correctEntries(f.live().recent.get(0).receipts,Correction.IGNORE));
         assertEquals(0,f.live().net);
-        var restored=ProductionRecipeTest.engine();restored.restore(SaveCopies.copy(f.engine.savedState()),f.at);
+        var restored=ProductionRecipeTest.engine();restored.restore(Copy.copy(f.engine.savedState()),f.at);
         assertTrue(restored.undoEdit());
         assertEquals(73,restored.metrics(f.at+1).net);
         assertEquals(original,JsonCodec.gson().toJson(restored.session().lookup(made.id()).flows()));

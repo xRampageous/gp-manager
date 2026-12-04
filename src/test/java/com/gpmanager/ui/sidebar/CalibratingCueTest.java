@@ -56,7 +56,7 @@ public class CalibratingCueTest
 
         LiveSnapshot after = LiveSnapshot.capture(engine, NOW + 5_000L, null);
         assertFalse(after.warming);
-        assertEquals("plain running reads Live", "LIVE", LivePage.wordOf(after));
+        assertEquals("plain running shows no status word", "", LivePage.wordOf(after));
         assertEquals("", builder.update(after, f -> true, NOW + 5_000L).context);
     }
 }

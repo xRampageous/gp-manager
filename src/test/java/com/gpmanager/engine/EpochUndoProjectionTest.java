@@ -42,7 +42,7 @@ public class EpochUndoProjectionTest {
         row(engine, NOW + 30, 1, scale, true);
         assertEquals(6 * scale, engine.basis.known(ITEM).availableBasisGp);
         if (afterReload) {
-            var saved = SaveCopies.copy(engine.savedState());
+            var saved = Copy.copy(engine.savedState());
             engine = engine();
             engine.restore(saved, NOW + 100);
         }
@@ -89,7 +89,7 @@ public class EpochUndoProjectionTest {
     private static Engine migrationReview() {
         var engine = engine();
         row(engine, NOW - 1000, -1, -100, false);
-        var state = SaveCopies.copy(engine.savedState());
+        var state = Copy.copy(engine.savedState());
         state.setTrackedBasis(null);
         var restored = engine();
         restored.restore(state, NOW);
@@ -149,7 +149,7 @@ public class EpochUndoProjectionTest {
     @Test public void preEpochPositiveCorrectionsRetainTheirExistingRefusal() {
         var engine = engine();
         var old = row(engine, NOW - 1000, 1, 100, false);
-        var saved = SaveCopies.copy(engine.savedState());
+        var saved = Copy.copy(engine.savedState());
         saved.setTrackedBasis(null);
         var restored = engine();
         restored.restore(saved, NOW);
@@ -209,7 +209,7 @@ public class EpochUndoProjectionTest {
     @Test public void groupedFlowSnapshotsStillRestoreAfterReload() {
         var engine = groupedSplits();
         var restored = engine();
-        restored.restore(SaveCopies.copy(engine.savedState()), NOW + 100);
+        restored.restore(Copy.copy(engine.savedState()), NOW + 100);
         assertTrue(restored.undoEdit());
         assertEquals(600, restored.metrics(NOW + 200).net);
         assertEquals(200, restored.basis.known(ITEM).availableBasisGp);

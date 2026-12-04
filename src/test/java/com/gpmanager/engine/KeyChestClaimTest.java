@@ -340,7 +340,7 @@ public class KeyChestClaimTest
             for (Map.Entry<Integer, Long> delta : deltas.entrySet())
             {
                 int id = delta.getKey();
-                boolean deferred = KeyChestCatalogue.isDeferredKey(id);
+                boolean deferred = Chests.isDeferredKey(id);
                 int price = id == CONTENTS_ITEM ? CONTENTS_PRICE
                     : id == ItemID.CRYSTAL_KEY ? 18_000 : (deferred ? 0 : 100);
                 String name = id == ItemID.KONAR_KEY ? "Brimstone key"

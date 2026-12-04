@@ -22,7 +22,7 @@ def pluginMainClass = devTools ? 'com.gpmanager.DevLauncher' : 'com.gpmanager.Gp
 
 group = 'com.gpmanager'
 // Plugin metadata and build version must agree; development identity is generated below.
-version = '1.8.0'
+version = '1.8.5'
 
 
 
@@ -88,11 +88,13 @@ test {
     failOnNoDiscoveredTests = true
     // Forward local gp.* switches (fuzz seeds and similar) to the test JVM.
     System.properties.each { k, v -> if (k.toString().startsWith('gp.')) systemProperty k.toString(), v.toString() }
-    // Test temp files stay under build/ and are emptied each run, not left in the system temp folder.
-    def testTemp = layout.buildDirectory.dir('tmp/test-temp').get().asFile
+    // Test temp files stay under build/, never the system temp folder. Each invocation owns a
+    // fresh root: the old shared root was wiped at task start, so a second Gradle test process
+    // could delete a running soak's files mid-save (2026-12-04 gate). TemporaryFolder still
+    // isolates every case below this root; stale roots go with `clean`.
+    def testTemp = layout.buildDirectory.dir("tmp/test-temp/run-${java.util.UUID.randomUUID()}").get().asFile
     systemProperty 'java.io.tmpdir', testTemp.path
     doFirst {
-        project.delete(testTemp)
         testTemp.mkdirs()
     }
     testLogging {
@@ -512,7 +514,7 @@ def publicSnapshotAllowlist = [
     'src/main/**', 'src/test/**', 'src/simulation/**', 'gradle/**', '.github/**',
     'build.gradle', 'settings.gradle', 'gradle.properties', 'gradlew', 'gradlew.bat',
     'runelite-plugin.properties', 'LICENSE', 'README.md', 'CHANGELOG.md', 'SAFETY_POLICY.md', 'icon.png',
-    '.gitignore', '.gitattributes', 'docs/screenshots/*.png'
+    '.gitignore', '.gitattributes', 'docs/screenshots/*.png', 'docs/release-notes/*.md'
 ]
 
 def publicSnapshotFiles = {
@@ -534,20 +536,6 @@ tasks.register('publicSnapshotManifest') {
         target.parentFile.mkdirs()
         target.setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(paths)) + '\n', 'UTF-8')
         println "Public snapshot manifest: ${paths.size()} files -> ${target}"
-    }
-}
-
-tasks.register('releaseBundle', Zip) {
-    group = 'distribution'
-    description = 'Packages verified source, plugin JAR, and release documentation.'
-    dependsOn 'releaseCheck'
-    archiveFileName.set("${rootProject.name}-${project.version}-release.zip")
-    destinationDirectory.set(layout.buildDirectory.dir('distributions'))
-    from(tasks.named('jar')) { into 'lib' }
-    into('source') {
-        from('.') {
-            include publicSnapshotAllowlist
-        }
     }
 }
 

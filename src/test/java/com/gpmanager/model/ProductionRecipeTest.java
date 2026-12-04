@@ -193,7 +193,7 @@ public class ProductionRecipeTest
         String original=JsonCodec.gson().toJson(e.session().transactions());
         assertTrue(e.correctEntries(ids,Correction.IGNORE));
         assertEquals(0,e.metrics(T0+3000).net);
-        Engine restored=engine();restored.restore(SaveCopies.copy(e.savedState()),T0+3000);
+        Engine restored=engine();restored.restore(Copy.copy(e.savedState()),T0+3000);
         assertTrue(restored.undoEdit());
         assertEquals(live.net,restored.metrics(T0+3001).net);
         assertEquals(original,JsonCodec.gson().toJson(restored.session().transactions()));

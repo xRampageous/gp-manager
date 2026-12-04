@@ -69,7 +69,7 @@ public class LongHistoryPerformanceTest {
                 var row = receipt(at + item * 1000L, item);
                 if (item == 1) row.flows.get(0).raid = run.id;
                 expectedNet += row.net();
-                session.addTransaction(row, config.maxTransactionsPerSession(), false);
+                session.addTransaction(row, false);
             }
             session.close(at + 300_000);
             assertEquals(ROWS, session.compactBefore(NOW - 90 * DAY, ReviewRules::needsReview));
@@ -79,7 +79,7 @@ public class LongHistoryPerformanceTest {
         for (int item = 0; item < ACTIVE_ROWS; item++) {
             var row = receipt(NOW + item, item);
             expectedNet += row.net();
-            engine.session().addTransaction(row, config.maxTransactionsPerSession(), false);
+            engine.session().addTransaction(row, false);
         }
         engine.raids.prune();
         assertEquals(count, engine.history.size());
@@ -155,7 +155,7 @@ public class LongHistoryPerformanceTest {
                 var row = receipt(at + item * 1_000L, item);
                 if (item == 1) row.flows.get(0).raid = run.id;
                 expectedNet += row.net();
-                session.addTransaction(row, config.maxTransactionsPerSession(), false);
+                session.addTransaction(row, false);
             }
             session.close(at + 300_000L);
             engine.history.add(0, session);
@@ -164,7 +164,7 @@ public class LongHistoryPerformanceTest {
         for (int item = 0; item < ACTIVE_ROWS; item++) {
             var row = receipt(NOW + item, item);
             expectedNet += row.net();
-            engine.session().addTransaction(row, config.maxTransactionsPerSession(), false);
+            engine.session().addTransaction(row, false);
         }
         assertEquals(SESSIONS, engine.history.size());
         // The rows inserted above, not the configured 30,000 session cap.

@@ -153,6 +153,9 @@ public class FactoryResetPresentationTest
         assertTrue("the reset action is enabled", reset.isEnabled());
         reset.doClick();
         assertEquals("Delete Profile", ShellProbe.sheetTitle(panel.shell));
+        String copy = String.join(" ", ShellProbe.sheetLabelTexts(panel.shell));
+        assertTrue("the copy promises kept Grinds: " + copy, copy.contains("saved Grinds are kept"));
+        assertFalse("the copy no longer promises My Grinds deletion: " + copy, copy.contains("My Grinds"));
         ShellProbe.pressSheet(panel.shell, "Back up & delete");
         assertEquals("the sheet closes once the reset ran", "", ShellProbe.sheetTitle(panel.shell));
     }

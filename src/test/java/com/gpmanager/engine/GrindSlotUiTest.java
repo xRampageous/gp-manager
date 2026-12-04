@@ -85,7 +85,7 @@ public class GrindSlotUiTest {
             SidebarPanel panel = new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null);
             new GrindsController(panel).newSession();
             assertEquals("Session", ShellProbe.sheetTitle(panel.shell));
-            assertEquals(List.of("Reset", "Target\u2026", "Cancel"), buttonTexts(panel));
+            assertEquals(List.of("Reset", "Target\u2026", "Discard", "Cancel"), buttonTexts(panel));
             assertTrue("the simple help", labels(panel.shell.sheet).stream()
                 .anyMatch(text -> text.contains("Reset zeros Net, Recent and the clock")));
             assertFalse("no rate-only restart", buttonTexts(panel).contains("Restart GP/h"));
@@ -115,7 +115,7 @@ public class GrindSlotUiTest {
             SidebarPanel panel = new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null);
             new GrindsController(panel).newSession();
             assertEquals("Grind", ShellProbe.sheetTitle(panel.shell));
-            assertEquals(List.of("Reset", "Cancel"), buttonTexts(panel));
+            assertEquals(List.of("Reset", "Discard", "Cancel"), buttonTexts(panel));
             assertTrue("the phase help", labels(panel.shell.sheet).stream()
                 .anyMatch(text -> text.contains("Reset zeros Net, GP/h and the clock")));
             assertFalse("no Target on the Grind sheet", buttonTexts(panel).contains("Target\u2026"));

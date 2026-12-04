@@ -251,7 +251,7 @@ public class RecentExcludeTest {
         f.open(f.exclude(536));
         f.removeAll();
         var next = PresentationLifecycleTest.engine();
-        next.restore(SaveCopies.copy(f.engine.savedState()), NOW + 5_000);
+        next.restore(Copy.copy(f.engine.savedState()), NOW + 5_000);
         assertEquals("the removal was saved", 0, next.metrics(NOW + 5_000).net);
         assertTrue("one Undo after reload brings both back", next.undoEdit());
         assertEquals(300, next.metrics(NOW + 5_000).net);

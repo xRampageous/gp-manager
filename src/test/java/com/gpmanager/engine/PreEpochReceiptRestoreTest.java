@@ -32,7 +32,7 @@ public class PreEpochReceiptRestoreTest {
     private static Engine legacy(long quantity, long value, PriceSource source) {
         var original = engine();
         add(original, NOW - 1000, quantity, value, source);
-        var state = SaveCopies.copy(original.savedState());
+        var state = Copy.copy(original.savedState());
         state.setTrackedBasis(null);
         var restored = engine();
         restored.restore(state, NOW);
@@ -48,7 +48,7 @@ public class PreEpochReceiptRestoreTest {
         assertNotNull(engine.undoTransaction());
         assertEquals(0, engine.metrics(NOW + 2).net);
         if (reload) {
-            var saved = SaveCopies.copy(engine.savedState());
+            var saved = Copy.copy(engine.savedState());
             engine = engine();
             engine.restore(saved, NOW + 100);
         }

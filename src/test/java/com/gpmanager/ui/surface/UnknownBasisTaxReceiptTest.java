@@ -166,7 +166,7 @@ public class UnknownBasisTaxReceiptTest
         GeOffer record = new GeOffer("offer-old", 0, GeOffer.Side.SELL, CHAOS,
             "Chaos rune", 100L, 121L, T0, "session-a");
         record.setStage(GeOffer.Stage.CLOSED);
-        record.setConfidence(GeOffer.CustodyConfidence.CONFIRMED);
+        record.setConfidence(GeOffer.Trust.CONFIRMED);
         record.setCapturedQty(100L);
         record.setFilledQty(100L);
         record.setSpentGp(12_200L);

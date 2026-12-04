@@ -104,7 +104,7 @@ public class RetentionCompactionSoakTest
         SessionRepository uncompacted = new SessionRepository(GSON,
             FilepathTestSupport.root(uncompactedDir), false);
         long t = System.nanoTime();
-        assertTrue(PersistenceProbe.save(uncompacted, copy(fullJson)));
+        assertTrue(PersistenceProbe.saveWithRetry(uncompacted, copy(fullJson), "uncompacted save"));
         line("uncompacted_save_ms=" + ms(t));
         t = System.nanoTime();
         SavedState loadedFull = uncompacted.load();
@@ -301,7 +301,7 @@ public class RetentionCompactionSoakTest
 
     // ── repeated save / reload ────────────────────────────────────────────────
 
-    private void verifyRepeatedSaveReload(Engine seed, Truth truth) throws IOException
+    private void verifyRepeatedSaveReload(Engine seed, Truth truth) throws IOException, InterruptedException
     {
         Path directory = folder.newFolder("reload").toPath();
         SessionRepository repository = new SessionRepository(GSON,
@@ -318,7 +318,8 @@ public class RetentionCompactionSoakTest
         {
             long t = System.nanoTime();
             SavedState state = engine.savedState();
-            assertTrue("save round " + round, PersistenceProbe.save(repository, state));
+            assertTrue("save round " + round,
+                PersistenceProbe.saveWithRetry(repository, state, "save round " + round));
             saveNs += System.nanoTime() - t;
             long bytes = Files.size(FilepathTestSupport.path(
                 repository.dataDir().joinSegment("sessions.json")));
@@ -528,7 +529,6 @@ public class RetentionCompactionSoakTest
         GpManagerConfig config = new GpManagerConfig()
         {
             @Override public int maxHistorySessions() { return 5_000; }
-            @Override public int maxTransactionsPerSession() { return 100_000; }
             @Override public Retention receiptRetentionDays() { return period; }
         };
         return new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), config);

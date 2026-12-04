@@ -21,6 +21,6 @@ public class TokenValueCoverageTest
     public void existingRewardKeysAndMinigameCurrenciesRemainCovered()
     {
         assertTrue(Catalogue.isMinigameOnly(ItemID.MOTHERLODE_NUGGET));
-        assertTrue(KeyChestCatalogue.isDeferredKey(ItemID.KONAR_KEY));
+        assertTrue(Chests.isDeferredKey(ItemID.KONAR_KEY));
     }
 }

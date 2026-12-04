@@ -119,11 +119,7 @@ public class UnlimitedHistoryPerformanceTest {
             System.gc();
             emit(report, "case_start rows=%d run_id=%d used_after_gc_bytes=%d", rows, runId,
                     ManagementFactory.getMemoryMXBean().getHeapMemoryUsage().getUsed());
-            GpManagerConfig config = new GpManagerConfig() {
-                @Override public int maxTransactionsPerSession() {
-                    return UNCAPPED;
-                }
-            };
+            GpManagerConfig config = new GpManagerConfig() {};
             engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), config);
             MemoryMXBean memory = ManagementFactory.getMemoryMXBean();
             sampler = heapSampler(memory, phase, peak, peakPhase);
@@ -139,7 +135,7 @@ public class UnlimitedHistoryPerformanceTest {
                 for (int item = 0; item < ROWS; item++) {
                     Transaction row = receipt(at + item * 1_000L, item);
                     if (item == 1) row.flows.get(0).raid = run.id;
-                    session.addTransaction(row, UNCAPPED, false);
+                    session.addTransaction(row, false);
                 }
                 session.close(at + 300_000L);
                 engine.history.add(0, session);
@@ -160,7 +156,7 @@ public class UnlimitedHistoryPerformanceTest {
             }
             phase.set("fixture_insert");
             for (int item = 0; item < rows; item++) {
-                engine.session().addTransaction(receipt(NOW + item, item), UNCAPPED, false);
+                engine.session().addTransaction(receipt(NOW + item, item), false);
             }
             int inserted = engine.session().transactions().size();
             emit(report, "fixture rows=%d run_id=%d build_ms=%.1f history_sessions=%d "

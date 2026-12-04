@@ -151,8 +151,7 @@ public class GpManagerConfigLayoutTest
     @Test
     public void theRemainingTuningKnobsAreHiddenFromTheSettingsPanel() throws Exception
     {
-        for (String name : new String[] {"stabilizationTicks", "keepTransferAuditRows", "maxHistorySessions",
-            "maxTransactionsPerSession"})
+        for (String name : new String[] {"stabilizationTicks", "keepTransferAuditRows", "maxHistorySessions"})
         {
             assertTrue(name, GpManagerConfig.class.getMethod(name).getAnnotation(ConfigItem.class).hidden());
         }

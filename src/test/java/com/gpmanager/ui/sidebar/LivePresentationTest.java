@@ -608,7 +608,7 @@ public class LivePresentationTest
             SidebarPanelProbe.refresh(created);
             return created;
         });
-        assertEquals("plain running reads Live", "LIVE", LivePage.wordOf(SidebarPanelProbe.live(panel)));
+        assertEquals("plain running shows no status word", "", LivePage.wordOf(SidebarPanelProbe.live(panel)));
         engine.session().pause(now + 1_000L, PauseReason.IDLE);
         onEdt(() ->
         {

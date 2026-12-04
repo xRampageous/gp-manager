@@ -52,6 +52,12 @@ public class PvpLedgerKeysTest
         {
             return true;
         }
+
+        @Override
+        public boolean discordInviteSeen()
+        {
+            return true;
+        }
     };
 
     @Test
@@ -72,6 +78,39 @@ public class PvpLedgerKeysTest
         Table pending = pendingTable(page);
         assertEquals("PENDING · 1", TableRows.title(pending));
         assertEquals("the keys' worth sits in the table's total slot", Fmt.signed(value), pending.total.getText());
+    }
+
+    @Test
+    public void aMultiItemKillRowUsesTheLootKeyIcon() throws Exception
+    {
+        Engine engine = new Engine(PvpLedgerKeysTest::flows, new TransactionClassifier(), CONFIG);
+        engine.startCustom("Wilderness", T0);
+        engine.setBaseline(new Snapshot(new HashMap<>()));
+        Transaction kill = new Transaction(T0 + 1_000L, TransactionType.PK_LOOT, Context.PK_LOOT,
+            "PK loot", "PKing", true, List.of(
+                new Flow(536, "Dragon bones", 1L, 3_930, 3_930L),
+                new Flow(1127, "Rune platebody", 1L, 38_400, 38_400L)),
+            Confidence.CONFIRMED, "Preview sample.", PkTally.KILL + "preview");
+        engine.session().addTransaction(kill, 2_000, false);
+
+        LedgerData data = LedgerData.capture(engine, T0 + 2_000L, focus(Semantics.Table.KILL));
+        assertEquals("the multi-item kill is one row", 1, data.income.groups.size());
+        assertEquals("the kill row's item is the Loot key, not its first loot item",
+            KEY, data.income.groups.get(0).item);
+
+        List<Integer> requested = new ArrayList<>();
+        onEdt(() ->
+        {
+            LedgerPage page = new LedgerPage(ledgerActions(), id -> {
+                requested.add(id);
+                return null;
+            });
+            page.apply(data);
+            assertEquals("the KILLS row renders", 1, TableRows.of(page.body(), "KILLS").size());
+            return null;
+        });
+        assertTrue("the KILLS row requests the Loot key sprite: " + requested, requested.contains(KEY));
+        assertFalse("the first loot item's sprite is not the row icon", requested.contains(1127));
     }
 
     @Test
@@ -237,9 +276,13 @@ public class PvpLedgerKeysTest
             Engine engine = new Engine(PvpLedgerKeysTest::readmeFlows, new TransactionClassifier(), CONFIG);
             engine.startCustom("Wilderness", now - 15 * 60_000L);
             engine.setBaseline(new Snapshot(new HashMap<>()));
-            Map<Integer, Long> drop = new java.util.LinkedHashMap<>();
-            drop.put(536, 1L); drop.put(1127, 1L);
-            kill(engine, drop, now - 120_000L);
+            // README sample: the PK kill's row uses the Loot key item as its row/legend icon
+            // (owner 2026-12-04); the +42.3k value is illustrative, matching the previous sample.
+            Transaction firstKill = new Transaction(now - 120_000L, TransactionType.PK_LOOT,
+                Context.PK_LOOT, "PK loot", "PKing", true,
+                List.of(new Flow(KEY, "Loot key", 1L, 42_330, 42_330L, PriceSource.GRAND_EXCHANGE)),
+                Confidence.CONFIRMED, "Preview sample.", PkTally.KILL + "preview");
+            engine.session().addTransaction(firstKill, 2_000, false);
             kill(engine, Collections.singletonMap(KEY, 1L), now - 60_000L);
             engine.claims.setLootChestVisible(true);
             engine.claims.observeKeyContents(KEY, mapOf(FANG, 1L, RING, 1L));
@@ -298,9 +341,8 @@ public class PvpLedgerKeysTest
         {
             int item = entry.getKey(); long quantity = entry.getValue();
             String name = item == FANG ? "Osmumten's fang" : item == RING ? "Berserker ring"
-                    : item == 536 ? "Dragon bones" : item == 1127 ? "Rune platebody" : "Item " + item;
-            long price = item == FANG ? 16_472_410L : item == RING ? 3_667_795L
-                    : item == 536 ? 3_930L : item == 1127 ? 38_400L : 50L;
+                    : item == KEY ? "Loot key" : "Item " + item;
+            long price = item == FANG ? 16_472_410L : item == RING ? 3_667_795L : 0L;
             flows.add(new Flow(item, name, quantity, (int) price, quantity * price));
         }
         return flows;

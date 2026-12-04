@@ -83,8 +83,8 @@ public final class FixtureReads {
 
     public static boolean isBound() { return JsonCodec.gson != null; }
 
-    public static List<KeyChestCatalogue.Entry> entries() {
-        return Collections.unmodifiableList(KeyChestCatalogue.ENTRIES);
+    public static List<Chests.Entry> entries() {
+        return Collections.unmodifiableList(Chests.ENTRIES);
     }
 
     public static KeyValue clear(KeyValue table) {

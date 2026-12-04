@@ -222,7 +222,7 @@ public class HandoffAccountingReviewTest {
     @Test public void savedAndDetachedCoverageKeepHeldShareOwnership() {
         var engine = engine();
         var review = handoff(engine, true);
-        var saved = SaveCopies.copy(engine.savedState());
+        var saved = Copy.copy(engine.savedState());
         assertTrue(FixtureReads.correct(engine, review.id(), Correction.COST, "Live decision"));
         var json = new com.google.gson.Gson().toJson(saved);
         var restored = engine();

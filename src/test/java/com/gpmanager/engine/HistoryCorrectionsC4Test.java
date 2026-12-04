@@ -181,7 +181,7 @@ public class HistoryCorrectionsC4Test
         engine.finishCustom(NOW + 10_000L);
         assertTrue(engine.splitItem(id, bones.id(), BONES, 2L, "Team share"));
 
-        SavedState saved = SaveCopies.copy(engine.savedState());
+        SavedState saved = Copy.copy(engine.savedState());
         Engine restored = engine();
         restored.restore(saved, NOW + 120_000L);
         Session copy = restored.canonical(id);
@@ -293,7 +293,7 @@ public class HistoryCorrectionsC4Test
         String id = session.id();
         engine.finishCustom(NOW + 10_000L);
 
-        Session copy = SaveCopies.copy(engine.saved(id));
+        Session copy = Copy.copy(engine.saved(id));
         engine.saved.add(new SavedState.SavedSession("saved:" + id, copy, Collections.emptyList()));
         LedgerData saved = ledger(engine, LedgerData.Scope.HISTORY, "saved:" + id, "Saved copy");
         assertTrue("a saved copy is frozen", saved.readonly);
@@ -316,7 +316,7 @@ public class HistoryCorrectionsC4Test
         Engine engine = engine();
         Session session = run(engine, "Vorkath");
         gain(session, NOW + 1_000L, BONES, "Dragon bones", 2L, 1_000);
-        Session finished = SaveCopies.copy(session);
+        Session finished = Copy.copy(session);
         finished.close(NOW + 10_000L);
         SavedState state = new SavedState(null, null, Collections.singletonList(finished));
         state.setFormatVersion(SavedState.CURRENT_FORMAT_VERSION + 1);

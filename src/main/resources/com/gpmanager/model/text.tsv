@@ -47,6 +47,8 @@ gameCounted	The game counted these charges out when you uncharged
 reviewReport	https://github.com/xRampageous/gp-manager/issues/new?template=review_report.yml
 changelog	https://github.com/xRampageous/gp-manager/blob/main/CHANGELOG.md
 discord	https://discord.gg/sRV2AdBD9U
+discordInviteTitle	Join the GP Manager Discord
+discordInviteBody	Get help, share your runs and follow releases with other GP Manager players.
 servantBank	Servant bank trip
 houseServant	A house servant fetched, banked or un-noted these items: moved, not gained or spent.
 gbank	 Collected to the bank after filling at several prices: it counts the highest tax it could have paid, so its result is never overstated.
@@ -65,7 +67,7 @@ settlementResult	 · cash movement is in details; Result unavailable because pri
 itemsRestored	Items restored after leaving the neutral zone; ownership never changed.
 entriesChanged	Entries changed while the preview was open · check again
 anotherClientChanged	another client changed this account after the flush; nothing was overwritten.
-resetsGp	Deletes this account's runs, Ledger, My Grinds and totals. Back up & delete saves a safety copy first; without a backup it cannot be undone. Only want fresh numbers? Click the ACTIVE clock for a new session, or Fresh start in this menu.
+resetsGp	Deletes this account's runs, Ledger and totals; saved Grinds are kept for reuse. Back up & delete saves a safety copy first; without a backup it cannot be undone. Only want fresh numbers? Click the ACTIVE clock for a new session, or Fresh start in this menu.
 review.COST	Loss
 review.GAIN	Gain
 review.TRANSFER	Neutral
@@ -279,6 +281,7 @@ waitingActivity	Waiting for activity
 awaitingDecision	Awaiting your decision.
 guardians-rift	guardians of the rift
 copyData	Copy data folder path
+copyPath	Copy path
 dataFolder	Data folder path copied
 freshProfile	Everything for this account starts fresh. The safety copy is in GP Manager's backups folder.
 netGp	Net GP will not change.
@@ -371,6 +374,9 @@ cannonParts	Cannon set up or picked up
 cannonWhy	A dwarf multicannon's parts stay yours wherever it stands; Nulodion replaces a lost one free.
 sessionHelp	Reset zeros Net, Recent and the clock; the live total stays.
 grindHelp	Reset zeros Net, GP/h and the clock; the Grind total stays in All Time.
+discard	Discard
+discardGrind	Its receipts are removed from Net and All time; nothing is saved in Grinds history; Free play is current again.
+discardSession	Its receipts are removed from Net and All time; nothing is saved in Grinds history; a fresh Free play starts at zero.
 endSessionFirst	Stop the Free play session first.
 bfCoffer	Blast Furnace coffer
 freePlayKept	Free play is kept.

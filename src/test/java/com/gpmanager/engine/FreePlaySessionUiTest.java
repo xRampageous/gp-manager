@@ -218,7 +218,7 @@ public class FreePlaySessionUiTest {
     @Test public void liveHeroReadsLiveNormallyAndCurrentDuringASession() {
         Engine engine = TargetFreshStartTest.engine();
         LiveSnapshot whole = TargetFreshStartTest.live(engine, 20L);
-        assertEquals("LIVE", LivePage.wordOf(whole));
+        assertEquals("", LivePage.wordOf(whole));
         engine.newLive(20L);
         LiveSnapshot current = TargetFreshStartTest.live(engine, 30L);
         assertEquals("CURRENT", LivePage.wordOf(current));

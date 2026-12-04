@@ -96,6 +96,12 @@ public class PresentationLifecycleTest
             {
                 return 1;
             }
+
+            @Override
+            public boolean discordInviteSeen()
+            {
+                return true;
+            }
         };
     }
 

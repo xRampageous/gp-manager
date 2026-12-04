@@ -123,7 +123,7 @@ public class BondConversionTest {
         String prices=JsonCodec.gson().toJson(fee.flows());
         assertTrue(f.f.engine.correctEntries(List.of(fee.id()),Correction.IGNORE));
         assertEquals(0,f.f.live().net);
-        var restored=ProductionRecipeTest.engine();restored.restore(SaveCopies.copy(f.f.engine.savedState()),f.f.at);
+        var restored=ProductionRecipeTest.engine();restored.restore(Copy.copy(f.f.engine.savedState()),f.f.at);
         assertTrue(restored.undoEdit());assertEquals(-999991,restored.metrics(f.f.at+1).net);
         assertEquals(prices,JsonCodec.gson().toJson(restored.session().lookup(fee.id()).flows()));
     }
@@ -209,7 +209,7 @@ public class BondConversionTest {
         assertNull(f.f.engine.events.peek(Inbox.BOND_PAYMENT));
         assertEquals(-357123,f.f.live().net-1_200_000);
         f.f.engine.startCustom("After conversion",f.f.at+600);
-        var restored=ProductionRecipeTest.engine();restored.restore(SaveCopies.copy(f.f.engine.savedState()),f.f.at+1200);
+        var restored=ProductionRecipeTest.engine();restored.restore(Copy.copy(f.f.engine.savedState()),f.f.at+1200);
         assertEquals("the completed conversion's paid basis belongs to the tradeable raw id",1,
             restored.basis.known(NEW).availableQty);
         assertEquals(1_200_000,restored.basis.known(NEW).availableBasisGp);

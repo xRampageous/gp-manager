@@ -29,7 +29,7 @@ public class LegacyTargetProgressTest {
         var engine = negativeStart();
         engine.session().sessionStartAt = null;
         TargetFreshStartTest.coins(engine, HOUR + 5, 50);
-        var saved = SaveCopies.copy(engine.savedState());
+        var saved = Copy.copy(engine.savedState());
         var restored = TargetFreshStartTest.engine();
         restored.restore(saved, 2 * HOUR);
         var live = TargetFreshStartTest.live(restored, 2 * HOUR);

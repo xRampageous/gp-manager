@@ -1,5 +1,18 @@
 # GP Manager changelog
 
+## 1.8.5 - 2026-12-04
+- **Discard** is unavailable during a raid, and **Delete Profile** keeps saved Grinds for reuse while deleting runs, the Ledger and totals.
+- **Discard** stops the running Grind or session and deletes it; its receipts leave Net and All time, and nothing is saved in Grinds history.
+- Bank withdrawals during a Grind no longer count as profit when the bank opens on a tag tab.
+- The gear menu opens [Discord](https://discord.gg/sRV2AdBD9U) for bug reports and help, and the first side-panel visit offers a one-time **Join** or **Dismiss** invite.
+- The Free play CURRENT row keeps its Session button on the right, aligned with Start and End.
+- The Live hero no longer shows a redundant LIVE word; the green status still shows when a run is live.
+- A Check that settles an automatic charge estimate now returns the tracked item value it over-counted, so later costs use the original price instead of a moved pool average.
+- Uncharging Zorya's tome returns the stored runes without counting them as income, including a split return, a bank that closes first, or a charged tome the plugin has not seen since login.
+- PvP kill groups and their opened entries show the Loot key icon instead of the first loot item's icon.
+- A profile switch or Delete Profile forgets the old Blast Furnace coffer balance and pending drain; the new run starts from a fresh reading.
+- All Time's Best/h, the reset notice and raid names stay visible at 213/225 px.
+- A save written by a newer GP Manager stays read-only after a profile switch, so it is never edited or overwritten.
 ## 1.8.0 - 2026-12-02
 - Grinds shows the current run under **CURRENT**, finished and saved runs under one **PREVIOUS** list, and **End** saves the free-play window as a read-only copy before folding it back into the run.
 - Raids opens with one card per family, showing net, death fees, clears and the best drop; an abandoned mid-raid attempt is not a failed run.
@@ -10,7 +23,6 @@
 - A save from a newer GP Manager opens read-only and is never changed; update GP Manager to use it, and back up before switching back to an older build.
 - Review entries can be corrected as **Gain**, **Loss**, **Neutral**, **Remove entry** or **Ate**, and a resolved gain reads Received.
 - Recent is one newest-first list again, and a gain can be hidden from Recent and HUD+ without changing the Ledger or totals.
-- The gear menu opens [Discord](https://discord.gg/sRV2AdBD9U) for bug reports and help.
 ## 1.7.1 - 2026-11-18
 - Ring of endurance charges count the doses used, and Hardcore Worlds use RuneLite prices and pay no Grand Exchange tax.
 - Grand Exchange buys, change and collections settle exactly and group by item; bank-funded change no longer goes to Review.

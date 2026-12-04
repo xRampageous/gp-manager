@@ -11,7 +11,7 @@ public class StoredRaidVisibilityTest {
         var engine = ReviewFixesTest.engine();
         var fee = engine.bookDeathFee(500000, null, ReviewFixesTest.T0 + 100);
         fee.flows().get(0).raid = "2:" + UUID.randomUUID();
-        var saved = SaveCopies.copy(engine.savedState());
+        var saved = Copy.copy(engine.savedState());
         saved.raidHistory = null;
         if (compacted) {
             var session = saved.customSession == null ? saved.generalSession : saved.customSession;
@@ -53,7 +53,7 @@ public class StoredRaidVisibilityTest {
     @Test public void anUntaggedRetrievalFeeDoesNotGuessTheRaidFromItsAmountOrLabel() {
         var engine = ReviewFixesTest.engine();
         engine.bookDeathFee(500000, "Tombs of Amascut", ReviewFixesTest.T0 + 100);
-        var saved = SaveCopies.copy(engine.savedState()); saved.raidHistory = null;
+        var saved = Copy.copy(engine.savedState()); saved.raidHistory = null;
         engine.restore(saved, ReviewFixesTest.T0 + 200);
         assertFalse(engine.raids.unlocked());
         assertEquals(-500000, engine.metrics(ReviewFixesTest.T0 + 300).net);
@@ -63,7 +63,7 @@ public class StoredRaidVisibilityTest {
         engine.resetData(ReviewFixesTest.T0 + 300);
         assertFalse(engine.raids.unlocked());
         var first = restored(false);
-        first.restore(SaveCopies.copy(ReviewFixesTest.engine().savedState()), ReviewFixesTest.T0 + 400);
+        first.restore(Copy.copy(ReviewFixesTest.engine().savedState()), ReviewFixesTest.T0 + 400);
         assertFalse(first.raids.unlocked());
         assertTrue(first.raids.read("all").session.transactions().isEmpty());
     }

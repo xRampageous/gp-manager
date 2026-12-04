@@ -49,7 +49,7 @@ public class HandoffOwnershipGuardTest {
         record.reservedTrackedQty = held.trackedQty;
         record.reservedTrackedBasisGp = held.basisGp;
         record.basisCapturedAtEpochMillis = NOW + 3;
-        record.confidence = GeOffer.CustodyConfidence.AMBIGUOUS;
+        record.confidence = GeOffer.Trust.AMBIGUOUS;
         engine.exchange.records.add(record);
         engine.exchange.releaseShare(record, returned);
         record.returnedQty = returned;
@@ -206,7 +206,7 @@ public class HandoffOwnershipGuardTest {
         var review = engine.session().transactions().stream().filter(ReviewRules::needsReview).findFirst().get();
         var gson = new com.google.gson.Gson();
         var before = gson.toJson(engine.basis.stock);
-        var saved = SaveCopies.copy(engine.savedState());
+        var saved = Copy.copy(engine.savedState());
         long revision = engine.revision();
         Engine.DecisionPreview preview = null;
         for (int count = 0; count < 3; count++) {
@@ -233,7 +233,7 @@ public class HandoffOwnershipGuardTest {
         gain(engine, NOW + 2, 1, FOUR);
         gain(engine, NOW + 3, 1, FOUR);
         var restored = engine();
-        restored.restore(SaveCopies.copy(engine.savedState()), NOW + 100);
+        restored.restore(Copy.copy(engine.savedState()), NOW + 100);
         assertFalse(FixtureReads.correct(restored, first.id(), Correction.COST, "Unsafe inverse"));
         assertEquals(Long.MAX_VALUE, restored.basis.known(ITEM).availableBasisGp);
         assertTrue("financial removal retains its physical booking", restored.correctEntries(
@@ -256,7 +256,7 @@ public class HandoffOwnershipGuardTest {
         assertEquals(Correction.REVENUE, last.correction());
         assertEquals(Long.MAX_VALUE, engine.basis.known(ITEM).availableBasisGp);
         var restored = engine();
-        restored.restore(SaveCopies.copy(engine.savedState()), NOW + 100);
+        restored.restore(Copy.copy(engine.savedState()), NOW + 100);
         assertFalse(restored.undoEdit());
         assertEquals(Long.MAX_VALUE, restored.basis.known(ITEM).availableBasisGp);
     }
@@ -274,7 +274,7 @@ public class HandoffOwnershipGuardTest {
         var engine = engine();
         handoff(engine, 0);
         var restored = engine();
-        restored.restore(SaveCopies.copy(engine.savedState()), NOW + 100);
+        restored.restore(Copy.copy(engine.savedState()), NOW + 100);
         assertEquals(0, restored.basis.reserve(ITEM, 2).trackedQty);
         assertEquals(200, restored.metrics(NOW + 200).net);
     }

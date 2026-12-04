@@ -213,6 +213,12 @@ public interface GpManagerConfig extends Config {
         return false;
     }
 
+    /** One-time in-panel Discord invite; written on close, never on show. */
+    @ConfigItem(name = "", keyName = "discordInviteSeen", hidden = true, description = "")
+    default boolean discordInviteSeen() {
+        return false;
+    }
+
     @ConfigItem(name = "", keyName = "maxHistorySessions", hidden = true, description = "")
     default int maxHistorySessions() {
         return 2000;
@@ -222,12 +228,6 @@ public interface GpManagerConfig extends Config {
             position = 1, section = grindsSection, description = "")
     default Retention receiptRetentionDays() {
         return Retention.DAYS_365;
-    }
-
-    /** Retained for config compatibility; live rows are bounded only by detail retention. */
-    @ConfigItem(name = "", keyName = "maxTransactionsPerSession", hidden = true, description = "")
-    default int maxTransactionsPerSession() {
-        return 0;
     }
 
     @ConfigItem(keyName = "enablePkTracking", name = "PK accounting",

@@ -4,6 +4,12 @@ on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to announce, without the leading v (for example 1.8.0)'
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -15,20 +21,30 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Build announcement
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version || '' }}
         run: |
           set -euo pipefail
-          VERSION="${GITHUB_REF_NAME#v}"
-          SECTION=$(awk -v ver="$VERSION" '
-            $0 ~ "^## " ver "([ -]|$)" { found=1; next }
-            found && /^## / { exit }
-            found { print }
-          ' CHANGELOG.md | sed '/^[[:space:]]*$/d' | head -c 3200)
-          if [ -z "$SECTION" ]; then
-            SECTION="See CHANGELOG.md in the repository."
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
+            VERSION="${INPUT_VERSION}"
+          else
+            VERSION="${GITHUB_REF_NAME#v}"
+          fi
+          VERSION="${VERSION#v}"
+          if ! printf '%s' "$VERSION" | grep -Eq '^[0-9A-Za-z][0-9A-Za-z._-]*$'; then
+            echo "Invalid version: '$VERSION'" >&2
+            exit 1
+          fi
+          # Curated per-release notes; CHANGELOG.md remains the full record.
+          NOTES_FILE="docs/release-notes/${VERSION}.md"
+          if [ -s "$NOTES_FILE" ]; then
+            NOTES=$(head -c 3200 "$NOTES_FILE")
+          else
+            NOTES="GP Manager ${VERSION} is live. Full notes: CHANGELOG.md"
           fi
           jq -n \
             --arg version "$VERSION" \
-            --arg notes "$SECTION" \
+            --arg notes "$NOTES" \
             --arg role '<@&1577064657997271053>' \
             --arg roleId '1577064657997271053' \
             '{
@@ -37,7 +53,7 @@ jobs:
               embeds: [{
                 title: ("GP Manager " + $version),
                 url: "https://github.com/xRampageous/gp-manager/blob/main/CHANGELOG.md",
-                description: ("Release notes:\n" + ($notes | .[0:3400])),
+                description: ($notes | .[0:3400]),
                 color: 15844367,
                 footer: { text: "Not affiliated with Jagex or RuneLite" }
               }]
@@ -45,9 +61,10 @@ jobs:
 
       - name: Post to Discord
         env:
-          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
         run: |
           curl --fail-with-body -X POST \
             -H "Content-Type: application/json" \
+            -H "Authorization: Bot ${DISCORD_TOKEN}" \
             --data-binary @payload.json \
-            "$DISCORD_WEBHOOK_URL?wait=true"
+            "https://discord.com/api/v10/channels/1577065626193625222/messages"

@@ -47,7 +47,7 @@ public class AccountingGuardTest {
             assertFalse("terminal replacement "+terminal,custody.records().contains(old));
             var current=custody.records().get(custody.records().size()-1);
             assertEquals(item,current.itemId);assertEquals(3,current.getFilledQty());
-            assertEquals(GeOffer.CustodyConfidence.AMBIGUOUS,current.getConfidence());
+            assertEquals(GeOffer.Trust.AMBIGUOUS,current.getConfidence());
         }
     }
     @Test public void aCorruptSaveMissingTheOfferSideFailsClosed() {

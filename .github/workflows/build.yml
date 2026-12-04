@@ -41,6 +41,11 @@ jobs:
         run: |
           command -v Xvfb
           command -v xvfb-run
+      # replays/ is gitignored, so a clean clone has no folder. replayCheck needs a real
+      # empty folder to pass; a missing explicit path stays a local FAIL.
+      - name: Create empty replay folder
+        shell: bash
+        run: mkdir -p replays
       - name: Validate on Linux
         if: runner.os == 'Linux'
         shell: bash

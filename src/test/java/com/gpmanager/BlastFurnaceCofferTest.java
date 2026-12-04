@@ -129,6 +129,9 @@ public class BlastFurnaceCofferTest
         rig.engine.ensureSession(10_000L);
         Session next = rig.engine.session();
         rig.work(100);
+        assertEquals("the first post-reset reading re-baselines the cleared balance", 0L,
+            drained(next));
+        rig.work(1);
         assertEquals("the reset's 600 gp is gone; the new session books its own batch", 1_200L, drained(next));
     }
 

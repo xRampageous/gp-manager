@@ -37,8 +37,6 @@ public class C8rMigrationTest
             @Override
             public int maxHistorySessions() { return maxHistory; }
             @Override
-            public int maxTransactionsPerSession() { return 100_000; }
-            @Override
             public Retention receiptRetentionDays() { return Retention.DAYS_365; }
             @Override
             public boolean autoStartSession() { return false; }

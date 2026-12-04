@@ -2,7 +2,7 @@ package com.gpmanager;
 
 import static java.awt.RenderingHints.*;
 import static com.gpmanager.Hero.*;
-import static com.gpmanager.SaveCopies.*;
+import static com.gpmanager.Copy.*;
 
 import static com.gpmanager.Semantics.Table.*;
 import static com.gpmanager.Kit.Tone.MARKET;
@@ -234,8 +234,8 @@ class Kit {
         label.setFont(size); return fit(label, text, budget);
     }
 
-    /** A small label in the muted label colour. */
-    JLabel muted(String text) {
+    /** A small label in the dim label colour. */
+    JLabel dim(String text) {
         return label(text, smallFont, LABEL);
     }
 
@@ -308,7 +308,7 @@ class Kit {
                 .replace("<", "&lt;") + "</div></html>";
     }
 
-    void focusName(JComponent component, String name) {
+    void focus(JComponent component, String name) {
         component.setName(name); named(component, name);
     }
 
@@ -416,7 +416,7 @@ class KeyValue extends JPanel {
     KeyValue(String title) {
         super(new BorderLayout()); setBackground(CARD);
         if (title != null) {
-            var header = muted(title);
+            var header = dim(title);
             header.setBorder(headerBorder(6));
             fit(header, HEADER); add(header, NORTH);
         }
@@ -434,7 +434,7 @@ class KeyValue extends JPanel {
         var line = transparent(new BorderLayout(GAP, 0)); pad(line, 0, 6, 0, 6);
         fit(line, ROW); line.setMaximumSize(new Dimension(Integer.MAX_VALUE, ROW));
         // The key keeps its width; a value too long for the rest ends in "…" and hovers in full.
-        line.add(muted(key), WEST); char first = value.isEmpty() ? ' ' : value.charAt(0);
+        line.add(dim(key), WEST); char first = value.isEmpty() ? ' ' : value.charAt(0);
         boolean numeral = Character.isDigit(first) || first == '−' || first == '-' || first == '+';
         var shown = label(value, numeral ? numbers(11.5f) : bodyFont, (tone == null ? PLAIN : tone).color);
         shown.setHorizontalAlignment(SwingConstants.RIGHT);
@@ -469,13 +469,13 @@ class Hero extends JPanel {
 
     }
 
-    JLabel dot = label("●", bodyFont, OFF), name = label("", boldFont, WHITE), word = muted("");
+    JLabel dot = label("●", bodyFont, OFF), name = label("", boldFont, WHITE), word = dim("");
     JPanel icons = transparent(new FlowLayout(RIGHT, 0, 0));
 
     /** Net in the GP/h face at its own size: RuneLite's pixel fonts blur when scaled. */
     JLabel net = label("", boldFont, TEXT),
 
-        rate = label("", boldFont, TEXT), clock = muted("");
+        rate = label("", boldFont, TEXT), clock = dim("");
 
     /**
      * A slim line under the Net: the run's whole total while Live counts fresh, and Risk where you
@@ -601,13 +601,13 @@ class Hero extends JPanel {
     /** One strip cell: the label over its value, on the card tone. */
     static JPanel box(Cell cell) {
         var box = new JPanel(new BorderLayout()); box.setBackground(CARD);
-        pad(box, 2, 5, 3, 5); box.add(muted(cell.label), NORTH);
+        pad(box, 2, 5, 3, 5); box.add(dim(cell.label), NORTH);
         box.add(label(cell.value, numbers(11f), cell.tone.color), CENTER);
         box.setToolTipText(cell.tip); clickable(box, "View " + cell.label, cell.open); return box;
     }
 
     static void clickable(JComponent component, String name, Runnable open) {
-        if (open == null) return; focusName(component, name); component.setCursor(getPredefinedCursor(HAND_CURSOR));
+        if (open == null) return; focus(component, name); component.setCursor(getPredefinedCursor(HAND_CURSOR));
         component.addMouseListener(new MouseAdapter() {
                     public void mouseClicked(MouseEvent e) {
                         if (e.getButton() == MouseEvent.BUTTON1) open.run();
@@ -650,7 +650,7 @@ class Table extends JPanel {
     }
 
     JPanel header = new JPanel(new BorderLayout(GAP, 0));
-    JLabel arrow = muted("▾"), title = muted(""),
+    JLabel arrow = dim("▾"), title = dim(""),
         total = label("", numbers(10.5f), LABEL);
     JButton previous = glyphButton("‹"), next = glyphButton("›"); JLabel counter = label("", numbers(10f), LABEL);
 
@@ -675,7 +675,7 @@ class Table extends JPanel {
         header.setBorder(headerBorder(2));
         fit(header, HEADER); left.add(arrow, WEST); left.add(this.title, CENTER); header.add(left, CENTER);
         header.add(right, EAST); arrow.setVisible(false); arrow.setCursor(getPredefinedCursor(HAND_CURSOR));
-        focusName(arrow, "Fold table");
+        focus(arrow, "Fold table");
         named(previous, "Previous page"); named(next, "Next page");
         arrow.addMouseListener(new MouseAdapter() {
                     public void mouseClicked(MouseEvent e) {
@@ -755,7 +755,7 @@ class Table extends JPanel {
 
     /** A counted page table title; empty lists keep the original bare title. */
     Table rowTitle(String title, List<Row> list) {
-        return setTitle(list.isEmpty() ? title : title + SEPARATOR + list.size()).setRows(list);
+        return setTitle(list.isEmpty() ? title : title + DOT + list.size()).setRows(list);
     }
 
     void resetPage() {
@@ -772,7 +772,7 @@ class Table extends JPanel {
         if (!visible.equals(drawn)) {
             drawn = copied(visible); body.removeAll();
             if (visible.isEmpty()) {
-                var emptyRow = muted(emptyText); pad(emptyRow, 3, 6, 3, 6); body.add(emptyRow);
+                var emptyRow = dim(emptyText); pad(emptyRow, 3, 6, 3, 6); body.add(emptyRow);
             }
             int rowHeight = rowHeight();
             // The quantity column hugs each row's own text, so one wide "×2 doses" row no longer
@@ -910,7 +910,7 @@ class Shell extends JPanel {
     Timer timer = new Timer(4000, e -> dismiss());
 
     /** A data-status failure stays until clearSticky; it ignores the timer and text clicks. */
-    boolean sticky;
+    boolean sticky, pinned;
 
     String current = LIVE;
 
@@ -929,7 +929,7 @@ class Shell extends JPanel {
                             super.setBorder(border instanceof CompoundBorder ? SELECTED : UNSELECTED);
                         }
                     };
-            focusName(material, tab[1]);
+            focus(material, tab[1]);
             material.setOnSelectEvent(() -> {
                         if (!selecting) show(tab[0]); return true;
                     });
@@ -953,10 +953,10 @@ class Shell extends JPanel {
         pad(sheetHolder, GAP, GAP, 0, GAP); sheetHolder.add(sheet, CENTER); top.add(sheetHolder, SOUTH); add(top, NORTH);
         add(bodies, CENTER); notice.setBackground(CARD);
         notice.setVisible(false); message.setCursor(getPredefinedCursor(HAND_CURSOR));
-        focusName(message, "Dismiss message");
+        focus(message, "Dismiss message");
         sheet.getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(getKeyStroke("ESCAPE"), "close");
         sheet.getActionMap().put("close", new AbstractAction() {
-            public void actionPerformed(ActionEvent event) { closeSheet(); }
+            public void actionPerformed(ActionEvent event) { close(); }
         });
         message.addMouseListener(new MouseAdapter() {
                     public void mouseClicked(MouseEvent e) {
@@ -999,11 +999,14 @@ class Shell extends JPanel {
     /** Runs after a page is shown, so its owner can fill it at once instead of on the next tick. */
     Runnable onShow = () -> {};
 
+    /** Runs whenever a visible sheet closes, whatever closed it. */
+    Runnable sheetClosed = () -> {};
+
     void show(String id) {
         Page page = pages.get(id); if (page == null || RAIDS.equals(id) && buttons.get(RAIDS).getParent() != tabs) return;
         var leaving = scrolls.get(current);
         if (leaving != null) scrollMemory.put(current, leaving.getVerticalScrollBar().getValue());
-        current = id; closeSheet();
+        current = id; if (!pinned) close();
         var tab = buttons.get(id);
         if (tab != null && !tab.isSelected()) {
             selecting = true;
@@ -1045,7 +1048,7 @@ class Shell extends JPanel {
 
     /** Keeps a save failure visible until the backend recovers; no timer and no click dismiss. */
     void notifySticky(String title, String detail, String action, Runnable onAction) {
-        String tip = title + (detail == null ? "" : SEPARATOR + detail);
+        String tip = title + (detail == null ? "" : DOT + detail);
         if (sticky && notice.isVisible() && tip.equals(message.getToolTipText())) return;
         sticky = true; render(title, detail, true, action, onAction, true);
     }
@@ -1064,8 +1067,9 @@ class Shell extends JPanel {
     void render(String title, String detail, boolean warning, String action, Runnable onAction, boolean sticky) {
         Color color = warning ? REVIEW.color : GAIN.color;
         notice.setBorder(createCompoundBorder(createMatteBorder(1, 3, 0, 0, color), createEmptyBorder(4, GAP, 4, GAP)));
-        message.setText(wrappedText(title + (empty(detail) ? "" : SEPARATOR + detail), action == null ? 190 : 130));
-        message.setToolTipText(title + (detail == null ? "" : SEPARATOR + detail)); noticeAction.removeAll();
+        // HTML px renders ~1.3x, so 88 keeps the whole sentence beside "Copy path" at 213 (P7).
+        message.setText(wrappedText(title + (empty(detail) ? "" : DOT + detail), action == null ? 190 : 88));
+        message.setToolTipText(title + (detail == null ? "" : DOT + detail)); noticeAction.removeAll();
         if (action != null && onAction != null) {
             JButton button = button(action, true, () -> {
                                 dismiss(); onAction.run();
@@ -1083,9 +1087,11 @@ class Shell extends JPanel {
     /**
      * An in-sidebar form under the toolbar (SIDEBAR_SPEC.md §4), one at a time: a title, an
      * optional message and content, then the choices and Cancel. A choice closes the sheet first,
-     * then runs; switching pages closes it.
+     * then runs; switching pages closes it. A pinned sheet offers no Cancel and stays through page
+     * switches until a choice or ESC.
      */
-    void sheet(String title, String message, JComponent content, Choice... choices) {
+    void sheet(String title, String message, JComponent content, boolean pin, Choice... choices) {
+        pinned = pin;
         sheet.removeAll();
         sheet.setBorder(createCompoundBorder(createMatteBorder(1, 0, 0, 0, ACCENT),
                         createEmptyBorder(GAP, GAP, GAP, GAP)));
@@ -1096,34 +1102,34 @@ class Shell extends JPanel {
         if (content != null) sheet.add(content);
         var buttons = transparent(choices.length > 1 ? new GridLayout(0, 1, 0, 4) : new FlowLayout(RIGHT, 4, 0));
         for (var choice : choices) buttons.add(button(choice.label, choice.primary, () -> {
-                                closeSheet(); choice.action.run();
+                                close(); choice.action.run();
                             }));
-        buttons.add(button(choices.length == 0 ? "Close" : "Cancel", this::closeSheet));
+        if (!pin) buttons.add(button(choices.length == 0 ? "Close" : "Cancel", this::close));
         sheet.add(buttons); sheet.setVisible(true); sheetHolder.setVisible(true); relayout(this);
     }
 
     /** A one-line text sheet; OK or Enter passes the trimmed text when it is not empty. */
     void prompt(String title, String label, String initial, Consumer<String> onOk) {
-        var field = new JTextField(string(initial)); var content = stack(CARD, 2); content.add(muted(label));
+        var field = new JTextField(string(initial)); var content = stack(CARD, 2); content.add(dim(label));
         content.add(field);
         Runnable ok = () -> {
                     String value = field.getText().trim(); if (!value.isEmpty()) onOk.accept(value);
                 };
         field.addActionListener(e -> {
-                    closeSheet(); ok.run();
+                    close(); ok.run();
                 });
-        sheet(title, null, content, new Choice("OK", true, ok)); invokeLater(field::requestFocusInWindow);
+        sheet(title, null, content, false, new Choice("OK", true, ok)); invokeLater(field::requestFocusInWindow);
     }
 
     /** Asks before an action; it runs only on the named button. */
     void confirm(String title, String message, String action, Runnable onConfirm) {
-        sheet(title, message, null, new Choice(action, true, onConfirm));
+        sheet(title, message, null, false, new Choice(action, true, onConfirm));
     }
 
-    void closeSheet() {
+    void close() {
         if (sheet.isVisible()) {
             sheet.setVisible(false); sheetHolder.setVisible(false); sheet.removeAll();
-            relayout(this);
+            relayout(this); sheetClosed.run();
         }
     }
 
@@ -1374,7 +1380,7 @@ class Fmt {
 
     /** Append an ordered resource summary, preserving empty-name delimiter behavior. */
     void appendItem(StringBuilder text, String name, long quantity) {
-        if (text.length() > 0) text.append(SEPARATOR); text.append(name);
+        if (text.length() > 0) text.append(DOT); text.append(name);
         if (quantity > 1) text.append(' ').append(times(quantity));
     }
 
@@ -1516,7 +1522,7 @@ class HudBuilder {
 
         int more = open ? listed.size() - rows.size() : 0; String footer = more > 0 ? "+" + more + " more" : "";
         if (open && hidden > 0)
-            footer = (footer.isEmpty() ? "" : footer + SEPARATOR) + "+" + hidden + " hidden";
+            footer = (footer.isEmpty() ? "" : footer + DOT) + "+" + hidden + " hidden";
         String context = contextLine(snapshot);
         if (snapshot.reviews == 0 && snapshot.targetUntil > 0 && snapshot.milestone != null) {
             long left = snapshot.targetUntil - now; if (left <= 0) context = "";
@@ -1604,7 +1610,7 @@ class HudBuilder {
      */
     String trayLabel(LiveSnapshot snapshot) {
         long kills = tray.kills();
-        return kills >= 2 && snapshot.present ? tray.label() + SEPARATOR
+        return kills >= 2 && snapshot.present ? tray.label() + DOT
                         + signed(sum(snapshot.net, snapshot.netBase) / kills) + "/kill" : tray.label();
     }
 
@@ -2449,7 +2455,7 @@ class LedgerPage extends Page {
 
     /** Reset presentation-only state before another owner is shown. */
     void resetOwner() {
-        prepareEntry(); corrections = false; searching = false; setSearchText("");
+        prepareEntry(); corrections = false; searching = false; setSearch("");
         for (var table : tables()) {
             table.setRows(emptyList()); table.resetPage();
         }
@@ -2492,7 +2498,7 @@ class LedgerPage extends Page {
         for (var part : body.getComponents())
             if (part != search || !searching) body.remove(part);
         if (searching) {
-            if (!search.getText().equals(next.entry.search)) setSearchText(next.entry.search);
+            if (!search.getText().equals(next.entry.search)) setSearch(next.entry.search);
             if (search.getParent() != body) body.add(search, 0);
         }
         if (!isCat() && next.compacted && !next.detailed)
@@ -2564,7 +2570,7 @@ class LedgerPage extends Page {
     void fill(Table table, String title, List<Group> groups, long total, Tone tone) {
         // Under All, loss rows keep their own colour beside supplies.
         var rows = list(groups, group -> groupRow(group, tone == SUPPLY && group.table == COSTS_LOSS ? LOSS : tone));
-        table.setTitle(title + SEPARATOR + groups.size())
+        table.setTitle(title + DOT + groups.size())
                 .setTotal(groups.isEmpty() && !isCat() || tone == DIM ? "" : signed(total), tone)
                 .setMinRows(isCat() ? 0 : min(ROWS, rows.size())).setRows(rows);
     }
@@ -2594,7 +2600,7 @@ class LedgerPage extends Page {
         var failed = group.failedOf(); String value;
         Tone shown = tone;
         String meta = groupLead(group),
-            tip = group.name + SEPARATOR + (group.count > 1 ? (meta.isEmpty() ? "" : meta + SEPARATOR)
+            tip = group.name + DOT + (group.count > 1 ? (meta.isEmpty() ? "" : meta + DOT)
                                         + group.count + " entries" : meta);
         if (group.review) {
             value = "Review"; shown = REVIEW;
@@ -2604,10 +2610,10 @@ class LedgerPage extends Page {
                 value = PRICE_PENDING; shown = DIM;
             } else if (settled(group, row)) {
                 value = signed(marketPrimary(data, group));
-                tip = group.name + SEPARATOR + marketLead(data, group)
+                tip = group.name + DOT + marketLead(data, group)
                                 + msg("settlementProfit");
             } else {
-                value = stateWord(row); shown = DIM; tip = group.name + SEPARATOR + group.context;
+                value = stateWord(row); shown = DIM; tip = group.name + DOT + group.context;
             }
         } else if (group.incomplete()) {
             value = PRICE_PENDING; shown = DIM; tip = group.name + msg("incompleteValue");
@@ -2621,11 +2627,11 @@ class LedgerPage extends Page {
             else if (group.actionGroup() && !group.charge) qty = times(max(1, group.count));
             else if (group.quantity == 1) qty = times(1);
 
-        if (group.failed > 0) tip = group.name + SEPARATOR + group.failedTip();
+        if (group.failed > 0) tip = group.name + DOT + group.failedTip();
         // Owner 1.8.0: the row's honest unit economics - its captured average, exact.
         if (!group.market && !group.review && !group.incomplete() && group.item != 995
                         && group.quantity > 1 && group.value > 0)
-            tip += SEPARATOR + "avg " + gp(group.value / group.quantity);
+            tip += DOT + "avg " + gp(group.value / group.quantity);
         Runnable open = protect.apply(() -> {
             clear(); actions.select(null, null, group.id);
         });
@@ -2655,7 +2661,7 @@ class LedgerPage extends Page {
         return new Row(receipt.id, icon(receipt.item), receipt.name,
                 receipt.quantity > 1 && receipt.item != 995 ? times(receipt.quantity) : "",
                 receipt.unknown ? PRICE_PENDING : worth(receipt.value), receipt.unknown ? DIM : of(receipt.category),
-                receipt.name + SEPARATOR + receipt.correction + SEPARATOR + receipt.why,
+                receipt.name + DOT + receipt.correction + DOT + receipt.why,
                 receipt.unknown ? "" : gp(receipt.value),
                 data.detail != null && data.detail.exact == receipt, open,
                 singletonList(new Menu("Open", open)));
@@ -2669,7 +2675,7 @@ class LedgerPage extends Page {
             Runnable open = () -> {
                         reviewSelected = selected ? "" : row.transaction; apply(this.data);
                     };
-            rows.add(new Row(row.transaction, null, name, "", "Review", REVIEW, name + SEPARATOR + row.why,
+            rows.add(new Row(row.transaction, null, name, "", "Review", REVIEW, name + DOT + row.why,
                             gp(row.value), selected, open, List.of(new Menu("Decide…", open),
                                     new Menu("Report", () -> LinkBrowser.browse(msg("reviewReport"))))));
         }
@@ -2831,7 +2837,7 @@ class LedgerPage extends Page {
                 rows.add(receiptRow(group.item, card.head.transaction, card.representative,
                                 chosen != null && chosen.transaction.equals(card.head.transaction), rowName,
                                 card.incomplete ? PRICE_PENDING : signed(card.value()), card.incomplete ? DIM : sign(card.value()),
-                                card.summaryText() + SEPARATOR + age(positive(data.at - card.at)) + (card.incomplete
+                                card.summaryText() + DOT + age(positive(data.at - card.at)) + (card.incomplete
                                                 ? " · known value " + gp(card.known()) : ""),
                                 card.incomplete ? "" : gp(card.value()), split));
             }
@@ -2873,8 +2879,8 @@ class LedgerPage extends Page {
                                         ? trade.settledAt : row.at;
         String what = realized ? trade.side == GeOffer.Side.SELL ? "Sold" : "Bought" : trade != null
                                 ? orderStateText(trade) : row.verb + (row.action.isEmpty() ? ""
-                                                : SEPARATOR + row.action);
-        panel.add(note(what + SEPARATOR + age(positive(data.at - at)), TEXT)); var facts = new KeyValue(null);
+                                                : DOT + row.action);
+        panel.add(note(what + DOT + age(positive(data.at - at)), TEXT)); var facts = new KeyValue(null);
         if (trade == null) {
             panel.add(note(row.why, LABEL));
             if (data.detail.group.death || pendingCorrection == Correction.IGNORE)
@@ -3033,7 +3039,7 @@ class LedgerPage extends Page {
     static JComponent title(String name, String value, Tone tone, String sub) {
         var card = new JPanel(new BorderLayout(GAP, 2)); card.setBackground(CARD);
         pad(card, 5, GAP, 5, GAP); card.add(label(name, boldFont, WHITE), CENTER);
-        card.add(label(value, numbers(12.5f), tone.color), EAST); card.add(muted(sub), SOUTH);
+        card.add(label(value, numbers(12.5f), tone.color), EAST); card.add(dim(sub), SOUTH);
         return card;
     }
 
@@ -3049,14 +3055,14 @@ class LedgerPage extends Page {
 
     void toggleSearch() {
         if (isCat()) return; searching = !searching;
-        if (!searching) setSearchText(""); actions.searchChanged(search.getText());
+        if (!searching) setSearch(""); actions.searchChanged(search.getText());
     }
 
     void searched() {
         if (!quietSearch) actions.searchChanged(search.getText());
     }
 
-    void setSearchText(String text) {
+    void setSearch(String text) {
         quietSearch = true; search.setText(text); quietSearch = false;
     }
 }
@@ -3409,7 +3415,7 @@ class LivePage extends Page {
         default void renameGrind() {}
 
         /** True when gameplay alone starts tracking; otherwise use the Grinds tab. */
-        default boolean autoStartArmed() {
+        default boolean autoStart() {
             return true;
         }
     }
@@ -3418,11 +3424,11 @@ class LivePage extends Page {
     /** The hero Net pair keeps its spaces up to this many characters (owner live 2026-10-14). */
     static final int HERO_PAIR_SPACED_MAX = 12; Hero hero = new Hero();
     JPanel target = new JPanel(new BorderLayout(0, 3));
-    JLabel heading = muted(""), value = label("", numbers(12f), TEXT),
-        pace = muted(""), targetTime = muted("");
+    JLabel heading = dim(""), value = label("", numbers(12f), TEXT),
+        pace = dim(""), targetTime = dim("");
 
     /** Under the Net while Live counts fresh: the run's whole total, "Free play +420M". */
-    JLabel total = muted(""),
+    JLabel total = dim(""),
 
         risk = label("", smallFont, LOSS.color);
     /** The header's right cluster: status icons, single row. */
@@ -3544,7 +3550,7 @@ class LivePage extends Page {
         // Owner 2026-10-01 (F13): the empty card says which event starts tracking, never a fake
         // start.
         String empty = snapshot.offline ? msg("trackingWaits") : !snapshot.general ? msg("nothing")
-                                : actions.autoStartArmed() ? msg("trackingStarts") : msg("pressGrind");
+                                : actions.autoStart() ? msg("trackingStarts") : msg("pressGrind");
         if (!empty.equals(emptyRecent)) {
             emptyRecent = empty; recent.setEmpty(empty);
         }
@@ -3556,7 +3562,7 @@ class LivePage extends Page {
         var goal = snapshot.goal; hero.name.setFocusable(!snapshot.general && snapshot.present);
         hero.name.setToolTipText(snapshot.general ? null : "Click to rename"
                                 + (identityOf(snapshot).equals(hero.name.getText()) ? ""
-                                        : SEPARATOR + identityOf(snapshot)));
+                                        : DOT + identityOf(snapshot)));
         target.setVisible(goal != null); if (goal == null) return;
         String title;
         if (goal.time) {
@@ -3564,7 +3570,7 @@ class LivePage extends Page {
             title = goal.reached ? "TARGET · reached" : "TARGET"; value.setText(goal.timeDetail);
             value.setToolTipText(duration(goal.target) + " of active play"); value.setVisible(true); targetTime.setVisible(false);
         } else {
-            title = "TARGET · " + goal.label + SEPARATOR + goal.progress;
+            title = "TARGET · " + goal.label + DOT + goal.progress;
             // The hero owns the live Net pair; the card never repeats it (owner live 2026-10-13).
             value.setText(""); value.setToolTipText(null); value.setVisible(false);
             boolean hasTime = goal.timeDetail != null;
@@ -3716,14 +3722,14 @@ class LivePage extends Page {
     }
 
     static String tipOf(Recent row) {
-        var tip = new StringBuilder(row.name).append(SEPARATOR).append(metaOf(row));
+        var tip = new StringBuilder(row.name).append(DOT).append(metaOf(row));
         if (row.unknown) tip.append(msg("valueIncomplete"));
         if (row.market && !row.known && !row.amount)
             tip.append(msg("marketResult"));
         if (row.market && row.amount)
             tip.append(row.known ? msg("primaryValue") : msg("settlementResult"));
         if (row.entries > 1 && !metaOf(row).contains("entries"))
-            tip.append(SEPARATOR).append(row.entries).append(" entries");
+            tip.append(DOT).append(row.entries).append(" entries");
         return tip.toString();
     }
 
@@ -3736,7 +3742,7 @@ class LivePage extends Page {
     /** What the row is: its state for review / unpriced rows, else action and quantity. */
     static String metaOf(Recent row) {
         if ("review".equals(row.tag)) return "Needs review"; if ("unpriced".equals(row.tag)) return "Unpriced";
-        String qty = row.qty == null ? "" : SEPARATOR + row.qty;
+        String qty = row.qty == null ? "" : DOT + row.qty;
         return !row.market && (row.label.isEmpty() || row.composite && row.name.equalsIgnoreCase(row.label)) ? string(row.qty) : row.label + qty;
     }
 
@@ -3750,12 +3756,12 @@ class LivePage extends Page {
         return entry;
     }
 
-    /** Current while a session window runs, else Live; exceptional states win. */
+    /** Current while a session window runs; plain running shows no word; exceptional states win. */
     static String wordOf(LiveSnapshot snapshot) {
         if (snapshot.hopping) return "RECONNECTING"; if (snapshot.offline) return "LOGGED OUT";
         if (!snapshot.present && snapshot.resumeSeconds > 0)
             return "RESUMING " + snapshot.resumeSeconds + "s";
-        if (!snapshot.present) return ""; return snapshot.paused && !snapshot.idle ? "PAUSED" : snapshot.idle ? "AWAY" : snapshot.warming ? "CALIBRATING" : snapshot.fresh ? "CURRENT" : "LIVE";
+        if (!snapshot.present) return ""; return snapshot.paused && !snapshot.idle ? "PAUSED" : snapshot.idle ? "AWAY" : snapshot.warming ? "CALIBRATING" : snapshot.fresh ? "CURRENT" : "";
     }
 
     /**
@@ -3787,6 +3793,9 @@ class SidebarPanel extends PluginPanel {
 
     /** Domain-mutation owner (charter V); the plugin binds the client thread, tests run direct. */
     volatile Consumer<Runnable> mutationOwner = Runnable::run;
+
+    /** The one-time invite's close-time write; the plugin binds the real config write. */
+    Runnable markInviteSeen = () -> {};
 
     Shell shell = new Shell(); LivePage live;
     LedgerPage ledger, cat; Entry category;
@@ -3849,6 +3858,11 @@ class SidebarPanel extends PluginPanel {
         plans = new GrindsPage(actions); shell.addPage(live);
         shell.addPage(ledger); shell.addPage(plans); raids = new RaidsPage(this); shell.addPage(raids);
         add(shell, CENTER); shell.show(LIVE); shell.onShow = this::schedule;
+        shell.sheetClosed = () -> {
+            if (shell.pinned) {
+                shell.pinned = false; markInviteSeen.run();
+            }
+        };
         shell.onGear = anchor -> actions.dataMenu().show(anchor, 0, anchor.getHeight() + 2); invokeLater(() -> active = true);
     }
 
@@ -3928,6 +3942,11 @@ class SidebarPanel extends PluginPanel {
 
     public void addNotify() {
         super.addNotify(); clockPulse.start();
+        if (!shell.pinned && !config.discordInviteSeen()) {
+            shell.sheet(msg("discordInviteTitle"), msg("discordInviteBody"), null, true,
+                new Shell.Choice("Join", true, () -> LinkBrowser.browse(msg("discord"))),
+                new Shell.Choice("Dismiss", false, () -> {}));
+        }
     }
 
     public void removeNotify() {
@@ -3949,8 +3968,8 @@ class SidebarPanel extends PluginPanel {
         if (suspended) return; long now = now();
         var pvp = pvpSource.get(); if (pvp == null) pvp = PvpState.NONE; String page = shell.current;
         long minute = now / 60000; String key;
-        LiveSnapshot snapshot; LedgerData ledgerData = null;
-        GrindsData data = null; RaidHistory.State raidState = null;
+        LiveSnapshot snapshot; LedgerData book = null;
+        GrindsData data = null; RaidHistory.State raid = null;
         Map<String,long[]> raidMoney = null; boolean raidProgress;
         Map<Integer, Flow> bestFlows = null; Map<Integer, String> bestRunIds = null;
         // One consistent read: the client thread mutates sessions under the engine's monitor, so
@@ -3970,22 +3989,22 @@ class SidebarPanel extends PluginPanel {
             if (category != null && this.snapshot != null
                     && !this.snapshot.session.equals(snapshot.session)) category = null;
             if (pageDue && LIVE.equals(page) && category != null) {
-                ledgerData = LedgerData.capture(engine, now, category);
+                book = LedgerData.capture(engine, now, category);
                 if (category.search.isEmpty()) {
-                    if (category.table != KILL) ledgerData.income.total = snapshot.income;
-                    if (category.table != DEATH) ledgerData.cost.total = category.table == COSTS_LOSS
+                    if (category.table != KILL) book.income.total = snapshot.income;
+                    if (category.table != DEATH) book.cost.total = category.table == COSTS_LOSS
                                 ? -snapshot.loss : -snapshot.supplies;
-                    ledgerData.market.total = snapshot.market;
+                    book.market.total = snapshot.market;
                 }
-            } else if (pageDue && LEDGER.equals(page)) ledgerData = LedgerData.capture(engine, now, scope);
+            } else if (pageDue && LEDGER.equals(page)) book = LedgerData.capture(engine, now, scope);
             else if (pageDue && RAIDS.equals(page)) {
                 if (raids.selected != null && !raids.selected.equals("all") && engine.raids.find(raids.selected) == null) raids.selected = null;
                 // One scope for the overview and its Ledger capture: the derived view is reused
                 // within a revision instead of being rebuilt as null and then all.
-                engine.raids.read(fallback(raids.selected, "all")); raidState = engine.raids.snapshot();
-                for (var run : raidState.runs) run.partial |= engine.raids.missing.contains(run.id); raidMoney = engine.raids.totals;
+                engine.raids.read(fallback(raids.selected, "all")); raid = engine.raids.snapshot();
+                for (var run : raid.runs) run.partial |= engine.raids.missing.contains(run.id); raidMoney = engine.raids.totals;
                 bestFlows = engine.raids.bestFlows; bestRunIds = engine.raids.bestRunIds;
-                if (raids.kind == null || raids.selected != null) ledgerData = LedgerData.capture(engine, now, raids.entry);
+                if (raids.kind == null || raids.selected != null) book = LedgerData.capture(engine, now, raids.entry);
             } else if (pageDue && GRINDS.equals(page)) data = GrindsData.capture(engine, now);
         }
         if (hud != null) {
@@ -3994,12 +4013,12 @@ class SidebarPanel extends PluginPanel {
         if (!showing) return; shell.raidsAvailable(raidProgress); pageForced = false;
         this.snapshot = snapshot; live.alwaysPvp = config.pvpView() == PvpView.Always;
         live.apply(snapshot); live.category(category == null ? null : cat);
-        if (raidState != null)
-            raids.apply(raidState,raidMoney,ledgerData,now,bestFlows,bestRunIds);
-        else if (ledgerData != null) (LIVE.equals(page) ? cat : ledger).apply(ledgerData);
+        if (raid != null)
+            raids.apply(raid,raidMoney,book,now,bestFlows,bestRunIds);
+        else if (book != null) (LIVE.equals(page) ? cat : ledger).apply(book);
         else if (data != null) plans.apply(data);
         shell.pages.get(page).visible(true);
-        if (ledgerData != null || data != null || raidState != null) pageKeys.put(page, key);
+        if (book != null || data != null || raid != null) pageKeys.put(page, key);
     }
 
     /** Reports only backend-proven recovery or save failure states; successful saves stay quiet. */
@@ -4194,7 +4213,7 @@ class SidebarPanel extends PluginPanel {
             cat.recent = recent; cat.resetOwner(); live.category(cat); refresh();
         }
 
-        public boolean autoStartArmed() {
+        public boolean autoStart() {
             return config.autoStartSession();
         }
 
@@ -4365,7 +4384,7 @@ class GrindsPage extends Page {
     // ---- sections -----------------------------------------------------------------------------
     /** Every retained session, Free play included: Net, GP/h and Active, plus the computed bests. */
     void applyAllTime(AllTime all) {
-        overall.removeAll(); var title = muted("ALL TIME");
+        overall.removeAll(); var title = dim("ALL TIME");
         pad(title, 3, 6, 3, 6); overall.add(title);
         overall.add(strip(List.of(new Cell("NET", signed(all.net), sign(all.net),
                                         gp(all.net), null), new Cell("GP/H",
@@ -4374,13 +4393,11 @@ class GrindsPage extends Page {
                                         duration(all.activeMillis), null))));
         // Owner 1.8.0: the computed bests finally render - the best run's Net and the best rate.
         if (all.bestName != null) {
-            var bests = Kit.row(muted("Best: "), label(all.bestName + " " + signed(all.bestNet),
-                            smallFont, sign(all.bestNet).color));
-            if (all.rateName != null) {
-                bests.add(muted("· Best/h "));
-                bests.add(label(all.rateName + " " + rate(all.bestRate) + "/h", smallFont, PLAIN.color));
-            }
-            overall.add(bests);
+            overall.add(Kit.row(dim("Best: "), label(all.bestName + " " + signed(all.bestNet),
+                            smallFont, sign(all.bestNet).color)));
+            // P3: the rate takes its own row so the card height includes its value at 213/225.
+            if (all.rateName != null)
+                overall.add(Kit.row(dim("Best/h "), label(all.rateName + " " + rate(all.bestRate) + "/h", smallFont, PLAIN.color)));
         }
         overall.revalidate();
     }
@@ -4399,14 +4416,14 @@ class GrindsPage extends Page {
         }
         if (!hasCustom) currentTable.body.add(statusRow("○", LABEL, "", "No Grind running",
                     button("Start", true, actions::newGrind)), 0);
-        currentTable.setTitle(msg("currentBand") + SEPARATOR + currentCount); runLists.add(currentTable);
+        currentTable.setTitle(msg("currentBand") + DOT + currentCount); runLists.add(currentTable);
         var rows = previousRows(now, zone);
         previous.rowTitle(msg("previous"), rows); previous.setVisible(!rows.isEmpty());
         runLists.revalidate(); previous.revalidate();
     }
 
     String activeSummary() {
-        return rateLine(data.ready, data.rate) + SEPARATOR + duration(data.activeMillis) + " active · "
+        return rateLine(data.ready, data.rate) + DOT + duration(data.activeMillis) + " active · "
                         + targetsLine(data.activeNetTarget, data.activeTimeTarget)
                         + (data.hasActiveLast ? " · vs last " + signed(subtract(data.activeNet, data.activeLast)) : "")
                         + (data.pace != null && data.pace.present && data.pace.available ? " · " + data.pace.line
@@ -4429,24 +4446,25 @@ class GrindsPage extends Page {
 
     JPanel current(GrindsData.Activity activity, GrindsData.Recent currentRun) {
         int available = runLists.getWidth() > 0 ? runLists.getWidth() : 225;
-        var header = transparent(new FlowLayout(LEFT, available > 225 ? 2 : 1, 0));
+        boolean custom = !"free".equals(activity.id), phase = custom && currentRun.window;
+        var header = transparent(custom ? new FlowLayout(LEFT, available > 225 ? 2 : 1, 0) : null);
+        if (!custom) header.setLayout(new BoxLayout(header, BoxLayout.X_AXIS));
         header.setOpaque(true); header.setBackground(CARD);
-        pad(header, 3, 3, 3, 3);
-        boolean liveCustom = !"free".equals(activity.id), phase = liveCustom && currentRun.window;
+        pad(header, 3, 3, 3, custom ? 3 : 0);
         String headerName = activity.definition == null && !"free".equals(activity.id)
                         ? currentRun.name : activity.name,
                 state = currentRun.paused ? msg("runState.paused")
-                        : !liveCustom && currentRun.window ? msg("current") : msg("runState.live"),
+                        : !custom && currentRun.window ? msg("current") : msg("runState.live"),
                 fullName = (activity.definition != null && activity.definition.favorite ? "★ " : "") + headerName;
         var name = label(fullName, boldFont, TEXT); name.setToolTipText(headerName);
-        if (liveCustom) clickable(name, "Open Live", actions::back);
+        if (custom) clickable(name, "Open Live", actions::back);
         var stateBadge = label(state, smallFont, currentRun.paused ? REVIEW.color : GAIN.color);
         long currentNet = phase ? currentRun.windowNet : currentRun.net;
         var net = label(valueText(currentNet), numbers(11.5f), sign(currentNet).color);
         net.setToolTipText(gp(currentNet));
-        var span = liveCustom ? label(clock(phase ? currentRun.windowMillis : currentRun.activeMillis), smallFont, LABEL) : null;
+        var span = custom ? label(clock(phase ? currentRun.windowMillis : currentRun.activeMillis), smallFont, LABEL) : null;
         var controls = row();
-        if (liveCustom) {
+        if (custom) {
             JButton grind = button("Grind", actions::newSession);
             grind.setToolTipText("Grind controls"); controls.add(grind);
         } else if (currentRun.live) {
@@ -4457,7 +4475,7 @@ class GrindsPage extends Page {
             JButton menu = menuButton("···", () -> menuOf(activityMenu(activity)));
             named(menu, "Activity actions"); menu.setToolTipText("Activity actions"); controls.add(menu);
         }
-        if (liveCustom) {
+        if (custom) {
             JButton stop = button("Stop", actions::endGrind); stop.setForeground(LOSS.color); controls.add(stop);
         }
         var compact = createCompoundBorder(createLineBorder(LINE), createEmptyBorder(2, 1, 2, 1));
@@ -4465,19 +4483,22 @@ class GrindsPage extends Page {
         int actionsWidth = controls.getComponentCount() == 0 ? 0 : controls.getPreferredSize().width + 4,
                 used = 12 + stateBadge.getPreferredSize().width + 4 + net.getPreferredSize().width
                         + (span == null ? 0 : span.getPreferredSize().width + 4) + actionsWidth;
-        boolean single = liveCustom ? available > 213 && used + 12 <= available
-                        : controls.getComponentCount() == 0 || name.getPreferredSize().width + used <= available;
-        int room = liveCustom ? available - used + (single ? 0 : actionsWidth) : available - (single ? used : 12);
+        boolean single = !custom || available > 213 && used + 12 <= available;
+        int room = custom ? available - used + (single ? 0 : actionsWidth) : available - (single ? used : 12);
         name.setText(shrink(name, fullName, boldFont, max(12, room)));
-        if (liveCustom) { header.add(stateBadge); header.add(name); header.add(net); header.add(span); }
-        else { header.add(name); header.add(stateBadge); header.add(net); }
-        if (controls.getComponentCount() > 0) header.add(controls);
+        if (!custom) {
+            header.add(name); header.add(Box.createHorizontalStrut(4)); header.add(stateBadge);
+            header.add(Box.createHorizontalStrut(4)); header.add(net); header.add(Box.createGlue());
+            if (currentRun.live) header.add(controls.getComponent(0));
+        }
+        else { header.add(stateBadge); header.add(name); header.add(net); header.add(span); }
+        if (custom && controls.getComponentCount() > 0) header.add(controls);
         // 213 px moves the Grind actions to a second row (owner 2026-12-01).
         fit(header, single && header.getPreferredSize().width <= available ? 26 : 44);
-        if (liveCustom) {
+        if (custom) {
             // The clock takes the rate slot; GP/h and the whole Grind total live in the tooltip.
-            String tip = gp(currentRun.net) + SEPARATOR + activeSummary();
-            header.setToolTipText(tip); name.setToolTipText(headerName + SEPARATOR + tip);
+            String tip = gp(currentRun.net) + DOT + activeSummary();
+            header.setToolTipText(tip); name.setToolTipText(headerName + DOT + tip);
             net.setToolTipText(tip); span.setToolTipText(tip);
         }
         var section = stack(CARD, 0); section.add(header); section.setToolTipText(header.getToolTipText());
@@ -4493,7 +4514,7 @@ class GrindsPage extends Page {
     /** The one 22 px CURRENT slot: a Grind Stop, the Start prompt, or Free play's End. */
     JPanel statusRow(String mark, Color color, String title, String detail, JButton action) {
         var line = transparent(new BorderLayout(4, 0));
-        line.add(row(label(mark, smallFont, color), label(title, boldFont, TEXT), muted(detail)), CENTER);
+        line.add(row(label(mark, smallFont, color), label(title, boldFont, TEXT), dim(detail)), CENTER);
         line.add(action, EAST); fit(line, 22); return line;
     }
 
@@ -4512,9 +4533,9 @@ class GrindsPage extends Page {
             if (list.size() == 1) { rows.add(previousRow(list.get(0), now, zone)); continue; }
             var latest = list.get(0); String state = latest.saved ? msg("runState.saved") : msg("runState.finished");
             String name = group.getKey(), key = "group:" + name;
-            var row = new Row(key, null, name + SEPARATOR + list.size(), state, valueText(latest.net),
-                            sign(latest.net), name + SEPARATOR + list.size() + " runs" + SEPARATOR
-                                            + contextLine(latest, now, zone) + SEPARATOR + state,
+            var row = new Row(key, null, name + DOT + list.size(), state, valueText(latest.net),
+                            sign(latest.net), name + DOT + list.size() + " runs" + DOT
+                                            + contextLine(latest, now, zone) + DOT + state,
                             gp(latest.net), false, () -> {
                                 if (!expandedPrevious.remove(name)) expandedPrevious.add(name); applySections();
                             }, runMenu(latest));
@@ -4526,9 +4547,9 @@ class GrindsPage extends Page {
 
     Row previousRow(GrindsData.Recent run, long now, ZoneId zone) {
         var day = Instant.ofEpochMilli(run.startedAt).atZone(zone).toLocalDate();
-        String when = run.name + SEPARATOR + dayLabel(day, now, zone);
+        String when = run.name + DOT + dayLabel(day, now, zone);
         String state = run.saved ? msg("runState.saved") : msg("runState.finished");
-        String tip = run.name + SEPARATOR + day + SEPARATOR + contextLine(run, now, data.zone) + SEPARATOR
+        String tip = run.name + DOT + day + DOT + contextLine(run, now, data.zone) + DOT
                         + state;
         var row = new Row(run.session, null, when, state, valueText(run.net), sign(run.net), tip,
                         gp(run.net), false, () -> actions.openLedger(run.session), runMenu(run));
@@ -4549,7 +4570,7 @@ class GrindsPage extends Page {
     /** Date and duration context: Today/Yesterday/date plus Active Time, never internal ids. */
     static String contextLine(GrindsData.Recent recent, long now, ZoneId zone) {
         var z = zone == null ? ZoneId.systemDefault() : zone;
-        return dayLabel(Instant.ofEpochMilli(recent.startedAt).atZone(z).toLocalDate(), now, z) + SEPARATOR
+        return dayLabel(Instant.ofEpochMilli(recent.startedAt).atZone(z).toLocalDate(), now, z) + DOT
                 + shortMs(recent.activeMillis);
     }
 
@@ -4564,7 +4585,7 @@ class GrindsPage extends Page {
 
     static String targetsLine(Long profit, Long active) {
         var parts = new ArrayList<String>(); if (profit != null) parts.add(targetNet(profit) + " Net");
-        if (active != null) parts.add(targetTime(active)); return parts.isEmpty() ? "No targets" : join(SEPARATOR, parts);
+        if (active != null) parts.add(targetTime(active)); return parts.isEmpty() ? "No targets" : join(DOT, parts);
     }
 }
 
@@ -4623,19 +4644,30 @@ class GrindsController implements GrindsPage.Actions {
                 });
     }
 
-    public void newSession() { sessionSheet(engine.customActive()); }
+    public void newSession() { sheet(); }
 
-    void sessionSheet(boolean grind) {
+    void sheet() {
+        var target = engine.session(); boolean custom = engine.customActive();
         var content = stack(CARD, 4);
-        content.add(note(grind ? msg("grindHelp") : msg("sessionHelp"), LABEL, 110));
-        if (grind) {
-            shell.sheet("Grind", null, content, new Shell.Choice("Reset", true,
-                    () -> mutate(() -> engine.resetGrind(now()))));
-            return;
-        }
-        shell.sheet("Session", null, content,
-                new Shell.Choice("Reset", true, () -> mutate(() -> engine.newLive(now()))),
-                new Shell.Choice("Target\u2026", false, () -> { shell.closeSheet(); openTargets(); }));
+        content.add(note(custom ? msg("grindHelp") : msg("sessionHelp"), LABEL, 110));
+        var choices = new ArrayList<Shell.Choice>();
+        choices.add(new Shell.Choice("Reset", true, () -> mutate(() -> {
+                    if (custom) engine.resetGrind(now()); else engine.newLive(now());
+                })));
+        if (!custom) choices.add(new Shell.Choice("Target\u2026", false, () -> {
+                    shell.close(); openTargets();
+                }));
+        if (engine.raids.active == null && target != null && !target.isClosed())
+            choices.add(new Shell.Choice(msg("discard"), false, () -> {
+            if (engine.session() != target || engine.customActive() != custom) return;
+            shell.confirm(custom ? "Discard Grind?" : "Discard session?",
+                    custom ? msg("discardGrind") : msg("discardSession"), msg("discard"),
+                    () -> mutate(() -> {
+                        if (engine.session() == target && engine.customActive() == custom)
+                            engine.discardLive(now(), target);
+                    }));
+        }));
+        shell.sheet(custom ? "Grind" : "Session", null, content, false, choices.toArray(new Shell.Choice[0]));
     }
 
     /** Fresh start from the gear menu: the run so far moves to Grinds history (owner 1.5.2). */
@@ -4692,7 +4724,7 @@ class GrindsController implements GrindsPage.Actions {
         // Free play's milestone counts all of Free play; a target counts fresh (owner 1.5.2).
         boolean general = !engine.customActive();
         if (general) {
-            form.add(muted(msg("milestoneFree")));
+            form.add(dim(msg("milestoneFree")));
             picks(form, inline(form, "milestoneField", "Net",
                             active.milestoneGp == null ? "" : targetNet(active.milestoneGp)), "100m", "500m", "1b",
                     "2b", "5b", "Clear=");
@@ -4722,7 +4754,7 @@ class GrindsController implements GrindsPage.Actions {
                             for (var plan : saved.subList(from, to)) {
                                 JButton start = button((plan.favorite ? "★ " : "") + plan.name()
                                                         + (plan == playing ? " · now" : ""), () -> {
-                                                    shell.closeSheet(); startGrind(plan.id(), null);
+                                                    shell.close(); startGrind(plan.id(), null);
                                                 });
                                 start.setHorizontalAlignment(SwingConstants.LEFT);
                                 start.setToolTipText(plan.name() + " · right-click to manage");
@@ -4730,7 +4762,7 @@ class GrindsController implements GrindsPage.Actions {
                                 start.setMaximumSize(new Dimension(Integer.MAX_VALUE, 22)); box.add(start);
                             }
                         }).build(content);
-        if (!saved.isEmpty()) content.add(muted(msg("newone")));
+        if (!saved.isEmpty()) content.add(dim(msg("newone")));
         // What you are doing now names a new Grind, unless it already is one (listed first).
         var form = grindForm(playing == null ? doing : "", null, null); form.add(content, 0);
         targetSheet(msg("start"), form, "Start", (name, net, time) -> {
@@ -4749,16 +4781,16 @@ class GrindsController implements GrindsPage.Actions {
      * Paging refills the list box in place, so the sheet - and any typed name - is never rebuilt.
      */
     static final class Paged {
-        interface RowFill {
+        interface Fill {
             void fill(JPanel box, int from, int to);
         }
 
         JPanel box = stack(CARD, 2); int total;
-        RowFill fill; int page;
+        Fill fill; int page;
         JButton prev = button("‹", () -> show(page - 1)), next = button("›", () -> show(page + 1));
-        JLabel range = muted(""); JPanel bar = transparent(new FlowLayout(LEFT, 4, 0));
+        JLabel range = dim(""); JPanel bar = transparent(new FlowLayout(LEFT, 4, 0));
 
-        Paged(int total, RowFill fill) {
+        Paged(int total, Fill fill) {
             this.total = total; this.fill = fill; bar.add(prev); bar.add(next);
             bar.add(range);
         }
@@ -4848,7 +4880,7 @@ class GrindsController implements GrindsPage.Actions {
         var menu = new JPopupMenu();
         menu.add(item("Back up profile", storage != null && !storage.readOnly(), () -> off(() -> storage.writeBackup(now()), backup -> shell.tell(
                                 msg("profileBacked"), valueOf(backup.getFileName()), false), msg("backupFailed"))));
-        menu.add(item(msg("copyData"), () -> copyDataPath()));
+        menu.add(item(msg("copyData"), () -> copyData()));
         menu.add(item("Discord", () -> LinkBrowser.browse(msg("discord")))); menu.addSeparator();
         Session current; CorrectionRecord correction;
         synchronized (engine) {
@@ -4880,7 +4912,7 @@ class GrindsController implements GrindsPage.Actions {
 
     /** A label beside its field (owner 1.5.0: a short, sleek target sheet). */
     static JTextField inline(JPanel form, String key, String label, String value) {
-        var field = new JTextField(value); var name = muted(label);
+        var field = new JTextField(value); var name = dim(label);
         name.setPreferredSize(new Dimension(34, name.getPreferredSize().height));
         var line = transparent(new BorderLayout()); line.add(name, WEST); line.add(field); form.add(line);
         form.putClientProperty(key, field); return field;
@@ -4917,7 +4949,7 @@ class GrindsController implements GrindsPage.Actions {
      * Malformed targets keep the same draft and saved-picker page open for correction.
      */
     void targetSheet(String title, JPanel form, String action, TargetSave save) {
-        shell.sheet(title, null, form, new Shell.Choice(action, true, () -> {
+        shell.sheet(title, null, form, false, new Shell.Choice(action, true, () -> {
                             String net = field(form, "netField"), time = field(form, "timeField");
                             if (inputsValid(net, time) && parseNet(field(form, "milestoneField"))
                                             != INVALID)
@@ -5002,7 +5034,7 @@ class GrindsController implements GrindsPage.Actions {
                 });
     }
 
-    void copyDataPath() {
+    void copyData() {
         if (repository == null) return; String path = valueOf(repository.dataDir()); copyText(path);
         shell.tell(msg("dataFolder"), path, false);
     }
@@ -5012,7 +5044,7 @@ class GrindsController implements GrindsPage.Actions {
      * failed copy refuses; Delete without backup cannot be undone.
      */
     void factoryReset() {
-        shell.sheet("Delete Profile", msg("resetsGp"), null,
+        shell.sheet("Delete Profile", msg("resetsGp"), null, false,
                 new Shell.Choice(msg("backupdel"), true, () -> resetNow(true)),
                 new Shell.Choice("Delete without backup", false, () -> resetNow(false)));
     }
@@ -5028,7 +5060,7 @@ class GrindsController implements GrindsPage.Actions {
         if (result.isApplied()) {
             panel.resetProfile();
             // The safety copy is one click from its folder (owner 2026-10-16).
-            shell.notify("Profile reset", msg("freshProfile"), false, "Copy folder path", this::copyDataPath);
+            shell.notify("Profile reset", msg("freshProfile"), false, msg("copyPath"), this::copyData);
         } else
             shell.tell("Reset refused", result.getDetail(), true);
     }
@@ -5059,7 +5091,7 @@ class GrindsData {
     /**
      * Mode A/B/C pace. A: time until the Net target. B: projected Net at the Active-Time target. C:
      * both plus the required average. Unavailable evidence reads "Calculating…" instead of a
-     * fabricated precision; estimates stay visually muted.
+     * fabricated precision; estimates stay visually dim.
      */
     static Pace pace(Long profit, Long targetMillis, long net, boolean ready, long rate, long active) {
         if (profit == null && targetMillis == null) return Pace.none();
@@ -5247,7 +5279,7 @@ class GrindsData {
  * Shared Grind facts: one session's run metrics and the factual target wording the Grinds pages
  * show. Nothing here books, prices, persists or feeds accounting.
  */
-class GrindHistory {
+class History {
     /**
      * One session's shared facts: the retained summary's metrics, else the session's own
      * correction-aware totals, plus the full-session rate once established. Grinds, Grind history
@@ -5295,20 +5327,20 @@ class RateReadiness {
 /** Observed raid history; canonical receipts remain the sole financial owners. */
 class RaidHistory {
     static final List<String[]> RULES = rows("raid_history");
-    static final Map<Integer,String> PICKAXES = byId("raid_pickaxes"), PICKAXE_STORES = byId("raid_pickaxe_stores");
+    static final Map<Integer,String> PICKAXES = byId("raid_pickaxes"), STORES = byId("raid_pickaxe_stores");
 
-    static class Run extends SaveCopies {
+    static class Run extends Copy {
         String id, mode; long started, ended;
         boolean complete, claimed, partial, died, failed; Set<String> owners = new HashSet<>();
     }
 
-    static class State extends SaveCopies {
+    static class State extends Copy {
         List<Run> runs = new ArrayList<>(); List<Claim> claims = new ArrayList<>(); long[] clears = new long[RULES.size()];
         int seen; String death;
-        Map<Integer, Long> supplies = numberMap();
+        Map<Integer, Long> supplies = nums();
     }
 
-    static class Claim extends SaveCopies {
+    static class Claim extends Copy {
         String id; int chest; int[] epoch;
         Map<Integer, Long> remaining = linkedMap(); boolean observed;
     }
@@ -5450,7 +5482,7 @@ class RaidHistory {
                 if (dose == 1 && f.cost()) vials = sum(vials, SafeMath.abs(f.quantity));
             }
             long free = take(state.supplies, family, used); if (free == 0) continue; changed(); applied = true;
-            var containers = numberMap(); containers.put(229, min(free, vials));
+            var containers = nums(); containers.put(229, min(free, vials));
             claim(flows, f -> f.gain() && f.item == 229, (f, q) -> take(containers, 229, q));
             if (free == used) flows.removeAll(group);
             else {
@@ -5502,9 +5534,9 @@ class RaidHistory {
 
     static State copy(State saved) {
         if (saved == null) return new State(); var copy = shallow(saved);
-        copy.runs = list(saved.runs, run -> SaveCopies.copy(run, next ->
+        copy.runs = list(saved.runs, run -> Copy.copy(run, next ->
                 next.owners = next.owners == null ? null : new HashSet<>(next.owners)));
-        copy.claims = list(saved.claims, claim -> SaveCopies.copy(claim, next -> {
+        copy.claims = list(saved.claims, claim -> Copy.copy(claim, next -> {
             next.epoch = next.epoch == null ? null : next.epoch.clone();
             next.remaining = next.remaining == null ? null : new LinkedHashMap<>(next.remaining);
         })); copy.supplies = positive(saved.supplies);
@@ -5563,7 +5595,7 @@ class RaidHistory {
                 }
             });
             for (var row : session.transactions()) {
-                var flows = flowList();
+                var flows = fresh();
                 for (var flow : row.flows()) if (flow != null && kind(flow.raid) >= 0) {
                     var money = Accounting.flow(row, flow);
                     var value = new long[] {money.income, money.cost}; add(totals, flow.raid, value);
@@ -5575,10 +5607,10 @@ class RaidHistory {
                             bestFlows.put(family, flow); bestRunIds.put(family, flow.raid);
                         }
                     }
-                    if (all || Objects.equals(id, flow.raid)) flows.add(SaveCopies.copy(flow));
+                    if (all || Objects.equals(id, flow.raid)) flows.add(Copy.copy(flow));
                 }
                 if (!flows.isEmpty()) {
-                    var copy = SaveCopies.copy(row); copy.replaceFlows(flows); derived.transactions.add(copy);
+                    var copy = Copy.copy(row); copy.replaceFlows(flows); derived.transactions.add(copy);
                 }
             }
         }
@@ -5596,7 +5628,7 @@ class RaidHistory {
     static class Request {
         Claim claim; State owner;
         int tick; long at;
-        boolean bank, inventory; Map<Integer, Long> last, proof = numberMap();
+        boolean bank, inventory; Map<Integer, Long> last, proof = nums();
         Map<Transaction, Session> rows = new LinkedHashMap<>();
     }
 
@@ -5693,7 +5725,7 @@ class RaidHistory {
                 var rule = firstMatch(RULES, row -> number(row, 3) == event.getParam1() >>> 16);
                 String option = lower(Text.removeTags(event.getMenuOption()), false);
                 if (ready() && clicked != null && clicked.name().startsWith("GAME_OBJECT_")
-                        && ActionSignals.rule("pickaxe-store", option) && PICKAXE_STORES.containsKey(event.getId())) {
+                        && ActionSignals.rule("pickaxe-store", option) && STORES.containsKey(event.getId())) {
                     var move = history.engine.events.put(Inbox.RAID_STORE, -1, 1, plugin.consumeTicks(), null);
                     move.data = history.state; move.x = option.startsWith("take") ? 1 : -1;
                 }
@@ -5758,7 +5790,7 @@ class RaidHistory {
         void assign(Request request) {
             for (var entry : request.rows.entrySet()) {
                 var row = entry.getKey(); var owner = entry.getValue(); if (owner.lookup(row.id()) != row) continue;
-                var old = row.flows; var next = flowList();
+                var old = row.flows; var next = fresh();
                 var proof = new HashMap<>(request.proof); boolean changed = false;
                 var before = Accounting.transaction(row);
                 for (var flow : old) {
@@ -5767,7 +5799,7 @@ class RaidHistory {
                     if (qty == 0) {
                         next.add(flow); continue;
                     }
-                    var part = qty == flow.quantity ? SaveCopies.copy(flow) : flow.part(qty); part.raid = request.claim.id; next.add(part);
+                    var part = qty == flow.quantity ? Copy.copy(flow) : flow.part(qty); part.raid = request.claim.id; next.add(part);
                     if (qty < flow.quantity) next.add(flow.rest(qty)); proof.put(flow.item, proof.get(flow.item) - qty); changed = true;
                 }
                 if (!changed) continue; row.replaceFlows(next);
@@ -5849,7 +5881,7 @@ class RaidsPage extends Page {
         long net = net(money); var card = new KeyValue(title);
         var value = label(signed(net), numbers(18), sign(net).color);
         value.setToolTipText(gp(net)); card.body.add(Kit.row(value));
-        card.body.add(Kit.row(muted("Death fees:"), label(signed(-money[1]), smallFont, LOSS.color)));
+        card.body.add(Kit.row(dim("Death fees:"), label(signed(-money[1]), smallFont, LOSS.color)));
         return card;
     }
 
@@ -5876,22 +5908,22 @@ class RaidsPage extends Page {
                 long count = clears(state, i);
                 String name = RaidHistory.RULES.get(i)[1];
                 var family = card(name, money); long net = net(money);
-                if (count > 0) family.body.add(Kit.row(muted("Clears " + count + " · "
+                if (count > 0) family.body.add(Kit.row(dim("Clears " + count + " · "
                         + gp(net / max(1, count)) + "/clear")));
                 var best = bestFlows.get(raid);
                 if (best != null) {
                     var bestFrom = state.runs.stream().filter(run -> Objects.equals(run.id, bestRunIds.get(raid))).findFirst().orElse(null);
-                    var line = Kit.row(muted("Best: "), label(best.name + " · " + gp(best.value), smallFont, GAIN.color));
+                    var line = Kit.row(dim("Best: "), label(best.name + " · " + gp(best.value), smallFont, GAIN.color));
                     if (bestFrom != null) {
                         long since = state.runs.stream()
                                 .filter(run -> RaidHistory.kind(run.id) == raid && run.started > bestFrom.started).count();
-                        line.add(muted(since == 0 ? "this raid" : since == 1 ? "1 raid ago" : since + " raids ago"));
+                        line.add(dim(since == 0 ? "this raid" : since == 1 ? "1 raid ago" : since + " raids ago"));
                     }
                     family.body.add(line);
                 }
                 long unclaimed = state.runs.stream()
                         .filter(run -> RaidHistory.kind(run.id) == raid && run.complete && !run.claimed).count();
-                if (unclaimed > 0) family.body.add(Kit.row(muted(unclaimed + " loot not claimed")));
+                if (unclaimed > 0) family.body.add(Kit.row(dim(unclaimed + " loot not claimed")));
                 clickable(family.body, "Open " + name, () -> open(raid, null));
                 overview.add(family);
             }
@@ -5900,9 +5932,11 @@ class RaidsPage extends Page {
                 long[] money = totals.getOrDefault(run.id, new long[2]);
                 if (!listed(run, money)) continue;
                 if (rows.size() >= 15) break;
-                rows.add(row(run.id, RaidHistory.RULES.get(family)[1], statusOf(run), money,
-                        shortMs(elapsed(run, now)) + (run.partial ? " · Partial capture" : ""),
-                        () -> open(family, run.id)));
+                String name = RaidHistory.RULES.get(family)[1];
+                var row = row(run.id, name, statusOf(run), money,
+                        name + DOT + shortMs(elapsed(run, now)) + (run.partial ? " · Partial capture" : ""),
+                        () -> open(family, run.id));
+                row.fitName = true; rows.add(row);
             }
         }
         if (kind != null && kind >= 0 && kind < RaidHistory.RULES.size()
@@ -5910,7 +5944,7 @@ class RaidsPage extends Page {
             long[] money = totals.getOrDefault(Integer.toString(kind), new long[2]);
             long done = clears(state, kind);
             String name = RaidHistory.RULES.get(kind)[1], count = "Clears " + done;
-            overview.add(note(name + SEPARATOR + count + " · Net " + signed(net(money)), TEXT, 128));
+            overview.add(note(name + DOT + count + " · Net " + signed(net(money)), TEXT, 128));
         }
         for (var run : state.runs) if (kind != null && RaidHistory.kind(run.id) == kind) {
             long[] money = totals.getOrDefault(run.id, new long[2]);
@@ -5919,11 +5953,11 @@ class RaidsPage extends Page {
             String status = statusOf(run), caption = status + (run.partial ? " · Partial capture" : "");
             rows.add(row(run.id, status, shortMs(took), money, caption, () -> open(kind, run.id)));
             if (Objects.equals(run.id, selected)) {
-                String title = RaidHistory.RULES.get(kind)[1]; detail.add(note(title + SEPARATOR + run.mode, TEXT, 128));
+                String title = RaidHistory.RULES.get(kind)[1]; detail.add(note(title + DOT + run.mode, TEXT, 128));
                 detail.add(note(caption, LABEL, 128)); Object owner = panel.ownerToken; detail.add(card(null, money));
                 detail.add(button("Copy summary", () -> {
                     if (owner != panel.ownerToken || panel.suspended) return;
-                    panel.actions.shareSummary(() -> GrindsController.summary(title + SEPARATOR + caption, net(money),
+                    panel.actions.shareSummary(() -> GrindsController.summary(title + DOT + caption, net(money),
                             money[0], money[1], 0, money[1], true, took));
                 }));
             }

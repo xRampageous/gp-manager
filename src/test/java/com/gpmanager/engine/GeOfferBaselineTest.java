@@ -92,7 +92,7 @@ public class GeOfferBaselineTest
 
         step(snap(0, BUYING, 10, 10, 2, 7, 14));
         assertEquals("backwards counters are never a fill", 6L, record(0).getFilledQty());
-        assertEquals(GeOffer.CustodyConfidence.AMBIGUOUS, record(0).getConfidence());
+        assertEquals(GeOffer.Trust.AMBIGUOUS, record(0).getConfidence());
 
         // Later progress counts from the desynced baseline, not the old one.
         step(snap(0, BUYING, 10, 10, 5, 7, 35));
@@ -107,7 +107,7 @@ public class GeOfferBaselineTest
 
         step(snap(0, SELLING, 10, 10, 2, 7, 20));
         assertEquals(14L, record(0).getSpentGp());
-        assertEquals(GeOffer.CustodyConfidence.AMBIGUOUS, record(0).getConfidence());
+        assertEquals(GeOffer.Trust.AMBIGUOUS, record(0).getConfidence());
         assertFalse(record(0).fillTaxExact);
     }
 
@@ -169,7 +169,7 @@ public class GeOfferBaselineTest
         assertFalse("the replaced lifecycle is handed off", custody.records().contains(old));
         GeOffer replacement = record(0);
         assertEquals(11, replacement.itemId);
-        assertEquals("the replacement is quarantined", GeOffer.CustodyConfidence.AMBIGUOUS,
+        assertEquals("the replacement is quarantined", GeOffer.Trust.AMBIGUOUS,
             replacement.getConfidence());
         assertEquals(3L, replacement.getFilledQty());
     }
@@ -195,7 +195,7 @@ public class GeOfferBaselineTest
         offers.observe(snap(0, SELLING, 10, 100, 40, 7, 280));
 
         step(snap(0, SELLING, 10, 100, 45, 7, 315));
-        assertEquals(GeOffer.CustodyConfidence.LEGACY_UNBASED, record(0).getConfidence());
+        assertEquals(GeOffer.Trust.LEGACY_UNBASED, record(0).getConfidence());
         assertEquals(0L, record(0).getFilledQty());
     }
 }

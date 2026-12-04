@@ -127,7 +127,7 @@ public class LedgerCorrectMenuTest
         assertEquals(Correction.IGNORE, engine.saved(id).lookup(bones.id()).correction());
         assertEquals(0L, engine.historyMetrics(id, T0 + 5_000L).net);
 
-        Session copy = SaveCopies.copy(engine.saved(id));
+        Session copy = Copy.copy(engine.saved(id));
         engine.saved.add(new SavedState.SavedSession("saved:" + id, copy, Collections.emptyList()));
         harness.entry = new LedgerData.Entry(LedgerData.Scope.HISTORY, "saved:" + id, "Saved copy",
             LedgerData.CostView.ALL, "", bones.id(), null, null, null);

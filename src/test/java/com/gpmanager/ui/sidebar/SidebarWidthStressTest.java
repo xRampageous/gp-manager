@@ -244,6 +244,101 @@ public class SidebarWidthStressTest
         }
     }
 
+    /** P3: the best hourly rate gets its own row, so the card height includes its value. */
+    @Test
+    public void theAllTimeBestRateValueStaysInsideTheCardAtEveryWidth() throws Exception
+    {
+        Engine engine = PresentationLifecycleTest.engine();
+        long now = System.currentTimeMillis() - 10L * 3_600_000L;
+        engine.startCustom("Vorkath", now);
+        engine.session().addTransaction(booked(now + 1_000L, "Dragon bones", 536, 1, 4_200_000, 4_200_000L), 2_000, false);
+        engine.finishCustom(now + 2L * 3_600_000L);
+        engine.startCustom("Zulrah", now + 3L * 3_600_000L);
+        engine.session().addTransaction(booked(now + 3L * 3_600_000L + 1_000L, "Snake hide", 538, 1, 1_300_000, 1_300_000L), 2_000, false);
+        engine.finishCustom(now + 3L * 3_600_000L + 1_800_000L);
+        SidebarPanel panel = onEdt(() ->
+        {
+            SidebarPanel created = new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null);
+            created.shell.show(Shell.GRINDS);
+            SidebarPanelProbe.refresh(created);
+            return created;
+        });
+        for (int width : new int[]{209, 221, 300})
+        {
+            javax.swing.JLabel rate = onEdt(() ->
+            {
+                javax.swing.JComponent card = panel.plans.overall;
+                card.setSize(width, card.getPreferredSize().height);
+                ActivityHeaderLayoutTest.layout(card);
+                return labelEnding(card, "/h");
+            });
+            assertNotNull("the best hourly rate renders at " + width, rate);
+            assertTrue("the full rate value renders: " + onEdt(rate::getText),
+                onEdt(rate::getText).startsWith("Zulrah ") && onEdt(rate::getText).endsWith("/h"));
+            java.awt.Rectangle box = onEdt(() -> DirectHeaderControlsTest.bounds(rate, panel.plans.overall));
+            int cardWidth = onEdt(() -> panel.plans.overall.getWidth()),
+                cardHeight = onEdt(() -> panel.plans.overall.getHeight());
+            assertTrue("the rate value stays inside the card at " + width + ": " + box,
+                box.x >= 0 && box.getMaxX() <= cardWidth && box.getMaxY() <= cardHeight);
+        }
+    }
+
+    /** P7: the Reset notice keeps the whole sentence and its action at 213/225. */
+    @Test
+    public void theResetNoticeFitsItsShortenedActionAtEveryWidth() throws Exception
+    {
+        SidebarPanel panel = onEdt(() ->
+            new SidebarPanel(PresentationLifecycleTest.engine(), PresentationLifecycleTest.config(),
+                null, null, null));
+        for (int width : new int[]{209, 221})
+        {
+            onEdt(() ->
+            {
+                panel.shell.notify("Profile reset", GameData.msg("freshProfile"), false,
+                    GameData.msg("copyPath"), () -> { });
+                panel.shell.setSize(width, panel.shell.getPreferredSize().height);
+                ActivityHeaderLayoutTest.layout(panel.shell);
+                return null;
+            });
+            javax.swing.JLabel message = onEdt(() -> panel.shell.message);
+            javax.swing.JButton action = onEdt(() -> (javax.swing.JButton) panel.shell.noticeAction.getComponent(0));
+            assertEquals("the action is the short label", "Copy path", onEdt(action::getText));
+            assertEquals("the tooltip keeps the whole sentence",
+                "Profile reset \u00b7 " + GameData.msg("freshProfile"), onEdt(message::getToolTipText));
+            assertTrue("the sentence gets its full wrap width at " + width + ": message "
+                    + onEdt(message::getWidth) + "/" + onEdt(() -> message.getPreferredSize().width)
+                    + ", notice " + onEdt(() -> panel.shell.notice.getWidth()) + "/"
+                    + onEdt(() -> panel.shell.notice.getPreferredSize().width)
+                    + ", action " + onEdt(() -> action.getPreferredSize().width),
+                onEdt(message::getWidth) >= onEdt(() -> message.getPreferredSize().width));
+            java.awt.Rectangle box = onEdt(() ->
+                DirectHeaderControlsTest.bounds(action, panel.shell.notice));
+            int noticeWidth = onEdt(() -> panel.shell.notice.getWidth());
+            assertTrue("the action stays inside the notice at " + width + ": " + box,
+                box.x >= 0 && box.getMaxX() <= noticeWidth);
+        }
+    }
+
+    private static javax.swing.JLabel labelEnding(java.awt.Component root, String suffix)
+    {
+        if (root instanceof javax.swing.JLabel && ((javax.swing.JLabel) root).getText().endsWith(suffix))
+        {
+            return (javax.swing.JLabel) root;
+        }
+        if (root instanceof java.awt.Container)
+        {
+            for (java.awt.Component child : ((java.awt.Container) root).getComponents())
+            {
+                javax.swing.JLabel found = labelEnding(child, suffix);
+                if (found != null)
+                {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
     private static void sizeHeader(javax.swing.JComponent header, int width)
     {
         header.setSize(width, 200);

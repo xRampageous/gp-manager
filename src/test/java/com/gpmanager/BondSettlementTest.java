@@ -64,7 +64,7 @@ public class BondSettlementTest {
             .filter(t->t.isTransfer()&&t.note().equals(GameData.msg("state.bond"))).findFirst().orElseThrow();
         String prices=JsonCodec.gson().toJson(neutral.flows());
         var restored=ProductionRecipeTest.engine();
-        restored.restore(SaveCopies.copy(f.f.engine.savedState()),f.f.at);
+        restored.restore(Copy.copy(f.f.engine.savedState()),f.f.at);
         assertEquals(prices,JsonCodec.gson().toJson(restored.session().lookup(neutral.id()).flows()));
         var fee=live.recent.stream().filter(row->row.value==-357123).findFirst().orElseThrow();
         var ledger=LedgerData.capture(f.f.engine,f.f.at+1,LivePage.entryFor(fee));

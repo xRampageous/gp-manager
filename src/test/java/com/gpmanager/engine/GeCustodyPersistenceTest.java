@@ -91,15 +91,15 @@ public class GeCustodyPersistenceTest
             restored.exchange.records().size());
         assertEquals(10L, restored.exchange.records().get(0).getCapturedQty());
         assertEquals("a restored offer keeps its confidence",
-            GeOffer.CustodyConfidence.CONFIRMED,
+            GeOffer.Trust.CONFIRMED,
             restored.exchange.records().get(0).getConfidence());
     }
 
     @Test
     public void aRelogNeverTrustsAQuarantinedOrUnbasedOffer()
     {
-        for (GeOffer.CustodyConfidence held : new GeOffer.CustodyConfidence[] {
-            GeOffer.CustodyConfidence.AMBIGUOUS, GeOffer.CustodyConfidence.LEGACY_UNBASED})
+        for (GeOffer.Trust held : new GeOffer.Trust[] {
+            GeOffer.Trust.AMBIGUOUS, GeOffer.Trust.LEGACY_UNBASED})
         {
             GeCustodyLedger ledger = new GeCustodyLedger();
             GeOffer record = new GeOffer();
@@ -346,7 +346,7 @@ public class GeCustodyPersistenceTest
 
         List<GeOffer> records = engine.exchange.records();
         assertEquals(1, records.size());
-        assertEquals(GeOffer.CustodyConfidence.LEGACY_UNBASED, records.get(0).getConfidence());
+        assertEquals(GeOffer.Trust.LEGACY_UNBASED, records.get(0).getConfidence());
         assertFalse("no basis is invented for a pre-upgrade offer",
             records.get(0).hasFrozenBasis());
         assertEquals("the persisted cumulative is adopted as a baseline only", 4L,
@@ -399,7 +399,7 @@ public class GeCustodyPersistenceTest
         GeOffer unknownEnums = new GeOffer("offer-1", 0, GeOffer.Side.BUY,
             RUNE, "Nature rune", 10L, 7L, T0, "");
         unknownEnums.setStage(GeOffer.Stage.OPEN);
-        unknownEnums.setConfidence(GeOffer.CustodyConfidence.LEGACY_UNBASED);
+        unknownEnums.setConfidence(GeOffer.Trust.LEGACY_UNBASED);
         state.setGeCustody(Collections.singletonList(unknownEnums));
 
         Engine engine = engine();
@@ -427,7 +427,7 @@ false, engine.exchange.records().get(0).hasFrozenBasis());
         assertEquals("an unknown side fails closed instead of assuming a buy",
             GeOffer.Side.AMBIGUOUS, restored.getSide());
         assertEquals(GeOffer.Stage.OPEN, restored.getStage());
-        assertEquals(GeOffer.CustodyConfidence.CONFIRMED, restored.getConfidence());
+        assertEquals(GeOffer.Trust.CONFIRMED, restored.getConfidence());
         assertEquals(0L, restored.getFilledQty());
         assertEquals(0L, restored.getSpentGp());
         assertEquals("", restored.getSettlementId());

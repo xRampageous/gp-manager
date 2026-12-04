@@ -8,6 +8,8 @@ import java.util.concurrent.atomic.*;
 
 /** Blocks the actual serializer while another capture and mutation run. No live client. */
 public class SaveEncodingOwnershipTest {
+    @org.junit.Rule public org.junit.rules.TemporaryFolder temporary = new org.junit.rules.TemporaryFolder();
+
     @org.junit.Test public void manualBackupEncodingReleasesEngineAndKeepsItsDetachedSnapshot() throws Exception {
         Gson plain = new Gson();
         Engine engine = TargetFreshStartTest.engine();
@@ -26,7 +28,7 @@ public class SaveEncodingOwnershipTest {
                     return plain.toJsonTree(value);
                 }).create();
         JsonCodec.bind(gson);
-        Path directory = Files.createTempDirectory(Path.of("build"), "backup-encoding-");
+        Path directory = temporary.newFolder("backup-encoding-").toPath();
         SessionRepository repository = new SessionRepository(gson, FilepathTestSupport.root(directory), false);
         Persistence disk = new Persistence(null, null, repository, new PersistenceWriter(repository, null), engine);
         ExecutorService workers = Executors.newFixedThreadPool(2);
@@ -74,7 +76,7 @@ public class SaveEncodingOwnershipTest {
             }
             return plain.toJsonTree(value);
         }).create();
-        SessionRepository repository=new SessionRepository(gson,FilepathTestSupport.root(Files.createTempDirectory(Path.of("build"),"worker-probe-")),false);
+        SessionRepository repository=new SessionRepository(gson,FilepathTestSupport.root(temporary.newFolder("worker-probe-").toPath()),false);
         PersistenceWriter writer=new PersistenceWriter(repository);
         Persistence disk=new Persistence(null,null,repository,writer,engine);
         try {

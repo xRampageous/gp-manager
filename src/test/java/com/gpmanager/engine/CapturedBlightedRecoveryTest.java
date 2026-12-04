@@ -38,10 +38,10 @@ public class CapturedBlightedRecoveryTest {
     }
     @Test public void boundedQueueReloadAndRepeatCannotBookAgain(){
         var e=engine();for(int dose=4;dose>1;dose--)add(e,dose);add(e,1);locked(e);
-        e.restore(SaveCopies.copy(e.savedState()),AT+100000);
+        e.restore(Copy.copy(e.savedState()),AT+100000);
         for(int left=2;left>=0;left--){e.retryDose(AT+100000);assertEquals(left,e.getReviewRows().size());}
         String once=json(e.savedState());e.retryDose(AT+200000);assertEquals(once,json(e.savedState()));
-        var next=engine();next.restore(SaveCopies.copy(e.savedState()),AT+300000);
+        var next=engine();next.restore(Copy.copy(e.savedState()),AT+300000);
         assertTrue(next.doseRetries.isEmpty());assertEquals(-2324,next.metrics(AT+300000).net);
         assertEquals(basis(e),basis(next));
     }
@@ -77,7 +77,7 @@ public class CapturedBlightedRecoveryTest {
     @Test public void restoredHistoricalSpendsNeverCreateTrackedItemCredit(){
         var e=engine();var row=add(e,4);locked(e);e.basis.epoch=AT+10000;String stock=basis(e);
         assertTrue(e.recoverDose(e.session(),row,AT+100000));
-        var s=SaveCopies.copy(e.savedState());var next=engine();next.restore(s,AT+200000);
+        var s=Copy.copy(e.savedState());var next=engine();next.restore(s,AT+200000);
         assertEquals(stock,basis(next));assertTrue(FixtureReads.correct(next, row.id(),Correction.REVENUE,"owner"));
         assertEquals(stock,basis(next));assertTrue(next.undoEdit());assertEquals(stock,basis(next));
     }
@@ -95,13 +95,13 @@ public class CapturedBlightedRecoveryTest {
         var e=engine();var pending=new ArrayList<Transaction>();for(int dose=4;dose>1;dose--)pending.add(add(e,dose));add(e,1);
         var fresh=BlightedDoseTest.drinks(BlightedDoseTest.service(IDS,"Blighted super restore",2720,""),IDS);
         int index=0;for(var row:fresh){row.timestamp=AT+100+index++;e.session().addTransaction(row,2000,false);}
-        var extra=SaveCopies.copy(fresh.get(0));extra.id=Phrases.uuid();extra.timestamp=AT+110;e.session().addTransaction(extra,2000,false);
+        var extra=Copy.copy(fresh.get(0));extra.id=Phrases.uuid();extra.timestamp=AT+110;e.session().addTransaction(extra,2000,false);
         locked(e);for(var row:pending)assertTrue(e.recoverDose(e.session(),row,AT+100000));return e;
     }
     static void previews(java.io.File out)throws java.io.IOException{
         var previous=SafeMath.clock;SafeMath.clock=()->AT+100000;
         try{for(int width:new int[]{213,225,300}){
-            var e=previewEngine();var panel=new SidebarPanel(e,new GpManagerConfig(){},null,null,null);
+            var e=previewEngine();var panel=new SidebarPanel(e,new GpManagerConfig(){@Override public boolean discordInviteSeen(){return true;}},null,null,null);
             var frame=new javax.swing.JFrame("Offline captured-dose preview");
             frame.setUndecorated(true);frame.setFocusableWindowState(false);frame.setLocation(-10000,-10000);
             try{

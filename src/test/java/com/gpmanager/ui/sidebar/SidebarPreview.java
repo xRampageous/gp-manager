@@ -143,6 +143,7 @@ public final class SidebarPreview
         grindsStartWithChanges(out);
         grindsDataMenu(out);
         sheets(out);
+        resetNotice(out);
         r31FreshLive(out);
         r31GrindsNoTargets(out);
         r31GrindsTargetCalculating(out);
@@ -1081,6 +1082,19 @@ public final class SidebarPreview
         paint(edit, new File(out, "g-k-edit-grind.png"));
     }
 
+    /** P7: the post-reset notice keeps its whole sentence beside the shortened action. */
+    private static void resetNotice(File out) throws IOException
+    {
+        for (int width : new int[]{213, 225, 300})
+        {
+            SidebarPanel panel = panel(grindsFixture(), PvpState.NONE);
+            panel.shell.show(Shell.GRINDS);
+            panel.shell.notify("Profile reset", GameData.msg("freshProfile"), false,
+                GameData.msg("copyPath"), () -> { });
+            paint(panel, width, new File(out, "reset-notice-" + width + ".png"));
+        }
+    }
+
     private static Engine grindsFixture()
     {
         Engine engine = engine();
@@ -1291,6 +1305,12 @@ public final class SidebarPreview
             public int stabilizationTicks()
             {
                 return 1;
+            }
+
+            @Override
+            public boolean discordInviteSeen()
+            {
+                return true;
             }
         };
     }

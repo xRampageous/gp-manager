@@ -81,7 +81,7 @@ public class BasisPoolOverflowTest {
         var state = new SavedState();
         basis.writeTo(state);
         var restored = new BasisLedger();
-        restored.restore(SaveCopies.copy(state), NOW + 10);
+        restored.restore(Copy.copy(state), NOW + 10);
         var partial = restored.reserve(ITEM, 1);
         var remaining = restored.reserve(ITEM, 2);
         assertEquals(Long.MAX_VALUE, SafeMath.sum(partial.basisGp, remaining.basisGp));

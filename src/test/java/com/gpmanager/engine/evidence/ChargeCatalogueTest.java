@@ -1,24 +1,39 @@
 package com.gpmanager;
 
 import com.gpmanager.ChargeCheck.ChargedItem;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Stream;
 import net.runelite.api.gameval.AnimationID;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.SpotanimID;
+import net.runelite.api.gameval.VarbitID;
 import org.junit.Test;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 /**
- * The charged-item catalogue (d20.tsv), written out here with RuneLite's named constants, must
- * match what the plugin loads: every id, trigger, recipe, unit and name, row by row.
+ * The charged-item catalogue (charged_items.tsv), written out here with RuneLite's named
+ * constants, must match what the plugin loads: every id, trigger, recipe, unit and name, row by
+ * row. The row-shape tests and the custody register are documented in
+ * docs/design/CHARGED_ITEMS.md.
  */
 public class ChargeCatalogueTest
 {
@@ -280,6 +295,422 @@ public class ChargeCatalogueTest
                 || variant == ChargedItem.INFERNAL_HARPOON;
             assertEquals(variant.name(), expected, variant.isCommittedLoad());
         }
+    }
+
+    /**
+     * Every row is one complete catalogue entry: the 13 columns parse, every id is RuneLite's
+     * named constant, the enum covers exactly the rows, and menu identity resolves to exactly one
+     * variant. An implemented row names a count source (Check, graphic or animation) unless it is
+     * a committed load or one of the two code-learned specials. An unimplemented row may stay for
+     * naming only, but it must carry no booking trigger (Check pattern, graphic, animation, recipe
+     * or fraction).
+     */
+    @Test
+    public void everyCatalogueRowIsCompleteAndMirrorsTheEnum() throws ReflectiveOperationException
+    {
+        List<String[]> rows = GameData.rows("charged_items");
+        assertEquals("one row per enum constant", ChargedItem.values().length, rows.size());
+        Set<String> keys = new HashSet<>(), names = new HashSet<>();
+        Set<Integer> itemIds = new HashSet<>();
+        for (int index = 0; index < rows.size(); index++)
+        {
+            String[] fields = rows.get(index);
+            String at = "row " + (index + 1);
+            assertEquals(at + " has 13 columns", 13, fields.length);
+            ChargedItem variant = Arrays.stream(ChargedItem.values())
+                .filter(value -> value.name().equals(fields[0]))
+                .findFirst().orElseThrow(() -> new AssertionError(at + " has no enum constant " + fields[0]));
+            assertTrue(at + " key syntax", fields[0].matches("[A-Z][A-Z0-9_]*"));
+            assertTrue(at + " unique key", keys.add(fields[0]));
+            assertFalse(at + " name", fields[1].trim().isEmpty());
+            assertTrue(at + " unique name", names.add(fields[1].toLowerCase(Locale.ROOT)));
+            assertEquals(at + " display name", fields[1], variant.getDisplayName());
+            assertTrue(at + " implemented literal", fields[2].equals("true") || fields[2].equals("false"));
+            assertEquals(at + " implemented", Boolean.parseBoolean(fields[2]), variant.isImplemented());
+            assertFalse(at + " family", fields[3].trim().isEmpty());
+            assertEquals(at + " action", ActionKind.valueOf(fields[4]), variant.getAction());
+            assertTrue(at + " units", Integer.parseInt(fields[5]) > 0);
+            assertEquals(at + " units", Integer.parseInt(fields[5]), variant.getUnits());
+            checkPattern(fields[6], at);
+            assertEquals(at + " Check shape", "-".equals(fields[6]), variant.getCheck() == null);
+            assertNamedIds(SpotanimID.class, fields[7], at + " graphics");
+            assertNamedIds(AnimationID.class, fields[8], at + " animations");
+            assertEquals(at + " recipe", recipe(fields[9], at), variant.getRecipe());
+            long[] fraction = fraction(fields[10], at);
+            if (fraction == null)
+            {
+                assertNull(at + " fraction", variant.getFraction());
+            }
+            else
+            {
+                assertArrayEquals(at + " fraction", fraction, variant.getFraction());
+            }
+            assertEquals(at + " aliases", aliases(fields[11], at), variant.getAliases());
+            for (String alias : variant.getAliases())
+            {
+                assertEquals(at + " resolves alias " + alias, variant, ChargeCheck.supportedForName(alias));
+            }
+            List<Integer> declared = assertNamedIds(ItemID.class, fields[12], at + " item ids");
+            assertFalse(at + " has an item id", declared.isEmpty());
+            for (int id : declared)
+            {
+                assertTrue(at + " unique item id " + id, itemIds.add(id));
+                assertEquals(at + " resolves item id " + id, variant, ChargeCheck.supported(id));
+            }
+            assertEquals(at + " resolves its name", variant, ChargeCheck.supportedForName(fields[1]));
+            assertEquals(at + " names its variant", variant, ChargeCheck.namedVariant(fields[1]));
+            if (variant.isImplemented() && !variant.isCommittedLoad() && variant.getCheck() == null
+                && variant.getGraphics().length == 0 && variant.getAnimations().length == 0)
+            {
+                // The two code-learned exceptions: the blowpipe's shot animation and the eye's
+                // same-tick magic-XP cast trigger are pinned in ChargeIntake, not the table.
+                assertTrue(at + " must name a count source",
+                    variant == ChargedItem.BLOWPIPE || variant == ChargedItem.EYE_OF_AYAK);
+            }
+            if (!variant.isImplemented())
+            {
+                assertNull(at + " unimplemented Check", variant.getCheck());
+                assertArrayEquals(at + " unimplemented graphics", NONE, variant.getGraphics());
+                assertArrayEquals(at + " unimplemented animations", NONE, variant.getAnimations());
+                assertTrue(at + " unimplemented recipe", variant.getRecipe().isEmpty());
+                assertNull(at + " unimplemented fraction", variant.getFraction());
+                assertFalse(at + " unimplemented committed load", variant.isCommittedLoad());
+                assertNull(at + " unimplemented menu identity", ChargeCheck.supportedForName(fields[1]));
+                for (String alias : variant.getAliases())
+                {
+                    assertNull(at + " unimplemented alias identity " + alias, ChargeCheck.supportedForName(alias));
+                }
+            }
+        }
+        Set<String> constants = new HashSet<>();
+        for (ChargedItem variant : ChargedItem.values())
+        {
+            constants.add(variant.name());
+        }
+        assertEquals("every enum constant has exactly one row", constants, keys);
+    }
+
+    /**
+     * The optional companion tables agree with the catalogue: a committed load is a real row with
+     * no Check or per-use trigger, a stored counter conserves the row's recipe, a named spell is
+     * the same item, a wear_gear piece pairs one charged and one inert state, and a currency row
+     * keeps its documented proxy shape.
+     */
+    @Test
+    public void companionRowsAgreeWithTheCatalogue() throws ReflectiveOperationException
+    {
+        Map<String, ChargedItem> byKey = new LinkedHashMap<>();
+        Map<Integer, ChargedItem> byId = new LinkedHashMap<>();
+        for (ChargedItem variant : ChargedItem.values())
+        {
+            byKey.put(variant.name(), variant);
+            for (int id : variant.getItemIds())
+            {
+                byId.put(id, variant);
+            }
+        }
+
+        Set<String> committed = new HashSet<>();
+        for (String[] row : GameData.rows("committed_loads"))
+        {
+            assertEquals("committed_loads row shape", 1, row.length);
+            ChargedItem variant = byKey.get(row[0]);
+            assertNotNull("unknown committed load " + row[0], variant);
+            assertTrue(row[0] + " must be implemented", variant.isImplemented());
+            assertTrue(row[0] + " is listed twice", committed.add(row[0]));
+            assertNull(row[0] + " keeps no Check", variant.getCheck());
+            assertArrayEquals(row[0] + " books no graphic trigger", NONE, variant.getGraphics());
+            assertArrayEquals(row[0] + " books no animation trigger", NONE, variant.getAnimations());
+            assertTrue(row[0] + " must load a component",
+                !variant.getRecipe().isEmpty() || variant.getFraction() != null);
+        }
+        for (ChargedItem variant : ChargedItem.values())
+        {
+            assertEquals(variant.name(), committed.contains(variant.name()), variant.isCommittedLoad());
+        }
+
+        for (String[] row : GameData.rows("stored_charges"))
+        {
+            int item = Integer.parseInt(row[0].substring(0, row[0].indexOf('=')));
+            String varbit = row[1].substring(row[1].indexOf('=') + 1);
+            assertEquals(row[0], Integer.parseInt(row[1].substring(0, row[1].indexOf('='))),
+                VarbitID.class.getField(varbit).getInt(null));
+            if (!byId.containsKey(item))
+            {
+                continue;
+            }
+            ChargedItem variant = byId.get(item);
+            long perSet = Long.parseLong(row[2]);
+            Map<Integer, Long> expected = new LinkedHashMap<>();
+            for (int i = 3; i + 1 < row.length; i += 2)
+            {
+                long quantity = Long.parseLong(row[i]);
+                int component = Integer.parseInt(row[i + 1].substring(0, row[i + 1].indexOf('=')));
+                assertEquals(row[i + 1] + " divides evenly per set", 0L, quantity % perSet);
+                assertNull(row[i + 1] + " repeats", expected.put(component, quantity / perSet));
+            }
+            assertEquals("stored charges agree with " + variant.name(), expected, variant.getRecipe());
+        }
+
+        for (String[] row : GameData.rows("spells"))
+        {
+            if (!row[1].startsWith("-"))
+            {
+                continue;
+            }
+            int id = Integer.parseInt(row[1].substring(1));
+            assertTrue(row[0] + " names a real item id", id > 0);
+            ChargedItem variant = ChargeCheck.supported(id);
+            if (variant != null)
+            {
+                assertEquals(row[0] + " is the catalogue item", variant.getDisplayName(), row[0]);
+            }
+        }
+
+        Map<String, Set<ChargedItem>> pieces = new LinkedHashMap<>();
+        Map<String, List<String>> states = new LinkedHashMap<>();
+        for (String[] row : GameData.rows("wear_gear"))
+        {
+            int id = Integer.parseInt(row[0]);
+            assertEquals(row[0] + " names " + row[2], id, ItemID.class.getField(row[2]).getInt(null));
+            ChargedItem variant = byId.get(id);
+            if (variant == null)
+            {
+                continue;
+            }
+            pieces.computeIfAbsent(row[1], ignored -> new LinkedHashSet<>()).add(variant);
+            states.computeIfAbsent(row[1], ignored -> new ArrayList<>()).add(row[2]);
+        }
+        for (var piece : pieces.entrySet())
+        {
+            assertEquals(piece.getKey() + " spans two charged items", 1, piece.getValue().size());
+            List<String> pair = states.get(piece.getKey());
+            assertEquals(piece.getKey() + " pairs two states", 2, pair.size());
+            long inert = pair.stream().filter(name -> name.contains("UNCHARGED")
+                || name.contains("NOCHARGES") || name.contains("EMPTY")).count();
+            assertEquals(piece.getKey() + " has one inert state", 1L, inert);
+        }
+
+        for (String[] row : GameData.rows("currencies"))
+        {
+            int id = Integer.parseInt(row[0]);
+            if (!byId.containsKey(id))
+            {
+                continue;
+            }
+            assertTrue(id + " is a guarded currency", CurrencyProxyCatalogue.CURRENCIES.contains(id));
+            assertTrue(id + " currency row shape", row.length == 2 || row.length == 4);
+            if (row.length == 4)
+            {
+                assertTrue(id + " proxy id", Integer.parseInt(row[1]) > 0);
+                for (String unit : row[2].split("/"))
+                {
+                    assertTrue(id + " units", Long.parseLong(unit) > 0);
+                }
+            }
+            else
+            {
+                assertEquals(row[1], id, ItemID.class.getField(row[1]).getInt(null));
+            }
+        }
+    }
+
+    /**
+     * Every row that can spend components names its custody decision: a committed load
+     * (refundless, so no return exists), a real uncharge/return test, or a written exemption.
+     * A new row fails here until the decision is recorded, so it cannot silently skip custody.
+     */
+    @Test
+    public void everyChargeSpenderIsCommittedTestedOrExempt()
+    {
+        Map<String, String> register = custodyRegister();
+        Set<String> catalogue = new LinkedHashSet<>();
+        for (ChargedItem variant : ChargedItem.values())
+        {
+            catalogue.add(variant.name());
+        }
+        assertEquals("one custody decision per catalogue row", catalogue, register.keySet());
+        for (ChargedItem variant : ChargedItem.values())
+        {
+            String decision = register.get(variant.name());
+            assertNotNull(variant.name() + " has no custody decision", decision);
+            boolean spends = !variant.getRecipe().isEmpty() || variant.getFraction() != null;
+            if (!spends)
+            {
+                continue;
+            }
+            if ("committed".equals(decision))
+            {
+                assertTrue(variant.name() + " must be in committed_loads.tsv", variant.isCommittedLoad());
+            }
+            else
+            {
+                assertFalse(variant.name() + " must leave the uncharge/return path", variant.isCommittedLoad());
+            }
+            if (decision.startsWith("test:"))
+            {
+                String[] target = decision.substring("test:".length()).split("#");
+                assertEquals(variant.name() + " test target", 2, target.length);
+                assertTrue(variant.name() + " names a real test: " + decision,
+                    testMethodExists(target[0], target[1]));
+            }
+            if (decision.startsWith("exempt:"))
+            {
+                assertTrue(variant.name() + " needs a written exemption", decision.length() > 30);
+                // An exemption may still cite the test that proves its special path (Bryophyta).
+                var reference = java.util.regex.Pattern.compile("(\\w+Test)#(\\w+)").matcher(decision);
+                while (reference.find())
+                {
+                    assertTrue(variant.name() + " cites a real test: " + reference.group(),
+                        testMethodExists(reference.group(1), reference.group(2)));
+                }
+            }
+        }
+    }
+
+    /** The shared return watch covers every component-spending row without a dedicated case. */
+    private static final String SHARED_RETURN = "exempt: the shared uncharge/return watch "
+        + "(ChargeIntake.armCheck and watchReturn) covers its components; no item-specific custody "
+        + "case exists yet (gap recorded 2026-12-04)";
+
+    /**
+     * The custody register mirrored in docs/design/CHARGED_ITEMS.md. Committed loads are locked by
+     * committedLoadsAreExactlyTheRefundlessLoads; test: entries name real JUnit methods; exempt:
+     * entries carry a written reason.
+     */
+    private static Map<String, String> custodyRegister()
+    {
+        Map<String, String> register = new LinkedHashMap<>();
+        for (String key : List.of("CRYSTAL_HELM", "CRYSTAL_BODY", "CRYSTAL_LEGS", "CRYSTAL_SHIELD",
+            "SUFFERING", "ENDURANCE", "ETHEREUM", "CRYSTAL_AXE", "CRYSTAL_PICKAXE", "CRYSTAL_HARPOON",
+            "ECHO_BOOTS", "SLAYER_STAFF_E", "INFERNAL_AXE", "INFERNAL_PICKAXE", "INFERNAL_HARPOON"))
+        {
+            register.put(key, "committed");
+        }
+        register.put("TRIDENT_SEAS", "test:ChargeUnloadTest#anUnchargeClickMakesTheReturnedComponentsNeutral");
+        register.put("ZORYA", "test:ZoryaUnchargeTest#unchargingAnUnknownCountTomeReturnsTheRunesWithoutARowAndKeepsTheAttackCost");
+        register.put("BRYOPHYTA", "exempt: uncharge destroys the stored nature runes, so the chat count "
+            + "books a measured spend (ChugBarrelTest#uncharingBryophytasStaffSpendsTheRunesItDestroys); "
+            + "no neutral return exists");
+        for (String key : List.of("TRIDENT_SWAMP", "TRIDENT_SWAMP_ENHANCED", "TRIDENT_SEAS_ENHANCED",
+            "BLOWPIPE", "SHADOW", "SANGUINESTI", "SANGUINESTI_HOLY", "WARPED", "VENATOR", "VENATOR_ECHO",
+            "EYE_OF_AYAK", "SCYTHE", "ATES", "SAILORS_AMULET", "TOME_OF_FIRE", "CRYSTAL_BOW",
+            "CRYSTAL_HALBERD", "BOWFA", "SAELDOR", "BLOOD_FURY", "CRAW", "WEBWEAVER", "VIGGORA", "URSINE",
+            "THAMMARON", "ACCURSED", "MEMOIRS", "TOXIC_STAFF", "SERPENTINE_HELM", "TONALZTICS",
+            "TOME_OF_WATER", "TOME_OF_EARTH", "BONE_STAFF", "DIZANAS"))
+        {
+            register.put(key, SHARED_RETURN);
+        }
+        return register;
+    }
+
+    private static boolean testMethodExists(String simpleName, String method)
+    {
+        try (Stream<Path> files = Files.walk(Paths.get("src/test/java")))
+        {
+            Path source = files.filter(path -> path.getFileName().toString().equals(simpleName + ".java"))
+                .findFirst().orElse(null);
+            return source != null && Files.readString(source).contains(method + "(");
+        }
+        catch (IOException failed)
+        {
+            throw new UncheckedIOException(failed);
+        }
+    }
+
+    /** The Check cell is a pattern key plus its count group and single-charge group. */
+    private static void checkPattern(String cell, String at)
+    {
+        if ("-".equals(cell))
+        {
+            return;
+        }
+        String[] fields = cell.split(" ");
+        assertEquals(at + " Check needs a pattern and two groups", 3, fields.length);
+        java.util.regex.Pattern pattern = GameData.pattern(fields[0]);
+        int groups = pattern.matcher("").groupCount();
+        int count = Integer.parseInt(fields[1]), one = Integer.parseInt(fields[2]);
+        assertTrue(at + " count group", count >= 1 && count <= groups);
+        assertTrue(at + " single-charge group", one >= 0 && one <= groups);
+    }
+
+    /** An ids cell is number=GAMEVAL_NAME pairs; each number must be that constant's value. */
+    private static List<Integer> assertNamedIds(Class<?> constants, String cell, String at)
+        throws ReflectiveOperationException
+    {
+        List<Integer> ids = new ArrayList<>();
+        if ("-".equals(cell))
+        {
+            return ids;
+        }
+        for (String part : cell.split(","))
+        {
+            int split = part.indexOf('=');
+            assertTrue(at + " needs number=GAMEVAL_NAME: " + part, split > 0 && split < part.length() - 1);
+            int id = Integer.parseInt(part.substring(0, split));
+            String name = part.substring(split + 1);
+            assertEquals(at + " " + name, id, constants.getField(name).getInt(null));
+            ids.add(id);
+        }
+        return ids;
+    }
+
+    /** A recipe cell is qty*item pairs; "-" is empty. */
+    private static Map<Integer, Long> recipe(String cell, String at) throws ReflectiveOperationException
+    {
+        Map<Integer, Long> recipe = new LinkedHashMap<>();
+        if ("-".equals(cell))
+        {
+            return recipe;
+        }
+        for (String part : cell.split(" "))
+        {
+            int star = part.indexOf('*'), equals = part.indexOf('=');
+            assertTrue(at + " recipe part: " + part, star > 0 && equals > star);
+            long quantity = Long.parseLong(part.substring(0, star));
+            int id = Integer.parseInt(part.substring(star + 1, equals));
+            String name = part.substring(equals + 1);
+            assertEquals(at + " " + name, id, ItemID.class.getField(name).getInt(null));
+            assertTrue(at + " recipe quantity: " + part, quantity > 0);
+            assertNull(at + " repeats recipe component " + id, recipe.put(id, quantity));
+        }
+        return recipe;
+    }
+
+    /** A fraction cell is num/den*item, returned as {item, numerator, denominator}; "-" is null. */
+    private static long[] fraction(String cell, String at) throws ReflectiveOperationException
+    {
+        if ("-".equals(cell))
+        {
+            return null;
+        }
+        int slash = cell.indexOf('/'), star = cell.indexOf('*'), equals = cell.indexOf('=');
+        assertTrue(at + " fraction shape: " + cell, slash > 0 && star > slash && equals > star);
+        long numerator = Long.parseLong(cell.substring(0, slash));
+        long denominator = Long.parseLong(cell.substring(slash + 1, star));
+        int id = Integer.parseInt(cell.substring(star + 1, equals));
+        String name = cell.substring(equals + 1);
+        assertEquals(at + " " + name, id, ItemID.class.getField(name).getInt(null));
+        assertTrue(at + " fraction range: " + cell, numerator > 0 && denominator > 0 && numerator <= denominator);
+        return new long[] {id, numerator, denominator};
+    }
+
+    /** Aliases are lowercase, unique, semicolon-separated menu targets; "-" is empty. */
+    private static List<String> aliases(String cell, String at)
+    {
+        if ("-".equals(cell))
+        {
+            return List.of();
+        }
+        List<String> aliases = new ArrayList<>();
+        for (String alias : cell.split(";"))
+        {
+            assertFalse(at + " empty alias", alias.trim().isEmpty());
+            assertEquals(at + " alias case: " + alias, alias.toLowerCase(Locale.ROOT), alias);
+            assertFalse(at + " duplicate alias: " + alias, aliases.contains(alias));
+            aliases.add(alias);
+        }
+        return aliases;
     }
 
     private static void row(List<ChargedItem> checked, ChargedItem variant, String name, boolean implemented, String family, ActionKind action,

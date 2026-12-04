@@ -24,6 +24,7 @@ public class ReviewFixesTest {
     static final GpManagerConfig CONFIG = new GpManagerConfig() {
         @Override public int stabilizationTicks() { return 0; }
         @Override public boolean autoStartSession() { return false; }
+        @Override public boolean discordInviteSeen() { return true; }
     };
 
     static Engine engine() {

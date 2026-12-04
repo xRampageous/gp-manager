@@ -65,6 +65,47 @@ public final class PersistenceProbe
         }
     }
 
+    /**
+     * Test-only bounded retry for a single-writer soak loop: a Windows scanner can briefly refuse
+     * the atomic replace, and the raw save helper has no production retry. Every refusal is logged
+     * so a retry leaves evidence in the test XML; a real data loss still fails the caller's own
+     * reload assertions.
+     */
+    public static boolean saveWithRetry(SessionRepository repository, SavedState state, String label)
+        throws InterruptedException
+    {
+        return retry(label, () -> save(repository, state));
+    }
+
+    /** The same bounded retry around production's scheduled writer, for its own transient refusals. */
+    public static boolean saveThroughWriterWithRetry(SessionRepository repository, SavedState state, String label)
+        throws InterruptedException
+    {
+        return retry(label, () -> saveThroughWriter(repository, state));
+    }
+
+    private interface Attempt
+    {
+        boolean run() throws InterruptedException;
+    }
+
+    private static boolean retry(String label, Attempt attempt) throws InterruptedException
+    {
+        for (int tries = 1; ; tries++)
+        {
+            if (attempt.run())
+            {
+                return true;
+            }
+            System.err.println("PersistenceProbe: transient save refusal (" + label + ") attempt " + tries + "/3");
+            if (tries >= 3)
+            {
+                return false;
+            }
+            Thread.sleep(50L * tries * tries);
+        }
+    }
+
     /** A destructive replacement based on the disk revision observed now. */
     public static SessionRepository.ReplaceOutcome replaceStateDetailed(SessionRepository repository, SavedState state)
     {
