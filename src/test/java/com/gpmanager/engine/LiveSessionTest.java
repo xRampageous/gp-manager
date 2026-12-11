@@ -109,7 +109,7 @@ public class LiveSessionTest
             assertFalse(buttons.contains("Restore time"));
             ShellProbe.pressSheet(panel.shell, "Cancel");
             panel.shell.show(Shell.GRINDS); SidebarPanelProbe.refresh(panel);
-            DirectHeaderControlsTest.find(panel.plans.runLists, "Stop").doClick();
+            DirectHeaderControlsTest.find(panel.plans.runLists, "End").doClick();
             return null;
         });
         assertFalse("End ends at once", engine.customActive());

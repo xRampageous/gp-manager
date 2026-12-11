@@ -18,11 +18,12 @@ import static org.junit.Assert.assertTrue;
 
 /**
  * Owner 2026-11-07: a Hardcore Worlds character only ever plays Hardcore Worlds, so GP Manager
- * tracks it with that economy's own prices. Owner 2026-11-14: a positive price learned from that
- * player's own Hardcore GE fills wins; without one, the explicit RuneLite active quote is an
- * estimate (normal-world market data), and only an absent/zero/failing quote keeps the existing
- * alch/known-zero fallback. Main worlds never read learned prices, and Deadman, Leagues and the
- * other special worlds stay paused.
+ * tracks it with that economy's own prices. Owner 2026-12-10 (superseding the 2026-11-07/14
+ * learned-first policy): the public HCM wiki quote via RuneLite's explicit active route wins
+ * first on RuneLite >=1.13.7; a positive price learned from that player's own Hardcore GE fills
+ * is only the fallback where that quote is unavailable/zero/failing; with neither, the existing
+ * alch/known-zero fallback applies. Main worlds never read learned prices, and Deadman, Leagues
+ * and the other special worlds stay paused.
  */
 public class HardcoreWorldPricesTest
 {
@@ -113,10 +114,27 @@ public class HardcoreWorldPricesTest
         Valuation valuation = valuation(Valuation.Economy.HARDCORE);
         assertTrue(valuation.learn(WHIP, 5_000_000L, 2));
         Flow whip = value(valuation, WHIP);
-        assertEquals("the fill's price per item wins over the estimate", 2_500_000L, whip.unitPrice);
+        assertEquals("the wiki quote wins over a learned fill (owner 2026-12-10)", MAIN_QUOTE, whip.unitPrice);
         assertEquals(PriceSource.GRAND_EXCHANGE, whip.source());
         assertTrue(valuation.learn(WHIP, 2_400_000L, 1));
-        assertEquals("the latest fill wins", 2_400_000L, value(valuation, WHIP).unitPrice);
+        assertEquals("the wiki quote still wins over the latest learned fill", MAIN_QUOTE,
+            value(valuation, WHIP).unitPrice);
+
+        Valuation unquoted = valuation(Valuation.Economy.HARDCORE, 0L);
+        assertTrue(unquoted.learn(WHIP, 5_000_000L, 2));
+        assertEquals("with no wiki quote the learned fill is the fallback", 2_500_000L,
+            value(unquoted, WHIP).unitPrice);
+        assertEquals(PriceSource.GRAND_EXCHANGE, value(unquoted, WHIP).source());
+        assertTrue(unquoted.learn(WHIP, 2_400_000L, 1));
+        assertEquals("the latest fill wins as the fallback", 2_400_000L, value(unquoted, WHIP).unitPrice);
+
+        Valuation failing = valuation(Valuation.Economy.HARDCORE, (id, active) ->
+        {
+            throw new IllegalStateException("quote unavailable");
+        });
+        assertTrue(failing.learn(WHIP, 5_000_000L, 2));
+        assertEquals("a failing wiki quote also falls back to the learned fill", 2_500_000L,
+            value(failing, WHIP).unitPrice);
     }
 
     @Test
@@ -145,6 +163,12 @@ public class HardcoreWorldPricesTest
         valuation.setEconomy(Valuation.Economy.HARDCORE);
         assertFalse("an empty slot teaches nothing", valuation.learn(TRINKET, 0L, 0));
         assertEquals(Map.of(WHIP, 2_500_000L), valuation.learned);
+
+        Valuation normalUnquoted = valuation(Valuation.Economy.NORMAL, 0L);
+        normalUnquoted.learned.put(WHIP, 2_500_000L);
+        assertEquals("main worlds never consult a learned price, even with no quote",
+            PriceSource.UNPRICED, value(normalUnquoted, WHIP).source());
+        assertEquals(0L, value(normalUnquoted, WHIP).value);
     }
 
     @Test
@@ -208,6 +232,7 @@ public class HardcoreWorldPricesTest
                 asked.add(id);
                 return MAIN_QUOTE;
             });
+            valuation.learned.put(WHIP, 2_500_000L);
             Flow flow = value(valuation, WHIP);
             assertEquals(economy.name(), PriceSource.UNPRICED, flow.source());
             assertEquals(0L, flow.value);
@@ -225,11 +250,17 @@ public class HardcoreWorldPricesTest
         assertTrue(valuation.learn(WHIP, 5_000_000L, 1));
         assertEquals("the booked flow keeps its frozen estimate", MAIN_QUOTE, captured.unitPrice);
         assertEquals(MAIN_QUOTE * 1L, captured.value);
-        assertEquals(5_000_000L, value(valuation, WHIP).unitPrice);
+        assertEquals("the wiki quote wins over a later learned fill", MAIN_QUOTE,
+            value(valuation, WHIP).unitPrice);
 
         Valuation restarted = valuation(Valuation.Economy.HARDCORE);
         restarted.learned.putAll(ItemRuleParser.parsePriceOverrides(valuation.learned()));
-        assertEquals("the learned price survives a restart", 5_000_000L, value(restarted, WHIP).unitPrice);
+        assertEquals("the wiki quote still wins after a restart", MAIN_QUOTE,
+            value(restarted, WHIP).unitPrice);
+        Valuation restartedUnquoted = valuation(Valuation.Economy.HARDCORE, 0L);
+        restartedUnquoted.learned.putAll(ItemRuleParser.parsePriceOverrides(valuation.learned()));
+        assertEquals("the learned price survives a restart as the fallback", 5_000_000L,
+            value(restartedUnquoted, WHIP).unitPrice);
 
         valuation.setEconomy(Valuation.Economy.NORMAL);
         assertEquals("a world change never rewrites history", MAIN_QUOTE, captured.unitPrice);

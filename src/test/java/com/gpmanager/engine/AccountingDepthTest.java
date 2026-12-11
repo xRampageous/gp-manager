@@ -37,7 +37,7 @@ public class AccountingDepthTest
         // tax flow stays readable, keeps its typed loss category and keeps its observed cost.
         Transaction legacyTax = Tx.of(1L, null, TransactionType.ADJUSTMENT,
             Context.GENERIC, "GE sell tax", "GE", true,
-            Collections.singletonList(new Flow(CostKind.GE_TAX_ITEM_ID, "GE sell tax", -1L, 160,
+            Collections.singletonList(new Flow(-99502, "GE sell tax", -1L, 160,
                 -160L, PriceSource.GRAND_EXCHANGE)));
         assertEquals(CostKind.LOSS, CostKind.of(legacyTax, legacyTax.flows().get(0)));
 

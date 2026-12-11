@@ -407,7 +407,8 @@ public class GrindsPresentationTest
         assertFalse("the global Recent list is gone", anyContains(labels, "RECENT GRINDS"));
         // Owner 1.5.0: one Start Grind (no Add Grind); management remains in its sheet.
         List<String> buttons = onEdt(() -> buttonTexts(panel));
-        assertTrue(buttons.toString(), buttons.contains("Stop") && !buttons.contains("+ Add Grind"));
+        assertTrue(buttons.toString(), buttons.contains("End") && !buttons.contains("Stop")
+            && !buttons.contains("+ Add Grind"));
         onEdt(() -> { new GrindsController(panel).newGrind();
             assertTrue("saved Grinds render in the Start sheet",
                 ShellProbe.sheetButtons(panel.shell).stream().anyMatch(button -> button.getText().contains("Zulrah")));
@@ -740,7 +741,7 @@ public class GrindsPresentationTest
         }
         // Discord is the bug-report route; the gear no longer opens a GitHub form (owner 2026-12-02).
         assertEquals(java.util.Arrays.asList("Back up profile", "Copy data folder path",
-            "Discord", "Undo last removal", "Fresh start…", "Delete Profile…"), gear);
+            "Discord", "Undo last removal", "Set target…", "Fresh start…", "Delete Profile…"), gear);
         assertTrue("no standalone Search page", java.util.Arrays.stream(ShellProbe.tabLabels(panel.shell))
             .noneMatch(label -> label.equalsIgnoreCase("Search") || label.equalsIgnoreCase("Tools")));
         assertFalse("no open-folder affordance is described",
@@ -756,7 +757,7 @@ public class GrindsPresentationTest
         // Midnight-safe day boundaries: never assume a fixed hour offset is still "today".
         long todayTimestamp = Math.max(now - 37 * 60_000L, startOfToday + 60_000L);
         GrindsData.Recent today = new GrindsData.Recent("Vorkath", "Vorkath", todayTimestamp,
-            2_840_000L, 37 * 60_000L, false, false, false, false);
+            2_840_000L, 37 * 60_000L, false, false, false, false, false, 0, 0);
         String context = GrindsPage.contextLine(today, now, java.time.ZoneId.systemDefault());
         assertTrue("day label leads the context: " + context, context.startsWith("Today"));
         assertTrue("duration is present: " + context, context.contains("37m"));
@@ -767,7 +768,7 @@ public class GrindsPresentationTest
         assertEquals("\u2212412k", GrindsPage.valueText(-412_000L));
 
         GrindsData.Recent yesterday = new GrindsData.Recent("Zulrah", "Zulrah",
-            startOfToday - 3_600_000L, -412_000L, 96 * 60_000L, false, false, false, false);
+            startOfToday - 3_600_000L, -412_000L, 96 * 60_000L, false, false, false, false, false, 0, 0);
         assertTrue("yesterday reads naturally: " + GrindsPage.contextLine(yesterday, now, java.time.ZoneId.systemDefault()),
             GrindsPage.contextLine(yesterday, now, java.time.ZoneId.systemDefault()).contains("Yesterday"));
     }

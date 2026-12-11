@@ -14,7 +14,7 @@ repositories {
 }
 
 // Repeatable baseline; use -PruneliteVersion=... for an explicit compatibility run.
-def runeLiteVersion = providers.gradleProperty('runeliteVersion').getOrElse('1.13.3')
+def runeLiteVersion = providers.gradleProperty('runeliteVersion').getOrElse('1.13.10')
 // Dev-only tools (the engine rework's session recorder) live in src/dev, outside the public
 // allowlist; a public checkout has none and keeps the plain launcher.
 def devTools = file('src/dev/java').exists()
@@ -22,7 +22,7 @@ def pluginMainClass = devTools ? 'com.gpmanager.DevLauncher' : 'com.gpmanager.Gp
 
 group = 'com.gpmanager'
 // Plugin metadata and build version must agree; development identity is generated below.
-version = '1.8.5'
+version = '1.9.0'
 
 
 

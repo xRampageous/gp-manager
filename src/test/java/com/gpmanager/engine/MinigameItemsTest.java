@@ -56,6 +56,10 @@ public class MinigameItemsTest
     private static final int BARRONITE_DEPOSIT = ItemID.CAMDOZAAL_BARRONITE_DEPOSIT;
     private static final int DAEYALT_SHARD = ItemID.DAEYALT_SHARD;
     private static final int DAEYALT_ESSENCE = ItemID.BLANKRUNE_DAEYALT;
+    // Raw ids (35027 precedent in OrnamentKitFilterTest): consumed sail fabrics, untradeable
+    // value 500, so the HA-priced strip below is what keeps them out of the Ledger.
+    private static final int FREMENNIK_SAIL_FABRIC = 35029;
+    private static final int GHOSTLY_SAIL_FABRIC = 35031;
 
     private static final Map<Integer, String> NAMES = Map.ofEntries(
         Map.entry(FRAGMENT, "Soul fragment"), Map.entry(TICKET, "Castle Wars ticket"),
@@ -81,7 +85,9 @@ public class MinigameItemsTest
         Map.entry(BARRONITE_SHARD, "Barronite shards"),
         Map.entry(BARRONITE_DEPOSIT, "Barronite deposit"),
         Map.entry(DAEYALT_SHARD, "Daeyalt shard"),
-        Map.entry(DAEYALT_ESSENCE, "Daeyalt essence"));
+        Map.entry(DAEYALT_ESSENCE, "Daeyalt essence"),
+        Map.entry(FREMENNIK_SAIL_FABRIC, "Fremennik sail fabric"),
+        Map.entry(GHOSTLY_SAIL_FABRIC, "Ghostly sail fabric"));
     private static final Map<Integer, Integer> PRICES = Map.ofEntries(
         Map.entry(FRAGMENT, 1_000), Map.entry(TICKET, 1), Map.entry(DECORATIVE, 1),
         Map.entry(TORSO, 100_000),
@@ -97,7 +103,8 @@ public class MinigameItemsTest
         Map.entry(NUGGET, 60), Map.entry(PEARL, 120), Map.entry(MARK, 2_880),
         Map.entry(MARK_25, 72_000), Map.entry(BARRONITE_SHARD, 5),
         Map.entry(BARRONITE_DEPOSIT, 50), Map.entry(DAEYALT_SHARD, 50),
-        Map.entry(DAEYALT_ESSENCE, 50));
+        Map.entry(DAEYALT_ESSENCE, 50), Map.entry(FREMENNIK_SAIL_FABRIC, 300),
+        Map.entry(GHOSTLY_SAIL_FABRIC, 300));
 
     private static Engine settle(Map<Integer, Long> before, Map<Integer, Long> after)
     {
@@ -417,5 +424,38 @@ public class MinigameItemsTest
         assertEquals(rows.toString(), 1, rows.size());
         assertTrue(rows.get(0).counts());
         assertEquals(12_000_000L, mixed.metrics(1_010_000L).net);
+    }
+
+    @Test
+    public void sailFabricGainAndUseBookNothing()
+    {
+        // Fremennik/Ghostly sail fabric (35029/35031): untradeable, consumed recolouring sails
+        // with nothing retained, so neither the gain nor the use is GP (owner-approved
+        // no_gp_items strip, option (a) of the 2026-12-09 scout). Priced at HA 300 above so an
+        // unstripped fabric would book +300 on gain and -300 on use.
+        for (int id : new int[]{FREMENNIK_SAIL_FABRIC, GHOSTLY_SAIL_FABRIC})
+        {
+            Engine granted = settle(Map.of(), Map.of(id, 1L));
+            assertTrue("gain of " + id, granted.session().transactions().isEmpty());
+            assertEquals(0L, granted.metrics(1_010_000L).net);
+
+            Engine used = settle(Map.of(id, 1L), Map.of());
+            assertTrue("use of " + id, used.session().transactions().isEmpty());
+            assertEquals(0L, used.metrics(1_010_000L).net);
+        }
+    }
+
+    @Test
+    public void aSailFabricGrantMixedWithRealLootBooksOnlyTheLoot()
+    {
+        for (int id : new int[]{FREMENNIK_SAIL_FABRIC, GHOSTLY_SAIL_FABRIC})
+        {
+            Engine mixed = settle(Map.of(), Map.of(id, 1L, AGS, 1L));
+            List<Transaction> rows = mixed.session().transactions();
+            assertEquals(rows.toString(), 1, rows.size());
+            assertTrue(rows.get(0).counts());
+            assertEquals(12_000_000L, mixed.metrics(1_010_000L).net);
+            assertTrue(rows.get(0).flows().stream().noneMatch(flow -> flow.item == id));
+        }
     }
 }

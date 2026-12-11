@@ -330,6 +330,150 @@ public class LedgerCorrectMenuTest
         assertTrue("a reviewed dark crab offers Ate: " + menu, menu.contains("Ate"));
     }
 
+    /** Mushroom potato is a cooked potato (Eat, Drop) and must offer Ate. */
+    @Test
+    public void aReviewedMushroomPotatoOffersAte() throws Exception
+    {
+        Engine engine = PresentationLifecycleTest.engine();
+        engine.startCustom("Vorkath", T0);
+        Transaction food = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(7058, "Mushroom potato", -1L, 0, 0L, PriceSource.UNPRICED)));
+        food.confidence = Confidence.UNCERTAIN;
+        engine.session().addTransaction(food, 2_000, false);
+        Harness harness = new Harness(engine, food.id());
+
+        List<String> menu = onEdt(() -> LedgerPageProbe.correctMenu(harness.page));
+        assertTrue("a reviewed mushroom potato offers Ate: " + menu, menu.contains("Ate"));
+    }
+
+    /** Potato (1942) is edible (Eat, Drop) and must offer Ate via the fallback name rule. */
+    @Test
+    public void aReviewedPlainPotatoOffersAte() throws Exception
+    {
+        Engine engine = PresentationLifecycleTest.engine();
+        engine.startCustom("Vorkath", T0);
+        Transaction food = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(1942, "Potato", -1L, 0, 0L, PriceSource.UNPRICED)));
+        food.confidence = Confidence.UNCERTAIN;
+        engine.session().addTransaction(food, 2_000, false);
+        Harness harness = new Harness(engine, food.id());
+
+        List<String> menu = onEdt(() -> LedgerPageProbe.correctMenu(harness.page));
+        assertTrue("a reviewed plain potato offers Ate: " + menu, menu.contains("Ate"));
+    }
+
+    /** Potato with butter (6703) is edible (Eat, Drop) and must offer Ate. */
+    @Test
+    public void aReviewedPotatoWithButterOffersAte() throws Exception
+    {
+        Engine engine = PresentationLifecycleTest.engine();
+        engine.startCustom("Vorkath", T0);
+        Transaction food = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(6703, "Potato with butter", -1L, 0, 0L, PriceSource.UNPRICED)));
+        food.confidence = Confidence.UNCERTAIN;
+        engine.session().addTransaction(food, 2_000, false);
+        Harness harness = new Harness(engine, food.id());
+
+        List<String> menu = onEdt(() -> LedgerPageProbe.correctMenu(harness.page));
+        assertTrue("a reviewed potato with butter offers Ate: " + menu, menu.contains("Ate"));
+    }
+
+    /** Potato with cheese (6705) is edible (Eat, Drop) and must offer Ate. */
+    @Test
+    public void aReviewedPotatoWithCheeseOffersAte() throws Exception
+    {
+        Engine engine = PresentationLifecycleTest.engine();
+        engine.startCustom("Vorkath", T0);
+        Transaction food = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(6705, "Potato with cheese", -1L, 0, 0L, PriceSource.UNPRICED)));
+        food.confidence = Confidence.UNCERTAIN;
+        engine.session().addTransaction(food, 2_000, false);
+        Harness harness = new Harness(engine, food.id());
+
+        List<String> menu = onEdt(() -> LedgerPageProbe.correctMenu(harness.page));
+        assertTrue("a reviewed potato with cheese offers Ate: " + menu, menu.contains("Ate"));
+    }
+
+    /** Chilli potato (7054) is edible (Eat, Drop) and must offer Ate. */
+    @Test
+    public void aReviewedChilliPotatoOffersAte() throws Exception
+    {
+        Engine engine = PresentationLifecycleTest.engine();
+        engine.startCustom("Vorkath", T0);
+        Transaction food = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(7054, "Chilli potato", -1L, 0, 0L, PriceSource.UNPRICED)));
+        food.confidence = Confidence.UNCERTAIN;
+        engine.session().addTransaction(food, 2_000, false);
+        Harness harness = new Harness(engine, food.id());
+
+        List<String> menu = onEdt(() -> LedgerPageProbe.correctMenu(harness.page));
+        assertTrue("a reviewed chilli potato offers Ate: " + menu, menu.contains("Ate"));
+    }
+
+    /** Egg potato (7056) is edible (Eat, Drop) and must offer Ate. */
+    @Test
+    public void aReviewedEggPotatoOffersAte() throws Exception
+    {
+        Engine engine = PresentationLifecycleTest.engine();
+        engine.startCustom("Vorkath", T0);
+        Transaction food = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(7056, "Egg potato", -1L, 0, 0L, PriceSource.UNPRICED)));
+        food.confidence = Confidence.UNCERTAIN;
+        engine.session().addTransaction(food, 2_000, false);
+        Harness harness = new Harness(engine, food.id());
+
+        List<String> menu = onEdt(() -> LedgerPageProbe.correctMenu(harness.page));
+        assertTrue("a reviewed egg potato offers Ate: " + menu, menu.contains("Ate"));
+    }
+
+    /** Curry is a cooked bowl (Eat, Drop) and must offer Ate. */
+    @Test
+    public void aReviewedCurryOffersAte() throws Exception
+    {
+        Engine engine = PresentationLifecycleTest.engine();
+        engine.startCustom("Vorkath", T0);
+        Transaction food = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(2011, "Curry", -1L, 0, 0L, PriceSource.UNPRICED)));
+        food.confidence = Confidence.UNCERTAIN;
+        engine.session().addTransaction(food, 2_000, false);
+        Harness harness = new Harness(engine, food.id());
+
+        List<String> menu = onEdt(() -> LedgerPageProbe.correctMenu(harness.page));
+        assertTrue("a reviewed curry offers Ate: " + menu, menu.contains("Ate"));
+    }
+
+    /** Cooked sunlight antelope is Varlamore food (Eat, Drop) and must offer Ate. */
+    @Test
+    public void aReviewedCookedSunlightAntelopeOffersAte() throws Exception
+    {
+        Engine engine = PresentationLifecycleTest.engine();
+        engine.startCustom("Vorkath", T0);
+        Transaction food = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(29140, "Cooked sunlight antelope", -1L, 0, 0L, PriceSource.UNPRICED)));
+        food.confidence = Confidence.UNCERTAIN;
+        engine.session().addTransaction(food, 2_000, false);
+        Harness harness = new Harness(engine, food.id());
+
+        List<String> menu = onEdt(() -> LedgerPageProbe.correctMenu(harness.page));
+        assertTrue("a reviewed cooked sunlight antelope offers Ate: " + menu, menu.contains("Ate"));
+    }
+
+    /** Cooked moonlight antelope is Varlamore food (Eat, Drop) and must offer Ate. */
+    @Test
+    public void aReviewedCookedMoonlightAntelopeOffersAte() throws Exception
+    {
+        Engine engine = PresentationLifecycleTest.engine();
+        engine.startCustom("Vorkath", T0);
+        Transaction food = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(29143, "Cooked moonlight antelope", -1L, 0, 0L, PriceSource.UNPRICED)));
+        food.confidence = Confidence.UNCERTAIN;
+        engine.session().addTransaction(food, 2_000, false);
+        Harness harness = new Harness(engine, food.id());
+
+        List<String> menu = onEdt(() -> LedgerPageProbe.correctMenu(harness.page));
+        assertTrue("a reviewed cooked moonlight antelope offers Ate: " + menu, menu.contains("Ate"));
+    }
+
     /** Sacred eel advertises Eat, but the game refuses to eat it. */
     @Test
     public void theLiveEatGateRejectsAnInedibleEatOption()
@@ -398,6 +542,518 @@ public class LedgerCorrectMenuTest
 
         List<String> menu = onEdt(() -> LedgerPageProbe.correctMenu(harness.page));
         assertFalse("a pie shell offers no Ate: " + menu, menu.contains("Ate"));
+    }
+
+    /** Pie dish is a cooking vessel (Drop), not food; the name rule must not offer Ate. */
+    @Test
+    public void aReviewedPieDishOffersNoAte() throws Exception
+    {
+        Engine engine = PresentationLifecycleTest.engine();
+        engine.startCustom("Vorkath", T0);
+        Transaction dish = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(2313, "Pie dish", -1L, 0, 0L, PriceSource.UNPRICED)));
+        dish.confidence = Confidence.UNCERTAIN;
+        engine.session().addTransaction(dish, 2_000, false);
+        Harness harness = new Harness(engine, dish.id());
+
+        List<String> menu = onEdt(() -> LedgerPageProbe.correctMenu(harness.page));
+        assertFalse("a pie dish offers no Ate: " + menu, menu.contains("Ate"));
+    }
+
+    /** Cake tin is a cooking vessel (Drop), not food; the name rule must not offer Ate. */
+    @Test
+    public void aReviewedCakeTinOffersNoAte() throws Exception
+    {
+        Engine engine = PresentationLifecycleTest.engine();
+        engine.startCustom("Vorkath", T0);
+        Transaction tin = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(1887, "Cake tin", -1L, 0, 0L, PriceSource.UNPRICED)));
+        tin.confidence = Confidence.UNCERTAIN;
+        engine.session().addTransaction(tin, 2_000, false);
+        Harness harness = new Harness(engine, tin.id());
+
+        List<String> menu = onEdt(() -> LedgerPageProbe.correctMenu(harness.page));
+        assertFalse("a cake tin offers no Ate: " + menu, menu.contains("Ate"));
+    }
+
+    /** Curry leaf is a herb (Drop), not food; the curry token must not offer Ate. */
+    @Test
+    public void aReviewedCurryLeafOffersNoAte() throws Exception
+    {
+        Engine engine = PresentationLifecycleTest.engine();
+        engine.startCustom("Vorkath", T0);
+        Transaction leaf = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(5970, "Curry leaf", -1L, 0, 0L, PriceSource.UNPRICED)));
+        leaf.confidence = Confidence.UNCERTAIN;
+        engine.session().addTransaction(leaf, 2_000, false);
+        Harness harness = new Harness(engine, leaf.id());
+
+        List<String> menu = onEdt(() -> LedgerPageProbe.correctMenu(harness.page));
+        assertFalse("a curry leaf offers no Ate: " + menu, menu.contains("Ate"));
+    }
+
+    /** Curry tree seed is a farming seed (Drop), not food; the curry token must not offer Ate. */
+    @Test
+    public void aReviewedCurryTreeSeedOffersNoAte() throws Exception
+    {
+        Engine engine = PresentationLifecycleTest.engine();
+        engine.startCustom("Vorkath", T0);
+        Transaction seed = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(5286, "Curry tree seed", -1L, 0, 0L, PriceSource.UNPRICED)));
+        seed.confidence = Confidence.UNCERTAIN;
+        engine.session().addTransaction(seed, 2_000, false);
+        Harness harness = new Harness(engine, seed.id());
+
+        List<String> menu = onEdt(() -> LedgerPageProbe.correctMenu(harness.page));
+        assertFalse("a curry tree seed offers no Ate: " + menu, menu.contains("Ate"));
+    }
+
+    /** The hunted sunlight antelope (Tease) is not food; only the cooked dish offers Ate. */
+    @Test
+    public void aReviewedSunlightAntelopeOffersNoAte() throws Exception
+    {
+        Engine engine = PresentationLifecycleTest.engine();
+        engine.startCustom("Vorkath", T0);
+        Transaction antelope = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(13133, "Sunlight antelope", -1L, 0, 0L, PriceSource.UNPRICED)));
+        antelope.confidence = Confidence.UNCERTAIN;
+        engine.session().addTransaction(antelope, 2_000, false);
+        Harness harness = new Harness(engine, antelope.id());
+
+        List<String> menu = onEdt(() -> LedgerPageProbe.correctMenu(harness.page));
+        assertFalse("a sunlight antelope offers no Ate: " + menu, menu.contains("Ate"));
+    }
+
+    /** Crate of antelope meat (32632) is cargo (Drop only) and must NOT offer Ate. */
+    @Test
+    public void aReviewedCrateOfAntelopeMeatOffersNoAte() throws Exception
+    {
+        Engine engine = PresentationLifecycleTest.engine();
+        engine.startCustom("Vorkath", T0);
+        Transaction crate = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(32632, "Crate of antelope meat", -1L, 0, 0L, PriceSource.UNPRICED)));
+        crate.confidence = Confidence.UNCERTAIN;
+        engine.session().addTransaction(crate, 2_000, false);
+        Harness harness = new Harness(engine, crate.id());
+
+        List<String> menu = onEdt(() -> LedgerPageProbe.correctMenu(harness.page));
+        assertFalse("a crate of antelope meat offers no Ate: " + menu, menu.contains("Ate"));
+    }
+
+    /** Potato cactus (3138) is a plant (Drop) and must NOT offer Ate despite the potato token. */
+    @Test
+    public void aReviewedPotatoCactusOffersNoAte() throws Exception
+    {
+        Engine engine = PresentationLifecycleTest.engine();
+        engine.startCustom("Vorkath", T0);
+        Transaction cactus = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(3138, "Potato cactus", -1L, 0, 0L, PriceSource.UNPRICED)));
+        cactus.confidence = Confidence.UNCERTAIN;
+        engine.session().addTransaction(cactus, 2_000, false);
+        Harness harness = new Harness(engine, cactus.id());
+
+        List<String> menu = onEdt(() -> LedgerPageProbe.correctMenu(harness.page));
+        assertFalse("a potato cactus offers no Ate: " + menu, menu.contains("Ate"));
+    }
+
+    /** Potato seed (5318) is a seed (Drop) and must NOT offer Ate despite the potato token. */
+    @Test
+    public void aReviewedPotatoSeedOffersNoAte() throws Exception
+    {
+        Engine engine = PresentationLifecycleTest.engine();
+        engine.startCustom("Vorkath", T0);
+        Transaction seed = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(5318, "Potato seed", -1L, 0, 0L, PriceSource.UNPRICED)));
+        seed.confidence = Confidence.UNCERTAIN;
+        engine.session().addTransaction(seed, 2_000, false);
+        Harness harness = new Harness(engine, seed.id());
+
+        List<String> menu = onEdt(() -> LedgerPageProbe.correctMenu(harness.page));
+        assertFalse("a potato seed offers no Ate: " + menu, menu.contains("Ate"));
+    }
+
+    /** Potato sack (30947) is cosmetic headwear (Wear, Destroy) and must NOT offer Ate. */
+    @Test
+    public void aReviewedPotatoSackOffersNoAte() throws Exception
+    {
+        Engine engine = PresentationLifecycleTest.engine();
+        engine.startCustom("Vorkath", T0);
+        Transaction sack = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(30947, "Potato sack", -1L, 0, 0L, PriceSource.UNPRICED)));
+        sack.confidence = Confidence.UNCERTAIN;
+        engine.session().addTransaction(sack, 2_000, false);
+        Harness harness = new Harness(engine, sack.id());
+
+        List<String> menu = onEdt(() -> LedgerPageProbe.correctMenu(harness.page));
+        assertFalse("a potato sack offers no Ate: " + menu, menu.contains("Ate"));
+    }
+
+    /** Perfect potato (34827) is a quest ingredient (Destroy) and must NOT offer Ate. */
+    @Test
+    public void aReviewedPerfectPotatoOffersNoAte() throws Exception
+    {
+        Engine engine = PresentationLifecycleTest.engine();
+        engine.startCustom("Vorkath", T0);
+        Transaction potato = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(34827, "Perfect potato", -1L, 0, 0L, PriceSource.UNPRICED)));
+        potato.confidence = Confidence.UNCERTAIN;
+        engine.session().addTransaction(potato, 2_000, false);
+        Harness harness = new Harness(engine, potato.id());
+
+        List<String> menu = onEdt(() -> LedgerPageProbe.correctMenu(harness.page));
+        assertFalse("a perfect potato offers no Ate: " + menu, menu.contains("Ate"));
+    }
+
+    /** Cod (339) is a cooked fish (Eat, Drop) and must offer Ate via the fallback name rule. */
+    @Test
+    public void aReviewedCodOffersAte() throws Exception
+    {
+        Engine engine = PresentationLifecycleTest.engine();
+        engine.startCustom("Vorkath", T0);
+        Transaction food = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(339, "Cod", -1L, 0, 0L, PriceSource.UNPRICED)));
+        food.confidence = Confidence.UNCERTAIN;
+        engine.session().addTransaction(food, 2_000, false);
+        Harness harness = new Harness(engine, food.id());
+
+        List<String> menu = onEdt(() -> LedgerPageProbe.correctMenu(harness.page));
+        assertTrue("a reviewed cod offers Ate: " + menu, menu.contains("Ate"));
+    }
+
+    /** Mackerel (355) is a cooked fish (Eat, Drop) and must offer Ate. */
+    @Test
+    public void aReviewedMackerelOffersAte() throws Exception
+    {
+        Engine engine = PresentationLifecycleTest.engine();
+        engine.startCustom("Vorkath", T0);
+        Transaction food = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(355, "Mackerel", -1L, 0, 0L, PriceSource.UNPRICED)));
+        food.confidence = Confidence.UNCERTAIN;
+        engine.session().addTransaction(food, 2_000, false);
+        Harness harness = new Harness(engine, food.id());
+
+        List<String> menu = onEdt(() -> LedgerPageProbe.correctMenu(harness.page));
+        assertTrue("a reviewed mackerel offers Ate: " + menu, menu.contains("Ate"));
+    }
+
+    /** Pike (351) is a cooked fish (Eat, Drop) and must offer Ate. */
+    @Test
+    public void aReviewedPikeOffersAte() throws Exception
+    {
+        Engine engine = PresentationLifecycleTest.engine();
+        engine.startCustom("Vorkath", T0);
+        Transaction food = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(351, "Pike", -1L, 0, 0L, PriceSource.UNPRICED)));
+        food.confidence = Confidence.UNCERTAIN;
+        engine.session().addTransaction(food, 2_000, false);
+        Harness harness = new Harness(engine, food.id());
+
+        List<String> menu = onEdt(() -> LedgerPageProbe.correctMenu(harness.page));
+        assertTrue("a reviewed pike offers Ate: " + menu, menu.contains("Ate"));
+    }
+
+    /** Haddock (32320) is a cooked fish (Eat, Drop) and must offer Ate. */
+    @Test
+    public void aReviewedHaddockOffersAte() throws Exception
+    {
+        Engine engine = PresentationLifecycleTest.engine();
+        engine.startCustom("Vorkath", T0);
+        Transaction food = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(32320, "Haddock", -1L, 0, 0L, PriceSource.UNPRICED)));
+        food.confidence = Confidence.UNCERTAIN;
+        engine.session().addTransaction(food, 2_000, false);
+        Harness harness = new Harness(engine, food.id());
+
+        List<String> menu = onEdt(() -> LedgerPageProbe.correctMenu(harness.page));
+        assertTrue("a reviewed haddock offers Ate: " + menu, menu.contains("Ate"));
+    }
+
+    /** Halibut (32336) is a cooked fish (Eat, Drop) and must offer Ate. */
+    @Test
+    public void aReviewedHalibutOffersAte() throws Exception
+    {
+        Engine engine = PresentationLifecycleTest.engine();
+        engine.startCustom("Vorkath", T0);
+        Transaction food = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(32336, "Halibut", -1L, 0, 0L, PriceSource.UNPRICED)));
+        food.confidence = Confidence.UNCERTAIN;
+        engine.session().addTransaction(food, 2_000, false);
+        Harness harness = new Harness(engine, food.id());
+
+        List<String> menu = onEdt(() -> LedgerPageProbe.correctMenu(harness.page));
+        assertTrue("a reviewed halibut offers Ate: " + menu, menu.contains("Ate"));
+    }
+
+    /** Paddlefish (23874) is a cooked fish (Eat, Drop) and must offer Ate. */
+    @Test
+    public void aReviewedPaddlefishOffersAte() throws Exception
+    {
+        Engine engine = PresentationLifecycleTest.engine();
+        engine.startCustom("Vorkath", T0);
+        Transaction food = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(23874, "Paddlefish", -1L, 0, 0L, PriceSource.UNPRICED)));
+        food.confidence = Confidence.UNCERTAIN;
+        engine.session().addTransaction(food, 2_000, false);
+        Harness harness = new Harness(engine, food.id());
+
+        List<String> menu = onEdt(() -> LedgerPageProbe.correctMenu(harness.page));
+        assertTrue("a reviewed paddlefish offers Ate: " + menu, menu.contains("Ate"));
+    }
+
+    /** Crystal paddlefish (25960) is edible (Eat, Drop) and must offer Ate via the paddlefish token. */
+    @Test
+    public void aReviewedCrystalPaddlefishOffersAte() throws Exception
+    {
+        Engine engine = PresentationLifecycleTest.engine();
+        engine.startCustom("Vorkath", T0);
+        Transaction food = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(25960, "Crystal paddlefish", -1L, 0, 0L, PriceSource.UNPRICED)));
+        food.confidence = Confidence.UNCERTAIN;
+        engine.session().addTransaction(food, 2_000, false);
+        Harness harness = new Harness(engine, food.id());
+
+        List<String> menu = onEdt(() -> LedgerPageProbe.correctMenu(harness.page));
+        assertTrue("a reviewed crystal paddlefish offers Ate: " + menu, menu.contains("Ate"));
+    }
+
+    /** Raw cod (341) is uncooked (Drop) and must NOT offer Ate despite the cod token. */
+    @Test
+    public void aReviewedRawCodOffersNoAte() throws Exception
+    {
+        Engine engine = PresentationLifecycleTest.engine();
+        engine.startCustom("Vorkath", T0);
+        Transaction fish = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(341, "Raw cod", -1L, 0, 0L, PriceSource.UNPRICED)));
+        fish.confidence = Confidence.UNCERTAIN;
+        engine.session().addTransaction(fish, 2_000, false);
+        Harness harness = new Harness(engine, fish.id());
+
+        List<String> menu = onEdt(() -> LedgerPageProbe.correctMenu(harness.page));
+        assertFalse("a raw cod offers no Ate: " + menu, menu.contains("Ate"));
+    }
+
+    /** Raw mackerel (353) is uncooked (Drop) and must NOT offer Ate despite the mackerel token. */
+    @Test
+    public void aReviewedRawMackerelOffersNoAte() throws Exception
+    {
+        Engine engine = PresentationLifecycleTest.engine();
+        engine.startCustom("Vorkath", T0);
+        Transaction fish = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(353, "Raw mackerel", -1L, 0, 0L, PriceSource.UNPRICED)));
+        fish.confidence = Confidence.UNCERTAIN;
+        engine.session().addTransaction(fish, 2_000, false);
+        Harness harness = new Harness(engine, fish.id());
+
+        List<String> menu = onEdt(() -> LedgerPageProbe.correctMenu(harness.page));
+        assertFalse("a raw mackerel offers no Ate: " + menu, menu.contains("Ate"));
+    }
+
+    /** Raw pike (349) is uncooked (Drop) and must NOT offer Ate despite the pike token. */
+    @Test
+    public void aReviewedRawPikeOffersNoAte() throws Exception
+    {
+        Engine engine = PresentationLifecycleTest.engine();
+        engine.startCustom("Vorkath", T0);
+        Transaction fish = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(349, "Raw pike", -1L, 0, 0L, PriceSource.UNPRICED)));
+        fish.confidence = Confidence.UNCERTAIN;
+        engine.session().addTransaction(fish, 2_000, false);
+        Harness harness = new Harness(engine, fish.id());
+
+        List<String> menu = onEdt(() -> LedgerPageProbe.correctMenu(harness.page));
+        assertFalse("a raw pike offers no Ate: " + menu, menu.contains("Ate"));
+    }
+
+    /** Raw haddock (32317) is uncooked (Drop) and must NOT offer Ate despite the haddock token. */
+    @Test
+    public void aReviewedRawHaddockOffersNoAte() throws Exception
+    {
+        Engine engine = PresentationLifecycleTest.engine();
+        engine.startCustom("Vorkath", T0);
+        Transaction fish = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(32317, "Raw haddock", -1L, 0, 0L, PriceSource.UNPRICED)));
+        fish.confidence = Confidence.UNCERTAIN;
+        engine.session().addTransaction(fish, 2_000, false);
+        Harness harness = new Harness(engine, fish.id());
+
+        List<String> menu = onEdt(() -> LedgerPageProbe.correctMenu(harness.page));
+        assertFalse("a raw haddock offers no Ate: " + menu, menu.contains("Ate"));
+    }
+
+    /** Raw halibut (32333) is uncooked (Drop) and must NOT offer Ate despite the halibut token. */
+    @Test
+    public void aReviewedRawHalibutOffersNoAte() throws Exception
+    {
+        Engine engine = PresentationLifecycleTest.engine();
+        engine.startCustom("Vorkath", T0);
+        Transaction fish = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(32333, "Raw halibut", -1L, 0, 0L, PriceSource.UNPRICED)));
+        fish.confidence = Confidence.UNCERTAIN;
+        engine.session().addTransaction(fish, 2_000, false);
+        Harness harness = new Harness(engine, fish.id());
+
+        List<String> menu = onEdt(() -> LedgerPageProbe.correctMenu(harness.page));
+        assertFalse("a raw halibut offers no Ate: " + menu, menu.contains("Ate"));
+    }
+
+    /** Raw paddlefish (23872) is uncooked (Drop) and must NOT offer Ate despite the paddlefish token. */
+    @Test
+    public void aReviewedRawPaddlefishOffersNoAte() throws Exception
+    {
+        Engine engine = PresentationLifecycleTest.engine();
+        engine.startCustom("Vorkath", T0);
+        Transaction fish = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(23872, "Raw paddlefish", -1L, 0, 0L, PriceSource.UNPRICED)));
+        fish.confidence = Confidence.UNCERTAIN;
+        engine.session().addTransaction(fish, 2_000, false);
+        Harness harness = new Harness(engine, fish.id());
+
+        List<String> menu = onEdt(() -> LedgerPageProbe.correctMenu(harness.page));
+        assertFalse("a raw paddlefish offers no Ate: " + menu, menu.contains("Ate"));
+    }
+
+    /** Karambwanji (21394) is inedible (Drop) since 2017 and must NOT offer Ate via the karambwan token. */
+    @Test
+    public void aReviewedKarambwanjiOffersNoAte() throws Exception
+    {
+        Engine engine = PresentationLifecycleTest.engine();
+        engine.startCustom("Vorkath", T0);
+        Transaction fish = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(21394, "Karambwanji", -1L, 0, 0L, PriceSource.UNPRICED)));
+        fish.confidence = Confidence.UNCERTAIN;
+        engine.session().addTransaction(fish, 2_000, false);
+        Harness harness = new Harness(engine, fish.id());
+
+        List<String> menu = onEdt(() -> LedgerPageProbe.correctMenu(harness.page));
+        assertFalse("a karambwanji offers no Ate: " + menu, menu.contains("Ate"));
+    }
+
+    /** Raw karambwanji (3150) is bait (Drop) and must NOT offer Ate. */
+    @Test
+    public void aReviewedRawKarambwanjiOffersNoAte() throws Exception
+    {
+        Engine engine = PresentationLifecycleTest.engine();
+        engine.startCustom("Vorkath", T0);
+        Transaction fish = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(3150, "Raw karambwanji", -1L, 0, 0L, PriceSource.UNPRICED)));
+        fish.confidence = Confidence.UNCERTAIN;
+        engine.session().addTransaction(fish, 2_000, false);
+        Harness harness = new Harness(engine, fish.id());
+
+        List<String> menu = onEdt(() -> LedgerPageProbe.correctMenu(harness.page));
+        assertFalse("a raw karambwanji offers no Ate: " + menu, menu.contains("Ate"));
+    }
+
+    /** Ground cod (7528) is a quest ingredient (Drop) and must NOT offer Ate despite the cod token. */
+    @Test
+    public void aReviewedGroundCodOffersNoAte() throws Exception
+    {
+        Engine engine = PresentationLifecycleTest.engine();
+        engine.startCustom("Vorkath", T0);
+        Transaction paste = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(7528, "Ground cod", -1L, 0, 0L, PriceSource.UNPRICED)));
+        paste.confidence = Confidence.UNCERTAIN;
+        engine.session().addTransaction(paste, 2_000, false);
+        Harness harness = new Harness(engine, paste.id());
+
+        List<String> menu = onEdt(() -> LedgerPageProbe.correctMenu(harness.page));
+        assertFalse("ground cod offers no Ate: " + menu, menu.contains("Ate"));
+    }
+
+    /** Part fish pie (7184) is an unfinished pie (Drop) and must NOT offer Ate despite the pie/cod tokens. */
+    @Test
+    public void aReviewedPartFishPieOffersNoAte() throws Exception
+    {
+        Engine engine = PresentationLifecycleTest.engine();
+        engine.startCustom("Vorkath", T0);
+        Transaction pie = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(7184, "Part fish pie", -1L, 0, 0L, PriceSource.UNPRICED)));
+        pie.confidence = Confidence.UNCERTAIN;
+        engine.session().addTransaction(pie, 2_000, false);
+        Harness harness = new Harness(engine, pie.id());
+
+        List<String> menu = onEdt(() -> LedgerPageProbe.correctMenu(harness.page));
+        assertFalse("a part fish pie offers no Ate: " + menu, menu.contains("Ate"));
+    }
+
+    /** Golden haddock (31412) is a trophy fish (Drop) and must NOT offer Ate despite the haddock token. */
+    @Test
+    public void aReviewedGoldenHaddockOffersNoAte() throws Exception
+    {
+        Engine engine = PresentationLifecycleTest.engine();
+        engine.startCustom("Vorkath", T0);
+        Transaction trophy = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(31412, "Golden haddock", -1L, 0, 0L, PriceSource.UNPRICED)));
+        trophy.confidence = Confidence.UNCERTAIN;
+        engine.session().addTransaction(trophy, 2_000, false);
+        Harness harness = new Harness(engine, trophy.id());
+
+        List<String> menu = onEdt(() -> LedgerPageProbe.correctMenu(harness.page));
+        assertFalse("a golden haddock offers no Ate: " + menu, menu.contains("Ate"));
+    }
+
+    /** Stuffed golden haddock (31414) is a trophy (Unstuff, Drop) and must NOT offer Ate. */
+    @Test
+    public void aReviewedStuffedGoldenHaddockOffersNoAte() throws Exception
+    {
+        Engine engine = PresentationLifecycleTest.engine();
+        engine.startCustom("Vorkath", T0);
+        Transaction trophy = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(31414, "Stuffed golden haddock", -1L, 0, 0L, PriceSource.UNPRICED)));
+        trophy.confidence = Confidence.UNCERTAIN;
+        engine.session().addTransaction(trophy, 2_000, false);
+        Harness harness = new Harness(engine, trophy.id());
+
+        List<String> menu = onEdt(() -> LedgerPageProbe.correctMenu(harness.page));
+        assertFalse("a stuffed golden haddock offers no Ate: " + menu, menu.contains("Ate"));
+    }
+
+    /** Haddock eye (32357) is a sailing drop (Drop) and must NOT offer Ate despite the haddock token. */
+    @Test
+    public void aReviewedHaddockEyeOffersNoAte() throws Exception
+    {
+        Engine engine = PresentationLifecycleTest.engine();
+        engine.startCustom("Vorkath", T0);
+        Transaction eye = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(32357, "Haddock eye", -1L, 0, 0L, PriceSource.UNPRICED)));
+        eye.confidence = Confidence.UNCERTAIN;
+        engine.session().addTransaction(eye, 2_000, false);
+        Harness harness = new Harness(engine, eye.id());
+
+        List<String> menu = onEdt(() -> LedgerPageProbe.correctMenu(harness.page));
+        assertFalse("a haddock eye offers no Ate: " + menu, menu.contains("Ate"));
+    }
+
+    /** Huge halibut (31420) is a trophy fish (Drop) and must NOT offer Ate despite the halibut token. */
+    @Test
+    public void aReviewedHugeHalibutOffersNoAte() throws Exception
+    {
+        Engine engine = PresentationLifecycleTest.engine();
+        engine.startCustom("Vorkath", T0);
+        Transaction trophy = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(31420, "Huge halibut", -1L, 0, 0L, PriceSource.UNPRICED)));
+        trophy.confidence = Confidence.UNCERTAIN;
+        engine.session().addTransaction(trophy, 2_000, false);
+        Harness harness = new Harness(engine, trophy.id());
+
+        List<String> menu = onEdt(() -> LedgerPageProbe.correctMenu(harness.page));
+        assertFalse("a huge halibut offers no Ate: " + menu, menu.contains("Ate"));
+    }
+
+    /** Stuffed huge halibut (31422) is a trophy (Unstuff, Drop) and must NOT offer Ate. */
+    @Test
+    public void aReviewedStuffedHugeHalibutOffersNoAte() throws Exception
+    {
+        Engine engine = PresentationLifecycleTest.engine();
+        engine.startCustom("Vorkath", T0);
+        Transaction trophy = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(31422, "Stuffed huge halibut", -1L, 0, 0L, PriceSource.UNPRICED)));
+        trophy.confidence = Confidence.UNCERTAIN;
+        engine.session().addTransaction(trophy, 2_000, false);
+        Harness harness = new Harness(engine, trophy.id());
+
+        List<String> menu = onEdt(() -> LedgerPageProbe.correctMenu(harness.page));
+        assertFalse("a stuffed huge halibut offers no Ate: " + menu, menu.contains("Ate"));
     }
 
     private static Transaction loot(long at, int itemId, String name, long quantity, int price)

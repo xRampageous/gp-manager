@@ -40,7 +40,7 @@ public class CostKindTest
         action.setAction(ActionKind.EAT);
         assertEquals(CostKind.SUPPLIES, CostKind.of(action, action.flows().get(0)));
 
-        Transaction tax = transaction(TransactionType.ADJUSTMENT, "GE", CostKind.GE_TAX_ITEM_ID, -100L);
+        Transaction tax = transaction(TransactionType.ADJUSTMENT, "GE", -99502, -100L);
         assertEquals(CostKind.LOSS, CostKind.of(tax, tax.flows().get(0)));
 
         Transaction corrected = transaction(TransactionType.LOOT, "Loot", 7, 100L);
@@ -73,7 +73,7 @@ public class CostKindTest
         assertEquals(CostKind.MARKET, CostKind.of(reasonTax, reasonTax.flows().get(0)));
 
         // The synthetic tax flow id remains the typed tax authority whatever the label says.
-        assertEquals(CostKind.LOSS, kind(TransactionType.ADJUSTMENT, "anything", CostKind.GE_TAX_ITEM_ID, -100L));
+        assertEquals(CostKind.LOSS, kind(TransactionType.ADJUSTMENT, "anything", -99502, -100L));
     }
 
     @Test
@@ -96,7 +96,7 @@ public class CostKindTest
     public void typedCategoryIsDeterministicAcrossSerialization()
     {
         com.google.gson.Gson gson = new com.google.gson.Gson();
-        Transaction tax = transaction(TransactionType.ADJUSTMENT, "GE", CostKind.GE_TAX_ITEM_ID, -100L);
+        Transaction tax = transaction(TransactionType.ADJUSTMENT, "GE", -99502, -100L);
         Transaction trade = transaction(TransactionType.TRADE, "GE buy", 7, -100L);
         Transaction fee = transaction(TransactionType.CONSUMPTION, "Death reclaim", 7, -100L);
 

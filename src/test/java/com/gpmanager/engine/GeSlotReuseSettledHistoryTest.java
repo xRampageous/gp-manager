@@ -110,7 +110,7 @@ public class GeSlotReuseSettledHistoryTest
         Fixture fixture = new Fixture();
         long t = T0 + 10_000L;
         List<String> settlements = new ArrayList<>();
-        int total = GeCustodyLedger.MAX_CLOSED_RECORDS + 3;
+        int total = 64 + 3;
         for (int index = 0; index < total; index++)
         {
             settlements.add(fixture.sellAndCollectAlone(0, SHARK, SHARK_QTY, SHARK_GROSS, SHARK_RECEIVED,
@@ -126,7 +126,7 @@ public class GeSlotReuseSettledHistoryTest
                 closed++;
             }
         }
-        assertEquals(GeCustodyLedger.MAX_CLOSED_RECORDS, closed);
+        assertEquals(64, closed);
         assertNull("the oldest closed record is the one dropped", fixture.rowFor(settlements.get(0)));
         assertNotNull("the newest closed record is kept", fixture.rowFor(settlements.get(total - 1)));
         assertEquals("every sale stays booked", total, fixture.settlementTransactions());

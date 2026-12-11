@@ -7,7 +7,7 @@ import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
 
-/** The four documented differences between the label fitters stay exact. */
+/** The label fitters' documented behaviours stay exact. */
 public class EllipsisFitTest
 {
     private static final String ELLIPSIS = "\u2026";
@@ -31,12 +31,12 @@ public class EllipsisFitTest
     }
 
     @Test
-    public void hudTrimsTheCutPrefixAndKitDoesNot()
+    public void kitDelegatesToHudAndTrimsTheCutPrefix()
     {
         JLabel label = label();
         FontMetrics metrics = label.getFontMetrics(label.getFont());
         int budget = metrics.stringWidth("ab ") + metrics.stringWidth(ELLIPSIS);
-        assertEquals("ab " + ELLIPSIS, Kit.fit(label, "ab cd", budget));
+        assertEquals("ab" + ELLIPSIS, Kit.fit(label, "ab cd", budget));
         assertEquals("ab" + ELLIPSIS, HudOverlay.fit(metrics, "ab cd", budget));
     }
 

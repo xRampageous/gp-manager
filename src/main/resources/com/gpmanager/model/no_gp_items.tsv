@@ -1,7 +1,8 @@
 # Non-GP activity currencies/tickets and untradeable cosmetic reward gear. They can still be
 # used to pay a shop, but a passive pickup, dispenser award or reward exchange must never create
 # a Ledger row. Wiki: Wilderness and Agility Arena tickets buy only XP; Castle Wars tickets and
-# all Castle Wars reward equipment are untradeable. Item ids are RuneLite gameval ItemID values.
+# all Castle Wars reward equipment are untradeable and the consumed sail fabrics
+# (35029/35031) likewise never book on gain or use. Item ids are RuneLite gameval ItemID values.
 29460	WILDY_AGILITY_TOKEN
 29480	AGILITYARENA_TICKET_NEW
 4067	CASTLEWARS_TICKET
@@ -76,3 +77,5 @@
 25173	CASTLEWARS_BOOTS_3_TROUVER
 25174	CASTLEWARS_FULL_HELM_3
 25176	CASTLEWARS_FULL_HELM_3_TROUVER
+35029	FREMENNIK_SAIL_KIT
+35031	GHOSTLY_SAIL_KIT

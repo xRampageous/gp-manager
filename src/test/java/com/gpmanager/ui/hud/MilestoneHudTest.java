@@ -22,7 +22,7 @@ public class MilestoneHudTest {
         onEdt(() -> { panel.refreshNow(); return null; });
         assertEquals("Milestone reached · 100k", hud.current.context);
         assertEquals(Kit.Tone.GAIN.color, hud.current.contextColor);
-        assertFalse("a milestone adds no progress bar", hud.current.progress >= 0d);
+        assertEquals("a milestone-only now surfaces as HUD goal progress", 1d, hud.current.progress, 0d);
     }
 
     @Test public void changingOwnersTargetsAndNetCannotLeaveAStaleReachedLine() {

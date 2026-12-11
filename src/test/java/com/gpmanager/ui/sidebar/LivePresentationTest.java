@@ -7,6 +7,7 @@ import java.util.Collections;
 import java.util.List;
 import javax.annotation.Nullable;
 import javax.swing.JLabel;
+import javax.swing.SwingUtilities;
 import org.junit.Test;
 
 import static com.gpmanager.SwingTestSupport.onEdt;
@@ -186,10 +187,12 @@ public class LivePresentationTest
     {
         LivePage without = pageWithSession(6_400L, null, false);
         assertFalse("no target row or card", anyContains(labels(without), "TARGET"));
+        assertTrue("no goal shows the Set goal button", labels(without).contains("Set goal"));
         assertFalse("Net no longer opens a target", clickable(without.hero.net));
         assertFalse("the ACTIVE clock no longer opens Session controls", clickable(without.hero.clock));
 
         LivePage with = pageWithSession(6_400L, 1_000_000L, false);
+        assertFalse("a goal hides the Set goal button", labels(with).contains("Set goal"));
         assertTrue("the target is clearly labelled", anyContains(labels(with), "TARGET · 1.00M"));
         assertTrue("the Net pair rides the hero",
             onEdt(() -> HeroProbe.netText(with.hero)).equals(Fmt.signed(6_400L) + "/1.00M"));
@@ -221,6 +224,423 @@ public class LivePresentationTest
         });
         assertTrue("a Free play target shows its card", anyContains(labels(free), "TARGET · 500k"));
         assertFalse("Free play is display-only too", clickable(free.hero.net));
+    }
+
+    /** The hero status-line Set goal button opens the existing Targets sheet, then leaves with a goal. */
+    @Test
+    public void setGoalButtonOpensTargetsOnlyWithoutAGoal() throws Exception
+    {
+        Engine engine = PresentationLifecycleTest.engine();
+        engine.startCustom("Vorkath", System.currentTimeMillis());
+        SidebarPanel panel = onEdt(() ->
+        {
+            SidebarPanel created = new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null);
+            SidebarPanelProbe.refresh(created);
+            return created;
+        });
+        LivePage page = (LivePage) SidebarPanelProbe.livePage(panel);
+        assertTrue("visible with no goal", labels(page).contains("Set goal"));
+        onEdt(() ->
+        {
+            javax.swing.AbstractButton setGoal = DirectHeaderControlsTest.find(page.body(), "Set goal");
+            assertNotNull("the Set goal button is in the hero status line", setGoal);
+            setGoal.doClick();
+            assertEquals("Set goal opens the Targets sheet", "Set a Target", ShellProbe.sheetTitle(panel.shell));
+            ShellProbe.pressSheet(panel.shell, "Cancel");
+            return null;
+        });
+        engine.setTargets(500_000L, null, System.currentTimeMillis());
+        onEdt(() ->
+        {
+            SidebarPanelProbe.refresh(panel);
+            return null;
+        });
+        assertFalse("hidden once a goal is set", labels(page).contains("Set goal"));
+    }
+
+    /** Owner 2026-12-11 (choice B): Set goal lives in the hero status line, not the signals row. */
+    @Test
+    public void setGoalLivesInHeroStatusLineNotTheSignalsRow() throws Exception
+    {
+        LivePage without = pageWithSession(6_400L, null, false);
+        onEdt(() ->
+        {
+            assertTrue("Set goal is visible with no goal", without.setGoal.isVisible());
+            assertTrue("Set goal is in the hero status line",
+                SwingUtilities.isDescendingFrom(without.setGoal, without.hero.statusRight));
+            assertFalse("Set goal is not in the signals row",
+                SwingUtilities.isDescendingFrom(without.setGoal, without.signals));
+            return null;
+        });
+        LivePage with = pageWithSession(6_400L, 1_000_000L, false);
+        assertFalse("hidden once a goal is set", onEdt(() -> with.setGoal.isVisible()));
+    }
+
+    /** Owner 2026-12-11: End goal in Free play ends the goal and returns to the previous whole run. */
+    @Test
+    public void endGoalButtonReturnsToWholeRunInFreePlay() throws Exception
+    {
+        java.util.function.LongSupplier savedClock = SafeMath.clock;
+        SafeMath.clock = () -> 2L * TargetFreshStartTest.MINUTE;
+        try
+        {
+            Engine engine = TargetFreshStartTest.engine();
+            TargetFreshStartTest.coins(engine, 5L, 1_000L);
+            engine.setTargets(5_000_000L, 2L * 3_600_000L, TargetFreshStartTest.MINUTE);
+            TargetFreshStartTest.coins(engine, TargetFreshStartTest.MINUTE + 5L, 500L);
+            Long started = engine.session().sessionStartAt;
+            assertNotNull("a goal opens a session window", started);
+            SidebarPanel panel = RateRestartTest.panel(engine);
+            LivePage page = (LivePage) SidebarPanelProbe.livePage(panel);
+            onEdt(() ->
+            {
+                SidebarPanelProbe.refresh(panel);
+                return null;
+            });
+            assertTrue("End goal is offered while a goal runs", labels(page).contains("End goal"));
+            onEdt(() ->
+            {
+                javax.swing.AbstractButton endGoal = DirectHeaderControlsTest.find(page.body(), "End goal");
+                assertNotNull("the End goal button is on the Live page", endGoal);
+                assertTrue("End goal is visible with a goal", endGoal.isVisible());
+                endGoal.doClick();
+                return null;
+            });
+            onEdt(() ->
+            {
+                SidebarPanelProbe.refresh(panel);
+                return null;
+            });
+            assertNull("the Net goal ends", engine.session().targetGp());
+            assertNull("the Active goal ends", engine.session().timeTargetMillis());
+            assertNull("no goal card", TargetFreshStartTest.live(engine, 2L * TargetFreshStartTest.MINUTE).goal);
+            assertNull("End goal returns Free play to the previous whole run", engine.session().sessionStartAt);
+            assertTrue("no window copy is saved", engine.saved.isEmpty());
+            assertEquals("the whole run counts again", 1_500L,
+                TargetFreshStartTest.live(engine, 2L * TargetFreshStartTest.MINUTE).net);
+            assertEquals("the whole run is unchanged", 1_500L,
+                TargetFreshStartTest.live(engine, 2L * TargetFreshStartTest.MINUTE).run);
+            TargetFreshStartTest.coins(engine, 2L * TargetFreshStartTest.MINUTE + 5L, 250L);
+            assertEquals("free play keeps counting in the whole run", 1_750L,
+                TargetFreshStartTest.live(engine, 3L * TargetFreshStartTest.MINUTE).net);
+            onEdt(() ->
+            {
+                SidebarPanelProbe.refresh(panel);
+                return null;
+            });
+            assertFalse("End goal leaves with the goal", labels(page).contains("End goal"));
+            assertFalse("no target card remains", anyContains(labels(page), "TARGET"));
+            assertTrue("Set goal is offered again", labels(page).contains("Set goal"));
+        }
+        finally
+        {
+            SafeMath.clock = savedClock;
+        }
+    }
+
+    /** Owner 2026-12-11: on a named Grind, End goal finishes the Grind; history and definition keep their targets. */
+    @Test
+    public void endGoalFinishesTheGrindAndKeepsItsSavedDefinition() throws Exception
+    {
+        java.util.function.LongSupplier savedClock = SafeMath.clock;
+        SafeMath.clock = () -> 2L * TargetFreshStartTest.MINUTE;
+        try
+        {
+            Engine engine = TargetFreshStartTest.engine();
+            TargetFreshStartTest.coins(engine, 5L, 1_000L);
+            assertTrue(engine.startGrind("Vorkath", null, 5_000_000L, 2L * 3_600_000L,
+                TargetFreshStartTest.MINUTE));
+            TargetFreshStartTest.coins(engine, TargetFreshStartTest.MINUTE + 5L, 500L);
+            Long started = engine.session().sessionStartAt;
+            SidebarPanel panel = RateRestartTest.panel(engine);
+            LivePage page = (LivePage) SidebarPanelProbe.livePage(panel);
+            onEdt(() ->
+            {
+                SidebarPanelProbe.refresh(panel);
+                return null;
+            });
+            assertTrue("End goal is offered while the Grind goal runs", labels(page).contains("End goal"));
+            onEdt(() ->
+            {
+                javax.swing.AbstractButton endGoal = DirectHeaderControlsTest.find(page.body(), "End goal");
+                assertNotNull("the End goal button is on the Live page", endGoal);
+                assertTrue("End goal is visible with a goal", endGoal.isVisible());
+                endGoal.doClick();
+                return null;
+            });
+            onEdt(() ->
+            {
+                SidebarPanelProbe.refresh(panel);
+                return null;
+            });
+            assertFalse("End goal finishes the Grind", engine.customActive());
+            assertNotEquals("the running session is the retained Free play", "Vorkath", engine.session().name());
+            assertEquals("Free play behind the Grind is whole again", 1_000L,
+                TargetFreshStartTest.live(engine, 2L * TargetFreshStartTest.MINUTE).net);
+            assertEquals("the finished run is in history", 1, engine.history().size());
+            var finished = engine.history().get(0);
+            assertEquals("Vorkath", finished.name());
+            assertEquals("the finished run keeps its Net target", Long.valueOf(5_000_000L), finished.targetGp());
+            assertEquals("the finished run keeps its Active target", Long.valueOf(2L * 3_600_000L),
+                finished.timeTargetMillis());
+            assertEquals("the finished run keeps its session window", started, finished.sessionStartAt);
+            assertEquals(500L, finished.metrics(2L * TargetFreshStartTest.MINUTE).net);
+            var plan = engine.grindNamed("Vorkath");
+            assertNotNull("the saved Grind definition survives", plan);
+            assertEquals("the definition keeps its Net target", Long.valueOf(5_000_000L), plan.targetGp());
+            assertEquals("the definition keeps its Active target", Long.valueOf(2L * 3_600_000L),
+                plan.timeTargetMillis());
+            new GrindsController(panel).endGrind();
+            assertFalse("hero End has nothing left to finish", engine.customActive());
+            assertEquals("hero End does not finish the run twice", 1, engine.history().size());
+            assertEquals("definition keeps its Net target after hero End",
+                Long.valueOf(5_000_000L), engine.grindNamed("Vorkath").targetGp());
+            assertEquals("definition keeps its Active target after hero End",
+                Long.valueOf(2L * 3_600_000L), engine.grindNamed("Vorkath").timeTargetMillis());
+        }
+        finally
+        {
+            SafeMath.clock = savedClock;
+        }
+    }
+
+    /** End goal shows only while a goal runs: the same gate as the target card. */
+    @Test
+    public void endGoalButtonIsAbsentWithoutAGoal() throws Exception
+    {
+        java.util.function.LongSupplier savedClock = SafeMath.clock;
+        SafeMath.clock = () -> 2L * TargetFreshStartTest.MINUTE;
+        try
+        {
+            Engine engine = TargetFreshStartTest.engine();
+            TargetFreshStartTest.coins(engine, 5L, 1_000L);
+            SidebarPanel panel = RateRestartTest.panel(engine);
+            LivePage page = (LivePage) SidebarPanelProbe.livePage(panel);
+            onEdt(() ->
+            {
+                SidebarPanelProbe.refresh(panel);
+                return null;
+            });
+            assertTrue("the page rendered with no goal", labels(page).contains("Set goal"));
+            assertFalse("no End goal without a goal", labels(page).contains("End goal"));
+            onEdt(() ->
+            {
+                javax.swing.AbstractButton endGoal = DirectHeaderControlsTest.find(page.body(), "End goal");
+                assertTrue("any End goal button stays hidden without a goal",
+                    endGoal == null || !endGoal.isVisible());
+                return null;
+            });
+        }
+        finally
+        {
+            SafeMath.clock = savedClock;
+        }
+    }
+
+    /** Owner 2026-12-11: the lower Milestone field surfaces as the Live goal, counting the whole run. */
+    @Test
+    public void milestoneOnlyFromTheTargetsSheetShowsWholeRunGoalWithoutAWindow() throws Exception
+    {
+        java.util.function.LongSupplier savedClock = SafeMath.clock;
+        SafeMath.clock = () -> 2L * TargetFreshStartTest.MINUTE;
+        try
+        {
+            Engine engine = TargetFreshStartTest.engine();
+            TargetFreshStartTest.coins(engine, 5L, 1_000L);
+            SidebarPanel panel = RateRestartTest.panel(engine);
+            LivePage page = (LivePage) SidebarPanelProbe.livePage(panel);
+            onEdt(() ->
+            {
+                SidebarPanelProbe.refresh(panel);
+                return null;
+            });
+            assertTrue("Set goal is offered with no goal", labels(page).contains("Set goal"));
+            onEdt(() ->
+            {
+                new GrindsController(panel).openTargets();
+                assertEquals("Set a Target", ShellProbe.sheetTitle(panel.shell));
+                assertTrue("the lower field is relabelled Milestone",
+                    ShellProbe.sheetLabelTexts(panel.shell).contains("Milestone"));
+                PolishInteractionTest.field(panel.shell, "milestoneField").setText("500k");
+                ShellProbe.pressSheet(panel.shell, "Save");
+                return null;
+            });
+            onEdt(() ->
+            {
+                SidebarPanelProbe.refresh(panel);
+                return null;
+            });
+            assertEquals(Long.valueOf(500_000L), engine.freePlay().milestoneGp);
+            assertNull("a milestone alone sets no Net target", engine.session().targetGp());
+            assertNull("a milestone alone sets no Time target", engine.session().timeTargetMillis());
+            assertNull("a milestone alone opens no window", engine.session().sessionStartAt);
+            LiveSnapshot live = TargetFreshStartTest.live(engine, 2L * TargetFreshStartTest.MINUTE);
+            assertNotNull("the milestone surfaces as the Live goal", live.goal);
+            assertEquals(500_000L, live.goal.target);
+            assertEquals("it counts the whole run", 1_000L, live.goal.current);
+            assertFalse(live.goal.time);
+            assertTrue("the card names the milestone target",
+                anyContains(labels(page), "TARGET · " + Fmt.compact(500_000L)));
+            assertFalse("Set goal hides behind the milestone goal", labels(page).contains("Set goal"));
+            assertTrue("End goal is offered for the milestone goal", labels(page).contains("End goal"));
+        }
+        finally
+        {
+            SafeMath.clock = savedClock;
+        }
+    }
+
+    /** Owner 2026-12-11: End goal on a milestone-only goal clears the milestone and nothing else. */
+    @Test
+    public void endGoalClearsAMilestoneOnlyGoalAndReturnsSetGoal() throws Exception
+    {
+        java.util.function.LongSupplier savedClock = SafeMath.clock;
+        SafeMath.clock = () -> 2L * TargetFreshStartTest.MINUTE;
+        try
+        {
+            Engine engine = TargetFreshStartTest.engine();
+            TargetFreshStartTest.coins(engine, 5L, 1_000L);
+            engine.setMilestone(500_000L);
+            SidebarPanel panel = RateRestartTest.panel(engine);
+            LivePage page = (LivePage) SidebarPanelProbe.livePage(panel);
+            onEdt(() ->
+            {
+                SidebarPanelProbe.refresh(panel);
+                return null;
+            });
+            assertTrue("End goal is offered for the milestone goal", labels(page).contains("End goal"));
+            onEdt(() ->
+            {
+                javax.swing.AbstractButton endGoal = DirectHeaderControlsTest.find(page.body(), "End goal");
+                assertNotNull(endGoal);
+                endGoal.doClick();
+                return null;
+            });
+            onEdt(() ->
+            {
+                SidebarPanelProbe.refresh(panel);
+                return null;
+            });
+            assertNull("the milestone ends", engine.freePlay().milestoneGp);
+            assertNull("no return window is opened", engine.session().sessionStartAt);
+            assertTrue("End goal on a milestone saves no copy", engine.saved.isEmpty());
+            LiveSnapshot live = TargetFreshStartTest.live(engine, 2L * TargetFreshStartTest.MINUTE);
+            assertNull("no goal remains", live.goal);
+            assertEquals("the run is intact", 1_000L, live.net);
+            assertTrue("Set goal returns", labels(page).contains("Set goal"));
+            assertFalse("End goal leaves with the milestone", labels(page).contains("End goal"));
+        }
+        finally
+        {
+            SafeMath.clock = savedClock;
+        }
+    }
+
+    /** Owner 2026-12-11: a top target wins over the milestone; End goal clears the top, then it surfaces. */
+    @Test
+    public void topTargetWinsAndEndGoalThenSurfacesTheMilestone() throws Exception
+    {
+        java.util.function.LongSupplier savedClock = SafeMath.clock;
+        SafeMath.clock = () -> 2L * TargetFreshStartTest.MINUTE;
+        try
+        {
+            Engine engine = TargetFreshStartTest.engine();
+            TargetFreshStartTest.coins(engine, 5L, 1_000L);
+            engine.setMilestone(500_000L);
+            engine.setTargets(5_000_000L, null, TargetFreshStartTest.MINUTE);
+            TargetFreshStartTest.coins(engine, TargetFreshStartTest.MINUTE + 5L, 500L);
+            SidebarPanel panel = RateRestartTest.panel(engine);
+            LivePage page = (LivePage) SidebarPanelProbe.livePage(panel);
+            onEdt(() ->
+            {
+                SidebarPanelProbe.refresh(panel);
+                return null;
+            });
+            LiveSnapshot top = TargetFreshStartTest.live(engine, 2L * TargetFreshStartTest.MINUTE);
+            assertEquals("the top target wins", 5_000_000L, top.goal.target);
+            assertEquals("the top counts fresh", 500L, top.goal.current);
+            onEdt(() ->
+            {
+                javax.swing.AbstractButton endGoal = DirectHeaderControlsTest.find(page.body(), "End goal");
+                assertNotNull(endGoal);
+                endGoal.doClick();
+                return null;
+            });
+            onEdt(() ->
+            {
+                SidebarPanelProbe.refresh(panel);
+                return null;
+            });
+            assertNull("the top target ends", engine.session().targetGp());
+            assertEquals("the milestone survives a top-first End", Long.valueOf(500_000L),
+                engine.freePlay().milestoneGp);
+            assertNull("the window returns to the whole run", engine.session().sessionStartAt);
+            assertTrue("no window copy is saved", engine.saved.isEmpty());
+            LiveSnapshot live = TargetFreshStartTest.live(engine, 2L * TargetFreshStartTest.MINUTE);
+            assertEquals("the milestone surfaces next", 500_000L, live.goal.target);
+            assertEquals("counting the whole run", 1_500L, live.goal.current);
+            assertEquals(1_500L, live.net);
+            assertTrue("End goal stays for the milestone goal", labels(page).contains("End goal"));
+            assertFalse("Set goal stays hidden", labels(page).contains("Set goal"));
+        }
+        finally
+        {
+            SafeMath.clock = savedClock;
+        }
+    }
+
+    /** Owner 2026-12-11: End goal on a Grind finishes it behind retained Free play, whose milestone surfaces. */
+    @Test
+    public void endGoalOnAGrindFinishesItAndSurfacesTheFreePlayMilestone() throws Exception
+    {
+        java.util.function.LongSupplier savedClock = SafeMath.clock;
+        SafeMath.clock = () -> 2L * TargetFreshStartTest.MINUTE;
+        try
+        {
+            Engine engine = TargetFreshStartTest.engine();
+            TargetFreshStartTest.coins(engine, 5L, 1_000L);
+            engine.setMilestone(2_000L);
+            assertTrue(engine.startGrind("Vorkath", null, 5_000_000L, 2L * 3_600_000L,
+                TargetFreshStartTest.MINUTE));
+            TargetFreshStartTest.coins(engine, TargetFreshStartTest.MINUTE + 5L, 500L);
+            SidebarPanel panel = RateRestartTest.panel(engine);
+            LivePage page = (LivePage) SidebarPanelProbe.livePage(panel);
+            onEdt(() ->
+            {
+                SidebarPanelProbe.refresh(panel);
+                return null;
+            });
+            assertTrue("End goal is offered on the Grind", labels(page).contains("End goal"));
+            onEdt(() ->
+            {
+                javax.swing.AbstractButton endGoal = DirectHeaderControlsTest.find(page.body(), "End goal");
+                assertNotNull(endGoal);
+                endGoal.doClick();
+                return null;
+            });
+            onEdt(() ->
+            {
+                SidebarPanelProbe.refresh(panel);
+                return null;
+            });
+            assertFalse("the Grind is finished", engine.customActive());
+            assertEquals(1, engine.history().size());
+            var finished = engine.history().get(0);
+            assertEquals(Long.valueOf(5_000_000L), finished.targetGp());
+            assertEquals(Long.valueOf(2L * 3_600_000L), finished.timeTargetMillis());
+            assertEquals(Long.valueOf(5_000_000L), engine.grindNamed("Vorkath").targetGp());
+            assertEquals(Long.valueOf(2_000L), engine.freePlay().milestoneGp);
+            LiveSnapshot live = TargetFreshStartTest.live(engine, 2L * TargetFreshStartTest.MINUTE);
+            assertEquals("Free play is retained whole", 1_000L, live.net);
+            assertEquals("its pre-set milestone surfaces", 2_000L, live.goal.target);
+            assertEquals("counting Free play whole", 1_000L, live.goal.current);
+            assertTrue("End goal stays for the milestone goal", labels(page).contains("End goal"));
+            assertFalse("Set goal stays hidden", labels(page).contains("Set goal"));
+        }
+        finally
+        {
+            SafeMath.clock = savedClock;
+        }
     }
 
     /** Owner 2026-10-01 (F10): a time-only target keeps its card, with tracked-time progress. */

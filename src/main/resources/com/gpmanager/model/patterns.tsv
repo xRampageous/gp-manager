@@ -65,7 +65,7 @@ scales-check	^Scales: ((?:\d{1,3}(?:,\d{3})+|\d+))(?: \(\d+(?:\.\d+)?%\))?\.?$	2
 light-tend	@light-tend	0
 pizza-pie	@pizza-pie	0
 pizza-cake-pie	.*(pizza|cake|pie).*	0
-ate-food	^(?!.*(?:raw|burnt|ruined|uncooked|incomplete|poisoned|dough|jaw|liver|tooth|fin|tin|dish|base|dye|salamander|tenderiser|chicken wing|perfect cabbage|lobster pot|pie shell)).*(?:\b)(anglerfish|manta ray|shark|monkfish|karambwan|sea turtle|tuna|lobster|swordfish|salmon|trout|herring|sardine|shrimps|anchovies|bass|rocktail|marlin|bream|rainbow fish|pizza|cake|pie|stew|soup|bread|meat|chicken|beef|kebab|banana|baked potato|guthixian root|dark crab)(?:\b).*	0
+ate-food	^(?!.*(?:raw|burnt|ruined|uncooked|incomplete|poisoned|dough|jaw|liver|tooth|fin|tin|dish|base|dye|salamander|tenderiser|chicken wing|perfect cabbage|perfect potato|lobster pot|pie shell|curry leaf|curry tree|curry sapling|curry seedling|crate|potato cactus|potato seed|potato basket|potato plant|potato sack|ground cod|part fish pie|golden haddock|haddock eye|huge halibut)).*(?:\b)(anglerfish|manta ray|shark|monkfish|karambwan|cod|mackerel|pike|haddock|halibut|paddlefish|sea turtle|tuna|lobster|swordfish|salmon|trout|herring|sardine|shrimps|anchovies|bass|rocktail|marlin|bream|rainbow fish|pizza|cake|pie|stew|curry|soup|bread|meat|chicken|beef|cooked sunlight antelope|cooked moonlight antelope|kebab|banana|baked potato|mushroom potato|potato|guthixian root|dark crab)(?:\b).*	0
 inedible	^sacred eel$	0
 
 # Catalogue predicates preserve full-match verb and contains/prefix target behavior.

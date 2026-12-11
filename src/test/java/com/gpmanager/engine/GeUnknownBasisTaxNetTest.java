@@ -338,7 +338,7 @@ public class GeUnknownBasisTaxNetTest
             java.util.Arrays.asList(
                 new Flow(CHAOS, "Chaos rune", -1_000L, 100, -1_000L, PriceSource.GRAND_EXCHANGE),
                 new Flow(COINS, "Coins", 980L, 1, 980L, PriceSource.FACE_VALUE),
-                new Flow(CostKind.GE_TAX_ITEM_ID, "GE sell tax", -20L, 1, -20L,
+                new Flow(-99502, "GE sell tax", -20L, 1, -20L,
                     PriceSource.FACE_VALUE)),
             Confidence.CONFIRMED, "legacy booking", null), 500, false);
         long legacyNet = -1_000L + 980L - 20L;
@@ -352,7 +352,7 @@ public class GeUnknownBasisTaxNetTest
         {
             for (Flow itemFlow : transaction.flows())
             {
-                if (itemFlow.item == CostKind.GE_TAX_ITEM_ID)
+                if (itemFlow.item == -99502)
                 {
                     assertEquals("the legacy tax flow is only the legacy one", -20L,
                         itemFlow.value);
@@ -444,7 +444,7 @@ public class GeUnknownBasisTaxNetTest
         for (Flow flow : transaction.flows())
         {
             assertTrue("no synthetic GE tax flow may be booked",
-                flow.item != CostKind.GE_TAX_ITEM_ID);
+                flow.item != -99502);
         }
     }
 

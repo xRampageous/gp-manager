@@ -316,7 +316,8 @@ public class GameDataTablesTest
         // added. 2026-11-19: five activity currencies (10 rows) and the Camdozaal/daeyalt
         // intermediates (4 rows) added; alch_currencies lost the same ten currency rows and
         // currencies.tsv gained them back as unpriced guards.
-        assertEquals(50 + 23 + 9 + 35 + 8 + 1031 + 171 + 8 + 3 + 16 + 74 + 1 + 1 + 14, named);
+        // 2026-12-10: Fremennik/Ghostly sail fabrics (35029/35031, +2) added to no_gp_items.
+        assertEquals(50 + 23 + 9 + 35 + 8 + 1031 + 171 + 8 + 3 + 16 + 74 + 1 + 1 + 14 + 2, named);
     }
 
     /** Every msg key the plugin uses has its text, and text.tsv holds nothing the code no longer uses. */

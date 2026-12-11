@@ -152,6 +152,31 @@ public class MarketValuationPolicyTest
     }
 
     @Test
+    public void hardcoreWikiQuoteWinsAndLearnedIsOnlyTheFallback()
+    {
+        Seam seam = new Seam();
+        seam.quote = 2_000L;
+        Valuation service = service(new GpManagerConfig() {}, seam, Valuation.Economy.HARDCORE);
+        service.learned.put(560, 2_500L);
+        assertEquals("the wiki quote wins over a learned fill on Hardcore (owner 2026-12-10)",
+            2_000L, service.value(Collections.singletonMap(560, 1L), T0).get(0).unitPrice);
+        seam.quote = 0;
+        assertEquals("the learned fill is the fallback when the wiki quote is zero",
+            2_500L, service.value(Collections.singletonMap(560, 1L), T0).get(0).unitPrice);
+        Valuation normal = service(new GpManagerConfig() {}, seam, NORMAL);
+        normal.learned.put(560, 2_500L);
+        assertEquals("main worlds never consult a learned price",
+            PriceSource.UNPRICED, normal.value(Collections.singletonMap(560, 1L), T0).get(0).source());
+        Seam blocked = new Seam();
+        blocked.quote = 2_000L;
+        Valuation unknown = service(new GpManagerConfig() {}, blocked, Valuation.Economy.UNKNOWN);
+        unknown.learned.put(560, 2_500L);
+        assertEquals("unknown worlds never reach the quote route or a learned price",
+            PriceSource.UNPRICED, unknown.value(Collections.singletonMap(560, 1L), T0).get(0).source());
+        assertTrue(blocked.asked.isEmpty());
+    }
+
+    @Test
     public void beyondMaxCashQuoteBooksItsWholeValue()
     {
         // Since Beyond max cash (30 September 2026) the G.E. trades above 2,147,483,647; the

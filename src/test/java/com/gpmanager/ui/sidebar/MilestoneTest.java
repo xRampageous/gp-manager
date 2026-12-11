@@ -5,6 +5,7 @@ import static com.gpmanager.TargetFreshStartTest.coins;
 import static com.gpmanager.TargetFreshStartTest.live;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
@@ -133,6 +134,51 @@ public class MilestoneTest
             return page.total.isVisible() ? page.total.getText() : "";
         }));
         assertEquals("Live itself counts fresh", 0L, live.net);
+    }
+
+    /** Owner 2026-12-11: a milestone alone derives a whole-run Net goal; a Time top still wins. */
+    @Test
+    public void aMilestoneAloneDerivesAWholeRunGoalEvenBehindAWindow()
+    {
+        Engine engine = TargetFreshStartTest.engine();
+        coins(engine, 5L, 1_000L);
+        engine.newLive(HOUR);
+        coins(engine, HOUR + 5L, 500L);
+        assertTrue(engine.setMilestone(5_000L));
+        LiveSnapshot live = live(engine, HOUR + 10L);
+        assertNotNull("a milestone alone is the Live goal", live.goal);
+        assertEquals(5_000L, live.goal.target);
+        assertEquals("it counts the whole run, not the open window", 1_500L, live.goal.current);
+        assertEquals(1_500L, live.run);
+        assertFalse(live.goal.time);
+
+        engine.setTargets(null, HOUR, HOUR + 20L);
+        LiveSnapshot timed = live(engine, HOUR + 30L);
+        assertTrue("a Time top wins over the milestone", timed.goal.time);
+        assertEquals(HOUR, timed.goal.target);
+    }
+
+    /** Owner 2026-12-11: the derived milestone goal is presentation only, so a reload re-derives it. */
+    @Test
+    public void aMilestoneOnlyGoalSurvivesSaveAndReloadByDerivation()
+    {
+        JsonCodec.bind(new com.google.gson.Gson());
+        Engine engine = TargetFreshStartTest.engine();
+        coins(engine, 5L, 400_000_000L);
+        engine.setMilestone(1_000_000_000L);
+        assertEquals(1_000_000_000L, live(engine, HOUR).goal.target);
+        String json = new com.google.gson.Gson().toJson(engine.savedState());
+        SavedState state = new com.google.gson.Gson().fromJson(json, SavedState.class);
+        state.savedAtEpochMillis = HOUR;
+        Engine restored = TargetFreshStartTest.engine();
+        restored.restoreProfile("milestone-roundtrip", state, HOUR);
+        assertEquals(Long.valueOf(1_000_000_000L), restored.freePlay().milestoneGp);
+        assertNull("still no top target after reload", restored.session().targetGp());
+        assertNull(restored.session().sessionStartAt);
+        LiveSnapshot live = live(restored, HOUR);
+        assertNotNull("the goal re-derives after reload", live.goal);
+        assertEquals(1_000_000_000L, live.goal.target);
+        assertEquals(400_000_000L, live.goal.current);
     }
 
     @Test

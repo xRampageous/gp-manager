@@ -395,6 +395,12 @@ public class ItemValuationServiceTest
         assertEquals(0L, essence.value);
         assertEquals("an unalchable no-use item stays worth nothing", 0L,
             service.value(Collections.singletonMap(ItemID.BLESSED_BONE_SHARD, 500L)).get(0).value);
+        Valuation sunkenService = ModelProbe.valuation(new GpManagerConfig() { },
+            id -> composition("Sunken treasure", 27), id -> 0);
+        Flow sunken = sunkenService.value(Collections.singletonMap(35033, 1L)).get(0);
+        assertEquals("sunken treasure (35033) has no high-alchemy value",
+            PriceSource.NO_VALUE, sunken.source());
+        assertEquals(0L, sunken.value);
         assertEquals("an alch-currency crystal shard keeps its own alch value (owner rule)", 60_000L,
             service.value(Collections.singletonMap(ItemID.GAUNTLET_CRYSTAL_SHARD, 1L)).get(0).value);
     }

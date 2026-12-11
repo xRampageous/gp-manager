@@ -11,7 +11,7 @@ public final class EngineProbe
         synchronized (engine) {
             if (engine.current == null) return; if (savePrevious) engine.current.savedRateMillis = engine.current.live(now);
             engine.current.restoredRateMillis = null; engine.current.rateStartAt = now;
-            engine.current.rateSetMillis = engine.current.elapsed(now); engine.warmUntil = now + Engine.CALIBRATING_MILLIS; engine.changed();
+            engine.current.rateSetMillis = engine.current.elapsed(now); engine.warmUntil = now + 2500L; engine.changed();
         }
     }
 

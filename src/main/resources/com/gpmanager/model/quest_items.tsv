@@ -2,7 +2,9 @@
 # Every positive id/idN in each Infobox Item, including every variant, tradeable
 # items and permanent rewards. This is a mixed-change recognition signal only;
 # it is not an exclusion or valuation list. Regenerate: python tools/build_quest_items.py
-# 2601 ids from 2128 pages (including subcategories).
+# 2614 ids from 2139 pages (including subcategories).
+# Manual addition 2026-12-06: 12 The Graveyard ids appended after the 2026-11-18 snapshot.
+# Manual addition 2026-12-11: 1 Salt-crusted lamp id appended after the 2026-11-18 snapshot.
 # id <TAB> Wiki page title
 1	Toolkit
 3	Nulodion's notes
@@ -2605,3 +2607,16 @@
 34797	Restorative dew
 34799	Strong sticks
 34801	Pink snelm
+35060	Captain's log (The Graveyard)
+35061	Captain's log (The Graveyard)
+35062	Captain's log (The Graveyard)
+35063	Arctic pine stake
+35065	Infused arctic pine stake
+35067	Binding stake
+35069	Soul essence
+35071	Salt-crusted lamp
+35072	The blind seer
+35073	Waterlogged book (The Graveyard)
+35074	Soggy ownership note
+35075	Dusty ownership note
+35076	Scratched note

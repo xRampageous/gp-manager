@@ -49,7 +49,7 @@ public class GeDeviceCollectionTest {
                 if(buy)inventory.merge(RUNE,10L,Long::sum);else inventory.merge(COINS,2060L,Long::sum);
                 settle();
             }
-            now+=GeCustodyLedger.BANK_COLLECT_MILLIS+1;
+            now+=30000L+1;
             engine.tickGe(now);
         }
         long trades(){return engine.session().transactions().stream().filter(t->t.type()==TransactionType.TRADE).count();}

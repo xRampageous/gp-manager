@@ -2,7 +2,9 @@
 # Non-economic quest junk: untradeable, non-equipable, unalchable/nominal-value versions
 # only. Their inventory legs are dropped before booking; tradeable ingredients, persistent
 # equipment and useful alchables stay tracked. Regenerate: python tools/build_quest_items.py
-# 1894 ids from 2601 quest ids.
+# 1902 ids from 2614 quest ids.
+# Manual addition 2026-12-06: 7 The Graveyard junk ids appended after the 2026-11-18 snapshot.
+# Manual addition 2026-12-11: 1 Salt-crusted lamp junk id appended after the 2026-11-18 snapshot.
 # id <TAB> Wiki page title
 1	Toolkit
 3	Nulodion's notes
@@ -1898,3 +1900,11 @@
 34795	Dew-covered branch
 34797	Restorative dew
 34799	Strong sticks
+35060	Captain's log (The Graveyard)
+35061	Captain's log (The Graveyard)
+35062	Captain's log (The Graveyard)
+35069	Soul essence
+35071	Salt-crusted lamp
+35072	The blind seer
+35073	Waterlogged book (The Graveyard)
+35076	Scratched note

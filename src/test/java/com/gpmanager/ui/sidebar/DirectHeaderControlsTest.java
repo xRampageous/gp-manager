@@ -134,7 +134,8 @@ public class DirectHeaderControlsTest {
                 AbstractButton grind = find(section, "Grind");
                 assertNotNull("the live custom header keeps Grind", grind);
                 assertTrue("Grind stays visible", bounds(grind, (JComponent) section).getMaxX() <= width);
-                assertNotNull("Stop stays in the CURRENT section", find(page.runLists, "Stop"));
+                assertNotNull("End stays in the CURRENT section", find(section, "End"));
+                assertNull("the header carries no Stop", find(page.runLists, "Stop"));
                 assertTrue("Net is on the header", anyLabel(section, Fmt.signed(500L)));
                 assertTrue("the full name stays in the tooltip",
                     anyLabelTooltip(section, name));
@@ -160,7 +161,8 @@ public class DirectHeaderControlsTest {
                 AbstractButton grind = find(header, "Grind"), menu = find(header, "\u00b7\u00b7\u00b7");
                 assertNotNull("the short name is on the header", name);
                 assertNotNull("Grind stays on the header", grind);
-                assertNull("the duplicate End is gone", find(header, "End"));
+                assertNotNull("End moves to the hero row", find(header, "End"));
+                assertNull("the header carries no Stop", find(header, "Stop"));
                 assertNull("the custom header no longer says Session", find(header, "Session"));
                 assertNotNull("the Activity menu stays on the header", menu);
                 for (java.awt.Component control : new java.awt.Component[]{grind, menu}) {
@@ -168,8 +170,8 @@ public class DirectHeaderControlsTest {
                     assertTrue("control stays inside " + width + ": " + box,
                         box.x >= 0 && box.getMaxX() <= header.getWidth());
                 }
-                assertTrue("the current header stays compact at " + width + ": " + header.getHeight(),
-                    header.getHeight() <= 2 * 22 + 5);
+                assertTrue("the header plus hero row stays compact at " + width + ": " + header.getHeight(),
+                    header.getHeight() <= 66);
                 assertFalse("current-only TEST hides Previous", panel.plans.previous.isVisible());
             }
             return null;
@@ -243,7 +245,7 @@ public class DirectHeaderControlsTest {
             SidebarPanelProbe.refresh(panel);
             section = SidebarPanelProbe.grindsSection(panel, plan);
             assertNotNull(section);
-            find(panel.plans.runLists, "Stop").doClick();
+            find(section, "End").doClick();
             assertFalse(panel.engine.customActive());
             assertTrue("the ended Grind keeps its receipts", panel.engine.history().stream().anyMatch(s -> s.metrics(NOW + 3L).net == 500L));
             return null;

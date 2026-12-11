@@ -1,5 +1,28 @@
 # GP Manager changelog
 
+## 1.9.0 - 2026-12-11
+
+### New
+- Opening a receipt can now show where its price came from.
+- Review rows are ordered by item name, newest first within each item.
+- Live shows **Set goal** at the top-right of the hero while a run has no target, and the gear menu gains **Set target…**; both open the same target form.
+- **End goal** returns Free play to its whole run, and on a named Grind it ends the Grind with Free play kept behind it. A Free play milestone set in the Milestone field now shows as the goal counting your whole run until you end it.
+- The Ledger opens with only its focused table expanded (Gains unless a link focused another); the others stay folded until opened.
+- A running Grind's card shows Running or Paused with its clock and rate and **End** there; the header **Stop** button is gone.
+
+### Fixed
+- Applying a verified ornament kit no longer books the swapped item as a gain or loss.
+- Ornament dyes, crystal and graceful kits, LMS paints and Deadman toggles stay neutral for the base item, with only a counted kit's cost remaining.
+- Oathplate slayer helmet creation, including the imbued versions, is now recognised.
+- Graveyard quest junk such as captain's log variants and soul essence now stays neutral and books nothing, while stakes and ownership notes stay tracked items.
+- Consumed Fremennik and Ghostly sail fabrics no longer book a made-up gain or cost.
+- After sacrificing an item at Death's Coffer, selling the same item again now uses the correct cost instead of understating the sale result.
+- More cooked foods now offer **Ate** when correcting an entry, including potato dishes, curry and cooked antelope, cod, mackerel, pike, haddock, halibut and paddlefish; crates and cargo no longer offer it.
+- Hardcore Worlds prices now follow the Hardcore wiki price first, using your own GE trade prices only where the wiki has none.
+- Ending a Free play session with **End** now also ends its Net or time goal, returning you to the whole run.
+- Salt-crusted lamps now stay neutral and book nothing, like the other quest lamps.
+- Sunken treasure no longer books a made-up 27gp gain.
+
 ## 1.8.5 - 2026-12-04
 - **Discard** is unavailable during a raid, and **Delete Profile** keeps saved Grinds for reuse while deleting runs, the Ledger and totals.
 - **Discard** stops the running Grind or session and deletes it; its receipts leave Net and All time, and nothing is saved in Grinds history.

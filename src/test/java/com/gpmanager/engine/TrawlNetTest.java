@@ -452,7 +452,7 @@ public class TrawlNetTest
         assertEquals("the exact catch needs no inventory delta", 100, f.income());
         assertEquals("the actual pack baseline stays unchanged", 0, f.engine.baseline.quantity(HADDOCK));
         assertTrue("the receipt uses the coalesced save path",
-            f.plugin.saveTicks >= GpManagerPlugin.SAVE_INTERVAL_TICKS - 10);
+            f.plugin.saveTicks >= 40);
     }
 
     @Test public void aFencedOrPrimingCatchCannotCreateIncome()

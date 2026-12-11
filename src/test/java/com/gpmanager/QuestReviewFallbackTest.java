@@ -29,6 +29,9 @@ public class QuestReviewFallbackTest
     private static final int TEST_KEBAB = 29898;
     private static final int COINS = 995;
     private static final int ZULRAHS_SCALES = 12934;
+    private static final int SOGGY_NOTE = 35074;
+    private static final int SALT_CRUSTED_LAMP = 35071;
+    private static final int RUBY = 1603;
     private static final long START = 1_000_000L;
 
     private long now = START;
@@ -134,6 +137,22 @@ public class QuestReviewFallbackTest
     }
 
     @Test
+    public void saltCrustedLampPureGainAndLossNeverBook()
+    {
+        Engine gain = engine();
+        gain.setBaseline(new Snapshot(Map.of(COINS, 1L)));
+        settle(gain, Map.of(COINS, 1L, SALT_CRUSTED_LAMP, 1L));
+        assertTrue(gain.getReviewRows().isEmpty());
+        assertEquals(0L, gain.metrics(now + 1_000).net);
+
+        Engine loss = engine();
+        loss.setBaseline(new Snapshot(Map.of(COINS, 1L, SALT_CRUSTED_LAMP, 1L)));
+        settle(loss, Map.of(COINS, 1L));
+        assertTrue(loss.getReviewRows().isEmpty());
+        assertEquals(0L, loss.metrics(now + 1_000).net);
+    }
+
+    @Test
     public void deathOnTheIslePropsAndIdesBookNeverBook()
     {
         Engine engine = engine();
@@ -152,6 +171,17 @@ public class QuestReviewFallbackTest
         settle(engine, Map.of(COINS, 1L));
         assertTrue(engine.getReviewRows().isEmpty());
         assertEquals(0L, engine.metrics(now + 1_000).net);
+    }
+
+    @Test
+    public void soggyOwnershipNotePlusRubiesBooksRubiesOnly()
+    {
+        Engine engine = engine();
+        engine.setBaseline(new Snapshot(Map.of()));
+        settle(engine, Map.of(RUBY, 2L, SOGGY_NOTE, 1L));
+
+        assertTrue("no Review", engine.getReviewRows().isEmpty());
+        assertEquals("rubies book, note books 0", 600L, engine.metrics(now + 1_000).net);
     }
 
     @Test
@@ -200,6 +230,9 @@ public class QuestReviewFallbackTest
         if (id == SHELL_COLLECTION) return "Shell collection";
         if (id == COINS) return "Coins";
         if (id == ZULRAHS_SCALES) return "Zulrah's scales";
+        if (id == RUBY) return "Ruby";
+        if (id == SALT_CRUSTED_LAMP) return "Salt-crusted lamp";
+        if (id == SOGGY_NOTE) return "Soggy ownership note";
         return "Item " + id;
     }
 
@@ -208,7 +241,9 @@ public class QuestReviewFallbackTest
         if (id == AVA_ASSEMBLER) return 600;
         if (id == SHELL_COLLECTION) return 0;
         if (id == COINS) return 1;
+        if (id == SALT_CRUSTED_LAMP) return 60; // priced proxy: an unstripped lamp gain/loss would book
         if (id == ZULRAHS_SCALES) return 119;
+        if (id == RUBY) return 300;
         return 0;
     }
 }

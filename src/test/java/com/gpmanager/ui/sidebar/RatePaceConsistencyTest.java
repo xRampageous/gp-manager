@@ -23,7 +23,7 @@ public class RatePaceConsistencyTest
         engine.session().addTransaction(consumed(now - 10_000L, "Prayer potion(4)", 3, -1, 100, -100L), 2_000, false);
 
         LiveSnapshot live = LiveSnapshot.capture(engine, now, LiveContext.NONE);
-        assertTrue("nineteen seconds is not a trustworthy rate window", live.elapsed < RateReadiness.MIN_ACTIVE_MILLIS);
+        assertTrue("nineteen seconds is not a trustworthy rate window", live.elapsed < 60000L);
         assertFalse("Live must not claim an established rate", live.ready);
         assertEquals("Calculating…", LivePage.rateText(live.ready, live.rate));
 
@@ -47,7 +47,7 @@ public class RatePaceConsistencyTest
         engine.session().addTransaction(consumed(now - 3 * 60_000L, "Prayer potion(4)", 3, -1, 100, -100L), 2_000, false);
 
         LiveSnapshot live = LiveSnapshot.capture(engine, now, LiveContext.NONE);
-        assertTrue("five minutes is a mature window", live.elapsed >= RateReadiness.MIN_ACTIVE_MILLIS);
+        assertTrue("five minutes is a mature window", live.elapsed >= 60000L);
         assertTrue("the canonical rolling rate is available", live.ready);
         assertEquals("0/h", LivePage.rateText(live.ready, live.rate));
 

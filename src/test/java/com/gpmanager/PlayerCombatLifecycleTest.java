@@ -117,7 +117,7 @@ public class PlayerCombatLifecycleTest
             plugin.hurtTick);
         assertEquals(GpManagerPlugin.DeathOutcome.TRACK_PK,
             GpManagerPlugin.deathOutcome(true, 0,
-                plugin.hurtTick >= 0 && tick[0] - plugin.hurtTick < GpManagerPlugin.PLAYER_DAMAGE_TICKS,
+                plugin.hurtTick >= 0 && tick[0] - plugin.hurtTick < 20,
                 false, PvpContext.DANGEROUS_PVP));
     }
 

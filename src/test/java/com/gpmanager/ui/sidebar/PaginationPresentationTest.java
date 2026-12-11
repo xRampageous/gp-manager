@@ -68,7 +68,7 @@ public class PaginationPresentationTest
 
         long recentAt = Instant.parse("2024-01-01T11:00:00Z").toEpochMilli();
         long profileNow = Instant.parse("2024-01-01T13:00:00Z").toEpochMilli();
-        GrindsData.Recent sample = new GrindsData.Recent("s", "Grind", recentAt, 0L, 0L, false, false, false, false);
+        GrindsData.Recent sample = new GrindsData.Recent("s", "Grind", recentAt, 0L, 0L, false, false, false, false, false, 0, 0);
         String label = GrindsPage.contextLine(sample, profileNow, ZoneId.of("Pacific/Kiritimati"));
         assertTrue("Recent Grind day labels follow the supplied analytics zone", label.startsWith("Today"));
     }

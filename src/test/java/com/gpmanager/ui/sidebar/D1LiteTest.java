@@ -134,19 +134,19 @@ public class D1LiteTest {
         });
     }
 
-    @Test public void pageStopEndsTheGrindAndTheHeaderOffersGrindControlsOnly() throws Exception {
+    @Test public void heroEndEndsTheGrindAndTheHeaderOffersGrindControlsOnly() throws Exception {
         onEdt(() -> {
             Engine engine = TargetFreshStartTest.engine();
             SavedState.SavedGrind plan = engine.saveGrind("Vorkath", null, null, false);
             engine.startGrind("Vorkath", plan.id(), null, null, NOW);
             SidebarPanel panel = new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null);
             panel.shell.show(Shell.GRINDS); SidebarPanelProbe.refresh(panel);
-            javax.swing.AbstractButton stop = DirectHeaderControlsTest.find(panel.plans.runLists, "Stop");
-            assertNotNull("the page bar carries Stop", stop);
-            assertTrue("Stop enables for a Grind", stop.isEnabled());
             JComponent custom = SidebarPanelProbe.grindsSection(panel, plan.id());
+            javax.swing.AbstractButton end = DirectHeaderControlsTest.find(custom, "End");
+            assertNotNull("the current card's hero row carries End", end);
+            assertTrue("End enables for a Grind", end.isEnabled());
+            assertNull("the header carries no Stop", DirectHeaderControlsTest.find(panel.plans.runLists, "Stop"));
             assertNotNull("the custom row has a Grind action", DirectHeaderControlsTest.find(custom, "Grind"));
-            assertNull("the duplicate header End is gone", DirectHeaderControlsTest.find(custom, "End"));
             assertNull("the custom header no longer says Session", DirectHeaderControlsTest.find(custom, "Session"));
             DirectHeaderControlsTest.find(custom, "Grind").doClick();
             java.util.List<String> buttons = ShellProbe.sheetButtonTexts(panel.shell);
@@ -157,12 +157,12 @@ public class D1LiteTest {
             assertFalse("Grind controls do not offer a new session", buttons.contains("New session"));
             assertFalse("Grind controls do not offer End", buttons.stream().anyMatch(text -> text.startsWith("End")));
             ShellProbe.pressSheet(panel.shell, "Cancel");
-            stop.doClick();
-            assertFalse("Stop ends the custom Grind", engine.customActive());
+            end.doClick();
+            assertFalse("End ends the custom Grind", engine.customActive());
             panel.pageForced = true; SidebarPanelProbe.refresh(panel);
             assertTrue("Free play returns Live", DirectHeaderControlsTest.anyLabel(
                 SidebarPanelProbe.grindsSection(panel, "free"), "Live"));
-            assertNull("Stop leaves when idle", DirectHeaderControlsTest.find(panel.plans.runLists, "Stop"));
+            assertNull("End leaves when idle", DirectHeaderControlsTest.find(panel.plans.runLists, "End"));
             assertNotNull("Start returns when idle", DirectHeaderControlsTest.find(panel.plans.runLists, "Start"));
             return null;
         });

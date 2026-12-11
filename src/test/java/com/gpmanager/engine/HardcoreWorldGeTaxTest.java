@@ -655,7 +655,7 @@ public class HardcoreWorldGeTaxTest
         void bank(int slot)
         {
             offer(slot, EMPTY, 0, 0, 0, 0, 0);
-            now += GeCustodyLedger.BANK_COLLECT_MILLIS + 1_000L;
+            now += 30000L + 1_000L;
             engine.tickGe(now);
         }
 

@@ -91,7 +91,7 @@ public class HudBatchPresentationTest
         Fixture fixture = new Fixture(true);
         fixture.book(41, NOW, 1201, "Rune kiteshield", 1, 31_799);
         fixture.book(41, NOW + 10, 526, "Bones", 2, 40);
-        assertEquals("", fixture.frame(NOW + HudBuilder.CHIP_MILLIS).trip);
+        assertEquals("", fixture.frame(NOW + 4000L).trip);
         fixture.builder.tray.clear();
         fixture.book(41, NOW + 20, 526, "Bones", 1, 40);
         assertEquals(40L, fixture.builder.tray.lastDelta());

@@ -50,6 +50,22 @@ public class QuestItemsTest
                 ids.contains(34779) && ids.contains(34781) && ids.contains(34787) && ids.contains(34789));
         assertTrue("The Birds and the Wasps activity items are non-economic junk",
                 junk.contains(34779) && junk.contains(34781) && junk.contains(34787) && junk.contains(34789));
+        assertTrue("The Graveyard quest items are recognised",
+                ids.contains(35060) && ids.contains(35061) && ids.contains(35062)
+                        && ids.contains(35063) && ids.contains(35065) && ids.contains(35067)
+                        && ids.contains(35069) && ids.contains(35072) && ids.contains(35073)
+                        && ids.contains(35074) && ids.contains(35075) && ids.contains(35076));
+        assertTrue("The Graveyard junk ids are non-economic junk",
+                junk.contains(35060) && junk.contains(35061) && junk.contains(35062)
+                        && junk.contains(35069) && junk.contains(35072) && junk.contains(35073)
+                        && junk.contains(35076));
+        assertTrue("Salt-crusted lamp is recognised", ids.contains(35071));
+        assertTrue("Salt-crusted lamp is non-economic junk", junk.contains(35071));
+        assertFalse("arctic pine stakes are items-only (HA 60, alchable)", junk.contains(35063));
+        assertFalse("infused arctic pine stakes are items-only (HA 60, alchable)", junk.contains(35065));
+        assertFalse("binding stakes are items-only (HA 60, alchable)", junk.contains(35067));
+        assertFalse("soggy ownership notes are items-only (co-loot)", junk.contains(35074));
+        assertFalse("dusty ownership notes are items-only (co-loot)", junk.contains(35075));
         assertFalse("Bea's supplies is an openable claim, not quest junk", junk.contains(34791));
         assertTrue("Bea's supplies is a deferred claim", DeferredClaims.of(34791));
         assertTrue("Fallen From Grace quest pages are recognised",

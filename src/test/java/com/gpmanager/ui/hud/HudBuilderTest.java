@@ -436,8 +436,8 @@ public class HudBuilderTest
         builder.tray.booked(receipt(NOW, TransactionType.LOOT, flow(1, "Bones", 1L, 300)), NOW, NOW);
         HudFrame fresh = builder.update(grind(300L, null), f -> true, NOW + 10L);
         assertEquals("+300", fresh.trip);
-        assertEquals(NOW + HudBuilder.CHIP_MILLIS, fresh.chipUntil);
-        HudFrame later = builder.update(grind(300L, null), f -> true, NOW + HudBuilder.CHIP_MILLIS);
+        assertEquals(NOW + 4000L, fresh.chipUntil);
+        HudFrame later = builder.update(grind(300L, null), f -> true, NOW + 4000L);
         assertEquals("the chip has gone", "", later.trip);
         assertEquals("while the tray is still open", 1, later.rows.size());
     }

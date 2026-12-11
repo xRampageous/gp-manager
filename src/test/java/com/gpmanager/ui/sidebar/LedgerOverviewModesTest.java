@@ -74,6 +74,35 @@ public class LedgerOverviewModesTest
     }
 
     @Test
+    public void overviewOpensOnlyTheFocusedTableAndKeepsManualFolds() throws Exception
+    {
+        Engine engine = session();
+        engine.session().addTransaction(gain(T0 + 1_000L, "Item", 2_000, 1L, 100, 100L), 2_000, false);
+        LedgerHarness harness = new LedgerHarness(engine, T0 + 50_000L, entry());
+        LedgerPage page = onEdt(() -> harness.attach(new LedgerPage(harness, id -> null)));
+        assertFalse("unfocused overview opens GAINS", onEdt(() -> page.income.isFolded()));
+        assertTrue("unfocused overview folds LOSSES", onEdt(() -> page.cost.isFolded()));
+        assertTrue("unfocused overview folds TRADE", onEdt(() -> page.market.isFolded()));
+
+        onEdt(() ->
+        {
+            harness.entry = entry().live(Semantics.Table.COSTS_LOSS);
+            page.apply(harness.data());
+            return null;
+        });
+        assertTrue("a focus change folds GAINS", onEdt(() -> page.income.isFolded()));
+        assertFalse("the focused LOSSES table opens", onEdt(() -> page.cost.isFolded()));
+
+        onEdt(() ->
+        {
+            LedgerPageProbe.toggleTable(page, LedgerPageProbe.FinancialTable.COSTS);
+            page.apply(harness.data());
+            return null;
+        });
+        assertTrue("a manual fold survives a same-focus refresh", onEdt(() -> page.cost.isFolded()));
+    }
+
+    @Test
     public void aRefreshKeepsTheOpenSearchFieldAttached() throws Exception
     {
         Engine engine = session();
@@ -125,6 +154,12 @@ public class LedgerOverviewModesTest
         LedgerHarness harness = new LedgerHarness(engine, T0 + 100_000L, entry());
         LedgerPage page = onEdt(() -> harness.attach(new LedgerPage(harness, id -> null)));
 
+        // LOSSES starts folded in the unfocused overview; open it to page it.
+        onEdt(() ->
+        {
+            LedgerPageProbe.toggleTable(page, LedgerPageProbe.FinancialTable.COSTS);
+            return null;
+        });
         assertTrue(onEdt(() -> clickButton(TableRows.tables(page.body(), "LOSSES").get(0), "\u203a")));
         assertEquals("2/3", onEdt(() -> LedgerPageProbe.overviewPageLabel(page, LedgerPageProbe.FinancialTable.COSTS)));
         List<String> paged = onEdt(() -> LedgerPageProbe.overviewRows(page, LedgerPageProbe.FinancialTable.COSTS));

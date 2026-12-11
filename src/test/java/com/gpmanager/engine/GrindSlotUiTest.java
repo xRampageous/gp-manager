@@ -31,6 +31,7 @@ public class GrindSlotUiTest {
             AbstractButton start = DirectHeaderControlsTest.find(panel.plans.runLists, "Start");
             assertNotNull("no custom Grind, so Start", start);
             assertNull("no Stop without a custom Grind", DirectHeaderControlsTest.find(panel.plans.runLists, "Stop"));
+            assertNull("no hero End without a custom Grind", DirectHeaderControlsTest.find(panel.plans.runLists, "End"));
             start.doClick();
             assertEquals("Start Grind", ShellProbe.sheetTitle(panel.shell));
             ShellProbe.pressSheet(panel.shell, "Cancel");
@@ -38,12 +39,13 @@ public class GrindSlotUiTest {
             SidebarPanelProbe.refresh(panel);
             assertNull("a custom Grind replaces Start", DirectHeaderControlsTest.find(panel.plans.runLists, "Start"));
             assertFalse("no false Start row", labels(panel.plans.runLists).contains("No Grind running"));
-            assertNotNull("and shows Stop", DirectHeaderControlsTest.find(panel.plans.runLists, "Stop"));
+            assertNull("and shows no header Stop", DirectHeaderControlsTest.find(panel.plans.runLists, "Stop"));
+            assertNotNull("and shows End on the current card", DirectHeaderControlsTest.find(panel.plans.runLists, "End"));
             return null;
         });
     }
 
-    @Test public void headerShowsTheRunClockAndNetAndStopFinishesToPrevious() throws Exception {
+    @Test public void headerShowsTheRunClockAndNetAndEndFinishesToPrevious() throws Exception {
         onEdt(() -> {
             Engine engine = TargetFreshStartTest.engine();
             SavedState.SavedGrind plan = engine.saveGrind("Vorkath", null, null, false);
@@ -60,19 +62,21 @@ public class GrindSlotUiTest {
             assertTrue("Net stays visible: " + labels, labels.contains("+500"));
             assertFalse("the old Grind status row is gone: " + labels,
                 labels.stream().anyMatch(text -> text.contains("1:00 \u00b7 +500")));
-            AbstractButton stop = DirectHeaderControlsTest.find(panel.plans.runLists, "Stop");
-            assertNotNull(stop);
+            assertTrue("the hero row names the running state: " + labels, labels.contains("Running"));
+            assertNull("no header Stop anywhere", DirectHeaderControlsTest.find(panel.plans.runLists, "Stop"));
+            AbstractButton end = DirectHeaderControlsTest.find(section, "End");
+            assertNotNull("the current card carries End", end);
             for (int width : new int[]{213, 225, 300}) {
                 DirectHeaderControlsTest.size(panel.plans.runLists, width);
-                assertTrue("Stop stays inside " + width,
-                    DirectHeaderControlsTest.bounds(stop, panel.plans.runLists).getMaxX() <= width);
+                assertTrue("End stays inside " + width,
+                    DirectHeaderControlsTest.bounds(end, panel.plans.runLists).getMaxX() <= width);
             }
-            assertEquals("225 keeps one line", 26, section.getPreferredSize().height);
-            stop.doClick();
-            assertFalse("Stop ends the custom Grind", engine.customActive());
+            assertEquals("225 keeps the header line plus the hero row", 48, section.getPreferredSize().height);
+            end.doClick();
+            assertFalse("End ends the custom Grind", engine.customActive());
             SidebarPanelProbe.refresh(panel);
             assertNotNull("the finished run is in PREVIOUS", SidebarPanelProbe.previousRow(panel, id));
-            assertNotNull("Start returns after Stop", DirectHeaderControlsTest.find(panel.plans.runLists, "Start"));
+            assertNotNull("Start returns after End", DirectHeaderControlsTest.find(panel.plans.runLists, "Start"));
             return null;
         });
     }
@@ -154,17 +158,17 @@ public class GrindSlotUiTest {
                 DirectHeaderControlsTest.anyLabelTooltip(section, "2m 00s active"));
             for (int width : new int[]{225, 300}) {
                 panel.plans.runLists.setSize(width, 300); panel.plans.applySections();
-                assertEquals(width + " keeps one line", 26,
+                assertEquals(width + " keeps the header line plus the hero row", 48,
                     SidebarPanelProbe.grindsSection(panel, plan.id()).getPreferredSize().height);
             }
             panel.plans.runLists.setSize(213, 300); panel.plans.applySections();
-            assertEquals("213 wraps the actions", 44,
+            assertEquals("213 wraps the actions above the hero row", 66,
                 SidebarPanelProbe.grindsSection(panel, plan.id()).getPreferredSize().height);
             return null;
         });
     }
 
-    @Test public void archivedLiveCustomKeepsHeaderAndStopWithoutStart() throws Exception {
+    @Test public void archivedLiveCustomKeepsHeaderAndEndWithoutStart() throws Exception {
         onEdt(() -> {
             Engine engine = TargetFreshStartTest.engine();
             SavedState.SavedGrind plan = engine.saveGrind("Vorkath", null, null, false);
@@ -174,7 +178,8 @@ public class GrindSlotUiTest {
             SidebarPanel panel = new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null);
             panel.shell.show(Shell.GRINDS); SidebarPanelProbe.refresh(panel);
             assertNotNull("archived current header stays", SidebarPanelProbe.grindsSection(panel, plan.id()));
-            assertNotNull("archived current Stop stays", DirectHeaderControlsTest.find(panel.plans.runLists, "Stop"));
+            assertNotNull("archived current End stays", DirectHeaderControlsTest.find(panel.plans.runLists, "End"));
+            assertNull("archived current header has no Stop", DirectHeaderControlsTest.find(panel.plans.runLists, "Stop"));
             assertNull("no false Start", DirectHeaderControlsTest.find(panel.plans.runLists, "Start"));
             return null;
         });

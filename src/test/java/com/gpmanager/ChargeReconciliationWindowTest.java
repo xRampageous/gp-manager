@@ -15,24 +15,24 @@ public class ChargeReconciliationWindowTest
     public void clearingATargetKeepsTheReceiptBoundHonest()
     {
         ChargeEstimateJournal journal = new ChargeEstimateJournal();
-        for (int i = 0; i < ChargeEstimateJournal.MAX_RECEIPTS; i++)
+        for (int i = 0; i < 512; i++)
         {
             journal.record("s1", "slot", "tx" + i, 1, 1L);
         }
         journal.clearTarget("s1", "slot");
-        for (int i = 0; i < ChargeEstimateJournal.MAX_RECEIPTS; i++)
+        for (int i = 0; i < 512; i++)
         {
             journal.record("s1", "slot", "ty" + i, 1, 1L);
         }
         assertEquals("a cleared target must not evict its replacements early",
-            ChargeEstimateJournal.MAX_RECEIPTS, journal.receipts("s1", "slot", 1).size());
+            512, journal.receipts("s1", "slot", 1).size());
     }
 
     @Test
     public void evictedReceiptsKeepTheirWindowOverlapUntilCleared()
     {
         ChargeEstimateJournal journal = new ChargeEstimateJournal();
-        for (int i = 0; i < ChargeEstimateJournal.MAX_RECEIPTS + 3; i++)
+        for (int i = 0; i < 512 + 3; i++)
         {
             journal.record("s1", "slot", "tx" + i, 1, 2L);
         }

@@ -27,6 +27,23 @@ public class MilestoneExpiryTest {
         assertEquals(revision, engine.revision());
     }
 
+    @Test public void aMilestoneOnlyCardIsGoneAfterExpiryAndATopTargetStaysIntact() {
+        Engine engine = engine();
+        coins(engine, 10L, 400_000L); engine.setMilestone(400_000L);
+        assertNotNull("the milestone-only card shows before expiry", live(engine, 100L).goal);
+        engine.tickMilestone(100L);
+        engine.tickMilestone(8_100L);
+        assertNull(engine.freePlay().milestoneGp);
+        assertNull("the milestone card is gone after eight seconds", live(engine, 8_100L).goal);
+        engine.setTargets(10_000L, null, 8_200L);
+        engine.setMilestone(400_000L); engine.tickMilestone(8_300L);
+        engine.tickMilestone(16_300L);
+        assertNull(engine.freePlay().milestoneGp);
+        assertEquals("a top target stays intact through expiry", Long.valueOf(10_000L),
+            engine.session().targetGp());
+        assertEquals(10_000L, live(engine, 16_300L).goal.target);
+    }
+
     @Test public void replacingTargetOrFreePlayCancelsTheOldCountdown() {
         Engine engine = engine();
         coins(engine, 10L, 400_000L); engine.setMilestone(400_000L);

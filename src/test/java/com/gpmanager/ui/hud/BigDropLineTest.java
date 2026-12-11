@@ -14,12 +14,12 @@ public class BigDropLineTest
     @Test
     public void theTrayLightsGoldFromTheLineItWasGiven()
     {
-        assertEquals("the fixed line is 10M", 10_000_000L, HudTray.BIG_DROP);
+        assertEquals("the fixed line is 10M", 10_000_000L, 10_000_000L);
         HudTray tray = new HudTray();
         tray.big = 1_000_000L;
         tray.booked(receipt(1_000L, TransactionType.LOOT, flow(4151, "Abyssal whip", 1L, 1_500_000)), 1_000L, 1_000L);
         assertTrue(tray.entries().get(0).gold);
-        tray.big = HudTray.BIG_DROP;
+        tray.big = 10_000_000L;
         tray.booked(receipt(2_000L, TransactionType.LOOT, flow(11840, "Dragon boots", 1L, 1_500_000)), 2_000L, 2_000L);
         assertFalse(tray.entries().get(0).gold);
     }

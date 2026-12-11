@@ -165,8 +165,8 @@ public class SidebarWidthStressTest
                 sizeHeader(header, width); return null; });
             assertTrue("a long name is bounded with an ellipsis: " + title.getText(),
                 title.getText().endsWith("\u2026"));
-            assertTrue("the header keeps two compact rows: " + header.getHeight(),
-                header.getHeight() <= 2 * 22 + 5);
+            assertTrue("the header plus hero row keeps two compact rows: " + header.getHeight(),
+                header.getHeight() <= 66);
             for (java.awt.Component child : onEdt(() -> header.getComponents()))
             {
                 java.awt.Rectangle box = onEdt(() -> DirectHeaderControlsTest.bounds(child, header));
@@ -178,7 +178,8 @@ public class SidebarWidthStressTest
             assertTrue("the full name stays in a tooltip",
                 onEdt(() -> DirectHeaderControlsTest.anyLabelTooltip(section, name)));
             assertTrue("Grind stays visible", onEdt(() -> DirectHeaderControlsTest.find(header, "Grind") != null));
-            assertNotNull("Stop stays in the CURRENT section", onEdt(() -> DirectHeaderControlsTest.find(panel.plans.runLists, "Stop")));
+            assertNotNull("End stays in the CURRENT section", onEdt(() -> DirectHeaderControlsTest.find(section, "End")));
+            assertNull("the header carries no Stop", onEdt(() -> DirectHeaderControlsTest.find(panel.plans.runLists, "Stop")));
             assertTrue("the Activity menu stays visible",
                 onEdt(() -> DirectHeaderControlsTest.find(header, "···") != null));
         }

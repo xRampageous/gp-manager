@@ -207,7 +207,7 @@ public class PkChestAndReclaimSettlementTest
         assertEquals(TransactionType.TRADE, returned.type());
         for (Flow flow : returned.flows())
         {
-            assertTrue(flow.item != CostKind.GE_TAX_ITEM_ID);
+            assertTrue(flow.item != -99502);
         }
         assertEquals(0L, engine.metrics(2_000L).cost);
     }

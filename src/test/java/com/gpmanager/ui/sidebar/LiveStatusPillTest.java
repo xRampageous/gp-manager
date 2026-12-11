@@ -28,9 +28,28 @@ public class LiveStatusPillTest {
                     assertTrue("status has a visible pill border", pill.getBorder() != null);
                     Rectangle badge = SwingUtilities.convertRectangle(pill.getParent(), pill.getBounds(), page.hero);
                     Rectangle name = SwingUtilities.convertRectangle(page.hero.name.getParent(), page.hero.name.getBounds(), page.hero);
-                    assertEquals("pill is at right edge", width - 4, badge.getMaxX(), 1d);
+                    if (page.setGoal.isVisible())
+                    {
+                        // Owner 2026-12-11 (choice B): Set goal holds the right edge; the pill sits beside it.
+                        Rectangle goal = SwingUtilities.convertRectangle(page.hero.statusRight, page.setGoal.getBounds(), page.hero);
+                        assertEquals("pill sits immediately left of Set goal", goal.getMinX(), badge.getMaxX(), 1d);
+                    }
+                    else
+                    {
+                        assertEquals("pill is at right edge", width - 4, badge.getMaxX(), 1d);
+                    }
                     assertEquals("shared vertical center", name.getCenterY(), badge.getCenterY(), 1d);
-                    assertEquals(status+" keeps activity readable", snapshot.activityLabel, page.hero.name.getText());
+                    if (page.setGoal.isVisible())
+                    {
+                        String shownName = page.hero.name.getText();
+                        assertTrue("the name is the label or its ellipsized prefix", shownName.equals(snapshot.activityLabel)
+                            || shownName.endsWith("…")
+                            && snapshot.activityLabel.startsWith(shownName.substring(0, shownName.length() - 1)));
+                    }
+                    else
+                    {
+                        assertEquals(status+" keeps activity readable", snapshot.activityLabel, page.hero.name.getText());
+                    }
                     assertTrue("title fits", page.hero.name.getPreferredSize().width <= page.hero.name.getWidth());
                     assertEquals("one row", page.hero.name.getFontMetrics(page.hero.name.getFont()).getHeight(), page.hero.name.getPreferredSize().height);
                 }

@@ -109,7 +109,7 @@ public class DeathReclaimLifecycleTest
         assertNotNull(grave);
         assertTrue("a Grave Check re-arms an awaiting reclaim", lifecycle.noteReclaimIntent(grave, 1));
         assertTrue(lifecycle.armed());
-        for (int i = 0; i < DeathReclaimLifecycle.MIN_RECLAIM_ARM_TICKS - 1; i++)
+        for (int i = 0; i < 200 - 1; i++)
         {
             lifecycle.tick(false);
         }

@@ -241,7 +241,7 @@ public class GeReconciliationEngineTest
             for (Flow itemFlow : transaction.flows())
             {
                 assertTrue("no synthetic GE tax flow may be booked",
-                    itemFlow.item != CostKind.GE_TAX_ITEM_ID);
+                    itemFlow.item != -99502);
             }
         }
     }
