@@ -6,7 +6,7 @@ public class QuantityFilterTest {
  @Test public void nullEntriesPositiveZerosNegativeAndLongLimitRemainExact(){
   var input=new LinkedHashMap<Integer,Long>();input.put(null,20L);input.put(-1,8L);input.put(1,null);input.put(2,0L);input.put(3,-2L);input.put(4,Long.MAX_VALUE);
   assertEquals(Map.of(-1,8L,4,Long.MAX_VALUE),FlowFilters.positive(input));
-  assertEquals(Map.of(4,Long.MAX_VALUE),RaidHistory.positive(input));
+  assertEquals(Map.of(4,Long.MAX_VALUE),Raids.positive(input));
   assertEquals(Map.of(-1,8L),FlowFilters.withoutItems(input,id->id==4));
   assertEquals(6,input.size());
  }

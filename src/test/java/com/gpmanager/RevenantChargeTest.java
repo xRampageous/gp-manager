@@ -15,13 +15,13 @@ public class RevenantChargeTest
     @Test
     public void theChecksOwnLinesParseAsEther()
     {
-        ChargeCheck bow = ChargeCheck.parse("Your bow has 198 charges left powering it.");
+        Charges bow = Charges.parse("Your bow has 198 charges left powering it.");
         assertNotNull("the owner's live line must parse", bow);
         assertTrue(bow.supported);
         assertEquals(Long.valueOf(198L), bow.counts.get(ItemID.WILD_CAVE_SHARD));
-        assertEquals(Long.valueOf(1L), ChargeCheck.parse("Your sceptre has 1 charge left powering it.").counts
+        assertEquals(Long.valueOf(1L), Charges.parse("Your sceptre has 1 charge left powering it.").counts
             .get(ItemID.WILD_CAVE_SHARD));
-        assertEquals(Long.valueOf(1_250L), ChargeCheck.parse("Your chainmace has 1,250 charges left powering it.").counts
+        assertEquals(Long.valueOf(1_250L), Charges.parse("Your chainmace has 1,250 charges left powering it.").counts
             .get(ItemID.WILD_CAVE_SHARD));
     }
 
@@ -32,17 +32,17 @@ public class RevenantChargeTest
             (proxy, method, args) -> "getTickCount".equals(method.getName()) ? 10 : null);
         Engine engine = HudBuilderTest.engine();
         ChargeIntake intake = new ChargeIntake(client, null, HudBuilderTest.config(true), engine, null);
-        intake.startCheck(ChargeCheck.ChargedItem.WEBWEAVER, "worn:webweaver", 10, 2);
+        intake.startCheck(Charges.Charge.WEBWEAVER, "worn:webweaver", 10, 2);
         assertTrue(intake.observeCheck("Your bow has 198 charges left powering it.", 1_000L));
         MeasuredChargeReadTracker.Baseline read = engine.checks.baseline.get("worn:webweaver");
         assertNotNull("a Check of the Webweaver bow is kept for that bow", read);
-        assertEquals(ChargeCheck.ChargedItem.WEBWEAVER, read.getRead().variant);
+        assertEquals(Charges.Charge.WEBWEAVER, read.getRead().variant);
     }
 
     @Test
     public void etherUsedOnTheWeaponIsALoad()
     {
-        assertTrue(ChargeCheck.isLoadComponent(ChargeCheck.ChargedItem.CRAW, ItemID.WILD_CAVE_SHARD, "Revenant ether"));
-        assertTrue(ChargeCheck.isLoadComponent(ChargeCheck.ChargedItem.ACCURSED, ItemID.WILD_CAVE_SHARD, "Revenant ether"));
+        assertTrue(Charges.isLoadComponent(Charges.Charge.CRAW, ItemID.WILD_CAVE_SHARD, "Revenant ether"));
+        assertTrue(Charges.isLoadComponent(Charges.Charge.ACCURSED, ItemID.WILD_CAVE_SHARD, "Revenant ether"));
     }
 }

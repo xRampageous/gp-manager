@@ -39,7 +39,7 @@ public class ArmourRepairTest {
                 delta.forEach((id,q) -> {
                     int price = prices.getOrDefault(id,1200000);
                     flows.add(new Flow(id,names.getOrDefault(id,"Equipment"),q,price,q*price,
-                            id == COINS ? PriceSource.FACE_VALUE : price == 0 ? PriceSource.UNPRICED : PriceSource.GRAND_EXCHANGE));
+                            id == COINS ? Quote.FACE_VALUE : price == 0 ? Quote.UNPRICED : Quote.GRAND_EXCHANGE));
                 });
                 return flows;
             },new TransactionClassifier(),new GpManagerConfig() {
@@ -100,7 +100,7 @@ public class ArmourRepairTest {
             Client client = (Client)Proxy.newProxyInstance(Client.class.getClassLoader(),new Class<?>[]{Client.class},
                     (p,m,a) -> m.getName().equals("getItemContainer") ? container((int)a[0] == InventoryID.INV ? inv[0] : worn[0])
                             : defaultValue(m.getReturnType()));
-            var factory = new SnapshotFactory(client,null);
+            var factory = new Snapshots(client,null);
             var f = new Fixture(ids[1]);f.engine.setBaseline(factory.capture(true,false));
             worn[0] = new Item[]{new Item(ids[0],1)};inv[0] = new Item[]{new Item(COINS,8500000)};
             var snapshot = factory.capture(true,false);
@@ -188,7 +188,7 @@ public class ArmourRepairTest {
 
     @Test public void unknownSameNameVariantsAndDifferentPiecesNeverGetPaired() {
         var f = new Fixture(999998);f.swap(999998,999999,0);
-        assertFalse(f.engine.session().transactions().stream().anyMatch(t -> t.type() == TransactionType.TRANSFER));
+        assertFalse(f.engine.session().transactions().stream().anyMatch(t -> t.type() == Kind.TRANSFER));
         assertNull(Engine.piece(new Flow(999999,"Dharok's helm 75",1,10,10)));
         var different = new Fixture(MOONS[0][1]);different.swap(MOONS[0][1],MOONS[1][0],1500000);
         assertFalse(different.engine.session().transactions().stream().anyMatch(t -> t.note().equals(GameData.msg("barrowsWear"))));
@@ -196,18 +196,18 @@ public class ArmourRepairTest {
 
     @Test public void feeOnlyProjectionAndReloadKeepRecentLedgerAndMoneyAligned() {
         var f = new Fixture(MOONS[0][2]);f.swap(MOONS[0][2],MOONS[0][0],1500000);f.feeOnly(1500000);
-        var snapshot = LiveSnapshot.capture(f.engine,f.now+60000,null);
+        var snapshot = Live.capture(f.engine,f.now+60000,null);
         assertEquals(0,snapshot.income);assertEquals(-1500000,snapshot.net);
-        var ledger = LedgerData.capture(f.engine,f.now+60000,LedgerData.Entry.current());
+        var ledger = Ledger.capture(f.engine,f.now+60000,Ledger.Entry.current());
         assertTrue(ledger.income.groups.isEmpty());assertEquals(-1500000,ledger.cost.total);
         assertFalse(snapshot.recent.stream().anyMatch(row -> row.item == MOONS[0][0]));
-        var hud = new HudBuilder(HudBuilderTest.config(false),(id,q) -> null);
+        var hud = new Builder(HudBuilderTest.config(false),(id,q) -> null);
         hud.update(snapshot,flow -> true,f.now);
         for (var row : f.engine.session().transactions()) hud.tray.booked(row, f.now, f.now);
         hud.update(snapshot,flow -> true,f.now);
         assertEquals("the HUD agrees with the snapshot's fee-only net", "−1.50M", hud.current.net);
         assertTrue(hud.tray.entries().stream().noneMatch(row -> row.item != COINS));
-        var copy = new Fixture();copy.engine.restore(new Gson().fromJson(new Gson().toJson(f.engine.exportState()),SavedState.class),f.now+60000);
+        var copy = new Fixture();copy.engine.restore(new Gson().fromJson(new Gson().toJson(f.engine.exportState()),Save.class),f.now+60000);
         assertEquals(f.money().net,copy.engine.metrics(f.now+60000).net);
         assertEquals(f.engine.session().transactions().size(),copy.engine.session().transactions().size());
     }

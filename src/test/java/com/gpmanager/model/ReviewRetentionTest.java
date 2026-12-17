@@ -6,7 +6,7 @@ import static org.junit.Assert.*;
 
 public class ReviewRetentionTest {
     private static Transaction row(long at, boolean review) {
-        var row = Tx.of(at, review ? TransactionType.UNCERTAIN : TransactionType.LOOT,
+        var row = Tx.of(at, review ? Kind.UNCERTAIN : Kind.LOOT,
                 review ? Context.GENERIC : Context.LOOT, "Retention", !review,
                 Collections.singletonList(new Flow(536, "Dragon bones", 1, 100, 100)));
         row.confidence = review ? Confidence.UNCERTAIN : Confidence.CONFIRMED;
@@ -14,7 +14,7 @@ public class ReviewRetentionTest {
     }
 
     @Test public void retentionKeepsUndecidedReviewAndCompactsOnlyCountedMoney() {
-        var session = new Session("Review", 0, SessionMode.GENERAL);
+        var session = new Session("Review", 0, Mode.GENERAL);
         var review = row(1, true);
         session.addTransaction(review, 3, false);
         for (int index = 2; index <= 5; index++) session.addTransaction(row(index, false), 3, false);
@@ -27,7 +27,7 @@ public class ReviewRetentionTest {
     }
 
     @Test public void retentionKeepsUndecidedReviewsAndFoldsDecidedOnes() {
-        var session = new Session("Review overflow", 0, SessionMode.GENERAL);
+        var session = new Session("Review overflow", 0, Mode.GENERAL);
         for (int index = 1; index <= 4; index++) session.addTransaction(row(index, true), 2, false);
         session.addTransaction(row(5, false), 2, false);
         assertEquals(1, session.compactBefore(6, ReviewRules::needsReview));
@@ -61,7 +61,7 @@ public class ReviewRetentionTest {
     }
 
     @Test public void evictedCorrectionCannotBlockUndoOfARetainedRow() {
-        var session = new Session("Undo", 0, SessionMode.GENERAL);
+        var session = new Session("Undo", 0, Mode.GENERAL);
         var oldest = row(1, false);
         var retained = row(2, false);
         session.addTransaction(oldest, 2, false);

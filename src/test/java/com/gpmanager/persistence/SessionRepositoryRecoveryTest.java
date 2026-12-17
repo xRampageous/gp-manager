@@ -18,16 +18,16 @@ public class SessionRepositoryRecoveryTest
     @Rule
     public TemporaryFolder temporary = new TemporaryFolder();
 
-    private SavedState state(String name)
+    private Save state(String name)
     {
-        return new SavedState(new Session(name, 1_000L, SessionMode.GENERAL), null, Collections.emptyList());
+        return new Save(new Session(name, 1_000L, Mode.GENERAL), null, Collections.emptyList());
     }
 
     @Test
     public void damagedPrimaryRecoversPreviousSaveAndPreservesEvidence() throws Exception
     {
         Path directory = temporary.newFolder().toPath();
-        SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), false);
+        Repository repository = new Repository(new Gson(), FilepathTestSupport.root(directory), false);
         PersistenceProbe.save(repository, state("Previous"));
         PersistenceProbe.save(repository, state("Latest"));
         Files.writeString(directory.resolve("sessions.json"), "{broken");
@@ -45,7 +45,7 @@ public class SessionRepositoryRecoveryTest
     public void missingOrEmptyPrimaryRecoversBackup() throws Exception
     {
         Path directory = temporary.newFolder().toPath();
-        SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), false);
+        Repository repository = new Repository(new Gson(), FilepathTestSupport.root(directory), false);
         PersistenceProbe.save(repository, state("Previous"));
         PersistenceProbe.save(repository, state("Latest"));
         Files.delete(directory.resolve("sessions.json"));
@@ -58,9 +58,9 @@ public class SessionRepositoryRecoveryTest
     public void failedPrimaryReplacementKeepsCommittedState() throws Exception
     {
         Path directory = temporary.newFolder().toPath();
-        SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), false);
+        Repository repository = new Repository(new Gson(), FilepathTestSupport.root(directory), false);
         PersistenceProbe.save(repository, state("Committed"));
-        SessionRepository failing = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), false)
+        Repository failing = new Repository(new Gson(), FilepathTestSupport.root(directory), false)
         {
             @Override
             void replaceFile(Filepath source, Filepath target) throws IOException
@@ -81,7 +81,7 @@ public class SessionRepositoryRecoveryTest
     public void corruptPrimaryCannotPoisonGoodBackupOnSave() throws Exception
     {
         Path directory = temporary.newFolder().toPath();
-        SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), false);
+        Repository repository = new Repository(new Gson(), FilepathTestSupport.root(directory), false);
         PersistenceProbe.save(repository, state("Good backup"));
         PersistenceProbe.save(repository, state("Latest"));
         Files.writeString(directory.resolve("sessions.json"), "null");
@@ -94,25 +94,25 @@ public class SessionRepositoryRecoveryTest
     public void longSessionSaveReloadPreservesTotals() throws Exception
     {
         Path directory = temporary.newFolder().toPath();
-        Session session = new Session("Soak", 1_000L, SessionMode.GENERAL);
+        Session session = new Session("Soak", 1_000L, Mode.GENERAL);
         for (int i = 0; i < 200; i++)
         {
             for (int row = 0; row < 50; row++)
             {
                 session.addTransaction(Tx.of(
                     2_000L + i * 50L + row,
-                    TransactionType.GAIN,
+                    Kind.GAIN,
                     Context.GENERIC, "Gain", true,
                     Collections.singletonList(new Flow(995, "Coins", 1, 1, 1))), 100, false);
             }
-            SessionRepository writer = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), false);
+            Repository writer = new Repository(new Gson(), FilepathTestSupport.root(directory), false);
             assertTrue("durable save cycle " + i, PersistenceProbe.saveThroughWriterWithRetry(writer,
-                new SavedState(session, null, Collections.emptyList()), "durable save cycle " + i));
-            SavedState reloaded = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), false).load();
+                new Save(session, null, Collections.emptyList()), "durable save cycle " + i));
+            Save reloaded = new Repository(new Gson(), FilepathTestSupport.root(directory), false).load();
             session = FixtureReads.currentSession(reloaded);
             assertEquals((i + 1L) * 50L, session.metrics(20_000L).net);
             assertEquals((i + 1L) * 50L, session.transactions().size());
-            assertEquals(SavedState.CURRENT_SCHEMA_VERSION, reloaded.schemaVersion);
+            assertEquals(Save.CURRENT_SCHEMA_VERSION, reloaded.schemaVersion);
             // A retry must resume the durable lineage, never quietly restart it at revision 1.
             assertEquals("durable revision cycle " + i, i + 1L, reloaded.revision);
         }
@@ -123,16 +123,16 @@ public class SessionRepositoryRecoveryTest
     public void explicitGeneralAndCustomOwnersRoundTripWithoutMerging() throws Exception
     {
         Path directory = temporary.newFolder().toPath();
-        Session general = new Session("General", 1_000L, SessionMode.GENERAL);
-        Session custom = new Session("Custom", 2_000L, SessionMode.GENERAL);
+        Session general = new Session("General", 1_000L, Mode.GENERAL);
+        Session custom = new Session("Custom", 2_000L, Mode.GENERAL);
         general.setNetTarget(1_000_000_000L, 0, 0);
         custom.setNetTarget(500_000_000L, 0, 0);
-        Session archived = new Session("Archived", 500L, SessionMode.GENERAL);
+        Session archived = new Session("Archived", 500L, Mode.GENERAL);
         archived.close(900L);
 
-        SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), false);
-        PersistenceProbe.save(repository, new SavedState(general, custom, Collections.singletonList(archived)));
-        SavedState restored = repository.load();
+        Repository repository = new Repository(new Gson(), FilepathTestSupport.root(directory), false);
+        PersistenceProbe.save(repository, new Save(general, custom, Collections.singletonList(archived)));
+        Save restored = repository.load();
 
         assertEquals(general.id(), restored.generalSession.id());
         assertEquals(custom.id(), restored.customSession.id());
@@ -146,7 +146,7 @@ public class SessionRepositoryRecoveryTest
     public void replacementStateReplacesBothPrimaryAndRecoveryCopies() throws Exception
     {
         Path directory = temporary.newFolder().toPath();
-        SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), false);
+        Repository repository = new Repository(new Gson(), FilepathTestSupport.root(directory), false);
         PersistenceProbe.save(repository, state("Old"));
         PersistenceProbe.save(repository, state("Older backup"));
         assertTrue(PersistenceProbe.replaceStateDetailed(repository, state("Fresh stopped General")).isCommitted());

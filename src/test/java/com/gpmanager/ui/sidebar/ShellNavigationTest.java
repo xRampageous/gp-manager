@@ -17,7 +17,7 @@ public class ShellNavigationTest
     @Test
     public void navigationHasExactlyTheThreeFinalLabelsWithoutDecorativeGlyphs() throws Exception
     {
-        SidebarPanel panel = onEdt(() -> new SidebarPanel(PresentationLifecycleTest.engine(),
+        Sidebar panel = onEdt(() -> new Sidebar(PresentationLifecycleTest.engine(),
             PresentationLifecycleTest.config(), null, null, null));
         Shell shell = panel.shell;
         assertEquals(3, ShellProbe.tabLabels(shell).length);
@@ -34,7 +34,7 @@ public class ShellNavigationTest
     @Test
     public void ledgerPlaceholderIsReplacedByTheRealAuditSurface() throws Exception
     {
-        SidebarPanel panel = onEdt(() -> new SidebarPanel(PresentationLifecycleTest.engine(),
+        Sidebar panel = onEdt(() -> new Sidebar(PresentationLifecycleTest.engine(),
             PresentationLifecycleTest.config(), null, null, null));
         panel.shell.show(Shell.LEDGER);
         java.util.List<String> labels = new java.util.ArrayList<>();
@@ -45,7 +45,7 @@ public class ShellNavigationTest
     @Test
     public void notificationShowsOneMessageAndDismissesOnDemand() throws Exception
     {
-        SidebarPanel panel = onEdt(() -> new SidebarPanel(PresentationLifecycleTest.engine(),
+        Sidebar panel = onEdt(() -> new Sidebar(PresentationLifecycleTest.engine(),
             PresentationLifecycleTest.config(), null, null, null));
         Shell shell = panel.shell;
         onEdt(() ->
@@ -67,8 +67,8 @@ public class ShellNavigationTest
     public void flatRunsStayInsideGrindsAndAddNoTab() throws Exception
     {
         Engine engine = PresentationLifecycleTest.engine();
-        SavedState.SavedGrind plan = engine.saveGrind("Vorkath", null, null, false);
-        SidebarPanel panel = onEdt(() -> new SidebarPanel(engine,
+        Save.SavedGrind plan = engine.saveGrind("Vorkath", null, null, false);
+        Sidebar panel = onEdt(() -> new Sidebar(engine,
             PresentationLifecycleTest.config(), null, null, null));
         onEdt(() ->
         {
@@ -118,7 +118,7 @@ public class ShellNavigationTest
     @Test
     public void everyPageIsSelectableAndTheShellReturnsToLive() throws Exception
     {
-        SidebarPanel panel = onEdt(() -> new SidebarPanel(PresentationLifecycleTest.engine(),
+        Sidebar panel = onEdt(() -> new Sidebar(PresentationLifecycleTest.engine(),
             PresentationLifecycleTest.config(), null, null, null));
         Shell shell = panel.shell;
 

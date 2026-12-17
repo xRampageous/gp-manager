@@ -1,5 +1,14 @@
 # GP Manager changelog
 
+## 1.9.1 - 2026-12-17
+
+### New
+- Hover a Recent item to see its GP/h contribution to the current run.
+
+### Fixed
+- Grand Exchange tax item-sink sales (items bought by the tax sink without ever showing as an offer) now count as sales instead of landing in Review; the usual GE tax still applies.
+- 2026 Christmas event items no longer book rows.
+
 ## 1.9.0 - 2026-12-11
 
 ### New

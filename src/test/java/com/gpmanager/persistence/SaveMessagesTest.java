@@ -13,24 +13,24 @@ public class SaveMessagesTest {
     @Test public void realConflictAndNonAdvancingSaveErrorsUsePlayerLanguage() throws Exception {
         var gson = new Gson();
         JsonCodec.bind(gson);
-        var repository = new SessionRepository(gson, FilepathTestSupport.root(temporary.newFolder().toPath()), false);
-        var initial = new SavedState();
+        var repository = new Repository(gson, FilepathTestSupport.root(temporary.newFolder().toPath()), false);
+        var initial = new Save();
         initial.setRevision(1);
         assertTrue(repository.save(new WriteIntent(null, repository.generation, 0, initial, null)));
-        var stale = new SavedState();
+        var stale = new Save();
         stale.setRevision(1);
         var nonAdvancing = repository.commit(new WriteIntent(null, repository.generation, 1, stale, null), false);
         assertFalse(nonAdvancing.isCommitted());
         plain(nonAdvancing.message);
         var conflict = repository.commit(new WriteIntent(null, repository.generation, 0, stale, null), false);
-        assertEquals(SessionRepository.ReplaceOutcome.Kind.CONFLICT, conflict.kind);
+        assertEquals(Repository.Outcome.Kind.CONFLICT, conflict.kind);
         plain(conflict.message);
         assertEquals(1, repository.load().revision);
     }
 
     @Test public void stickyResourcesArePlain() {
-        for (String key : new String[] {"trackingPausedBack", "diskRevision", "advanceDisk",
-                "anotherClientHolds", "saveFailed", "pendingSave", "persistenceExecutor",
+        for (String key : new String[] {"pausedBack", "diskRevision", "advanceDisk",
+                "clientHolds", "saveFailed", "pendingSave", "persistExecutor",
                 "diskState", "resetDid", "saveDid", "primaryReset", "primaryAlready"}) plain(GameData.msg(key));
     }
 

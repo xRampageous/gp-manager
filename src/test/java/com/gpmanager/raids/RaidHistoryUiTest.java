@@ -85,7 +85,7 @@ public class RaidHistoryUiTest {
         var cox = fixture.engine.raids.start(0, "Normal", fixture.now() - 120_000L, false);
         var flow = new Flow(21034, "Dexterous prayer scroll", 1, 1_000, 1_000);
         flow.raid = cox.id;
-        fixture.engine.add(new Transaction(fixture.now() - 60_000L, TransactionType.LOOT, Context.GENERIC,
+        fixture.engine.add(new Transaction(fixture.now() - 60_000L, Kind.LOOT, Context.GENERIC,
                 "", "General", true, java.util.List.of(flow), Confidence.CONFIRMED, "", null), false);
         fixture.engine.raids.received(cox.id, fixture.engine.session(), fixture.now() - 60_000L);
         edt(() -> {
@@ -106,7 +106,7 @@ public class RaidHistoryUiTest {
             assertEquals(Semantics.Table.GAINS, panel.raids.entry.table);
             assertEquals("raid:all", panel.raids.entry.session);
             assertNotNull(panel.raids.ledger.data.detail);
-            assertTrue(LedgerData.readOnly(panel.engine, panel.raids.ledger.data.entry));
+            assertTrue(Ledger.readOnly(panel.engine, panel.raids.ledger.data.entry));
             assertEquals(6_000, panel.raids.ledger.data.income.total);
             assertEquals(0, panel.raids.ledger.data.cost.total);
             assertTrue(panel.raids.ledger.data.income.groups.stream().noneMatch(group ->
@@ -171,12 +171,12 @@ public class RaidHistoryUiTest {
         });
     }
     void edt(Runnable task) throws Exception {SwingUtilities.invokeAndWait(task);}
-    SidebarPanel panel(Engine engine) {var panel=new SidebarPanel(engine,ReviewFixesTest.CONFIG,null,null,null);panel.active=true;return panel;}
+    Sidebar panel(Engine engine) {var panel=new Sidebar(engine,ReviewFixesTest.CONFIG,null,null,null);panel.active=true;return panel;}
     @Test public void noHistoryHidesFourthTab() throws Exception {edt(()->{var panel=panel(ReviewFixesTest.engine());panel.refreshNow();assertEquals(3,panel.shell.tabs.getComponentCount());});}
     @Test public void anObservedAttemptRevealsTheTabAndKeepsNavigationManual() throws Exception {edt(()->{var engine=ReviewFixesTest.engine();var panel=panel(engine);engine.raids.active=engine.raids.start(2,"Normal",ReviewFixesTest.T0,false);panel.refreshNow();panel.refreshNow();assertEquals(Shell.LIVE,panel.shell.current);assertEquals(4,panel.shell.tabs.getComponentCount());});}
     @Test public void activeFormPreventsAutoNavigation() throws Exception {edt(()->{var engine=ReviewFixesTest.engine();var panel=panel(engine);panel.shell.sheetHolder.setVisible(true);engine.raids.active=engine.raids.start(2,"Normal",ReviewFixesTest.T0,false);panel.refreshNow();assertEquals(Shell.LIVE,panel.shell.current);});}
     @Test public void pickerShowsOnlyObservedKinds() throws Exception {edt(()->{var engine=ReviewFixesTest.engine();var panel=panel(engine);engine.raids.active=engine.raids.start(2,"Normal",ReviewFixesTest.T0,false);engine.raids.received(engine.raids.activeId(),engine.session(),ReviewFixesTest.T0+600);panel.refreshNow();panel.shell.show(Shell.RAIDS);panel.refreshNow();var labels=new ArrayList<String>();labels(panel.raids.body,labels);assertTrue(labels.contains("Tombs of Amascut"));assertFalse(labels.contains("Chambers of Xeric"));assertFalse(labels.contains("Theatre of Blood"));});}
-    @Test public void itemsRemainInsideRaidsWithoutLedgerLink() throws Exception {var fixture=new RaidHistoryTest();fixture.claimed();edt(()->{var panel=panel(fixture.engine);panel.refreshNow();panel.shell.show(Shell.RAIDS);panel.raids.open(2,fixture.id());panel.refreshNow();var labels=new ArrayList<String>();labels(panel.raids.body,labels);assertFalse(labels.contains("Open in Ledger"));assertTrue(labels.contains("Copy summary"));assertNotNull(panel.raids.ledger.data);assertTrue(LedgerData.readOnly(panel.engine, panel.raids.ledger.data.entry));});}
+    @Test public void itemsRemainInsideRaidsWithoutLedgerLink() throws Exception {var fixture=new RaidHistoryTest();fixture.claimed();edt(()->{var panel=panel(fixture.engine);panel.refreshNow();panel.shell.show(Shell.RAIDS);panel.raids.open(2,fixture.id());panel.refreshNow();var labels=new ArrayList<String>();labels(panel.raids.body,labels);assertFalse(labels.contains("Open in Ledger"));assertTrue(labels.contains("Copy summary"));assertNotNull(panel.raids.ledger.data);assertTrue(Ledger.readOnly(panel.engine, panel.raids.ledger.data.entry));});}
     @Test public void accountSuspendClearsRaidSelection() throws Exception {edt(()->{var engine=ReviewFixesTest.engine();var panel=panel(engine);var run=engine.raids.start(2,"Normal",ReviewFixesTest.T0,false);panel.raids.open(2,run.id);panel.suspend();assertNull(panel.raids.selected);assertEquals(3,panel.shell.tabs.getComponentCount());});}
     @Test public void otherRaidProgressKeepsTheSelectedReceiptsAndNotesInsideThePanel() throws Exception {
         var fixture=new RaidHistoryTest();fixture.claimed();String selected=fixture.id();
@@ -230,7 +230,7 @@ public class RaidHistoryUiTest {
             cox.ended=fixture.now();
             var tob=fixture.engine.raids.start(1,"Observed mode",fixture.now()-60000,true);
             tob.complete=true;tob.ended=fixture.now();
-            var panel=new SidebarPanel(fixture.engine,ReviewFixesTest.CONFIG,null,null,null);
+            var panel=new Sidebar(fixture.engine,ReviewFixesTest.CONFIG,null,null,null);
             panel.active=true;
             var frame=new JFrame("GP Manager offline raid preview");
             frame.setUndecorated(true);frame.setFocusableWindowState(false);frame.setLocation(-10000,-10000);
@@ -254,11 +254,11 @@ public class RaidHistoryUiTest {
         var cox=engine.raids.start(0,"Normal",t,false);var tob=engine.raids.start(1,"Normal",t+3_600_000,false);var toa=engine.raids.start(2,"Expert",t+7_200_000,false);
         Object[][] loot={{cox,21034,"Dexterous prayer scroll",1,38_400_000},{tob,22486,"Scythe of vitur (uncharged)",1,1_210_000_000},{toa,25975,"Lightbearer",1,6_250_000},
             {tob,565,"Blood rune",800,190},{cox,560,"Death rune",700,160},{cox,7936,"Pure essence",8000,2}};
-        for(var l:loot){var run=(RaidHistory.Run)l[0];int quantity=(int)l[3],price=(int)l[4];var flow=new Flow((int)l[1],(String)l[2],quantity,price,(long)quantity*price);flow.raid=run.id;
-            engine.add(new Transaction(run.started+1_800_000,TransactionType.LOOT,Context.GENERIC,"","General",true,java.util.List.of(flow),Confidence.CONFIRMED,"",null),false);
+        for(var l:loot){var run=(Raids.Run)l[0];int quantity=(int)l[3],price=(int)l[4];var flow=new Flow((int)l[1],(String)l[2],quantity,price,(long)quantity*price);flow.raid=run.id;
+            engine.add(new Transaction(run.started+1_800_000,Kind.LOOT,Context.GENERIC,"","General",true,java.util.List.of(flow),Confidence.CONFIRMED,"",null),false);
             engine.raids.received(run.id,engine.session(),run.started+1_800_000);}
         engine.raids.state.death=toa.id;engine.bookDeathFee(500_000,null,t+9_000_000);
-        var panel=new SidebarPanel(engine,ReviewFixesTest.CONFIG,null,null,null);panel.active=true;
+        var panel=new Sidebar(engine,ReviewFixesTest.CONFIG,null,null,null);panel.active=true;
         var frame=new JFrame("GP Manager offline raid preview");
         frame.setUndecorated(true);frame.setFocusableWindowState(false);frame.setLocation(-10000,-10000);
         try {

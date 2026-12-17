@@ -26,17 +26,17 @@ public final class MeasuredChargeReadTrackerTest
     @Test
     public void parsesTridentCountsAndExactRecipes()
     {
-        ChargeCheck seas = ChargeCheck.parse(
+        Charges seas = Charges.parse(
             "Your Trident of the seas has 2,000 charges.");
         assertNotNull(seas);
         assertTrue(seas.supported);
-        assertEquals(ChargeCheck.ChargedItem.TRIDENT_SEAS, seas.variant);
+        assertEquals(Charges.Charge.TRIDENT_SEAS, seas.variant);
         assertEquals(2_000L, seas.counts.get(DEATH_RUNE).longValue());
         assertEquals(2_000L, seas.counts.get(CHAOS_RUNE).longValue());
         assertEquals(10_000L, seas.counts.get(FIRE_RUNE).longValue());
         assertEquals(20_000L, seas.counts.get(COINS).longValue());
 
-        ChargeCheck swamp = ChargeCheck.parse(
+        Charges swamp = Charges.parse(
             "Your Trident of the swamp has one charge.");
         assertNotNull(swamp);
         assertEquals(1L, swamp.counts.get(DEATH_RUNE).longValue());
@@ -44,7 +44,7 @@ public final class MeasuredChargeReadTrackerTest
         assertEquals(5L, swamp.counts.get(FIRE_RUNE).longValue());
         assertEquals(1L, swamp.counts.get(ZULRAH_SCALES).longValue());
 
-        ChargeCheck empty = ChargeCheck.parse(
+        Charges empty = Charges.parse(
             "Your Trident of the seas has no charges.");
         assertNotNull(empty);
     }
@@ -52,46 +52,46 @@ public final class MeasuredChargeReadTrackerTest
     @Test
     public void enhancedTridentsUseTheirRuneAndComponentRecipes()
     {
-        ChargeCheck swamp = ChargeCheck.parse(
+        Charges swamp = Charges.parse(
             "Your Trident of the swamp (e) has 20,000 charges.");
         assertNotNull(swamp);
         assertTrue(swamp.supported);
-        assertEquals(ChargeCheck.ChargedItem.TRIDENT_SWAMP_ENHANCED, swamp.variant);
+        assertEquals(Charges.Charge.TRIDENT_SWAMP_ENHANCED, swamp.variant);
         assertEquals(100_000L, swamp.counts.get(FIRE_RUNE).longValue());
 
-        ChargeCheck seas = ChargeCheck.parse(
+        Charges seas = Charges.parse(
             "Your Trident of the seas (e) has 20,000 charges.");
         assertNotNull(seas);
         assertTrue(seas.supported);
-        assertEquals(ChargeCheck.ChargedItem.TRIDENT_SEAS_ENHANCED, seas.variant);
+        assertEquals(Charges.Charge.TRIDENT_SEAS_ENHANCED, seas.variant);
         assertEquals(20_000L, seas.counts.get(DEATH_RUNE).longValue());
         assertEquals(20_000L, seas.counts.get(CHAOS_RUNE).longValue());
         assertEquals(100_000L, seas.counts.get(FIRE_RUNE).longValue());
         assertEquals(200_000L, seas.counts.get(COINS).longValue());
         assertFalse(seas.counts.containsKey(ZULRAH_SCALES));
 
-        assertEquals(ChargeCheck.ChargedItem.TRIDENT_SEAS,
-            ChargeCheck.supported(ItemID.TOTS));
-        assertEquals(ChargeCheck.ChargedItem.TRIDENT_SEAS,
-            ChargeCheck.supportedForName("Trident of the seas (full)"));
+        assertEquals(Charges.Charge.TRIDENT_SEAS,
+            Charges.supported(ItemID.TOTS));
+        assertEquals(Charges.Charge.TRIDENT_SEAS,
+            Charges.supportedForName("Trident of the seas (full)"));
     }
 
 
     @Test
     public void wornAndOrnamentedChargeItemsKeepTheirExactVariantIdentity()
     {
-        assertEquals(ChargeCheck.ChargedItem.BLOWPIPE,
-            ChargeCheck.supported(ItemID.TOXIC_BLOWPIPE_LOADED_ORNAMENT));
-        assertEquals(ChargeCheck.ChargedItem.BLOWPIPE,
-            ChargeCheck.supported(ItemID.TOXIC_BLOWPIPE));
-        assertEquals(ChargeCheck.ChargedItem.TRIDENT_SEAS,
-            ChargeCheck.supported(ItemID.TOTS_CHARGED_ORN));
-        assertEquals(ChargeCheck.ChargedItem.TRIDENT_SEAS_ENHANCED,
-            ChargeCheck.supported(ItemID.TOTS_I_CHARGED_ORN));
-        assertEquals(ChargeCheck.ChargedItem.TRIDENT_SWAMP,
-            ChargeCheck.supported(ItemID.TOXIC_TOTS_CHARGED_ORN));
-        assertEquals(ChargeCheck.ChargedItem.TRIDENT_SWAMP_ENHANCED,
-            ChargeCheck.supported(ItemID.TOXIC_TOTS_I_CHARGED_ORN));
+        assertEquals(Charges.Charge.BLOWPIPE,
+            Charges.supported(ItemID.TOXIC_BLOWPIPE_LOADED_ORNAMENT));
+        assertEquals(Charges.Charge.BLOWPIPE,
+            Charges.supported(ItemID.TOXIC_BLOWPIPE));
+        assertEquals(Charges.Charge.TRIDENT_SEAS,
+            Charges.supported(ItemID.TOTS_CHARGED_ORN));
+        assertEquals(Charges.Charge.TRIDENT_SEAS_ENHANCED,
+            Charges.supported(ItemID.TOTS_I_CHARGED_ORN));
+        assertEquals(Charges.Charge.TRIDENT_SWAMP,
+            Charges.supported(ItemID.TOXIC_TOTS_CHARGED_ORN));
+        assertEquals(Charges.Charge.TRIDENT_SWAMP_ENHANCED,
+            Charges.supported(ItemID.TOXIC_TOTS_I_CHARGED_ORN));
     }
 
     @Test
@@ -101,10 +101,10 @@ public final class MeasuredChargeReadTrackerTest
         int equipmentWidget = InterfaceID.Wornitems.UNIVERSE;
         String inventory = ChargeIntake.clickedIdentity(
             menuCheck(ItemID.TOXIC_BLOWPIPE_LOADED, inventoryWidget, 7),
-            ChargeCheck.ChargedItem.BLOWPIPE, ItemID.TOXIC_BLOWPIPE_LOADED);
+            Charges.Charge.BLOWPIPE, ItemID.TOXIC_BLOWPIPE_LOADED);
         String worn = ChargeIntake.clickedIdentity(
             menuCheck(ItemID.TOXIC_BLOWPIPE_LOADED, equipmentWidget, 0),
-            ChargeCheck.ChargedItem.BLOWPIPE, ItemID.TOXIC_BLOWPIPE_LOADED);
+            Charges.Charge.BLOWPIPE, ItemID.TOXIC_BLOWPIPE_LOADED);
         assertEquals((inventoryWidget >>> 16) + ":7:" + ItemID.TOXIC_BLOWPIPE_LOADED
             + ":BLOWPIPE", inventory);
         assertEquals((equipmentWidget >>> 16) + ":0:" + ItemID.TOXIC_BLOWPIPE_LOADED
@@ -121,13 +121,13 @@ public final class MeasuredChargeReadTrackerTest
         assertEquals((equipmentWidget >>> 16) + ":3:" + ItemID.TOXIC_BLOWPIPE_LOADED
             + ":BLOWPIPE",
             ChargeIntake.clickedIdentity(event,
-                ChargeCheck.ChargedItem.BLOWPIPE, ItemID.TOXIC_BLOWPIPE_LOADED));
+                Charges.Charge.BLOWPIPE, ItemID.TOXIC_BLOWPIPE_LOADED));
     }
 
     @Test
     public void parsesBlowpipeDartsAndScalesAsIndependentComponents()
     {
-        ChargeCheck read = ChargeCheck.parse(
+        Charges read = Charges.parse(
             "Darts: <col=007f00>Adamant dart x 16,383</col>. "
                 + "Scales: <col=007f00>1,234 (7.5%)</col>.");
         assertNotNull(read);
@@ -136,7 +136,7 @@ public final class MeasuredChargeReadTrackerTest
         assertEquals(1_234L, read.counts.get(ZULRAH_SCALES).longValue());
         assertEquals(16_383L, read.counts.get(ItemID.ADAMANT_DART).longValue());
 
-        ChargeCheck noDarts = ChargeCheck.parse(
+        Charges noDarts = Charges.parse(
             "Darts: None. Scales: 99 (0.6%).");
         assertNotNull(noDarts);
         assertTrue(noDarts.supported);
@@ -148,7 +148,7 @@ public final class MeasuredChargeReadTrackerTest
     @Test
     public void unknownDartTypeReturnsUnsupportedReadToResetBaseline()
     {
-        ChargeCheck unknown = ChargeCheck.parse(
+        Charges unknown = Charges.parse(
             "Darts: Exotic dart x 100. Scales: 90 (1.0%).");
         assertNotNull(unknown);
         assertFalse(unknown.supported);
@@ -167,9 +167,9 @@ public final class MeasuredChargeReadTrackerTest
         MeasuredChargeReadTracker tracker = new MeasuredChargeReadTracker();
         ChargeOutcomeTest.none(observe(tracker, trident("seas", "", 12)));
 
-        ChargeDelta spend = observe(tracker, trident("seas", "", 9));
+        Delta spend = observe(tracker, trident("seas", "", 9));
         assertNotNull(spend);
-        assertEquals(ChargeCheck.ChargedItem.TRIDENT_SEAS, spend.getVariant());
+        assertEquals(Charges.Charge.TRIDENT_SEAS, spend.getVariant());
         assertEquals(-3L, quantityDelta(spend, DEATH_RUNE));
         assertEquals(-3L, quantityDelta(spend, CHAOS_RUNE));
         assertEquals(-15L, quantityDelta(spend, FIRE_RUNE));
@@ -179,7 +179,7 @@ public final class MeasuredChargeReadTrackerTest
             observe(tracker, trident("seas", "", 9)).getComponentDeltas().isEmpty());
         ChargeOutcomeTest.none(observe(tracker, trident("seas", "", 11)));
         ChargeOutcomeTest.none(observe(tracker, trident("swamp", "", 5)));
-        ChargeDelta swampSpend = observe(tracker, trident("swamp", "", 3));
+        Delta swampSpend = observe(tracker, trident("swamp", "", 3));
         assertNotNull(swampSpend);
         assertEquals(-2L, quantityDelta(swampSpend, DEATH_RUNE));
         assertEquals(-10L, quantityDelta(swampSpend, FIRE_RUNE));
@@ -192,19 +192,19 @@ public final class MeasuredChargeReadTrackerTest
     {
         MeasuredChargeReadTracker tracker = new MeasuredChargeReadTracker();
         ChargeOutcomeTest.none(observe(tracker, blowpipe("Adamant", 1_000, 1_000)));
-        ChargeDelta spend = observe(tracker, blowpipe("Adamant", 987, 996));
+        Delta spend = observe(tracker, blowpipe("Adamant", 987, 996));
         assertNotNull(spend);
         assertEquals(2, spend.getComponentDeltas().size());
         assertEquals(-13L, quantityDelta(spend, ZULRAH_SCALES));
         assertEquals(-4L, quantityDelta(spend, ItemID.ADAMANT_DART));
 
-        ChargeDelta independent = observe(tracker, blowpipe("Adamant", 980, 1_002));
+        Delta independent = observe(tracker, blowpipe("Adamant", 980, 1_002));
         assertNotNull(independent);
         assertEquals(1, independent.getComponentDeltas().size());
         assertEquals(-7L, quantityDelta(independent, ZULRAH_SCALES));
         assertFalse("loaded darts are not unchanged", independent.unchanged.contains(ItemID.ADAMANT_DART));
 
-        ChargeDelta dartsKept = observe(tracker, blowpipe("Adamant", 975, 1_002));
+        Delta dartsKept = observe(tracker, blowpipe("Adamant", 975, 1_002));
         assertEquals(-5L, quantityDelta(dartsKept, ZULRAH_SCALES));
         assertTrue("no dart left the pipe", dartsKept.unchanged.contains(ItemID.ADAMANT_DART));
         assertFalse(dartsKept.unchanged.contains(ZULRAH_SCALES));
@@ -216,16 +216,16 @@ public final class MeasuredChargeReadTrackerTest
         MeasuredChargeReadTracker tracker = new MeasuredChargeReadTracker();
         tracker.observe(blowpipe("Adamant", 100, 100), "pipe", 1_000L);
         // Fired 10, picked 5 back up and reloaded them: the pipe reads 95, not 90.
-        tracker.noteLoad(ChargeCheck.ChargedItem.BLOWPIPE, "pipe", 2_000L, ItemID.ADAMANT_DART, 5L);
-        ChargeDelta reloaded = tracker.observe(blowpipe("Adamant", 100, 95), "pipe", 3_000L);
-        assertEquals(ChargeDelta.CheckResult.SPEND, reloaded.result);
+        tracker.noteLoad(Charges.Charge.BLOWPIPE, "pipe", 2_000L, ItemID.ADAMANT_DART, 5L);
+        Delta reloaded = tracker.observe(blowpipe("Adamant", 100, 95), "pipe", 3_000L);
+        assertEquals(Delta.Check.SPEND, reloaded.result);
         assertEquals("all 10 left the pipe", -10L, quantityDelta(reloaded, ItemID.ADAMANT_DART));
         assertTrue(reloaded.unchanged.contains(ZULRAH_SCALES));
 
         // Fired 5 and loaded exactly 5: the count is unchanged, the use is not.
-        tracker.noteLoad(ChargeCheck.ChargedItem.BLOWPIPE, "pipe", 4_000L, ItemID.ADAMANT_DART, 5L);
-        ChargeDelta toppedUp = tracker.observe(blowpipe("Adamant", 100, 95), "pipe", 5_000L);
-        assertEquals(ChargeDelta.CheckResult.SPEND, toppedUp.result);
+        tracker.noteLoad(Charges.Charge.BLOWPIPE, "pipe", 4_000L, ItemID.ADAMANT_DART, 5L);
+        Delta toppedUp = tracker.observe(blowpipe("Adamant", 100, 95), "pipe", 5_000L);
+        assertEquals(Delta.Check.SPEND, toppedUp.result);
         assertEquals(-5L, quantityDelta(toppedUp, ItemID.ADAMANT_DART));
         assertFalse(toppedUp.unchanged.contains(ItemID.ADAMANT_DART));
     }
@@ -236,15 +236,15 @@ public final class MeasuredChargeReadTrackerTest
         MeasuredChargeReadTracker tracker = new MeasuredChargeReadTracker();
         tracker.observe(blowpipe("Adamant", 100, 100), "pipe", 2_000L);
         // Clicked before that read (a "charged with" line reads the weapon before the load books).
-        tracker.noteLoad(ChargeCheck.ChargedItem.BLOWPIPE, "pipe", 1_000L, ItemID.ADAMANT_DART, 5L);
+        tracker.noteLoad(Charges.Charge.BLOWPIPE, "pipe", 1_000L, ItemID.ADAMANT_DART, 5L);
         // Another weapon's load never touches this one.
-        tracker.noteLoad(ChargeCheck.ChargedItem.BLOWPIPE, "other", 3_000L, ItemID.ADAMANT_DART, 5L);
-        ChargeDelta delta = tracker.observe(blowpipe("Adamant", 100, 98), "pipe", 4_000L);
+        tracker.noteLoad(Charges.Charge.BLOWPIPE, "other", 3_000L, ItemID.ADAMANT_DART, 5L);
+        Delta delta = tracker.observe(blowpipe("Adamant", 100, 98), "pipe", 4_000L);
         assertEquals(-2L, quantityDelta(delta, ItemID.ADAMANT_DART));
 
         // The next read starts from nothing loaded.
-        ChargeDelta next = tracker.observe(blowpipe("Adamant", 100, 98), "pipe", 5_000L);
-        assertEquals(ChargeDelta.CheckResult.SAME, next.result);
+        Delta next = tracker.observe(blowpipe("Adamant", 100, 98), "pipe", 5_000L);
+        assertEquals(Delta.Check.SAME, next.result);
     }
 
     @Test
@@ -253,9 +253,9 @@ public final class MeasuredChargeReadTrackerTest
         MeasuredChargeReadTracker tracker = new MeasuredChargeReadTracker();
         tracker.observe(blowpipe("Adamant", 100, 100), "pipe", 1_000L);
         tracker.observe(blowpipe("Adamant", 100, 100), "spare pipe", 1_000L);
-        tracker.observe(ChargeCheck.parse("Your Trident of the seas has 10 charges."), "trident", 1_000L);
+        tracker.observe(Charges.parse("Your Trident of the seas has 10 charges."), "trident", 1_000L);
         // Two blowpipes: the load could be either.
-        tracker.noteLoad(ChargeCheck.ChargedItem.BLOWPIPE, null, 2_000L, ItemID.ADAMANT_DART, 5L);
+        tracker.noteLoad(Charges.Charge.BLOWPIPE, null, 2_000L, ItemID.ADAMANT_DART, 5L);
         assertNull(tracker.baseline.get("pipe"));
         assertNull(tracker.baseline.get("spare pipe"));
         assertNotNull(tracker.baseline.get("trident"));
@@ -266,9 +266,9 @@ public final class MeasuredChargeReadTrackerTest
     {
         MeasuredChargeReadTracker tracker = new MeasuredChargeReadTracker();
         tracker.observe(blowpipe("Adamant", 100, 100), "pipe", 1_000L);
-        tracker.noteLoad(ChargeCheck.ChargedItem.BLOWPIPE, null, 2_000L, ItemID.ADAMANT_DART, 5L);
+        tracker.noteLoad(Charges.Charge.BLOWPIPE, null, 2_000L, ItemID.ADAMANT_DART, 5L);
         assertNotNull(tracker.baseline.get("pipe"));
-        ChargeDelta delta = tracker.observe(blowpipe("Adamant", 100, 103), "pipe", 3_000L);
+        Delta delta = tracker.observe(blowpipe("Adamant", 100, 103), "pipe", 3_000L);
         assertEquals("5 loaded, 2 fired", -2L, quantityDelta(delta, ItemID.ADAMANT_DART));
     }
 
@@ -277,8 +277,8 @@ public final class MeasuredChargeReadTrackerTest
     {
         MeasuredChargeReadTracker tracker = new MeasuredChargeReadTracker();
         tracker.observe(blowpipe("Adamant", 100, 100), "pipe", 1_000L);
-        tracker.observe(ChargeCheck.parse("Your Trident of the seas has 10 charges."), "trident", 1_000L);
-        tracker.resetVariant(ChargeCheck.ChargedItem.BLOWPIPE);
+        tracker.observe(Charges.parse("Your Trident of the seas has 10 charges."), "trident", 1_000L);
+        tracker.resetVariant(Charges.Charge.BLOWPIPE);
         assertNull(tracker.baseline.get("pipe"));
         assertNotNull(tracker.baseline.get("trident"));
     }
@@ -288,9 +288,9 @@ public final class MeasuredChargeReadTrackerTest
     {
         MeasuredChargeReadTracker tracker = new MeasuredChargeReadTracker();
         tracker.observe(blowpipe("Adamant", 100, 100), "pipe", 1_000L);
-        tracker.noteLoad(ChargeCheck.ChargedItem.BLOWPIPE, "pipe", 2_000L, ItemID.ADAMANT_DART, 5L);
-        ChargeDelta delta = tracker.observe(blowpipe("Adamant", 100, 120), "pipe", 3_000L);
-        assertEquals(ChargeDelta.CheckResult.LOAD, delta.result);
+        tracker.noteLoad(Charges.Charge.BLOWPIPE, "pipe", 2_000L, ItemID.ADAMANT_DART, 5L);
+        Delta delta = tracker.observe(blowpipe("Adamant", 100, 120), "pipe", 3_000L);
+        assertEquals(Delta.Check.LOAD, delta.result);
         assertTrue(delta.getComponentDeltas().isEmpty());
     }
 
@@ -299,13 +299,13 @@ public final class MeasuredChargeReadTrackerTest
     {
         MeasuredChargeReadTracker tracker = new MeasuredChargeReadTracker();
         ChargeOutcomeTest.none(observe(tracker, blowpipe("Adamant", 100, 100)));
-        ChargeDelta switchDelta = observe(tracker, blowpipe("Rune", 90, 99));
+        Delta switchDelta = observe(tracker, blowpipe("Rune", 90, 99));
         assertNotNull(switchDelta);
         assertEquals(1, switchDelta.getComponentDeltas().size());
         assertEquals(-10L, quantityDelta(switchDelta, ZULRAH_SCALES));
         assertTrue("a dart switch proves nothing about either dart", switchDelta.unchanged.isEmpty());
         assertEquals(ItemID.RUNE_DART, tracker.baseline.get("single-target").getRead().dart);
-        ChargeDelta afterSwitch = observe(tracker, blowpipe("Rune", 80, 97));
+        Delta afterSwitch = observe(tracker, blowpipe("Rune", 80, 97));
         assertNotNull(afterSwitch);
         assertEquals(-10L, quantityDelta(afterSwitch, ZULRAH_SCALES));
         assertEquals(-2L, quantityDelta(afterSwitch, ItemID.RUNE_DART));
@@ -315,13 +315,13 @@ public final class MeasuredChargeReadTrackerTest
     public void sameVariantWeaponTargetChangeSeedsInsteadOfComparingDifferentWeapons()
     {
         MeasuredChargeReadTracker tracker = new MeasuredChargeReadTracker();
-        ChargeCheck seas = ChargeCheck.parse(
+        Charges seas = Charges.parse(
             "Your Trident of the seas has 5,000 charges.");
         ChargeOutcomeTest.none(tracker.observe(seas, "inventory:slot-3:item-11907", System.currentTimeMillis()));
-        ChargeOutcomeTest.none(tracker.observe(ChargeCheck.parse(
+        ChargeOutcomeTest.none(tracker.observe(Charges.parse(
             "Your Trident of the seas has 1,000 charges."), "inventory:slot-9:item-11907", System.currentTimeMillis()));
 
-        ChargeDelta spend = tracker.observe(ChargeCheck.parse(
+        Delta spend = tracker.observe(Charges.parse(
             "Your Trident of the seas has 999 charges."), "inventory:slot-9:item-11907", System.currentTimeMillis());
         assertNotNull(spend);
         assertEquals(-1L, quantityDelta(spend, 560));
@@ -330,18 +330,18 @@ public final class MeasuredChargeReadTrackerTest
     @Test
     public void checkTargetIdentityRecognizesChargedAndUnchargedItems()
     {
-        assertEquals(ChargeCheck.ChargedItem.TRIDENT_SEAS,
-            ChargeCheck.supported(11907));
-        assertEquals(ChargeCheck.ChargedItem.TRIDENT_SEAS,
-            ChargeCheck.supported(11908));
-        assertEquals(ChargeCheck.ChargedItem.TRIDENT_SWAMP,
-            ChargeCheck.supported(12899));
-        assertEquals(ChargeCheck.ChargedItem.TRIDENT_SWAMP_ENHANCED,
-            ChargeCheck.supported(22294));
-        assertEquals(ChargeCheck.ChargedItem.TRIDENT_SEAS_ENHANCED,
-            ChargeCheck.supported(22288));
-        assertEquals(ChargeCheck.ChargedItem.BLOWPIPE,
-            ChargeCheck.supported(12926));
+        assertEquals(Charges.Charge.TRIDENT_SEAS,
+            Charges.supported(11907));
+        assertEquals(Charges.Charge.TRIDENT_SEAS,
+            Charges.supported(11908));
+        assertEquals(Charges.Charge.TRIDENT_SWAMP,
+            Charges.supported(12899));
+        assertEquals(Charges.Charge.TRIDENT_SWAMP_ENHANCED,
+            Charges.supported(22294));
+        assertEquals(Charges.Charge.TRIDENT_SEAS_ENHANCED,
+            Charges.supported(22288));
+        assertEquals(Charges.Charge.BLOWPIPE,
+            Charges.supported(12926));
     }
 
     @Test
@@ -349,7 +349,7 @@ public final class MeasuredChargeReadTrackerTest
     {
         MeasuredChargeReadTracker tracker = new MeasuredChargeReadTracker();
         ChargeOutcomeTest.none(observe(tracker, blowpipe("Dragon", 500, 3)));
-        ChargeDelta spend = observe(tracker, noDarts(497));
+        Delta spend = observe(tracker, noDarts(497));
         assertNotNull(spend);
         assertEquals(-3L, quantityDelta(spend, ZULRAH_SCALES));
         assertEquals(-3L, quantityDelta(spend, ItemID.DRAGON_DART));
@@ -358,39 +358,39 @@ public final class MeasuredChargeReadTrackerTest
     @Test
     public void supportedIdentityAndLoadComponentChecksAreExact()
     {
-        assertEquals(ChargeCheck.ChargedItem.TRIDENT_SEAS,
-            ChargeCheck.supportedForName("<col=ff9040>Trident of the seas</col>"));
-        assertEquals(ChargeCheck.ChargedItem.TRIDENT_SWAMP,
-            ChargeCheck.supportedForName("Trident of the swamp"));
-        assertEquals(ChargeCheck.ChargedItem.TRIDENT_SWAMP_ENHANCED,
-            ChargeCheck.supportedForName("Trident of the swamp (e)"));
-        assertEquals(ChargeCheck.ChargedItem.BLOWPIPE,
-            ChargeCheck.supportedForName("Toxic blowpipe"));
-        assertEquals(ChargeCheck.ChargedItem.TRIDENT_SEAS_ENHANCED,
-            ChargeCheck.supportedForName("Trident of the seas (e)"));
-        assertNull(ChargeCheck.supportedForName("Blazing blowpipe"));
+        assertEquals(Charges.Charge.TRIDENT_SEAS,
+            Charges.supportedForName("<col=ff9040>Trident of the seas</col>"));
+        assertEquals(Charges.Charge.TRIDENT_SWAMP,
+            Charges.supportedForName("Trident of the swamp"));
+        assertEquals(Charges.Charge.TRIDENT_SWAMP_ENHANCED,
+            Charges.supportedForName("Trident of the swamp (e)"));
+        assertEquals(Charges.Charge.BLOWPIPE,
+            Charges.supportedForName("Toxic blowpipe"));
+        assertEquals(Charges.Charge.TRIDENT_SEAS_ENHANCED,
+            Charges.supportedForName("Trident of the seas (e)"));
+        assertNull(Charges.supportedForName("Blazing blowpipe"));
 
-        assertTrue(ChargeCheck.isLoadComponent(
-            ChargeCheck.ChargedItem.TRIDENT_SEAS, DEATH_RUNE, "Death runes"));
-        assertTrue(ChargeCheck.isLoadComponent(
-            ChargeCheck.ChargedItem.TRIDENT_SEAS, COINS, "Coins"));
-        assertFalse(ChargeCheck.isLoadComponent(
-            ChargeCheck.ChargedItem.TRIDENT_SEAS, ZULRAH_SCALES, "Zulrah's scales"));
-        assertTrue(ChargeCheck.isLoadComponent(
-            ChargeCheck.ChargedItem.TRIDENT_SWAMP_ENHANCED, ZULRAH_SCALES, "Zulrah's scales"));
-        assertTrue(ChargeCheck.isLoadComponent(
-            ChargeCheck.ChargedItem.BLOWPIPE, ItemID.ADAMANT_DART, "Adamant dart"));
-        assertFalse(ChargeCheck.isLoadComponent(
-            ChargeCheck.ChargedItem.BLOWPIPE, ItemID.ADAMANT_DART, "Rune dart"));
-        assertFalse(ChargeCheck.isLoadComponent(
-            ChargeCheck.ChargedItem.BLOWPIPE, ItemID.DRAGON_DART_P, "Dragon dart"));
+        assertTrue(Charges.isLoadComponent(
+            Charges.Charge.TRIDENT_SEAS, DEATH_RUNE, "Death runes"));
+        assertTrue(Charges.isLoadComponent(
+            Charges.Charge.TRIDENT_SEAS, COINS, "Coins"));
+        assertFalse(Charges.isLoadComponent(
+            Charges.Charge.TRIDENT_SEAS, ZULRAH_SCALES, "Zulrah's scales"));
+        assertTrue(Charges.isLoadComponent(
+            Charges.Charge.TRIDENT_SWAMP_ENHANCED, ZULRAH_SCALES, "Zulrah's scales"));
+        assertTrue(Charges.isLoadComponent(
+            Charges.Charge.BLOWPIPE, ItemID.ADAMANT_DART, "Adamant dart"));
+        assertFalse(Charges.isLoadComponent(
+            Charges.Charge.BLOWPIPE, ItemID.ADAMANT_DART, "Rune dart"));
+        assertFalse(Charges.isLoadComponent(
+            Charges.Charge.BLOWPIPE, ItemID.DRAGON_DART_P, "Dragon dart"));
     }
 
     @Test
     public void unrelatedAndMalformedMessagesCannotSpend()
     {
-        assertNull(ChargeCheck.parse("You cast a spell."));
-        ChargeCheck malformed = ChargeCheck.parse(
+        assertNull(Charges.parse("You cast a spell."));
+        Charges malformed = Charges.parse(
             "Darts: Adamant dart x many. Scales: 100 (1.0%).");
         assertNotNull(malformed);
         assertFalse(malformed.supported);
@@ -401,29 +401,29 @@ public final class MeasuredChargeReadTrackerTest
         assertNull(tracker.baseline.get("single-target"));
     }
 
-    private static ChargeDelta observe(
+    private static Delta observe(
         MeasuredChargeReadTracker tracker,
-        ChargeCheck read)
+        Charges read)
     {
         return tracker.observe(read, "single-target", System.currentTimeMillis());
     }
 
-    private static ChargeCheck trident(String type, String enhanced, long charges)
+    private static Charges trident(String type, String enhanced, long charges)
     {
         String count = charges == 1L ? "one charge" : charges == 0L ? "no charges" : charges + " charges";
-        return ChargeCheck.parse(
+        return Charges.parse(
             "Your Trident of the " + type + enhanced + " has " + count + ".");
     }
 
-    private static ChargeCheck blowpipe(String dart, long scales, long darts)
+    private static Charges blowpipe(String dart, long scales, long darts)
     {
-        return ChargeCheck.parse(
+        return Charges.parse(
             "Darts: " + dart + " dart x " + darts + ". Scales: " + scales + " (1.0%).");
     }
 
-    private static ChargeCheck noDarts(long scales)
+    private static Charges noDarts(long scales)
     {
-        return ChargeCheck.parse(
+        return Charges.parse(
             "Darts: None. Scales: " + scales + " (1.0%).");
     }
 
@@ -491,10 +491,10 @@ public final class MeasuredChargeReadTrackerTest
         return new MenuOptionClicked(entry);
     }
 
-    private static long quantityDelta(ChargeDelta delta, int itemId)
+    private static long quantityDelta(Delta delta, int itemId)
     {
         assertNotNull(delta);
-        for (ChargeDelta.ComponentDelta component : delta.getComponentDeltas())
+        for (Delta.ComponentDelta component : delta.getComponentDeltas())
         {
             if (component.getItemId() == itemId)
             {

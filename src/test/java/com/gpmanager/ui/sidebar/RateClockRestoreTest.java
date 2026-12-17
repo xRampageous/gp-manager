@@ -23,11 +23,11 @@ public class RateClockRestoreTest {
             coins(engine, 5L, 566_329L);
             engine.newLive(16L * HOUR);
             coins(engine, 16L * HOUR + 5L, 34_000L);
-            LiveSnapshot before = live(engine, 17L * HOUR);
+            Live before = live(engine, 17L * HOUR);
             assertEquals(34_000L, before.net);
             assertClock(engine, 17L * HOUR, HOUR, 34_000L);
             choose(engine, 17L * HOUR, "Restore time");
-            LiveSnapshot after = live(engine, 17L * HOUR);
+            Live after = live(engine, 17L * HOUR);
             assertTrue(after.fresh);
             assertEquals(before.net, after.net);
             assertEquals(before.run, after.run);
@@ -64,11 +64,11 @@ public class RateClockRestoreTest {
             engine.setMilestone(400_000L);
             coins(engine, 5L, 34_000L);
             engine.togglePause(16L * HOUR);
-            LiveSnapshot before = live(engine, 17L * HOUR);
+            Live before = live(engine, 17L * HOUR);
             choose(engine, 17L * HOUR, "Restart GP/h");
             assertClock(engine, 17L * HOUR, 0L, 0L);
             choose(engine, 17L * HOUR, "Restore time");
-            LiveSnapshot restored = live(engine, 18L * HOUR);
+            Live restored = live(engine, 18L * HOUR);
             assertTrue(engine.session().paused);
             assertClock(engine, 18L * HOUR, 16L * HOUR, 2_125L);
             assertEquals(before.goal.current, restored.goal.current);
@@ -98,7 +98,7 @@ public class RateClockRestoreTest {
             loaded.togglePause(20L * HOUR);
             Engine again = RateRestartTest.load(gson.toJsonTree(loaded.exportState()).getAsJsonObject(), 24L * HOUR);
             assertClock(again, 24L * HOUR, 17L * HOUR, 4_000L);
-            again.restoreProfile("another-owner", new SavedState(), 24L * HOUR);
+            again.restoreProfile("another-owner", new Save(), 24L * HOUR);
             again.ensureSession(24L * HOUR);
             assertEquals(0L, live(again, 24L * HOUR).net);
             assertClock(again, 24L * HOUR, 0L, 0L);
@@ -145,7 +145,7 @@ public class RateClockRestoreTest {
             run.addProperty("rateSetMillis", 0);
             Engine loaded = RateRestartTest.load(json, 11L * HOUR);
             assertClock(loaded, 11L * HOUR, HOUR, 500L);
-            LiveSnapshot after = live(loaded, 11L * HOUR);
+            Live after = live(loaded, 11L * HOUR);
             assertEquals("the target keeps its progress", 500L, after.goal.current);
             assertEquals(500L, after.net);
             return null;
@@ -158,7 +158,7 @@ public class RateClockRestoreTest {
             coins(engine, 5L, 34_000L);
             choose(engine, 16L * HOUR, "Restart GP/h");
             SafeMath.clock = () -> 17L * HOUR;
-            SidebarPanel panel = RateRestartTest.panel(engine);
+            Sidebar panel = RateRestartTest.panel(engine);
             new GrindsController(panel).newSession();
             assertTrue(ShellProbe.sheetButtonTexts(panel.shell).contains("Reset"));
             ShellProbe.pressSheet(panel.shell, "Cancel");
@@ -173,7 +173,7 @@ public class RateClockRestoreTest {
 
     @Test public void sessionHelpFitsTheNarrowSheet() throws Exception {
         onEdt(() -> {
-            SidebarPanel panel = RateRestartTest.panel(engine());
+            Sidebar panel = RateRestartTest.panel(engine());
             new GrindsController(panel).newSession();
             for (int width : new int[]{213, 225, 300}) {
                 DirectHeaderControlsTest.size(panel.shell.sheet, width);
@@ -201,7 +201,7 @@ public class RateClockRestoreTest {
 
     @Test public void compactControlsKeepOneResetTargetAndCancel() throws Exception {
         onEdt(() -> {
-            SidebarPanel panel = RateRestartTest.panel(engine());
+            Sidebar panel = RateRestartTest.panel(engine());
             new GrindsController(panel).newSession();
             java.util.List<javax.swing.JButton> buttons = ShellProbe.sheetButtons(panel.shell);
             javax.swing.JButton reset = buttons.stream().filter(b -> b.getText().equals("Reset")).findFirst().get();
@@ -237,11 +237,11 @@ public class RateClockRestoreTest {
     }
 
     private static void assertClock(Engine engine, long at, long elapsed, long rate) {
-        LiveSnapshot live = live(engine, at);
+        Live live = live(engine, at);
         assertEquals("Live Active Time", elapsed, live.elapsed);
         if (elapsed >= MINUTE || elapsed == 0L) assertEquals(rate, live.rate);
         assertEquals(elapsed >= MINUTE, live.ready);
-        HudBuilder builder = new HudBuilder(HudBuilderTest.config(false), null);
+        Builder builder = new Builder(HudBuilderTest.config(false), null);
         HudFrame hud = builder.update(live, f -> true, at);
         assertEquals(builder.timer(elapsed), hud.timer);
         assertEquals(LivePage.rateText(live.ready, rate), hud.rate);

@@ -21,11 +21,11 @@ public class MemoirsAndEssenceTest
     @Test
     public void theMemoirsCheckReadsItsRunes()
     {
-        ChargeCheck read = ChargeCheck.parse("On the inside of the cover a message is displayed in dark ink. It reads: 87 memories remain.");
-        assertEquals(ChargeCheck.ChargedItem.MEMOIRS, read.variant);
+        Charges read = Charges.parse("On the inside of the cover a message is displayed in dark ink. It reads: 87 memories remain.");
+        assertEquals(Charges.Charge.MEMOIRS, read.variant);
         assertEquals(Long.valueOf(87L), read.counts.get(ItemID.SOULRUNE));
         assertEquals(Long.valueOf(87L), read.counts.get(ItemID.LAWRUNE));
-        assertEquals(ChargeCheck.ChargedItem.MEMOIRS, ChargeCheck.supportedForName("Book of the dead"));
+        assertEquals(Charges.Charge.MEMOIRS, Charges.supportedForName("Book of the dead"));
     }
 
     @Test
@@ -58,7 +58,7 @@ public class MemoirsAndEssenceTest
                 T0 + tick * 600L, null);
         }
         assertTrue(engine.session().transactions().toString(),
-            engine.session().transactions().stream().allMatch(row -> row.original() == TransactionType.CONSUMPTION));
+            engine.session().transactions().stream().allMatch(row -> row.original() == Kind.CONSUMPTION));
         assertEquals(1, engine.session().transactions().size());
     }
 

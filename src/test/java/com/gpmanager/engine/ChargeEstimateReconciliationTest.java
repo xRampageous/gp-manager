@@ -18,7 +18,7 @@ public class ChargeEstimateReconciliationTest
         engine.ensureSession(T0);
 
         Transaction receipt = engine.bookEstimatedCharge("slot-a", "seas",
-            ActionKind.CAST, flows(
+            Verb.CAST, flows(
                 flow(ItemID.DEATHRUNE, "Death rune", -2L, 100),
                 flow(ItemID.CHAOSRUNE, "Chaos rune", -2L, 50)), T0 + 1L);
 
@@ -38,23 +38,23 @@ public class ChargeEstimateReconciliationTest
         Engine engine = engine();
         engine.ensureSession(T0);
         Transaction estimate = engine.bookEstimatedCharge("slot-a", "seas",
-            ActionKind.CAST, flows(
+            Verb.CAST, flows(
                 flow(ItemID.DEATHRUNE, "Death rune", -3L, 100),
                 flow(ItemID.CHAOSRUNE, "Chaos rune", -1L, 50),
                 flow(ItemID.FIRERUNE, "Fire rune", -10L, 5),
-                new Flow(ItemID.COINS, "Coins", -20L, 1, -20L, PriceSource.FACE_VALUE)), T0 + 1L);
+                new Flow(ItemID.COINS, "Coins", -20L, 1, -20L, Quote.FACE_VALUE)), T0 + 1L);
 
-        ChargeDelta delta = new ChargeDelta(ChargeCheck.ChargedItem.TRIDENT_SEAS,
-            Arrays.asList(new ChargeDelta.ComponentDelta(ItemID.DEATHRUNE, -2L),
-                new ChargeDelta.ComponentDelta(ItemID.CHAOSRUNE, -3L),
-                new ChargeDelta.ComponentDelta(ItemID.FIRERUNE, -10L),
-                new ChargeDelta.ComponentDelta(ItemID.COINS, -20L)), ChargeDelta.CheckResult.SPEND);
+        Delta delta = new Delta(Charges.Charge.TRIDENT_SEAS,
+            Arrays.asList(new Delta.ComponentDelta(ItemID.DEATHRUNE, -2L),
+                new Delta.ComponentDelta(ItemID.CHAOSRUNE, -3L),
+                new Delta.ComponentDelta(ItemID.FIRERUNE, -10L),
+                new Delta.ComponentDelta(ItemID.COINS, -20L)), Delta.Check.SPEND);
         Transaction measured = engine.bookChargeSpend(delta, "Trident of the seas",
             flows(
                 flow(ItemID.DEATHRUNE, "Death rune", -2L, 100),
                 flow(ItemID.CHAOSRUNE, "Chaos rune", -3L, 50),
                 flow(ItemID.FIRERUNE, "Fire rune", -10L, 5),
-                new Flow(ItemID.COINS, "Coins", -20L, 1, -20L, PriceSource.FACE_VALUE)),
+                new Flow(ItemID.COINS, "Coins", -20L, 1, -20L, Quote.FACE_VALUE)),
             T0 + 2L, "slot-a");
 
         assertNotNull(measured);
@@ -76,13 +76,13 @@ public class ChargeEstimateReconciliationTest
         Engine engine = engine();
         engine.ensureSession(T0);
         Transaction estimate = engine.bookEstimatedCharge("slot-a", "seas",
-            ActionKind.CAST, Collections.singletonList(flow(ItemID.DEATHRUNE, "Death rune", -3L, 100)),
+            Verb.CAST, Collections.singletonList(flow(ItemID.DEATHRUNE, "Death rune", -3L, 100)),
             T0 + 1L);
         assertTrue(FixtureReads.correct(engine.session(), estimate.id(),
             Correction.COST, "Owner decision"));
 
-        ChargeDelta delta = new ChargeDelta(ChargeCheck.ChargedItem.TRIDENT_SEAS,
-            Collections.singletonList(new ChargeDelta.ComponentDelta(ItemID.DEATHRUNE, -2L)), ChargeDelta.CheckResult.SPEND);
+        Delta delta = new Delta(Charges.Charge.TRIDENT_SEAS,
+            Collections.singletonList(new Delta.ComponentDelta(ItemID.DEATHRUNE, -2L)), Delta.Check.SPEND);
         Transaction measured = engine.bookChargeSpend(delta, "Trident of the seas",
             Collections.singletonList(flow(ItemID.DEATHRUNE, "Death rune", -2L, 100)), T0 + 3L, "slot-a");
 
@@ -98,13 +98,13 @@ public class ChargeEstimateReconciliationTest
         Engine engine = engine();
         engine.ensureSession(T0);
         Transaction old = engine.bookEstimatedCharge("slot-a", "seas",
-            ActionKind.CAST, Collections.singletonList(flow(ItemID.DEATHRUNE, "Death rune", -2L, 100)),
+            Verb.CAST, Collections.singletonList(flow(ItemID.DEATHRUNE, "Death rune", -2L, 100)),
             T0 + 1L);
         String oldSession = engine.session().id();
         engine.startCustom("Custom", T0 + 2L);
 
-        ChargeDelta delta = new ChargeDelta(ChargeCheck.ChargedItem.TRIDENT_SEAS,
-            Collections.singletonList(new ChargeDelta.ComponentDelta(ItemID.DEATHRUNE, -2L)), ChargeDelta.CheckResult.SPEND);
+        Delta delta = new Delta(Charges.Charge.TRIDENT_SEAS,
+            Collections.singletonList(new Delta.ComponentDelta(ItemID.DEATHRUNE, -2L)), Delta.Check.SPEND);
         Transaction measured = engine.bookChargeSpend(delta, "Trident of the seas",
             Collections.singletonList(flow(ItemID.DEATHRUNE, "Death rune", -2L, 100)), T0 + 3L, "slot-a");
 
@@ -120,7 +120,7 @@ public class ChargeEstimateReconciliationTest
     {
         Engine engine = engine();
         engine.ensureSession(T0);
-        engine.bookEstimatedCharge("slot-a", "seas", ActionKind.CAST,
+        engine.bookEstimatedCharge("slot-a", "seas", Verb.CAST,
             Collections.singletonList(flow(ItemID.DEATHRUNE, "Death rune", -1L, 100)), T0 + 1L);
         engine.pauseForLifecycle(T0 + 2L);
         assertEquals(0L, ChargeProbes.adp(engine.estimate,
@@ -130,7 +130,7 @@ public class ChargeEstimateReconciliationTest
     @Test
     public void aMeasuredCheckClearsItsWeaponsPendingEstimates()
     {
-        ChargeEstimateJournal journal = new ChargeEstimateJournal();
+        ChargeJournal journal = new ChargeJournal();
         journal.record("s1", "target", "tx1", 23962, 200L);
         journal.record("s2", "target", "tx2", 20718, 20L);
         assertEquals(1, journal.receipts("s1", "target", 23962).size());
@@ -150,7 +150,7 @@ public class ChargeEstimateReconciliationTest
 
     private static Flow flow(int id, String name, long quantity, int unit)
     {
-        return new Flow(id, name, quantity, unit, quantity * unit, PriceSource.GRAND_EXCHANGE);
+        return new Flow(id, name, quantity, unit, quantity * unit, Quote.GRAND_EXCHANGE);
     }
 
     private static List<Flow> flows(Flow... values)

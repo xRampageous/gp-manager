@@ -190,7 +190,7 @@ public class BankWithdrawLifecycleTest
 
         Transaction row = last(f);
         assertNotNull("the gain settles", row);
-        assertEquals("no bank evidence is ordinary loot", TransactionType.GAIN, row.type());
+        assertEquals("no bank evidence is ordinary loot", Kind.GAIN, row.type());
         assertTrue("ordinary loot counts", row.counts());
         assertEquals("income", WITHDRAWAL, f.engine.metrics(now).income);
         assertEquals("net", WITHDRAWAL, f.engine.metrics(now).net);
@@ -215,7 +215,7 @@ public class BankWithdrawLifecycleTest
 
         Transaction row = last(f);
         assertNotNull("the post-close gain settles", row);
-        assertEquals("loot after bank close is a gain", TransactionType.GAIN, row.type());
+        assertEquals("loot after bank close is a gain", Kind.GAIN, row.type());
         assertTrue("the gain counts", row.counts());
         assertEquals("income", WITHDRAWAL, f.engine.metrics(now).income);
         assertEquals("net", WITHDRAWAL, f.engine.metrics(now).net);
@@ -253,7 +253,7 @@ public class BankWithdrawLifecycleTest
 
         Transaction row = last(f);
         assertNotNull("the post-close gain settles", row);
-        assertEquals("loot after bank close is a gain", TransactionType.GAIN, row.type());
+        assertEquals("loot after bank close is a gain", Kind.GAIN, row.type());
         assertTrue("the gain counts", row.counts());
         assertEquals("income", WITHDRAWAL, f.engine.metrics(now).income);
         assertEquals("net", WITHDRAWAL, f.engine.metrics(now).net);
@@ -266,7 +266,7 @@ public class BankWithdrawLifecycleTest
         assertEquals("income", 0L, f.engine.metrics(now).income);
         assertEquals("cost", 0L, f.engine.metrics(now).cost);
         assertEquals("net", 0L, f.engine.metrics(now).net);
-        assertEquals("a withdrawal is ownership movement", TransactionType.TRANSFER, row.type());
+        assertEquals("a withdrawal is ownership movement", Kind.TRANSFER, row.type());
         assertFalse("a withdrawal is never counted", row.counts());
         assertEquals("quantity is retained", 1L, row.quantity(DIVINE, true));
         assertEquals("quantity is retained", 1L, row.quantity(ANGLER, true));
@@ -291,7 +291,7 @@ public class BankWithdrawLifecycleTest
                 String name = id == DIVINE ? "Divine bastion potion(4)"
                     : id == ANGLER ? "Anglerfish" : "Item " + id;
                 flows.add(new Flow(id, name, quantity, unit, quantity * unit,
-                    PriceSource.GRAND_EXCHANGE));
+                    Quote.GRAND_EXCHANGE));
             });
             return flows;
         }, new TransactionClassifier(), config);
@@ -306,7 +306,7 @@ public class BankWithdrawLifecycleTest
         set(plugin, "activity", new ActivityDetector(config, engine));
         set(plugin, "targets", GpManagerPluginProbe.tracker(client, engine, config));
         set(plugin, "charges", new ChargeIntake(client, null, config, engine, null));
-        set(plugin, "containers", new SnapshotFactory(client, null));
+        set(plugin, "containers", new Snapshots(client, null));
         EventBus bus = new EventBus();
         bus.register(plugin);
         return new Fixture(client, engine, plugin, bus);

@@ -1,6 +1,6 @@
 package com.gpmanager;
 
-import com.gpmanager.GpManagerConfig.Retention;
+import com.gpmanager.GpManagerConfig.Keep;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -37,8 +37,8 @@ public class MarketActivityValueSemanticsTest
         market.gain(DEATH, 200L, 37_200L, market.now - 60_000L);
         market.sell(0, DEATH, 200L, 180);
 
-        LiveSnapshot snapshot = LiveSnapshot.capture(market.engine, market.now + 1_000L, null);
-        LiveSnapshot.Recent row = marketRow(snapshot);
+        Live snapshot = Live.capture(market.engine, market.now + 1_000L, null);
+        Live.Recent row = marketRow(snapshot);
         assertNotNull(row);
         assertTrue("observed cash evidence is retained", row.amount);
         assertEquals("proceeds are positive", 36_000L, row.value);
@@ -65,7 +65,7 @@ public class MarketActivityValueSemanticsTest
         market.gain(DEATH, 200L, 37_200L, market.now - 60_000L);
         market.sell(0, DEATH, 200L, 180);
 
-        LiveSnapshot snapshot = LiveSnapshot.capture(market.engine, market.now + 1_000L, null);
+        Live snapshot = Live.capture(market.engine, market.now + 1_000L, null);
         assertEquals("Net moves by the result only, never by the gross proceeds",
             37_200L - 1_200L, snapshot.net);
         assertEquals(market.engine.metrics(market.now + 1_000L).net, snapshot.net);
@@ -77,8 +77,8 @@ public class MarketActivityValueSemanticsTest
         Market market = new Market(Collections.singletonMap(DEATH, 12));
         market.sell(0, DEATH, 15L, 12);
 
-        LiveSnapshot snapshot = LiveSnapshot.capture(market.engine, market.now + 1_000L, null);
-        LiveSnapshot.Recent row = marketRow(snapshot);
+        Live snapshot = Live.capture(market.engine, market.now + 1_000L, null);
+        Live.Recent row = marketRow(snapshot);
         assertNotNull(row);
         assertTrue(row.amount);
         assertFalse("automatic Result is unavailable", row.known);
@@ -95,8 +95,8 @@ public class MarketActivityValueSemanticsTest
         Market market = new Market(Collections.singletonMap(DEATH, 186));
         market.buy(0, DEATH, 200L, 180, 200L);
 
-        LiveSnapshot snapshot = LiveSnapshot.capture(market.engine, market.now + 1_000L, null);
-        LiveSnapshot.Recent row = marketRow(snapshot);
+        Live snapshot = Live.capture(market.engine, market.now + 1_000L, null);
+        Live.Recent row = marketRow(snapshot);
         assertNotNull(row);
         assertTrue("observed cash evidence is retained", row.amount);
         assertEquals("spend is negative", -36_000L, row.value);
@@ -115,7 +115,7 @@ public class MarketActivityValueSemanticsTest
     {
         Market buy = new Market(Collections.singletonMap(DEATH, 186));
         buy.buy(0, DEATH, 200L, 180, 200L);
-        LiveSnapshot.Recent bought = marketRow(LiveSnapshot.capture(buy.engine, buy.now + 1_000L, null));
+        Live.Recent bought = marketRow(Live.capture(buy.engine, buy.now + 1_000L, null));
         assertEquals("cash evidence retains the spend", -36_000L, bought.value);
         assertEquals("but a buy adds nothing to the Recent total", 0L, bought.net());
 
@@ -123,12 +123,12 @@ public class MarketActivityValueSemanticsTest
         sell.gain(DEATH, 200L, 37_200L, sell.now - 60_000L);
         sell.sell(0, DEATH, 200L, 180);
         assertEquals("a sale adds its Result",
-            -1_200L, marketRow(LiveSnapshot.capture(sell.engine, sell.now + 1_000L, null)).net());
+            -1_200L, marketRow(Live.capture(sell.engine, sell.now + 1_000L, null)).net());
 
         Market unknown = new Market(Collections.singletonMap(DEATH, 12));
         unknown.sell(0, DEATH, 15L, 12);
         assertEquals("an unproven Result adds nothing",
-            0L, marketRow(LiveSnapshot.capture(unknown.engine, unknown.now + 1_000L, null)).net());
+            0L, marketRow(Live.capture(unknown.engine, unknown.now + 1_000L, null)).net());
     }
 
     @Test
@@ -137,8 +137,8 @@ public class MarketActivityValueSemanticsTest
         Market market = new Market(Collections.singletonMap(DEATH, 186));
         market.pendingBuy(0, DEATH, 200L, 180);
 
-        LiveSnapshot snapshot = LiveSnapshot.capture(market.engine, market.now + 1_000L, null);
-        LiveSnapshot.Recent row = marketRow(snapshot);
+        Live snapshot = Live.capture(market.engine, market.now + 1_000L, null);
+        Live.Recent row = marketRow(snapshot);
         assertNotNull(row);
         assertFalse("pending never claims a realized settlement", row.known);
         assertFalse(row.amount);
@@ -155,8 +155,8 @@ public class MarketActivityValueSemanticsTest
         Market market = new Market(Collections.singletonMap(DEATH, 186));
         market.partiallySoldUncollected(0, DEATH, 11L, 5L, 210);
 
-        LiveSnapshot snapshot = LiveSnapshot.capture(market.engine, market.now + 1_000L, null);
-        LiveSnapshot.Recent row = marketRow(snapshot);
+        Live snapshot = Live.capture(market.engine, market.now + 1_000L, null);
+        Live.Recent row = marketRow(snapshot);
         assertNotNull(row);
         assertEquals("Pending", LivePage.valueText(row));
         assertTrue(LivePage.metaOf(row).contains("Part sold 5/11"));
@@ -170,7 +170,7 @@ public class MarketActivityValueSemanticsTest
         Market market = new Market(Collections.singletonMap(DEATH, 186));
         market.cancelBuy(0, DEATH, 5L, 180);
 
-        LiveSnapshot snapshot = LiveSnapshot.capture(market.engine, market.now + 1_000L, null);
+        Live snapshot = Live.capture(market.engine, market.now + 1_000L, null);
         // Owner 2026-09-28: a canceled, returned offer stays in the Ledger but leaves Recent.
         assertNull(marketRow(snapshot));
         assertEquals(0, snapshot.pendingMarket);
@@ -181,7 +181,7 @@ public class MarketActivityValueSemanticsTest
     @Test
     public void anUncountedTradeCopyNeverBecomesItsOwnRow()
     {
-        Transaction copy = new Transaction(1_000L, TransactionType.TRADE, Context.MARKET,
+        Transaction copy = new Transaction(1_000L, Kind.TRADE, Context.MARKET,
             "Grand Exchange", "Market", false, java.util.Arrays.asList(new Flow(526, "Bones", -2L, 37, -74L),
                 new Flow(995, "Coins", 74L, 1, 74L)), Confidence.CONFIRMED, "fixture", null);
         assertTrue(SemanticProbe.capture(Collections.singletonList(copy), Collections.emptyList(),
@@ -194,8 +194,8 @@ public class MarketActivityValueSemanticsTest
         Market market = new Market(Collections.singletonMap(DEATH, 186));
         market.buy(0, DEATH, 200L, 180, 100L);
 
-        LiveSnapshot snapshot = LiveSnapshot.capture(market.engine, market.now + 1_000L, null);
-        LiveSnapshot.Recent row = marketRow(snapshot);
+        Live snapshot = Live.capture(market.engine, market.now + 1_000L, null);
+        Live.Recent row = marketRow(snapshot);
         assertNotNull(row);
         assertEquals("only the proven settled 100 are presented", -18_000L, row.value);
         assertEquals("a NEW BUY is Net-neutral at acquisition", 0L, row.marketResult);
@@ -207,7 +207,7 @@ public class MarketActivityValueSemanticsTest
         Market market = new Market(Collections.singletonMap(DEATH, 186));
         market.gain(DEATH, 200L, 37_200L, market.now - 60_000L);
         market.sell(0, DEATH, 200L, 180);
-        LiveSnapshot snapshot = LiveSnapshot.capture(market.engine, market.now + 1_000L, null);
+        Live snapshot = Live.capture(market.engine, market.now + 1_000L, null);
 
         LivePage page = onEdt(() ->
         {
@@ -226,8 +226,8 @@ public class MarketActivityValueSemanticsTest
         market.gain(DEATH, 200L, 37_200L, market.now - 60_000L);
         market.sell(0, DEATH, 200L, 180);
 
-        LedgerData data = LedgerData.capture(market.engine, market.now + 1_000L,
-            LedgerData.Entry.current());
+        Ledger data = Ledger.capture(market.engine, market.now + 1_000L,
+            Ledger.Entry.current());
         Semantics.Group group = null;
         for (Semantics.Group candidate : data.market.groups)
         {
@@ -254,7 +254,7 @@ public class MarketActivityValueSemanticsTest
         Market market = new Market(Collections.singletonMap(DEATH, 13_849_471));
         market.gain(DEATH, 1, 13_849_471, market.now - 60_000L);
         market.sell(0, DEATH, 1, 12_200_000);
-        LiveSnapshot.Recent row = marketRow(LiveSnapshot.capture(market.engine,market.now+1_000,null));
+        Live.Recent row = marketRow(Live.capture(market.engine,market.now+1_000,null));
         assertEquals(12_200_000,row.value);
         assertEquals(-1_649_471,row.marketResult);
         Table.Row drawn = onEdt(()->new LivePage(new LiveNoop(),id->null).rowOf(row));
@@ -265,9 +265,9 @@ public class MarketActivityValueSemanticsTest
 
     // ── fixtures ───────────────────────────────────────────────────────────────────────────────
 
-    private static LiveSnapshot.Recent marketRow(LiveSnapshot snapshot)
+    private static Live.Recent marketRow(Live snapshot)
     {
-        for (LiveSnapshot.Recent row : snapshot.recent)
+        for (Live.Recent row : snapshot.recent)
         {
             if (row.market)
             {
@@ -286,8 +286,8 @@ public class MarketActivityValueSemanticsTest
             {
                 int id = delta.getKey();
                 int unit = id == COINS ? 1 : quote.getOrDefault(id, 7);
-                PriceSource source = id == COINS ? PriceSource.FACE_VALUE
-                    : PriceSource.GRAND_EXCHANGE;
+                Quote source = id == COINS ? Quote.FACE_VALUE
+                    : Quote.GRAND_EXCHANGE;
                 flows.add(new Flow(id, id == COINS ? "Coins" : "Death rune", delta.getValue(),
                     unit, delta.getValue() * unit, source));
             }
@@ -295,9 +295,9 @@ public class MarketActivityValueSemanticsTest
         }, new TransactionClassifier(), new GpManagerConfig()
         {
             @Override
-            public Retention receiptRetentionDays()
+            public Keep receiptRetentionDays()
             {
-                return Retention.DAYS_365;
+                return Keep.DAYS_365;
             }
         });
     }
@@ -305,7 +305,7 @@ public class MarketActivityValueSemanticsTest
     private static final class Market
     {
         final Engine engine;
-        final OfferSlots ledger = new OfferSlots();
+        final Slots ledger = new Slots();
         final Map<Integer, Long> inventory = new HashMap<>();
         long now = T0;
 
@@ -320,9 +320,9 @@ public class MarketActivityValueSemanticsTest
         void gain(int item, long qty, long value, long at)
         {
             engine.session().addTransaction(new Transaction(at,
-                TransactionType.GAIN, Context.GENERIC, "", "Loot", true,
+                Kind.GAIN, Context.GENERIC, "", "Loot", true,
                 Collections.singletonList(new Flow(item, "Death rune", qty,
-                    (int) (qty > 0L ? value / qty : 0L), value, PriceSource.GRAND_EXCHANGE)),
+                    (int) (qty > 0L ? value / qty : 0L), value, Quote.GRAND_EXCHANGE)),
                 Confidence.CONFIRMED, "", null), 500, false);
         }
 
@@ -391,8 +391,8 @@ public class MarketActivityValueSemanticsTest
             int price, int spent)
         {
             now += 600L;
-            OfferSlots.Transition transition = ledger.observe(
-                new OfferSlots.Slot(slot, state, item, total, traded, price, spent)).orElse(null);
+            Slots.Transition transition = ledger.observe(
+                new Slots.Slot(slot, state, item, total, traded, price, spent)).orElse(null);
             if (transition != null)
             {
                 engine.noteGeOffer(transition, "Death rune", now);
@@ -426,20 +426,20 @@ public class MarketActivityValueSemanticsTest
     private static final class LiveNoop implements LivePage.Actions
     {
         @Override public void togglePause() { }
-        @Override public void openLedger(LedgerData.Entry entry) { }
+        @Override public void openLedger(Ledger.Entry entry) { }
     }
 
     private static final class LedgerNoop implements LedgerPage.Actions
     {
         @Override public void openScopeMenu(javax.swing.JComponent anchor) { }
-        @Override public void costViewChanged(LedgerData.CostView view) { }
+        @Override public void costViewChanged(Ledger.CostView view) { }
         @Override public void searchChanged(String text) { }
-        @Override public LedgerData.CorrectionPreview preview(String id,
+        @Override public Ledger.CorrectionPreview preview(String id,
             Correction correction) { return null; }
         @Override public LedgerPage.CorrectionOutcome correct(String id,
             Correction correction, long previewRevision)
         { return LedgerPage.CorrectionOutcome.REFUSED; }
-        @Override public void split(String id, java.util.function.BiConsumer<long[], LedgerData.CorrectionPreview> previewed) { }
+        @Override public void split(String id, java.util.function.BiConsumer<long[], Ledger.CorrectionPreview> previewed) { }
         @Override public void undoEdit() { }
         @Override public void refresh() { }
     }

@@ -144,7 +144,7 @@ public class ClueClaimTest
         engine.setBaseline(new Snapshot(new HashMap<>(inventory)));
         change(MYSTERY, 1L);
         Flow flow = engine.session().transactions().get(0).flows().get(0);
-        assertEquals(PriceSource.HIGH_ALCHEMY, flow.source());
+        assertEquals(Quote.HIGH_ALCHEMY, flow.source());
     }
 
     /** The GOTR reward pouch: held at zero until opened, then its contents book once. */

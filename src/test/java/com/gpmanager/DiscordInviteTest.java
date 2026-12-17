@@ -37,7 +37,7 @@ import static org.junit.Assert.assertTrue;
  * <ul>
  *   <li>Hidden config key {@code gpmanager/discordInviteSeen}, default {@code false}, no settings
  *       row and no saved-state/schema change.</li>
- *   <li>The first real panel display, {@link SidebarPanel#addNotify()}, shows the existing
+ *   <li>The first real panel display, {@link Sidebar#addNotify()}, shows the existing
  *       {@code Shell.sheet} under the toolbar while the flag is false. A panel that is built but
  *       never displayed does not consume the invite.</li>
  *   <li>Showing does not write the flag. Only an explicit Join, Dismiss or ESC writes it exactly
@@ -49,7 +49,7 @@ import static org.junit.Assert.assertTrue;
  *   <li>The copy lives in {@code text.tsv}; {@code GameDataTablesTest} keeps every row used.</li>
  * </ul>
  *
- * <p>{@code SidebarPanel.markInviteSeen} is the only production seam because the panel does not
+ * <p>{@code Sidebar.markInviteSeen} is the only production seam because the panel does not
  * own the config writer; the plugin binds the real {@code setConfiguration} write. The tests bind
  * it before the first display.
  */
@@ -57,7 +57,7 @@ public class DiscordInviteTest
 {
     private static final String KEY = "discordInviteSeen";
     private static final String GROUP = GpManagerConfig.GROUP;
-    private static final String INVITE = "Join the GP Manager Discord";
+    private static final String INVITE = "Join GP Manager Discord!";
 
     @Test
     public void theHiddenInviteFlagDefaultsFalseAndRoundTripsWithoutASettingsRow() throws Exception
@@ -95,9 +95,9 @@ public class DiscordInviteTest
     @Test
     public void theInviteAddsNoDurableStateOrSchemaBump()
     {
-        assertEquals("schema 110 is unchanged", 110, SavedState.CURRENT_SCHEMA_VERSION);
-        assertEquals("formatVersion 1 is unchanged", 1, SavedState.CURRENT_FORMAT_VERSION);
-        for (Field field : SavedState.class.getDeclaredFields())
+        assertEquals("schema 110 is unchanged", 110, Save.CURRENT_SCHEMA_VERSION);
+        assertEquals("formatVersion 1 is unchanged", 1, Save.CURRENT_FORMAT_VERSION);
+        for (Field field : Save.class.getDeclaredFields())
         {
             String name = field.getName().toLowerCase(Locale.ROOT);
             assertFalse("no durable invite field: " + field.getName(),
@@ -449,7 +449,7 @@ public class DiscordInviteTest
         }
     }
 
-    private static javax.swing.JMenuItem gearDiscord(SidebarPanel panel)
+    private static javax.swing.JMenuItem gearDiscord(Sidebar panel)
     {
         for (Component component : SidebarPanelProbe.dataMenu(panel).getComponents())
         {
@@ -541,7 +541,7 @@ public class DiscordInviteTest
             }
             GpManagerConfig config = manager.getConfig(GpManagerConfig.class);
             Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), config);
-            SidebarPanel panel = new SidebarPanel(engine, config, null, null, null);
+            Sidebar panel = new Sidebar(engine, config, null, null, null);
             return new Fixture(manager, config, panel);
         });
     }
@@ -556,11 +556,11 @@ public class DiscordInviteTest
     }
 
     /** Returns false only when the production seam is absent; a present seam of the wrong type fails. */
-    private static boolean bind(SidebarPanel panel, String name, Class<?> type, Object value)
+    private static boolean bind(Sidebar panel, String name, Class<?> type, Object value)
     {
         try
         {
-            Field field = SidebarPanel.class.getDeclaredField(name);
+            Field field = Sidebar.class.getDeclaredField(name);
             field.setAccessible(true);
             if (!field.getType().equals(type))
             {
@@ -597,7 +597,7 @@ public class DiscordInviteTest
         }
     }
 
-    private static void dispose(SidebarPanel panel) throws Exception
+    private static void dispose(Sidebar panel) throws Exception
     {
         SwingTestSupport.onEdt(() ->
         {
@@ -615,10 +615,10 @@ public class DiscordInviteTest
     {
         final ConfigManager manager;
         final GpManagerConfig config;
-        final SidebarPanel panel;
+        final Sidebar panel;
         final AtomicInteger writes = new AtomicInteger();
 
-        Fixture(ConfigManager manager, GpManagerConfig config, SidebarPanel panel)
+        Fixture(ConfigManager manager, GpManagerConfig config, Sidebar panel)
         {
             this.manager = manager;
             this.config = config;

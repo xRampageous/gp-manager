@@ -140,7 +140,7 @@ public class AccountUiCompletionTest
         }
     }
 
-    static final class RecordingPanel extends SidebarPanel
+    static final class RecordingPanel extends Sidebar
     {
         final AtomicInteger resets = new AtomicInteger();
 
@@ -158,7 +158,7 @@ public class AccountUiCompletionTest
     static final class Fixture implements AutoCloseable
     {
         final ExecutorService worker = Executors.newSingleThreadExecutor();
-        final TrackingIdentity original = new TrackingIdentity("first", 1L);
+        final Identity original = new Identity("first", 1L);
         final Persistence disk;
         RecordingPanel panel;
         GrindsController controller;
@@ -179,7 +179,7 @@ public class AccountUiCompletionTest
         void changeAccount()
         {
             disk.request.incrementAndGet();
-            disk.owner = new TrackingIdentity("second", 2L);
+            disk.owner = new Identity("second", 2L);
             panel.shell.tell("Current account", "ready", false);
         }
 

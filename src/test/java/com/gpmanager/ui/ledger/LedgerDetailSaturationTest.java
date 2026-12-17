@@ -11,14 +11,14 @@ public class LedgerDetailSaturationTest {
     @Test public void groupedItemDetailCannotWrapThreeKnownGainsNegative() throws Exception {
         SwingTestSupport.onEdt(() -> {
             var engine=ReviewFixesTest.engine();engine.startCustom("Large known gains",NOW);
-            for(int i=0;i<3;i++)engine.session().addTransaction(Tx.of(NOW+1000+i,TransactionType.GAIN,
-                    Context.GENERIC,"",true,List.of(new Flow(526,"Bones",1,UNIT,UNIT,PriceSource.MANUAL_OVERRIDE))),2000,false);
+            for(int i=0;i<3;i++)engine.session().addTransaction(Tx.of(NOW+1000+i,Kind.GAIN,
+                    Context.GENERIC,"",true,List.of(new Flow(526,"Bones",1,UNIT,UNIT,Quote.MANUAL_OVERRIDE))),2000,false);
             assertEquals(Long.MAX_VALUE,engine.metrics(NOW+5000).net);
-            var entry=LedgerData.Entry.current();
-            var data=LedgerData.capture(engine,NOW+5000,entry);
+            var entry=Ledger.Entry.current();
+            var data=Ledger.capture(engine,NOW+5000,entry);
             assertEquals(1,data.income.groups.size());
             var group=data.income.groups.get(0);
-            data=LedgerData.capture(engine,NOW+5000,entry.withSelection(null,null,group.id));
+            data=Ledger.capture(engine,NOW+5000,entry.withSelection(null,null,group.id));
             var page=new LedgerPage(ReviewFixesTest.proxy(LedgerPage.Actions.class,Map.of()),id->null);
             page.apply(data);
             var item=page.items(group).get(0);
@@ -29,12 +29,12 @@ public class LedgerDetailSaturationTest {
     }
 
     @Test public void anEntryCardCannotWrapThreeKnownCostsPositive() {
-        var row=Tx.of(NOW,TransactionType.CONSUMPTION,Context.GENERIC,"",true,List.of(
-                new Flow(560,"Death rune",-1,UNIT,-UNIT,PriceSource.MANUAL_OVERRIDE),
-                new Flow(565,"Blood rune",-1,UNIT,-UNIT,PriceSource.MANUAL_OVERRIDE),
-                new Flow(555,"Water rune",-1,UNIT,-UNIT,PriceSource.MANUAL_OVERRIDE)));
-        row.setAction(ActionKind.CAST);
-        row.setActionLabel(ActionLabel.of("Ice Barrage"));
+        var row=Tx.of(NOW,Kind.CONSUMPTION,Context.GENERIC,"",true,List.of(
+                new Flow(560,"Death rune",-1,UNIT,-UNIT,Quote.MANUAL_OVERRIDE),
+                new Flow(565,"Blood rune",-1,UNIT,-UNIT,Quote.MANUAL_OVERRIDE),
+                new Flow(555,"Water rune",-1,UNIT,-UNIT,Quote.MANUAL_OVERRIDE)));
+        row.setAction(Verb.CAST);
+        row.setActionLabel(Label.of("Ice Barrage"));
         assertEquals(-Long.MAX_VALUE,row.net());
         var result=SemanticProbe.capture(List.of(row),List.of(),"",null);
         assertEquals(1,result.groups.size());
@@ -45,14 +45,14 @@ public class LedgerDetailSaturationTest {
     }
 
     private static Semantics.Receipt receipt(long value, boolean unknown, long quantity) {
-        var transaction=Tx.of(NOW,TransactionType.GAIN,Context.GENERIC,"",true,List.of(
+        var transaction=Tx.of(NOW,Kind.GAIN,Context.GENERIC,"",true,List.of(
                 new Flow(526,"Bones",value<0?-quantity:quantity,unknown?0:Math.abs(value)/quantity,value,
-                        unknown?PriceSource.UNPRICED:PriceSource.MANUAL_OVERRIDE)));
+                        unknown?Quote.UNPRICED:Quote.MANUAL_OVERRIDE)));
         return SemanticProbe.capture(List.of(transaction),List.of(),"",null).groups.get(0).entries.get(0);
     }
 
     private static LedgerDetailProbe.Card card(Semantics.Receipt... receipts) {
-        var total=new LedgerData.ReceiptCard(receipts[0]);
+        var total=new Ledger.ReceiptCard(receipts[0]);
         for(var receipt:receipts)total.add(receipt);
         return LedgerDetailProbe.card(total);
     }
@@ -112,7 +112,7 @@ public class LedgerDetailSaturationTest {
         var first = receipt(100, false, 2); first.name = "zebra";
         var second = receipt(-30, false, 1); second.item = 555; second.name = "Alpha";
         var repeated = receipt(0, true, 1); repeated.name = "Later name";
-        var card = new LedgerData.ReceiptCard(first);
+        var card = new Ledger.ReceiptCard(first);
         for (var entry : List.of(first, second, repeated)) card.add(entry);
         assertEquals("Alpha · zebra ×3", card.summaryText());
         assertEquals(LedgerDetailProbe.card(card).summaryText(), card.summaryText());
@@ -127,13 +127,13 @@ public class LedgerDetailSaturationTest {
     @Test public void groupedResourcesKeepNewestMetadataAndDoNotMutateTheirReceipts() {
         var engine=ReviewFixesTest.engine();engine.startCustom("Grouped casts",NOW);
         for(int i=0;i<2;i++) {
-            var row=Tx.of(NOW+i*1000,TransactionType.CONSUMPTION,Context.GENERIC,"",true,List.of(
-                    new Flow(555,"Water rune",-1,10,-10,PriceSource.MANUAL_OVERRIDE),
-                    new Flow(565,"Blood rune",-1,30,-30,PriceSource.MANUAL_OVERRIDE)));
-            row.setAction(ActionKind.CAST);row.setActionLabel(ActionLabel.of("Ice Barrage"));
+            var row=Tx.of(NOW+i*1000,Kind.CONSUMPTION,Context.GENERIC,"",true,List.of(
+                    new Flow(555,"Water rune",-1,10,-10,Quote.MANUAL_OVERRIDE),
+                    new Flow(565,"Blood rune",-1,30,-30,Quote.MANUAL_OVERRIDE)));
+            row.setAction(Verb.CAST);row.setActionLabel(Label.of("Ice Barrage"));
             engine.session().addTransaction(row,2000,false);
         }
-        var data=LedgerData.capture(engine,NOW+5000,LedgerData.Entry.current());
+        var data=Ledger.capture(engine,NOW+5000,Ledger.Entry.current());
         var group=data.cost.groups.get(0);
         for(var receipt:group.entries)receipt.uses=receipt.at==NOW?"older":"newer";
         long revision=engine.revision();

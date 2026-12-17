@@ -24,7 +24,7 @@ public class BondSettlementTest {
         f.f.engine.markDirty();
         assertNull(f.f.engine.processIfDirty(new Snapshot(older),f.f.at+=600,null));
         nativeResult(f,100);
-        f.f.engine.noteCast(ActionLabel.of("Wind Strike"));
+        f.f.engine.noteCast(Label.of("Wind Strike"));
         // The existing spell boundary settles the older pickup before staging the newer snapshot.
         f.f.engine.processIfDirty(new Snapshot(f.inventory),f.f.at+=600,null);
         f.f.become(f.inventory);
@@ -67,7 +67,7 @@ public class BondSettlementTest {
         restored.restore(Copy.copy(f.f.engine.savedState()),f.f.at);
         assertEquals(prices,JsonCodec.gson().toJson(restored.session().lookup(neutral.id()).flows()));
         var fee=live.recent.stream().filter(row->row.value==-357123).findFirst().orElseThrow();
-        var ledger=LedgerData.capture(f.f.engine,f.f.at+1,LivePage.entryFor(fee));
+        var ledger=Ledger.capture(f.f.engine,f.f.at+1,LivePage.entryFor(fee));
         assertEquals(live.net,ledger.detail.group.value);
     }
 
@@ -110,7 +110,7 @@ public class BondSettlementTest {
         f.f.engine.markTransfer("Bank transfer",6); f.f.engine.markDirty();
         f.f.engine.processIfDirty(new Snapshot(Map.of(BondConversionTest.OLD,1L,995,900000L)),f.f.at+=600,null);
         nativeResult(f,542877);
-        f.f.engine.noteCast(ActionLabel.of("Wind Strike"));
+        f.f.engine.noteCast(Label.of("Wind Strike"));
         f.f.engine.processIfDirty(new Snapshot(f.inventory),f.f.at+=600,null);
         f.f.become(f.inventory);
         assertEquals("a neutral bank deposit is not an inventory fee payment",-357123,f.f.live().net);
@@ -174,10 +174,10 @@ public class BondSettlementTest {
         var f=new BondConversionTest.Fixture(0);
         f.inventory.clear(); f.inventory.put(995,2_000_000L);
         f.f.engine.setBaseline(new Snapshot(f.inventory));
-        var slots=new OfferSlots();
+        var slots=new Slots();
         for(var snap:List.of(
-            new OfferSlots.Slot(0,GrandExchangeOfferState.BUYING,BondConversionTest.NEW,1,0,1_200_000,0),
-            new OfferSlots.Slot(0,GrandExchangeOfferState.BOUGHT,BondConversionTest.NEW,1,1,1_200_000,1_200_000))) {
+            new Slots.Slot(0,GrandExchangeOfferState.BUYING,BondConversionTest.NEW,1,0,1_200_000,0),
+            new Slots.Slot(0,GrandExchangeOfferState.BOUGHT,BondConversionTest.NEW,1,1,1_200_000,1_200_000))) {
             slots.observe(snap).ifPresent(t->f.f.engine.noteGeOffer(t,"Old school bond",f.f.at));
             if(snap.state==GrandExchangeOfferState.BUYING) {
                 f.inventory.put(995,800000L); f.f.become(f.inventory);

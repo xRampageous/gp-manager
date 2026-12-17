@@ -19,7 +19,7 @@ public class GeCollectionBoxTest {
 
     static class Harness {
         final Engine engine;
-        final OfferSlots slots = new OfferSlots();
+        final Slots slots = new Slots();
         final Map<Integer, Long> inventory = new HashMap<>(Map.of(COINS, 100_000L));
 
         Harness() {
@@ -29,7 +29,7 @@ public class GeCollectionBoxTest {
                 deltas.forEach((id, quantity) -> flows.add(new Flow(id,
                         id == COINS ? "Coins" : "Nature rune", quantity, id == COINS ? 1 : 210,
                         quantity * (id == COINS ? 1 : 210),
-                        id == COINS ? PriceSource.FACE_VALUE : PriceSource.GRAND_EXCHANGE)));
+                        id == COINS ? Quote.FACE_VALUE : Quote.GRAND_EXCHANGE)));
                 return flows;
             }, new TransactionClassifier(), new GpManagerConfig() {
                 public int stabilizationTicks() { return 0; }
@@ -39,7 +39,7 @@ public class GeCollectionBoxTest {
         }
 
         void offer(int slot, GrandExchangeOfferState state, int traded, int spent, long at) {
-            slots.observe(new OfferSlots.Slot(slot, state, RUNE, 20, traded, 210, spent))
+            slots.observe(new Slots.Slot(slot, state, RUNE, 20, traded, 210, spent))
                     .ifPresent(change -> engine.noteGeOffer(change, "Nature rune", at));
         }
 
@@ -77,11 +77,11 @@ public class GeCollectionBoxTest {
         }
 
         long trades() {
-            return engine.session().transactions().stream().filter(row -> row.type() == TransactionType.TRADE).count();
+            return engine.session().transactions().stream().filter(row -> row.type() == Kind.TRADE).count();
         }
 
         void empty(int slot, long at) {
-            slots.observe(new OfferSlots.Slot(slot, EMPTY, 0, 0, 0, 0, 0))
+            slots.observe(new Slots.Slot(slot, EMPTY, 0, 0, 0, 0, 0))
                     .ifPresent(change -> engine.noteGeOffer(change, "", at));
         }
     }
@@ -147,15 +147,15 @@ public class GeCollectionBoxTest {
 
     @Test public void loginSeedDiscardsBoxHistory() {
         var h = new Harness(); h.pair(); h.box(0, 2060, START + 5000);
-        h.engine.seedGeSlots(Map.of(0, new OfferSlots.Slot(0, SELLING, RUNE, 20, 10, 210, 2100),
-                1, new OfferSlots.Slot(1, SELLING, RUNE, 20, 10, 210, 2100)), START + 5500, id -> "");
+        h.engine.seedGeSlots(Map.of(0, new Slots.Slot(0, SELLING, RUNE, 20, 10, 210, 2100),
+                1, new Slots.Slot(1, SELLING, RUNE, 20, 10, 210, 2100)), START + 5500, id -> "");
         h.engine.noteGeCollect(START + 6000); h.box(0, 0, START + 6100);
         assertFalse(h.engine.exchange.clearAt.containsKey(h.record(0).offerId));
     }
 
     @Test public void expiredSampleCannotConfirmAClaim() {
         var h = new Harness(); h.pair(); h.box(0, 2060, START + 5000);
-        long at = START + GeCustodyLedger.COLLECTION_WINDOW_MILLIS + 6000;
+        long at = START + 2 * 60 * 60 * 1000 + 6000;
         h.engine.noteGeCollect(at); h.box(0, 0, at + 100);
         assertFalse(h.engine.exchange.clearAt.containsKey(h.record(0).offerId));
     }

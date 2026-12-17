@@ -72,7 +72,7 @@ public class DropPickupTest
     {
         Engine engine = dropped(1L);
         Transaction extra = settle(engine, snapshot(5L), 4_000L);
-        assertEquals(TransactionType.GAIN, extra.type());
+        assertEquals(Kind.GAIN, extra.type());
         assertEquals("1 cancels the drop, 2 are new", 20L, extra.revenue());
         assertEquals(20L, engine.metrics(6_000L).net);
     }
@@ -84,7 +84,7 @@ public class DropPickupTest
         engine.ensureSession(1_000L);
         engine.setBaseline(snapshot(100L));
         Transaction fired = settle(engine, snapshot(60L), 1_600L);
-        assertEquals(ActionKind.FIRE, fired.action());
+        assertEquals(Verb.FIRE, fired.action());
         assertEquals(400L, engine.metrics(3_000L).cost);
         engine.markDirty();
         settle(engine, snapshot(90L), 4_000L);
@@ -102,7 +102,7 @@ public class DropPickupTest
         Engine engine = new Engine(valuator, new TransactionClassifier(), CONFIG);
         engine.ensureSession(1_000L);
         engine.setBaseline(FixtureReads.empty());
-        Transaction shot = engine.bookEstimatedCharge("pipe", "Toxic blowpipe", ActionKind.CAST,
+        Transaction shot = engine.bookEstimatedCharge("pipe", "Toxic blowpipe", Verb.CAST,
             Arrays.asList(new Flow(DART, "Iron dart", -1L, 10, -10L),
                 new Flow(SCALES, "Zulrah's scales", -1L, 10, -10L)), 1_100L);
         assertEquals(20L, shot.costs());
@@ -130,9 +130,9 @@ public class DropPickupTest
         Engine engine = blowpipeShot();
         engine.markDirty();
         settle(engine, new Snapshot(Collections.singletonMap(DART, 1L)), 2_000L);
-        ChargeDelta delta = new ChargeDelta(ChargeCheck.ChargedItem.BLOWPIPE,
-            Arrays.asList(new ChargeDelta.ComponentDelta(DART, -1L),
-                new ChargeDelta.ComponentDelta(SCALES, -1L)), ChargeDelta.CheckResult.SPEND);
+        Delta delta = new Delta(Charges.Charge.BLOWPIPE,
+            Arrays.asList(new Delta.ComponentDelta(DART, -1L),
+                new Delta.ComponentDelta(SCALES, -1L)), Delta.Check.SPEND);
         engine.bookChargeSpend(delta, "Toxic blowpipe",
             Arrays.asList(new Flow(DART, "Iron dart", -1L, 10, -10L),
                 new Flow(SCALES, "Zulrah's scales", -1L, 10, -10L)), 5_000L, "pipe");
@@ -143,8 +143,8 @@ public class DropPickupTest
     public void aDartTheCheckAlreadyTookBackIsAnOrdinaryGain()
     {
         Engine engine = blowpipeShot();
-        ChargeDelta delta = new ChargeDelta(ChargeCheck.ChargedItem.BLOWPIPE,
-            Collections.singletonList(new ChargeDelta.ComponentDelta(SCALES, -1L)), ChargeDelta.CheckResult.SPEND);
+        Delta delta = new Delta(Charges.Charge.BLOWPIPE,
+            Collections.singletonList(new Delta.ComponentDelta(SCALES, -1L)), Delta.Check.SPEND);
         engine.bookChargeSpend(delta, "Toxic blowpipe",
             Collections.singletonList(new Flow(SCALES, "Zulrah's scales", -1L, 10, -10L)), 1_500L, "pipe");
         engine.clearPendingEstimates("pipe", Collections.singleton(DART));
@@ -153,7 +153,7 @@ public class DropPickupTest
 
         engine.markDirty();
         Transaction gain = settle(engine, new Snapshot(Collections.singletonMap(DART, 1L)), 2_000L);
-        assertEquals(TransactionType.GAIN, gain.type());
+        assertEquals(Kind.GAIN, gain.type());
         assertEquals(10L, gain.revenue());
         assertEquals(10L, engine.metrics(4_000L).cost);
     }
@@ -164,7 +164,7 @@ public class DropPickupTest
         Engine engine = blowpipeShot();
         engine.markDirty();
         Transaction gain = settle(engine, new Snapshot(Collections.singletonMap(SCALES, 1L)), 2_000L);
-        assertEquals(TransactionType.GAIN, gain.type());
+        assertEquals(Kind.GAIN, gain.type());
         assertEquals(20L, engine.metrics(4_000L).cost);
     }
 

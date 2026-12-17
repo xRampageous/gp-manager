@@ -17,7 +17,7 @@ import static org.junit.Assert.assertTrue;
 public class DosePairingInvariantTest
 {
     private static final String[] POTIONS = {"Prayer potion", "Super defence", "Saradomin brew"};
-    private static final ActionKind[] ACTIONS = {ActionKind.DRINK, ActionKind.EAT, ActionKind.SUPPLIES, null};
+    private static final Verb[] ACTIONS = {Verb.DRINK, Verb.EAT, Verb.SUPPLIES, null};
     private static final Correction[] CORRECTIONS = {Correction.AUTO, Correction.AUTO,
         Correction.AUTO, Correction.COST, Correction.REVENUE, Correction.IGNORE};
 
@@ -119,7 +119,7 @@ public class DosePairingInvariantTest
                 flows.add(new Flow(1_001, potion + "(1)", 1L, unit * 2, unit * 2L));
                 break;
         }
-        TransactionType type = random.nextInt(4) == 0 ? TransactionType.LOOT : TransactionType.CONSUMPTION;
+        Kind type = random.nextInt(4) == 0 ? Kind.LOOT : Kind.CONSUMPTION;
         Transaction transaction = new Transaction(1_000L + i, type, Context.GENERIC, "",
             "Vorkath", true, flows, Confidence.LIKELY, "fixture", null);
         transaction.setAction(ACTIONS[random.nextInt(ACTIONS.length)]);

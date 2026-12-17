@@ -58,17 +58,17 @@ public class ImbueSwapTest
     @Test
     public void theImbuedLegPricesFromItsPlainItem()
     {
-        Valuation valuation = ModelProbe.valuation(new GpManagerConfig() { }, id -> null,
+        Prices valuation = ModelProbe.valuation(new GpManagerConfig() { }, id -> null,
             id -> id == ItemID.BERZERKER_RING ? 2_800_000
                 : id == ItemID.RING_OF_WEALTH_5 ? 400_000
                 : id == ItemID.MAGIC_SHORTBOW ? 1_800 : 0);
         assertEquals(2_800_000, valuation.valueComponent(ItemID.NZONE_BERZERKER_RING, 1L, 0L).unitPrice);
-        assertSame(PriceSource.CURRENCY_PROXY,
+        assertSame(Quote.CURRENCY_PROXY,
             valuation.valueComponent(ItemID.NZONE_BERZERKER_RING, 1L, 0L).source());
         assertEquals(400_000, valuation.valueComponent(ItemID.RING_OF_WEALTH_I5, 1L, 0L).unitPrice);
         assertEquals(1_800, valuation.valueComponent(ItemID.MAGIC_SHORTBOW_I, 1L, 0L).unitPrice);
         assertSame("a quoteless base leaves the imbued leg unpriced",
-            PriceSource.UNPRICED, valuation.valueComponent(ItemID.NZONE_SALVE_AMULET, 1L, 0L).source());
+            Quote.UNPRICED, valuation.valueComponent(ItemID.NZONE_SALVE_AMULET, 1L, 0L).source());
     }
 
     @Test
@@ -119,6 +119,72 @@ public class ImbueSwapTest
             }
         }
         assertEquals(-(300L + 10L * 5L), engine.metrics(1_010_000L).net);
+    }
+
+    @Test
+    public void theSailingBlowpipeChargeStatesAreOneItemInTheSnapshot()
+    {
+        // Loading or unloading darts swaps the sailing blowpipe's id. Capture canonicalises the
+        // charged id to the empty form (item_states.tsv), so the pair legs vanish from the
+        // snapshot before any settle runs; the dart flows themselves book at load/unload.
+        Snapshots containers = new Snapshots(null, null);
+        int[][] pipes = {
+            {ItemID.CAMPHOR_BLOWPIPE, ItemID.CAMPHOR_BLOWPIPE_EMPTY},
+            {ItemID.IRONWOOD_BLOWPIPE, ItemID.IRONWOOD_BLOWPIPE_EMPTY},
+            {ItemID.ROSEWOOD_BLOWPIPE, ItemID.ROSEWOOD_BLOWPIPE_EMPTY}};
+        for (int[] pipe : pipes)
+        {
+            assertEquals(pipe[0] + " -> " + pipe[1], pipe[1], containers.canonical(pipe[0]));
+            assertEquals("the empty form is its own base: " + pipe[1], pipe[1], containers.canonical(pipe[1]));
+        }
+    }
+
+    @Test
+    public void theStuffedFishStatesAreOneItemInTheSnapshot()
+    {
+        // Stuffing a big fish swaps its id at the taxidermist; capture canonicalises the stuffed
+        // id to the unstuffed fish (item_states.tsv), so only the taxidermist coins book.
+        Snapshots containers = new Snapshots(null, null);
+        int[][] fish = {
+            {ItemID.POH_TROPHYDROP_BASS_STUFFED, ItemID.POH_TROPHYDROP_BASS},
+            {ItemID.POH_TROPHYDROP_SWORDFISH_STUFFED, ItemID.POH_TROPHYDROP_SWORDFISH},
+            {ItemID.POH_TROPHYDROP_HARPOONFISH_STUFFED, ItemID.POH_TROPHYDROP_HARPOONFISH},
+            {ItemID.POH_TROPHYDROP_SHARK_STUFFED, ItemID.POH_TROPHYDROP_SHARK},
+            {ItemID.POH_TROPHYDROP_GIANT_KRILL_STUFFED, ItemID.POH_TROPHYDROP_GIANT_KRILL},
+            {ItemID.POH_TROPHYDROP_HADDOCK_STUFFED, ItemID.POH_TROPHYDROP_HADDOCK},
+            {ItemID.POH_TROPHYDROP_YELLOWFIN_STUFFED, ItemID.POH_TROPHYDROP_YELLOWFIN},
+            {ItemID.POH_TROPHYDROP_HALIBUT_STUFFED, ItemID.POH_TROPHYDROP_HALIBUT},
+            {ItemID.POH_TROPHYDROP_BLUEFIN_STUFFED, ItemID.POH_TROPHYDROP_BLUEFIN},
+            {ItemID.POH_TROPHYDROP_MARLIN_STUFFED, ItemID.POH_TROPHYDROP_MARLIN}};
+        for (int[] pair : fish)
+        {
+            assertEquals(pair[0] + " -> " + pair[1], pair[1], containers.canonical(pair[0]));
+            assertEquals("the unstuffed form is its own base: " + pair[1], pair[1], containers.canonical(pair[1]));
+        }
+    }
+
+    @Test
+    public void theStuffedCombatTrophyStatesAreOneItemInTheSnapshot()
+    {
+        // Stuffing a trophy head swaps its id at the taxidermist; capture canonicalises the
+        // stuffed id to the unstuffed head (item_states.tsv), so only the taxidermist coins book.
+        Snapshots containers = new Snapshots(null, null);
+        int[][] trophies = {
+            {ItemID.POH_TROPHYDROP_CRAWLINGHAND_STUFFED, ItemID.POH_TROPHYDROP_CRAWLINGHAND},
+            {ItemID.POH_TROPHYDROP_COCKATRICE_STUFFED, ItemID.POH_TROPHYDROP_COCKATRICE},
+            {ItemID.POH_TROPHYDROP_BASILISK_STUFFED, ItemID.POH_TROPHYDROP_BASILISK},
+            {ItemID.POH_TROPHYDROP_KURASK_STUFFED, ItemID.POH_TROPHYDROP_KURASK},
+            {ItemID.POH_TROPHYDROP_ABYSSALDEMON_STUFFED, ItemID.POH_TROPHYDROP_ABYSSALDEMON},
+            {ItemID.POH_TROPHYDROP_KBD_STUFFED, ItemID.POH_TROPHYDROP_KBD},
+            {ItemID.POH_TROPHYDROP_KALPHITEQUEEN_STUFFED, ItemID.POH_TROPHYDROP_KALPHITEQUEEN},
+            {ItemID.POH_PITYDROP_KALPHITEQUEEN_STUFFED, ItemID.POH_PITYDROP_KALPHITEQUEEN},
+            {ItemID.VORKATH_HEAD_STUFFED, ItemID.VORKATH_HEAD},
+            {ItemID.POH_ALCHEMICAL_HYDRA_HEAD_STUFFED, ItemID.POH_ALCHEMICAL_HYDRA_HEAD}};
+        for (int[] pair : trophies)
+        {
+            assertEquals(pair[0] + " -> " + pair[1], pair[1], containers.canonical(pair[0]));
+            assertEquals("the unstuffed form is its own base: " + pair[1], pair[1], containers.canonical(pair[1]));
+        }
     }
 
     private static void assertSwapped(int first, int second)

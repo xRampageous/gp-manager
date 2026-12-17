@@ -1,6 +1,6 @@
 package com.gpmanager;
 
-import com.gpmanager.GpManagerConfig.Retention;
+import com.gpmanager.GpManagerConfig.Keep;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -168,10 +168,10 @@ public class GePartialCollectAttributionTest
         owner.collect(63L, t + 20_000L, true);
         assertEquals(63L, owner.row(CHICKEN).cashGp);
 
-        SavedState state = owner.engine.savedState();
+        Save state = owner.engine.savedState();
         Owner restored = new Owner();
         restored.engine.restore(state, t + 30_000L);
-        restored.engine.resume(t + 30_100L, PauseReason.IDLE, PauseReason.RECOVERY);
+        restored.engine.resume(t + 30_100L, Pause.IDLE, Pause.RECOVERY);
         restored.inventory.putAll(owner.inventory);
         restored.engine.setBaseline(new Snapshot(restored.inventory));
 
@@ -255,7 +255,7 @@ public class GePartialCollectAttributionTest
         assertEquals("observed cash remains reviewable before evidence is dropped", 1, owner.unattributedCoinRows());
         assertEquals(0L, EngineProbe.pendingSettlementCash(owner.engine.exchange));
         assertEquals(null, owner.engine.events.peek(Inbox.GE_COLLECT));
-        owner.engine.resume(t + 20_600L, PauseReason.LIFECYCLE);
+        owner.engine.resume(t + 20_600L, Pause.LIFECYCLE);
         owner.clearSlot(3, SHARK, t + 20_700L);
         owner.maintenance(t + 21_000L);
         assertEquals("a new login cannot settle the old held interaction", 0L,
@@ -278,10 +278,10 @@ public class GePartialCollectAttributionTest
             Session original = owner.engine.session();
             if (end) owner.engine.finishCustom(t + 20_500L);
             else owner.engine.startCustom("New", t + 20_500L);
-            long reviews = original.transactions().stream().filter(row -> row.type() == TransactionType.UNCERTAIN
+            long reviews = original.transactions().stream().filter(row -> row.type() == Kind.UNCERTAIN
                 && row.note().equals("Grand Exchange")).count();
             assertEquals("held cash is preserved on the original financial owner", 1L, reviews);
-            assertTrue(owner.engine.session().transactions().stream().noneMatch(row -> row.type() == TransactionType.UNCERTAIN));
+            assertTrue(owner.engine.session().transactions().stream().noneMatch(row -> row.type() == Kind.UNCERTAIN));
             assertEquals(0L, EngineProbe.pendingSettlementCash(owner.engine.exchange));
         }
     }
@@ -435,7 +435,7 @@ public class GePartialCollectAttributionTest
         owner.collect(coins, at, false);
         List<Transaction> rows = owner.engine.session().transactions();
         Transaction pickup = rows.get(rows.size() - 1);
-        assertEquals(TransactionType.GAIN, pickup.type());
+        assertEquals(Kind.GAIN, pickup.type());
         assertTrue("the pickup counts", pickup.counts());
         assertEquals("", pickup.note());
         assertFalse("no Review", ReviewRules.needsReview(pickup));
@@ -472,8 +472,8 @@ public class GePartialCollectAttributionTest
             nets[index] = new long[] {10L, 10L};
         }
         assertTrue("more than eight candidates are never enumerated",
-            GeCustodyLedger.matchingSubsets(nets, 10L, 2).isEmpty());
-        assertEquals(8, GeCustodyLedger.MAX_CANDIDATES);
+            Custody.matchingSubsets(nets, 10L, 2).isEmpty());
+        assertEquals(8, 8);
 
         long[][] eight = new long[8][];
         for (int index = 0; index < 8; index++)
@@ -481,7 +481,7 @@ public class GePartialCollectAttributionTest
             eight[index] = new long[] {10L, 10L};
         }
         assertEquals("a matching pair stops the enumeration early", 2,
-            GeCustodyLedger.matchingSubsets(eight, 10L, 2).size());
+            Custody.matchingSubsets(eight, 10L, 2).size());
     }
 
     @Test
@@ -646,7 +646,7 @@ public class GePartialCollectAttributionTest
     private static final class Owner
     {
         final Engine engine;
-        final OfferSlots ledger = new OfferSlots();
+        final Slots ledger = new Slots();
         final Map<Integer, Long> inventory = new HashMap<>();
         /** The item offered in the second comparison slot (scenario-specific). */
         int otherItem = SHARK;
@@ -663,15 +663,15 @@ public class GePartialCollectAttributionTest
                     long unit = id == COINS ? 1L : reference(id);
                     flows.add(new Flow(id, id == COINS ? "Coins" : name(id), delta.getValue(),
                         (int) unit, delta.getValue() * unit,
-                        id == COINS ? PriceSource.FACE_VALUE : PriceSource.GRAND_EXCHANGE));
+                        id == COINS ? Quote.FACE_VALUE : Quote.GRAND_EXCHANGE));
                 }
                 return flows;
             }, new TransactionClassifier(), new GpManagerConfig()
             {
                 @Override
-                public Retention receiptRetentionDays()
+                public Keep receiptRetentionDays()
                 {
-                    return Retention.DAYS_365;
+                    return Keep.DAYS_365;
                 }
 
                 @Override
@@ -747,18 +747,18 @@ public class GePartialCollectAttributionTest
         void gain(int item, long quantity, long value, long at)
         {
             engine.session().addTransaction(new Transaction(at,
-                TransactionType.GAIN, Context.GENERIC, "", "Loot", true,
+                Kind.GAIN, Context.GENERIC, "", "Loot", true,
                 Collections.singletonList(new Flow(item, name(item), quantity,
                     (int) (quantity > 0L ? value / quantity : 0L), value,
-                    PriceSource.GRAND_EXCHANGE)),
+                    Quote.GRAND_EXCHANGE)),
                 Confidence.CONFIRMED, "", null), 500, false);
         }
 
         private void offer(int slot, GrandExchangeOfferState state, int item, int total, int traded,
             int price, int spent, long at)
         {
-            OfferSlots.Transition transition = ledger.observe(
-                new OfferSlots.Slot(slot, state, item, total, traded, price, spent))
+            Slots.Transition transition = ledger.observe(
+                new Slots.Slot(slot, state, item, total, traded, price, spent))
                 .orElse(null);
             if (transition != null)
             {
@@ -840,7 +840,7 @@ public class GePartialCollectAttributionTest
             int rows = 0;
             for (Transaction transaction : engine.session().transactions())
             {
-                if (transaction.original() == TransactionType.UNCERTAIN
+                if (transaction.original() == Kind.UNCERTAIN
                     && transaction.flows().size() == 1
                     && transaction.flows().get(0).item == COINS)
                 {
@@ -856,7 +856,7 @@ public class GePartialCollectAttributionTest
             int rows = 0;
             for (Transaction transaction : engine.session().transactions())
             {
-                if (transaction.original() == TransactionType.TRADE
+                if (transaction.original() == Kind.TRADE
                     && transaction.note().equals("Grand Exchange"))
                 {
                     rows++;

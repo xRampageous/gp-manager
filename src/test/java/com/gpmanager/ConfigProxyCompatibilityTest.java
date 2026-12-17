@@ -1,13 +1,13 @@
 package com.gpmanager;
 
-import com.gpmanager.GpManagerConfig.Retention;
+import com.gpmanager.GpManagerConfig.Keep;
 
 import net.runelite.client.config.ConfigManager;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
 
-/** Settings must work through RuneLite's real proxy, including enum-valued settings. */
+/** GpManagerConfig must work through RuneLite's real proxy, including enum-valued settings. */
 public class ConfigProxyCompatibilityTest
 {
     @Test
@@ -32,7 +32,7 @@ public class ConfigProxyCompatibilityTest
         manager.setConfiguration(GpManagerConfig.GROUP, "hiddenItems", "Bones");
         manager.setConfiguration(GpManagerConfig.GROUP, "ignoredItems", "Dragon bones");
         GpManagerConfig config = manager.getConfig(GpManagerConfig.class);
-        assertEquals(Retention.DAYS_365, config.receiptRetentionDays());
+        assertEquals(Keep.DAYS_365, config.receiptRetentionDays());
         assertEquals("Shark, Prayer potion", config.alwaysShowItems());
         assertEquals("Bones", config.hiddenItems());
         assertEquals("Dragon bones", config.ignoredItems());

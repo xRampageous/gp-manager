@@ -12,7 +12,7 @@ public class PkTallyTest
 {
     private static Transaction loot(long at, long gp)
     {
-        return Tx.of(at, TransactionType.PK_LOOT, Context.PK_LOOT, "PK loot", true,
+        return Tx.of(at, Kind.PK_LOOT, Context.PK_LOOT, "PK loot", true,
             Collections.singletonList(new Flow(2, "Loot", 1L, (int) gp, gp)));
     }
 
@@ -28,7 +28,7 @@ public class PkTallyTest
     @Test
     public void bestKillIsTheLargestKillNetAndFollowsUndoAndRedo()
     {
-        Session session = new Session("PK", 0L, SessionMode.AUTO);
+        Session session = new Session("PK", 0L, Mode.AUTO);
         kill(session, 1_000L, 300L, 10);
         kill(session, 2_000L, 700L, 10);
         assertEquals(700L, session.bestKill());
@@ -43,7 +43,7 @@ public class PkTallyTest
     @Test
     public void aKillSplitAcrossCompactionCountsItsWholeNetOnce()
     {
-        Session session = new Session("PK", 0L, SessionMode.AUTO);
+        Session session = new Session("PK", 0L, Mode.AUTO);
         String id = session.addEncounter(true);
         Transaction first = loot(1_000L, 400L);
         Transaction second = loot(1_100L, 500L);
@@ -65,9 +65,9 @@ public class PkTallyTest
     @Test
     public void deathsAndOtherEncounterIdsNeverReachTheBestKill()
     {
-        Session session = new Session("PK", 0L, SessionMode.AUTO);
+        Session session = new Session("PK", 0L, Mode.AUTO);
         String death = session.addEncounter(false);
-        Transaction lost = Tx.of(1_000L, TransactionType.PK_DEATH_LOSS, Context.PK_DEATH, "", true,
+        Transaction lost = Tx.of(1_000L, Kind.PK_DEATH_LOSS, Context.PK_DEATH, "", true,
             Collections.singletonList(new Flow(2, "Loot", -1L, 900, -900L)));
         session.addTransaction(lost, 10, false);
         session.attachToEncounter(lost.id(), death, false);
@@ -84,7 +84,7 @@ public class PkTallyTest
     @Test
     public void theTallySurvivesASaveRoundTrip()
     {
-        Session session = new Session("PK", 0L, SessionMode.AUTO);
+        Session session = new Session("PK", 0L, Mode.AUTO);
         kill(session, 1_000L, 300L, 10);
         session.addEncounter(false);
 

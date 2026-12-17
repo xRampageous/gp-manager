@@ -24,7 +24,7 @@ public class FreePlaySessionUiTest {
     @Test public void sessionRowIsOnlyShownWithAnOpenWindow() throws Exception {
         onEdt(() -> {
             Engine engine = TargetFreshStartTest.engine();
-            SidebarPanel panel = RateRestartTest.panel(engine);
+            Sidebar panel = RateRestartTest.panel(engine);
             show(panel);
             assertNull("no window, no session row", end(panel));
             engine.newLive(MINUTE); show(panel);
@@ -45,7 +45,7 @@ public class FreePlaySessionUiTest {
             engine.newLive(MINUTE);
             TargetFreshStartTest.coins(engine, MINUTE + 5L, 500L);
             SafeMath.clock = () -> MINUTE + 62_000L;
-            SidebarPanel panel = RateRestartTest.panel(engine);
+            Sidebar panel = RateRestartTest.panel(engine);
             show(panel);
             assertTrue("the row uses the session clock and Net: " + labels(free(panel)),
                 labels(free(panel)).stream().anyMatch(label -> label.contains("1:02 · +500")));
@@ -59,7 +59,7 @@ public class FreePlaySessionUiTest {
             Engine engine = TargetFreshStartTest.engine();
             engine.newLive(MINUTE);
             SafeMath.clock = () -> 2L * MINUTE;
-            SidebarPanel panel = RateRestartTest.panel(engine);
+            Sidebar panel = RateRestartTest.panel(engine);
             show(panel);
             assertTrue(header(panel, "Current"));
             engine.togglePause(2L * MINUTE); show(panel);
@@ -80,7 +80,7 @@ public class FreePlaySessionUiTest {
     @Test public void endingFromTheRowSavesOneCopyAndFoldsTheWholeRun() throws Exception {
         onEdt(() -> {
             Engine engine = SavedSessionTest.window();
-            SidebarPanel panel = SavedSessionTest.panel(engine);
+            Sidebar panel = SavedSessionTest.panel(engine);
             show(panel);
             end(panel).doClick(); show(panel);
             assertEquals("End saves the window", 1, engine.saved.size());
@@ -90,11 +90,11 @@ public class FreePlaySessionUiTest {
             assertEquals(MINUTE, copy.startedAt);
             assertNull("End folds the boundary", engine.session().sessionStartAt);
             assertEquals("the live run is whole", 1_500L, TargetFreshStartTest.live(engine, 2L * MINUTE).net);
-            assertEquals("All Time counts once", 1_500L, GrindsData.allTime(engine, 2L * MINUTE).net);
+            assertEquals("All Time counts once", 1_500L, Grinds.allTime(engine, 2L * MINUTE).net);
             assertTrue(engine.history().isEmpty());
             assertNull("the row is gone after End", end(panel));
             FixtureReads.LedgerView ledger = FixtureReads.ledger(engine, 2L * MINUTE,
-                new LedgerData.Entry(LedgerData.Scope.HISTORY, id, copy.name()));
+                new Ledger.Entry(Ledger.Scope.HISTORY, id, copy.name()));
             assertTrue(ledger.readonly);
             assertEquals(500L, ledger.net);
             assertTrue(ledger.balanced);
@@ -111,7 +111,7 @@ public class FreePlaySessionUiTest {
             TargetFreshStartTest.coins(engine, 5L, 1_000L);
             engine.setTargets(5_000_000L, null, MINUTE);
             TargetFreshStartTest.coins(engine, MINUTE + 5L, 500L);
-            SidebarPanel panel = RateRestartTest.panel(engine);
+            Sidebar panel = RateRestartTest.panel(engine);
             new GrindsController(panel).endFreePlay();
             assertEquals("first End saves the window", 1, engine.saved.size());
             assertNull("End closes the target window", engine.session().sessionStartAt);
@@ -133,7 +133,7 @@ public class FreePlaySessionUiTest {
             TargetFreshStartTest.coins(engine, 5L, 1_000L);
             engine.setTargets(5_000_000L, null, MINUTE);
             TargetFreshStartTest.coins(engine, MINUTE + 5L, 500L);
-            SidebarPanel panel = RateRestartTest.panel(engine);
+            Sidebar panel = RateRestartTest.panel(engine);
             new GrindsController(panel).endFreePlay();
             assertNull(engine.session().sessionStartAt);
             assertNull("End ends the goal", TargetFreshStartTest.live(engine, 2L * MINUTE).goal);
@@ -155,7 +155,7 @@ public class FreePlaySessionUiTest {
             TargetFreshStartTest.coins(engine, 5L, 1_000L);
             engine.setTargets(5_000_000L, 2L * 3_600_000L, MINUTE);
             TargetFreshStartTest.coins(engine, MINUTE + 5L, 500L);
-            SidebarPanel panel = RateRestartTest.panel(engine);
+            Sidebar panel = RateRestartTest.panel(engine);
             GrindsController grinds = new GrindsController(panel);
             grinds.endFreePlay();
             assertNull("End closes the window", engine.session().sessionStartAt);
@@ -182,7 +182,7 @@ public class FreePlaySessionUiTest {
             engine.setTargets(5_000_000L, 2L * 3_600_000L, MINUTE);
             TargetFreshStartTest.coins(engine, MINUTE + 5L, 500L);
             SafeMath.clock = () -> 2L * MINUTE;
-            SidebarPanel panel = RateRestartTest.panel(engine);
+            Sidebar panel = RateRestartTest.panel(engine);
             new GrindsController(panel).endFreePlay();
             assertNull("End closes the window", engine.session().sessionStartAt);
             assertNull("the Net goal ends", engine.session().targetGp());
@@ -210,10 +210,10 @@ public class FreePlaySessionUiTest {
             TargetFreshStartTest.coins(engine, 5L, 1_000L);
             engine.setTargets(5_000_000L, null, MINUTE);
             TargetFreshStartTest.coins(engine, MINUTE + 5L, 500L);
-            SidebarPanel panel = RateRestartTest.panel(engine);
+            Sidebar panel = RateRestartTest.panel(engine);
             new GrindsController(panel).endFreePlay();
             engine.setTargets(5_000_000L, null, 2L * MINUTE);
-            LiveSnapshot fresh = TargetFreshStartTest.live(engine, 2L * MINUTE);
+            Live fresh = TargetFreshStartTest.live(engine, 2L * MINUTE);
             assertNotNull("the new goal shows", fresh.goal);
             assertEquals("progress starts at zero", 0L, fresh.goal.current);
             assertEquals("the whole run is still there", 1_500L, fresh.run);
@@ -231,7 +231,7 @@ public class FreePlaySessionUiTest {
             assertTrue(engine.startGrind("Vorkath", null, 5_000_000L, 2L * 3_600_000L, MINUTE));
             TargetFreshStartTest.coins(engine, MINUTE + 5L, 500L);
             SafeMath.clock = () -> 2L * MINUTE;
-            SidebarPanel panel = RateRestartTest.panel(engine);
+            Sidebar panel = RateRestartTest.panel(engine);
             new GrindsController(panel).endGrind();
             assertFalse("hero End closes the custom", engine.customActive());
             assertNull("clean Free play shows no goal", TargetFreshStartTest.live(engine, 2L * MINUTE).goal);
@@ -251,7 +251,7 @@ public class FreePlaySessionUiTest {
     @Test public void theLiveTotalIsNoLongerASaveClick() throws Exception {
         onEdt(() -> {
             Engine engine = SavedSessionTest.window();
-            SidebarPanel panel = SavedSessionTest.panel(engine);
+            Sidebar panel = SavedSessionTest.panel(engine);
             DirectHeaderControlsTest.click(panel.live.total);
             assertNotEquals("Save session?", ShellProbe.sheetTitle(panel.shell));
             assertTrue(engine.saved.isEmpty());
@@ -266,7 +266,7 @@ public class FreePlaySessionUiTest {
             Engine engine = TargetFreshStartTest.engine();
             TargetFreshStartTest.coins(engine, 5L, 1_000L);
             engine.newLive(MINUTE);
-            SidebarPanel panel = SavedSessionTest.panel(engine);
+            Sidebar panel = SavedSessionTest.panel(engine);
             new GrindsController(panel).endFreePlay();
             assertTrue("an empty window has no copy", engine.saved.isEmpty());
             assertNull(engine.session().sessionStartAt);
@@ -280,7 +280,7 @@ public class FreePlaySessionUiTest {
         onEdt(() -> {
             Engine engine = TargetFreshStartTest.engine();
             engine.startCustom("Vorkath", 0L);
-            SidebarPanel panel = RateRestartTest.panel(engine);
+            Sidebar panel = RateRestartTest.panel(engine);
             new GrindsController(panel).newSession();
             assertEquals("Grind", ShellProbe.sheetTitle(panel.shell));
             List<String> buttons = ShellProbe.sheetButtonTexts(panel.shell);
@@ -295,10 +295,10 @@ public class FreePlaySessionUiTest {
 
     @Test public void liveHeroReadsLiveNormallyAndCurrentDuringASession() {
         Engine engine = TargetFreshStartTest.engine();
-        LiveSnapshot whole = TargetFreshStartTest.live(engine, 20L);
+        Live whole = TargetFreshStartTest.live(engine, 20L);
         assertEquals("", LivePage.wordOf(whole));
         engine.newLive(20L);
-        LiveSnapshot current = TargetFreshStartTest.live(engine, 30L);
+        Live current = TargetFreshStartTest.live(engine, 30L);
         assertEquals("CURRENT", LivePage.wordOf(current));
         current.paused = true;
         assertEquals("PAUSED", LivePage.wordOf(current));
@@ -308,23 +308,23 @@ public class FreePlaySessionUiTest {
         assertEquals("LOGGED OUT", LivePage.wordOf(current));
     }
 
-    static JComponent free(SidebarPanel panel) {
+    static JComponent free(Sidebar panel) {
         return SidebarPanelProbe.grindsSection(panel, "free");
     }
 
-    static AbstractButton end(SidebarPanel panel) {
+    static AbstractButton end(Sidebar panel) {
         return DirectHeaderControlsTest.find(free(panel), "End");
     }
 
-    static void show(SidebarPanel panel) {
+    static void show(Sidebar panel) {
         panel.shell.show(Shell.GRINDS); SidebarPanelProbe.refresh(panel);
     }
 
-    static boolean header(SidebarPanel panel, String state) {
+    static boolean header(Sidebar panel, String state) {
         return DirectHeaderControlsTest.anyLabel(free(panel), state);
     }
 
-    static String headerNet(SidebarPanel panel) {
+    static String headerNet(Sidebar panel) {
         for (Component child : free(panel).getComponents())
             for (Component label : ((java.awt.Container) child).getComponents())
                 if (label instanceof JLabel && ((JLabel) label).getText().startsWith("+")) return ((JLabel) label).getText();

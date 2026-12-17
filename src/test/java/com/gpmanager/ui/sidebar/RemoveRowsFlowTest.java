@@ -79,11 +79,11 @@ public class RemoveRowsFlowTest
         assertEquals("the audit names the automatic reason, not a Ledger action",
             "Ignored item", f.engine.session().latestCorrection().reason());
         assertEquals("and it changes no money", 0L, f.engine.metrics(NOW + 5_000L).net);
-        LedgerData audit = LedgerData.capture(f.engine, NOW + 5_000L, LedgerData.Entry.current());
+        Ledger audit = Ledger.capture(f.engine, NOW + 5_000L, Ledger.Entry.current());
         assertTrue("the auto-ignored booking appears in Corrected",
             audit.corrected.stream().anyMatch(receipt -> automatic.id().equals(receipt.transaction)));
 
-        Transaction mixed = f.engine.add(Tx.of(NOW + 3_000L, TransactionType.GAIN, Context.GENERIC, "",
+        Transaction mixed = f.engine.add(Tx.of(NOW + 3_000L, Kind.GAIN, Context.GENERIC, "",
             true, List.of(new Flow(536, "Dragon bones", 1L, 100L, 100L),
                 new Flow(385, "Shark", 1L, 900L, 900L))), false);
         assertEquals("a mixed receipt books normally so nothing is silently dropped",
@@ -125,7 +125,7 @@ public class RemoveRowsFlowTest
         f.book("Dragon bones", 536, 1L, 100L);
         f.book("Dragon bones", 536, 2L, 200L);
         f.refresh();
-        LiveSnapshot.Recent recent = f.panel.snapshot.recent.stream()
+        Live.Recent recent = f.panel.snapshot.recent.stream()
             .filter(row -> "Dragon bones".equals(row.name)).findFirst().orElseThrow();
         List<String> labels = f.panel.live.rowOf(recent).menu.stream()
             .map(menu -> menu.label).collect(Collectors.toList());
@@ -134,14 +134,14 @@ public class RemoveRowsFlowTest
             "Hide from Recent & HUD", "Ignore this item completely"), labels);
     }
 
-    /** Owner live 1.8.0: Live's Ignore is the Ledger action, confirmation and Settings write. */
+    /** Owner live 1.8.0: Live's Ignore is the Ledger action, confirmation and GpManagerConfig write. */
     @Test public void liveRecentIgnoreUsesTheSameConfirmationAndSavedList() throws Exception
     {
         Fixture f = new Fixture();
         Transaction first = f.book("Dragon bones", 536, 1L, 100L);
         Transaction second = f.book("Dragon bones", 536, 2L, 200L);
         f.refresh();
-        LiveSnapshot.Recent recent = f.panel.snapshot.recent.stream()
+        Live.Recent recent = f.panel.snapshot.recent.stream()
             .filter(row -> "Dragon bones".equals(row.name)).findFirst().orElseThrow();
 
         f.runLive(recent, "Ignore this item completely");
@@ -162,12 +162,12 @@ public class RemoveRowsFlowTest
     @Test public void liveIgnoreOnADoseRowPersistsTheFamilyPatternAndIgnoresALaterDrink() throws Exception
     {
         Fixture f = new Fixture();
-        Transaction drink = f.engine.add(Tx.of(NOW + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC,
+        Transaction drink = f.engine.add(Tx.of(NOW + 1_000L, Kind.CONSUMPTION, Context.GENERIC,
             "Drank", true, List.of(new Flow(2434, "Prayer potion(4)", -1L, 1_000L, -1_000L),
                 new Flow(139, "Prayer potion(3)", 1L, 750L, 750L))), false);
-        drink.setAction(ActionKind.DRINK);
+        drink.setAction(Verb.DRINK);
         f.refresh();
-        LiveSnapshot.Recent recent = f.panel.snapshot.recent.stream()
+        Live.Recent recent = f.panel.snapshot.recent.stream()
             .filter(row -> "Prayer potion".equals(row.name)).findFirst().orElseThrow();
         assertTrue("the row is titled by its dose family", recent.dose);
 
@@ -176,10 +176,10 @@ public class RemoveRowsFlowTest
         assertEquals("Prayer potion*", f.config.ignoredItems());
         assertEquals(Correction.IGNORE, drink.correction());
 
-        Transaction later = f.engine.add(Tx.of(NOW + 2_000L, TransactionType.CONSUMPTION, Context.GENERIC,
+        Transaction later = f.engine.add(Tx.of(NOW + 2_000L, Kind.CONSUMPTION, Context.GENERIC,
             "Drank", true, List.of(new Flow(2434, "Prayer potion(4)", -1L, 1_000L, -1_000L),
                 new Flow(139, "Prayer potion(3)", 1L, 750L, 750L))), false);
-        later.setAction(ActionKind.DRINK);
+        later.setAction(Verb.DRINK);
         assertEquals("a later drink is audited, never counted", Correction.IGNORE, later.correction());
         assertEquals(0L, f.engine.metrics(NOW + 5_000L).net);
     }
@@ -188,22 +188,22 @@ public class RemoveRowsFlowTest
     @Test public void spellFeeAndCoinsRowsOfferNoIgnoreWhileChargesDo() throws Exception
     {
         Fixture f = new Fixture();
-        Transaction cast = Tx.of(NOW + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
+        Transaction cast = Tx.of(NOW + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
             List.of(new Flow(562, "Chaos rune", -4L, 100L, -400L),
                 new Flow(560, "Death rune", -2L, 100L, -200L),
                 new Flow(555, "Water rune", -4L, 4L, -16L)));
-        cast.setAction(ActionKind.CAST);
+        cast.setAction(Verb.CAST);
         f.engine.add(cast, false);
-        Transaction charge = new Transaction(NOW + 2_000L, TransactionType.CONSUMPTION, Context.GENERIC,
+        Transaction charge = new Transaction(NOW + 2_000L, Kind.CONSUMPTION, Context.GENERIC,
             GameData.msg("estimatedCharge") + "Trident of the Seas", "Vorkath", true,
-            List.of(new Flow(560, "Death rune", -1L, 100L, -100L, PriceSource.GRAND_EXCHANGE)),
+            List.of(new Flow(560, "Death rune", -1L, 100L, -100L, Quote.GRAND_EXCHANGE)),
             Confidence.LIKELY, "Estimated", null);
-        charge.setAction(ActionKind.CAST);
+        charge.setAction(Verb.CAST);
         f.engine.add(charge, false);
-        Transaction fee = Tx.of(NOW + 3_000L, TransactionType.CONSUMPTION, Context.GENERIC,
+        Transaction fee = Tx.of(NOW + 3_000L, Kind.CONSUMPTION, Context.GENERIC,
             "Instance fee (bank)", true, List.of(new Flow(995, "Coins", -12_500L, 1L, -12_500L)));
         f.engine.add(fee, false);
-        Transaction coins = Tx.of(NOW + 4_000L, TransactionType.GAIN, Context.GENERIC, "", true,
+        Transaction coins = Tx.of(NOW + 4_000L, Kind.GAIN, Context.GENERIC, "", true,
             List.of(new Flow(995, "Coins", 500L, 1L, 500L)));
         f.engine.add(coins, false);
         f.refresh();
@@ -227,11 +227,11 @@ public class RemoveRowsFlowTest
     {
         Fixture f = new Fixture();
         Transaction loot = f.book("Dragon bones", 536, 1L, 100L);
-        Transaction supply = f.engine.add(Tx.of(NOW + 1_000L, TransactionType.CONSUMPTION,
+        Transaction supply = f.engine.add(Tx.of(NOW + 1_000L, Kind.CONSUMPTION,
             Context.GENERIC, "Drank", true, List.of(
                 new Flow(2434, "Prayer potion(4)", -1L, 1_000L, -1_000L),
                 new Flow(139, "Prayer potion(3)", 1L, 750L, 750L))), false);
-        supply.setAction(ActionKind.DRINK);
+        supply.setAction(Verb.DRINK);
         Transaction charge = f.engine.add(estimatedCharge(NOW + 2_000L, "Trident of the Seas",
             new Flow(560, "Death rune", -1L, 100L, -100L)), false);
         f.refresh();
@@ -296,7 +296,7 @@ public class RemoveRowsFlowTest
         Transaction measured = f.engine.add(measuredCharge(NOW + 1_000L, "Toxic blowpipe",
             new Flow(560, "Death rune", -2L, 100L, -200L)), false);
         f.refresh();
-        LiveSnapshot.Recent row = f.recentOf(measured);
+        Live.Recent row = f.recentOf(measured);
         assertEquals("Toxic blowpipe", row.target);
 
         f.runLive(row, "Ignore this charge completely");
@@ -391,7 +391,7 @@ public class RemoveRowsFlowTest
         Transaction estimate = f.engine.add(estimatedCharge(NOW + 1_000L, "Trident of the Seas",
             new Flow(560, "Death rune", -1L, 100L, -100L)), false);
         f.refresh();
-        LiveSnapshot.Recent row = f.recentOf(estimate);
+        Live.Recent row = f.recentOf(estimate);
         assertEquals("Trident of the Seas", row.target);
         f.runLive(row, "Ignore this charge completely");
         String question = f.question();
@@ -455,7 +455,7 @@ public class RemoveRowsFlowTest
     {
         Fixture f = new Fixture();
         f.manager.setConfiguration(GpManagerConfig.GROUP, "ignoredItems", "Coins");
-        Transaction fee = f.engine.add(Tx.of(NOW + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC,
+        Transaction fee = f.engine.add(Tx.of(NOW + 1_000L, Kind.CONSUMPTION, Context.GENERIC,
             "Instance fee (bank)", true, List.of(new Flow(995, "Coins", -12_500L, 1L, -12_500L))), false);
         assertEquals("a Coins entry cannot hide a fee", Correction.AUTO, fee.correction());
         assertTrue(fee.counts());
@@ -465,7 +465,7 @@ public class RemoveRowsFlowTest
         Transaction bones = f.book("Dragon bones", 536, 1L, 100L);
         assertEquals(Correction.IGNORE, bones.correction());
 
-        Transaction mixed = f.engine.add(Tx.of(NOW + 2_000L, TransactionType.GAIN, Context.GENERIC, "", true,
+        Transaction mixed = f.engine.add(Tx.of(NOW + 2_000L, Kind.GAIN, Context.GENERIC, "", true,
             List.of(new Flow(536, "Dragon bones", 1L, 100L, 100L),
                 new Flow(995, "Coins", 50L, 1L, 50L))), false);
         assertEquals("a mixed receipt still books normally", Correction.AUTO, mixed.correction());
@@ -492,25 +492,25 @@ public class RemoveRowsFlowTest
 
     private static Transaction measuredCharge(long at, String weapon, Flow... flows)
     {
-        Transaction transaction = new Transaction(at, TransactionType.CONSUMPTION, Context.GENERIC,
+        Transaction transaction = new Transaction(at, Kind.CONSUMPTION, Context.GENERIC,
             GameData.msg("measuredCharge") + weapon, "Vorkath", true, List.of(flows),
             Confidence.CONFIRMED, "Measured Check difference for " + weapon + ".", null);
-        transaction.setAction(ActionKind.CAST);
+        transaction.setAction(Verb.CAST);
         return transaction;
     }
 
     private static Transaction estimatedCharge(long at, String weapon, Flow... flows)
     {
-        Transaction transaction = new Transaction(at, TransactionType.CONSUMPTION, Context.GENERIC,
+        Transaction transaction = new Transaction(at, Kind.CONSUMPTION, Context.GENERIC,
             GameData.msg("estimatedCharge") + weapon, "Vorkath", true, List.of(flows),
             Confidence.LIKELY, "Estimated", null);
-        transaction.setAction(ActionKind.CAST);
+        transaction.setAction(Verb.CAST);
         return transaction;
     }
 
     private static int ledgerCostGroups(Fixture fixture)
     {
-        return LedgerData.capture(fixture.engine, NOW + 5_000L, LedgerData.Entry.current()).cost.groups.size();
+        return Ledger.capture(fixture.engine, NOW + 5_000L, Ledger.Entry.current()).cost.groups.size();
     }
 
     private static List<String> labels(Table.Row row)
@@ -564,13 +564,13 @@ public class RemoveRowsFlowTest
         final ConfigManager manager = IsolatedConfigManager.create(null);
         final GpManagerConfig config = manager.getConfig(GpManagerConfig.class);
         final Engine engine = new Engine(deltas -> List.of(), new TransactionClassifier(), config);
-        final SidebarPanel panel;
+        final Sidebar panel;
 
         Fixture() throws Exception
         {
             JsonCodec.bind(new com.google.gson.Gson());
             engine.startCustom("Remove rows", NOW);
-            panel = onEdt(() -> new SidebarPanel(engine, config, null, null, null));
+            panel = onEdt(() -> new Sidebar(engine, config, null, null, null));
             panel.bindFilter(new RecentFilter()
             {
                 public boolean isFlowIncluded(Flow flow) { return true; }
@@ -594,7 +594,7 @@ public class RemoveRowsFlowTest
 
         Transaction book(String name, int item, long quantity, long unitPrice)
         {
-            return engine.add(Tx.of(NOW + 1_000L, TransactionType.GAIN, Context.GENERIC, "", true,
+            return engine.add(Tx.of(NOW + 1_000L, Kind.GAIN, Context.GENERIC, "", true,
                 List.of(new Flow(item, name, quantity, unitPrice, quantity * unitPrice))), false);
         }
 
@@ -602,7 +602,7 @@ public class RemoveRowsFlowTest
         {
             onEdt(() ->
             {
-                panel.openEntry(LedgerData.Entry.current());
+                panel.openEntry(Ledger.Entry.current());
                 panel.refreshNow();
                 return null;
             });
@@ -632,7 +632,7 @@ public class RemoveRowsFlowTest
             });
         }
 
-        void runLive(LiveSnapshot.Recent recent, String label) throws Exception
+        void runLive(Live.Recent recent, String label) throws Exception
         {
             onEdt(() ->
             {
@@ -646,14 +646,14 @@ public class RemoveRowsFlowTest
         {
             return onEdt(() ->
             {
-                LiveSnapshot.Recent recent = panel.snapshot.recent.stream()
+                Live.Recent recent = panel.snapshot.recent.stream()
                     .filter(candidate -> row.id().equals(candidate.receiptId)).findFirst().orElseThrow();
                 return panel.live.rowOf(recent).menu.stream().map(menu -> menu.label)
                     .collect(Collectors.toList());
             });
         }
 
-        LiveSnapshot.Recent recentOf(Transaction row) throws Exception
+        Live.Recent recentOf(Transaction row) throws Exception
         {
             return onEdt(() ->
             {

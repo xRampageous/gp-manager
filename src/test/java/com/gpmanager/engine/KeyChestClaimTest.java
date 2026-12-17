@@ -1,7 +1,7 @@
 package com.gpmanager;
 
 import com.google.gson.Gson;
-import com.gpmanager.SavedState.PendingClaim;
+import com.gpmanager.Save.PendingClaim;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -29,12 +29,12 @@ public class KeyChestClaimTest
             snapshot(ItemID.KONAR_KEY, 1L), 1_000L);
 
         assertNotNull(received);
-        assertEquals(TransactionType.TRANSFER, received.type());
+        assertEquals(Kind.TRANSFER, received.type());
         assertFalse(received.counts());
-        assertEquals(ActionKind.DEFERRED_CLAIM, received.action());
+        assertEquals(Verb.DEFERRED_CLAIM, received.action());
         assertEquals("Key held · Brimstone chest", received.note());
         assertEquals("Brimstone chest", received.activityName());
-        assertEquals(PriceSource.DEFERRED_CLAIM, received.flows().get(0).source());
+        assertEquals(Quote.DEFERRED_CLAIM, received.flows().get(0).source());
 
         engine.claims.chestClick("Open", "Brimstone chest");
         assertNull("menu click alone is not a claim",
@@ -49,7 +49,7 @@ public class KeyChestClaimTest
         Transaction contents = settle(engine, new Snapshot(afterOpen), 3_400L);
 
         assertNotNull(contents);
-        assertEquals(TransactionType.LOOT, contents.type());
+        assertEquals(Kind.LOOT, contents.type());
         assertTrue(contents.counts());
         assertEquals("Brimstone chest", contents.activityName());
         assertEquals(CONTENTS_PRICE, contents.net());
@@ -61,7 +61,7 @@ public class KeyChestClaimTest
         assertEquals(CONTENTS_PRICE, engine.metrics(5_200L).net);
 
         // Replay: a stale duplicate of the settled claim can never book again.
-        SavedState saved = engine.savedState();
+        Save saved = engine.savedState();
         List<PendingClaim> stale = new ArrayList<>();
         stale.add(new PendingClaim(received.id(), ItemID.KONAR_KEY, 1L,
             1_000L));
@@ -87,7 +87,7 @@ public class KeyChestClaimTest
         Transaction contents = settle(engine, new Snapshot(contentsSnapshot), 3_400L);
 
         assertNotNull(contents);
-        assertEquals(TransactionType.GAIN, contents.type());
+        assertEquals(Kind.GAIN, contents.type());
         assertFalse("unmeasured click cannot relabel an ordinary gain",
             "Brimstone chest".equals(contents.activityName()));
         assertTrue("the held key stays a durable unresolved claim", engine.pendingClaims().size() == 1
@@ -133,11 +133,11 @@ public class KeyChestClaimTest
         Transaction contents = settle(engine, new Snapshot(afterOpen), 1_600L);
 
         assertNotNull(contents);
-        assertEquals(TransactionType.LOOT, contents.type());
+        assertEquals(Kind.LOOT, contents.type());
         assertEquals("Crystal chest", contents.activityName());
         assertEquals(CONTENTS_PRICE - 18_000L, contents.net());
         assertEquals(-18_000L, flow(contents, ItemID.CRYSTAL_KEY).value);
-        assertEquals(PriceSource.GRAND_EXCHANGE, flow(contents, ItemID.CRYSTAL_KEY).source());
+        assertEquals(Quote.GRAND_EXCHANGE, flow(contents, ItemID.CRYSTAL_KEY).source());
         assertEquals(1, engine.session().transactions().size());
         assertTrue(engine.pendingClaims().isEmpty());
     }
@@ -150,7 +150,7 @@ public class KeyChestClaimTest
         Transaction receipt = settle(engine, snapshot(ItemID.CRYSTAL_KEY, 1L), 1_000L);
 
         assertNotNull(receipt);
-        assertEquals(TransactionType.GAIN, receipt.type());
+        assertEquals(Kind.GAIN, receipt.type());
         assertEquals(18_000L, receipt.net());
         assertTrue(engine.pendingClaims().isEmpty());
         assertNull(receipt.action());
@@ -196,8 +196,8 @@ public class KeyChestClaimTest
         assertEquals("one key remains unresolved", 1L, remainder.quantity());
 
         Gson gson = new Gson();
-        SavedState saved = engine.savedState();
-        SavedState savedCopy = gson.fromJson(gson.toJson(saved), SavedState.class);
+        Save saved = engine.savedState();
+        Save savedCopy = gson.fromJson(gson.toJson(saved), Save.class);
 
         Engine reloaded = engine(FixtureReads.empty());
         reloaded.restore(saved, 4_000L);
@@ -228,7 +228,7 @@ public class KeyChestClaimTest
         assertNull("replaying the already settled snapshot books nothing",
             settle(reloaded, new Snapshot(afterSecondOpen), 6_600L));
 
-        SavedState closedCopy = gson.fromJson(gson.toJson(reloaded.savedState()), SavedState.class);
+        Save closedCopy = gson.fromJson(gson.toJson(reloaded.savedState()), Save.class);
         Engine afterClose = engine(FixtureReads.empty());
         afterClose.restore(closedCopy, 7_200L);
         assertTrue("a settled claim never comes back", afterClose.pendingClaims().isEmpty());
@@ -322,7 +322,7 @@ public class KeyChestClaimTest
         assertFalse(row.contains("deferredClaimProvenance"));
         assertFalse(row.contains("chestName"));
 
-        SavedState state = gson.fromJson(gson.toJson(engine.savedState()), SavedState.class);
+        Save state = gson.fromJson(gson.toJson(engine.savedState()), Save.class);
         assertEquals(1, state.pendingClaims().size());
         assertEquals(received.id(), state.pendingClaims().get(0).claimId());
         assertEquals(ItemID.KONAR_KEY, state.pendingClaims().get(0).itemOrKeyId);
@@ -348,7 +348,7 @@ public class KeyChestClaimTest
                     : id == CONTENTS_ITEM ? "Test chest reward" : "Key";
                 flows.add(new Flow(id, name, delta.getValue(), price,
                     delta.getValue() * price,
-                    deferred ? PriceSource.DEFERRED_CLAIM : PriceSource.GRAND_EXCHANGE));
+                    deferred ? Quote.DEFERRED_CLAIM : Quote.GRAND_EXCHANGE));
             }
             return flows;
         }, new TransactionClassifier(), config);

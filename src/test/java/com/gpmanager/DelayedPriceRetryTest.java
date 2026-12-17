@@ -66,7 +66,7 @@ public class DelayedPriceRetryTest {
  }
 
  @Test public void pausedTrackingDoesNotConsumeRetryAttempts(){
-  var h=new DelayedPriceFixture();var row=h.sip();freshQueue(h,row);h.engine.session().pause(START+5000,PauseReason.MANUAL);h.ready();tick(h,START+60000);
+  var h=new DelayedPriceFixture();var row=h.sip();freshQueue(h,row);h.engine.session().pause(START+5000,Pause.MANUAL);h.ready();tick(h,START+60000);
   assertTrue(ReviewRules.needsReview(row));assertEquals(0,h.engine.doseRetries.peek().attempts);
  }
  @Test public void exhaustedReviewsWaitForTheNextProfileLoad(){
@@ -79,7 +79,7 @@ public class DelayedPriceRetryTest {
   h.engine.valuation=new FlowValuator(){
    public List<Flow> value(Map<Integer,Long> changes){return h.service.value(changes);}
    public List<Flow> value(Map<Integer,Long> changes,long at){return h.service.value(changes,at);}
-   public List<Flow> normalizeConsumedFlows(List<Flow> flows,ActionKind action,long at){calls[0]++;return h.service.normalizeConsumedFlows(flows,action,at);}
+   public List<Flow> normalizeConsumedFlows(List<Flow> flows,Verb action,long at){calls[0]++;return h.service.normalizeConsumedFlows(flows,action,at);}
   };
   h.engine.retryDose(START+60000);assertFalse(ReviewRules.needsReview(row));assertEquals(1,calls[0]);
  }

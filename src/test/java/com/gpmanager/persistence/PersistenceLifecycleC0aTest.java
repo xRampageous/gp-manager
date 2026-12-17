@@ -22,9 +22,9 @@ import static org.junit.Assert.assertTrue;
 /** C0a lifecycle proofs: lifecycle callbacks enqueue and never wait for disk. */
 public class PersistenceLifecycleC0aTest
 {
-    private static final TrackingIdentity ALICE = new TrackingIdentity("rsprofile.alice", TrackingIdentity.ACCOUNT_HASH_INVALID);
+    private static final Identity ALICE = new Identity("rsprofile.alice", -1);
 
-    private static final class FailingRepository extends SessionRepository
+    private static final class FailingRepository extends Repository
     {
         private final CountDownLatch entered;
         private final CountDownLatch release;
@@ -80,7 +80,7 @@ public class PersistenceLifecycleC0aTest
         Path directory = temporary.newFolder().toPath();
         CountDownLatch entered = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
-        SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), false)
+        Repository repository = new Repository(new Gson(), FilepathTestSupport.root(directory), false)
         {
             @Override
             public boolean save(WriteIntent intent)
@@ -137,10 +137,10 @@ public class PersistenceLifecycleC0aTest
         Path directory = temporary.newFolder().toPath();
         CountDownLatch entered = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
-        SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), true)
+        Repository repository = new Repository(new Gson(), FilepathTestSupport.root(directory), true)
         {
             @Override
-            public synchronized SavedState load()
+            public synchronized Save load()
             {
                 entered.countDown();
                 try
@@ -195,10 +195,10 @@ public class PersistenceLifecycleC0aTest
         CountDownLatch entered = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
         AtomicBoolean gateLoad = new AtomicBoolean(false);
-        SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), true)
+        Repository repository = new Repository(new Gson(), FilepathTestSupport.root(directory), true)
         {
             @Override
-            public synchronized SavedState load()
+            public synchronized Save load()
             {
                 if (gateLoad.get())
                 {
@@ -223,7 +223,7 @@ public class PersistenceLifecycleC0aTest
             deltas -> Collections.emptyList(), new TransactionClassifier(), new GpManagerConfig() {});
         Persistence coordinator = new Persistence(
             null, null, repository, writer, engine);
-        TrackingIdentity bob = new TrackingIdentity("rsprofile.bob", TrackingIdentity.ACCOUNT_HASH_INVALID);
+        Identity bob = new Identity("rsprofile.bob", -1);
         ExecutorService caller = Executors.newSingleThreadExecutor();
         try
         {
@@ -262,10 +262,10 @@ public class PersistenceLifecycleC0aTest
         CountDownLatch entered = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
         AtomicBoolean gateLoad = new AtomicBoolean(false);
-        SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), true)
+        Repository repository = new Repository(new Gson(), FilepathTestSupport.root(directory), true)
         {
             @Override
-            public synchronized SavedState load()
+            public synchronized Save load()
             {
                 if (gateLoad.get())
                 {
@@ -299,7 +299,7 @@ public class PersistenceLifecycleC0aTest
             deltas -> Collections.emptyList(), new TransactionClassifier(), new GpManagerConfig() {});
         Persistence coordinator = new Persistence(
             null, null, repository, writer, engine);
-        TrackingIdentity bob = new TrackingIdentity("rsprofile.bob", TrackingIdentity.ACCOUNT_HASH_INVALID);
+        Identity bob = new Identity("rsprofile.bob", -1);
         ExecutorService caller = Executors.newSingleThreadExecutor();
         CountDownLatch shutdownReturned = new CountDownLatch(1);
         try
@@ -343,13 +343,13 @@ public class PersistenceLifecycleC0aTest
     public void ownerRoundTripKeepsEachProfileLineageIsolated() throws Exception
     {
         Path directory = temporary.newFolder().toPath();
-        SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), true);
+        Repository repository = new Repository(new Gson(), FilepathTestSupport.root(directory), true);
         PersistenceWriter writer = new PersistenceWriter(repository);
         Engine engine = new Engine(
             deltas -> Collections.emptyList(), new TransactionClassifier(), new GpManagerConfig() {});
         Persistence coordinator = new Persistence(
             null, null, repository, writer, engine);
-        TrackingIdentity bob = new TrackingIdentity("rsprofile.bob", TrackingIdentity.ACCOUNT_HASH_INVALID);
+        Identity bob = new Identity("rsprofile.bob", -1);
         try
         {
             assertTrue(coordinator.switchIdentity(ALICE, true));
@@ -386,7 +386,7 @@ public class PersistenceLifecycleC0aTest
             deltas -> Collections.emptyList(), new TransactionClassifier(), new GpManagerConfig() {});
         Persistence coordinator = new Persistence(
             null, null, repository, writer, engine);
-        TrackingIdentity bob = new TrackingIdentity("rsprofile.bob", TrackingIdentity.ACCOUNT_HASH_INVALID);
+        Identity bob = new Identity("rsprofile.bob", -1);
         try
         {
             assertTrue(coordinator.switchIdentity(ALICE, true));
@@ -403,7 +403,7 @@ public class PersistenceLifecycleC0aTest
             assertTrue(coordinator.switchIdentity(bob, true));
             engine.ensureSession(2_000L);
             engine.freePlay().rename("Bob");
-            SaveStatus bobStatus = writer.status();
+            Status bobStatus = writer.status();
             Path bobPrimary = FilepathTestSupport.path(repository.dataDir().joinSegment("sessions.json"));
 
             release.countDown();
@@ -421,10 +421,10 @@ public class PersistenceLifecycleC0aTest
         }
     }
 
-    private static SavedState state(String name, long revision)
+    private static Save state(String name, long revision)
     {
-        SavedState state = new SavedState(
-            new Session(name, 1_000L, SessionMode.GENERAL), null, Collections.emptyList());
+        Save state = new Save(
+            new Session(name, 1_000L, Mode.GENERAL), null, Collections.emptyList());
         state.setRevision(revision);
         return state;
     }

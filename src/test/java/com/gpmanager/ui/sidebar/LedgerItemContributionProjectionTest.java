@@ -17,10 +17,10 @@ public class LedgerItemContributionProjectionTest
         Flow remainingDose = new Flow(139, "Prayer potion(3)", 1L, 60, 60L);
         Flow companionGain = new Flow(1942, "Potato", 1L, 25, 25L);
         Transaction transaction = new Transaction(10_000L,
-            TransactionType.CONSUMPTION, Context.GENERIC, "", "Vorkath", true,
+            Kind.CONSUMPTION, Context.GENERIC, "", "Vorkath", true,
             Arrays.asList(consumedDose, remainingDose, companionGain),
             Confidence.CONFIRMED, "Drink evidence", null);
-        transaction.setAction(ActionKind.DRINK);
+        transaction.setAction(Verb.DRINK);
 
         List<Contribution> contributions = Contribution.project(transaction);
         assertEquals("one normalized potion plus the unrelated gain", 2, contributions.size());
@@ -44,7 +44,7 @@ public class LedgerItemContributionProjectionTest
     public void partialFoodNormalizesButDecantAndAmbiguousPairsStayRaw()
     {
         Transaction pizza = transaction(new Flow(1, "Whole pizza", -1L, 500, -500L),
-            new Flow(1, "Half pizza", 1L, 250, 250L), ActionKind.EAT);
+            new Flow(1, "Half pizza", 1L, 250, 250L), Verb.EAT);
         List<Contribution> food = Contribution.project(pizza);
         assertEquals(1, food.size());
         assertTrue(food.get(0).dose);
@@ -56,8 +56,8 @@ public class LedgerItemContributionProjectionTest
             new Flow(139, "Prayer potion(2)", 1L, 100, 100L),
             new Flow(139, "Prayer potion(2)", 1L, 100, 100L));
         assertFalse("dose conserving changes do not form consume pairs",
-            ActionReader.doseStep(decantFlows));
-        Transaction decant = transaction(decantFlows, ActionKind.DECANT);
+            Verbs.doseStep(decantFlows));
+        Transaction decant = transaction(decantFlows, Verb.DECANT);
         assertTrue(Contribution.project(decant).stream()
             .noneMatch((itemData -> itemData.dose)));
 
@@ -65,8 +65,8 @@ public class LedgerItemContributionProjectionTest
             new Flow(2434, "Prayer potion(4)", -1L, 400, -400L),
             new Flow(139, "Prayer potion(3)", 1L, 300, 300L),
             new Flow(139, "Prayer potion(3)", 1L, 300, 300L));
-        assertFalse("ambiguous remainders fail closed", ActionReader.doseStep(ambiguous));
-        Transaction ambiguousDrink = transaction(ambiguous, ActionKind.DRINK);
+        assertFalse("ambiguous remainders fail closed", Verbs.doseStep(ambiguous));
+        Transaction ambiguousDrink = transaction(ambiguous, Verb.DRINK);
         assertTrue(Contribution.project(ambiguousDrink).stream()
             .noneMatch((itemData -> itemData.dose)));
     }
@@ -77,7 +77,7 @@ public class LedgerItemContributionProjectionTest
         Transaction decant = transaction(Arrays.asList(
             new Flow(2434, "Prayer potion(4)", -1L, 3600, -3600L),
             new Flow(139, "Prayer potion(3)", 1L, 2600, 2600L),
-            new Flow(143, "Prayer potion(1)", 1L, 1000, 1000L)), ActionKind.DECANT);
+            new Flow(143, "Prayer potion(1)", 1L, 1000, 1000L)), Verb.DECANT);
         assertEquals(3600L, Accounting.transaction(decant).income);
         assertEquals(3600L, Accounting.transaction(decant).cost);
         assertTrue(Contribution.project(decant).stream()
@@ -88,8 +88,8 @@ public class LedgerItemContributionProjectionTest
     public void conflictingQuoteSourcesDoNotNormalizeAPair()
     {
         Transaction mixed = transaction(
-            new Flow(2434, "Prayer potion(4)", -1L, 3600, -3600L, PriceSource.GRAND_EXCHANGE),
-            new Flow(139, "Prayer potion(3)", 1L, 2600, 2600L, PriceSource.MANUAL_OVERRIDE), ActionKind.DRINK);
+            new Flow(2434, "Prayer potion(4)", -1L, 3600, -3600L, Quote.GRAND_EXCHANGE),
+            new Flow(139, "Prayer potion(3)", 1L, 2600, 2600L, Quote.MANUAL_OVERRIDE), Verb.DRINK);
         assertEquals(2600L, Accounting.transaction(mixed).income);
         assertEquals(3600L, Accounting.transaction(mixed).cost);
         assertTrue(Contribution.project(mixed).stream()
@@ -99,23 +99,23 @@ public class LedgerItemContributionProjectionTest
     @Test
     public void processingRowWithDrinkMetadataDoesNotNormalizeLastDose()
     {
-        Transaction processing = new Transaction(10_000L, TransactionType.PROCESSING,
+        Transaction processing = new Transaction(10_000L, Kind.PROCESSING,
             Context.PRODUCTION, "", "Herblore", true,
             List.of(new Flow(143, "Prayer potion(1)", -1L, 1000, -1000L)),
             Confidence.CONFIRMED, "", null);
-        processing.setAction(ActionKind.DRINK);
+        processing.setAction(Verb.DRINK);
         assertFalse(Contribution.project(processing).get(0).dose);
     }
 
-    private static Transaction transaction(Flow first, Flow second, ActionKind kind)
+    private static Transaction transaction(Flow first, Flow second, Verb kind)
     {
         return transaction(Arrays.asList(first, second), kind);
     }
 
-    private static Transaction transaction(List<Flow> flows, ActionKind kind)
+    private static Transaction transaction(List<Flow> flows, Verb kind)
     {
         Transaction transaction = new Transaction(10_000L,
-            TransactionType.CONSUMPTION, Context.GENERIC, "", "Vorkath", true, flows,
+            Kind.CONSUMPTION, Context.GENERIC, "", "Vorkath", true, flows,
             Confidence.CONFIRMED, "partial consume test", null);
         transaction.setAction(kind);
         return transaction;

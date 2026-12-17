@@ -60,9 +60,9 @@ public class InteractionContextTrackerTest
         assertTrue("the tracker still records the raw target", harness.tracker.rawPvmContext());
         assertFalse("the activity presentation stays gated", harness.tracker.pvmContext());
         assertEquals("nothing is published with detection off", "", harness.last());
-        assertEquals(GpManagerPlugin.DeathOutcome.TRACK_PVM_RECLAIM,
+        assertEquals(GpManagerPlugin.Death.TRACK_PVM_RECLAIM,
             GpManagerPlugin.deathOutcome(true, 0, false, harness.tracker.rawPvmContext(),
-                PvpContext.DANGEROUS_PVP));
+                Pvp.DANGEROUS_PVP));
     }
 
     @Test
@@ -105,7 +105,7 @@ public class InteractionContextTrackerTest
         private final Engine engine;
         private final Client client;
         private final Player local;
-        private final InteractionContextTracker tracker;
+        private final Interactions tracker;
         private String published = "";
 
         Harness()
@@ -151,7 +151,7 @@ public class InteractionContextTrackerTest
                             return null;
                     }
                 });
-            tracker = new InteractionContextTracker(client, engine, config);
+            tracker = new Interactions(client, engine, config);
             tracker.bindPresentation(() -> true, (name, combat) -> published = name == null ? "" : name);
         }
 

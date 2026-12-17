@@ -1,6 +1,6 @@
 package com.gpmanager;
 
-import com.gpmanager.GpManagerConfig.Retention;
+import com.gpmanager.GpManagerConfig.Keep;
 
 import com.google.gson.Gson;
 import java.io.IOException;
@@ -95,32 +95,32 @@ public class RetentionCompactionSoakTest
         line("fixture_utc_days=" + DAYS);
         line("fixture_pk_encounters=" + (truth.kills + truth.deaths));
 
-        SavedState fullState = state(fixture, true);
+        Save fullState = state(fixture, true);
         String fullJson = GSON.toJson(fullState);
         line("uncompacted_json_bytes=" + fullJson.getBytes(StandardCharsets.UTF_8).length);
 
         // Uncompacted save/load through the repository: the 10k+ profile round trip and its cost.
         Path uncompactedDir = folder.newFolder("uncompacted").toPath();
-        SessionRepository uncompacted = new SessionRepository(GSON,
+        Repository uncompacted = new Repository(GSON,
             FilepathTestSupport.root(uncompactedDir), false);
         long t = System.nanoTime();
         assertTrue(PersistenceProbe.saveWithRetry(uncompacted, copy(fullJson), "uncompacted save"));
         line("uncompacted_save_ms=" + ms(t));
         t = System.nanoTime();
-        SavedState loadedFull = uncompacted.load();
+        Save loadedFull = uncompacted.load();
         line("uncompacted_load_ms=" + ms(t));
         assertEquals(truth.sessions, loadedFull.history().size());
         line("uncompacted_dir_bytes=" + dirSize(uncompactedDir));
 
         // Every shipping window compacts the same fixture and reconciles exactly.
-        for (Retention period : Retention.values())
+        for (Keep period : Keep.values())
         {
             verifyWindow(period, fullJson, truth);
         }
         // Legacy Forever migrates to 365 days (charter L); the enum read is the migration.
 
         // The default 90-day window carries the lifetime, merge, CSV and reload soak.
-        Engine engine = engine(Retention.DAYS_90);
+        Engine engine = engine(Keep.DAYS_90);
         t = System.nanoTime();
         engine.restore(copy(fullJson), NOW);
         line("restore_and_compact_90d_ms=" + ms(t));
@@ -137,7 +137,7 @@ public class RetentionCompactionSoakTest
 
     // ── windows ───────────────────────────────────────────────────────────────
 
-    private void verifyWindow(Retention period, String fullJson, Truth truth)
+    private void verifyWindow(Keep period, String fullJson, Truth truth)
     {
         int days = period.getDays();
         Engine engine = engine(period);
@@ -205,7 +205,7 @@ public class RetentionCompactionSoakTest
         assertEquals(truth.kills, pvp.kills);
         assertEquals(truth.deaths, pvp.deaths);
         assertEquals("best kill survives compaction", truth.bestKill, pvp.bestKill);
-        Engine reloaded = engine(Retention.DAYS_90);
+        Engine reloaded = engine(Keep.DAYS_90);
         reloaded.restore(copy(GSON.toJson(engine.savedState())), NOW);
         AllTime afterReload = new AllTime();
         afterReload.addPvp(reloaded.sessions());
@@ -242,7 +242,7 @@ public class RetentionCompactionSoakTest
 
     private void verifyPendingClaim(Engine engine, Truth truth, String when)
     {
-        List<SavedState.PendingClaim> claims = engine.pendingClaims();
+        List<Save.PendingClaim> claims = engine.pendingClaims();
         assertEquals("the unresolved claim is neither lost nor duplicated " + when, 1, claims.size());
         assertEquals(PENDING_CLAIM_ROW, claims.get(0).claimId());
         Session owner = null;
@@ -304,7 +304,7 @@ public class RetentionCompactionSoakTest
     private void verifyRepeatedSaveReload(Engine seed, Truth truth) throws IOException, InterruptedException
     {
         Path directory = folder.newFolder("reload").toPath();
-        SessionRepository repository = new SessionRepository(GSON,
+        Repository repository = new Repository(GSON,
             FilepathTestSupport.root(directory), false);
         Engine engine = seed;
         String fingerprint = fingerprint(engine);
@@ -317,7 +317,7 @@ public class RetentionCompactionSoakTest
         for (int round = 0; round < rounds; round++)
         {
             long t = System.nanoTime();
-            SavedState state = engine.savedState();
+            Save state = engine.savedState();
             assertTrue("save round " + round,
                 PersistenceProbe.saveWithRetry(repository, state, "save round " + round));
             saveNs += System.nanoTime() - t;
@@ -326,11 +326,11 @@ public class RetentionCompactionSoakTest
             minBytes = Math.min(minBytes, bytes);
             maxBytes = Math.max(maxBytes, bytes);
             t = System.nanoTime();
-            SavedState loaded = repository.load();
+            Save loaded = repository.load();
             loadNs += System.nanoTime() - t;
-            assertEquals(SavedState.CURRENT_SCHEMA_VERSION, loaded.schemaVersion);
+            assertEquals(Save.CURRENT_SCHEMA_VERSION, loaded.schemaVersion);
             assertEquals(round + 1L, loaded.revision);
-            engine = engine(Retention.DAYS_90);
+            engine = engine(Keep.DAYS_90);
             t = System.nanoTime();
             engine.restore(loaded, NOW + round);
             restoreNs += System.nanoTime() - t;
@@ -378,14 +378,14 @@ public class RetentionCompactionSoakTest
             boolean pk = day % 10 == 5 || day == DAYS - 90;
             long start = BASE + day * DAY + 3_600_000L;
             Session session = new Session(pk ? "PK trip " + day : "Day " + day, start,
-                SessionMode.AUTO);
+                Mode.AUTO);
             session.setActivityHint(pk ? "PKing" : "Woodcutting");
             long logsQuantity = dayLogsQuantity(day);
             String splitTarget = null;
             String ignoreTarget = null;
             for (int i = 0; i < 7; i++)
             {
-                Transaction loot = row(start + (i + 1) * 60_000L, TransactionType.LOOT, Context.LOOT,
+                Transaction loot = row(start + (i + 1) * 60_000L, Kind.LOOT, Context.LOOT,
                     "Woodcutting", true, Confidence.CONFIRMED,
                     new Flow(LOGS, "Logs", logsQuantity, 39, logsQuantity * 39L));
                 session.addTransaction(loot, 100_000, false);
@@ -393,13 +393,13 @@ public class RetentionCompactionSoakTest
                 if (i == 2) ignoreTarget = loot.id();
                 session.recordAction("Woodcutting");
             }
-            session.addTransaction(row(start + 8 * 60_000L, TransactionType.CONSUMPTION, Context.GENERIC,
+            session.addTransaction(row(start + 8 * 60_000L, Kind.CONSUMPTION, Context.GENERIC,
                 "Woodcutting", true, Confidence.CONFIRMED,
                 new Flow(SHARK, "Shark", -2L, 385, -770L)), 100_000, false);
-            session.addTransaction(row(start + 9 * 60_000L, TransactionType.UNCERTAIN, Context.GENERIC,
+            session.addTransaction(row(start + 9 * 60_000L, Kind.UNCERTAIN, Context.GENERIC,
                 "Woodcutting", false, Confidence.UNCERTAIN,
                 new Flow(COINS, "Coins", 1_000L, 1, 1_000L)), 100_000, false);
-            session.addTransaction(row(start + 10 * 60_000L, TransactionType.LOOT, Context.LOOT,
+            session.addTransaction(row(start + 10 * 60_000L, Kind.LOOT, Context.LOOT,
                 "Woodcutting", true, Confidence.LIKELY,
                 new Flow(UNPRICED, "Abyssal whip", 1L, 0, 0L)), 100_000, false);
             if (day % 3 == 0) assertTrue(FixtureReads.correct(session, ignoreTarget, Correction.IGNORE, "Not mine"));
@@ -407,7 +407,7 @@ public class RetentionCompactionSoakTest
             if (day % 3 == 2) assertTrue(session.splitItem(splitTarget, LOGS, logsQuantity / 2, "half"));
             if (day == 3)
             {
-                Transaction audit = row(start + 13 * 60_000L, TransactionType.ADJUSTMENT, Context.PK_LOOT,
+                Transaction audit = row(start + 13 * 60_000L, Kind.ADJUSTMENT, Context.PK_LOOT,
                     "Loot key audit", false, Confidence.CONFIRMED,
                     new Flow(KEY, "Loot key", 1L, 0, 0L));
                 PENDING_CLAIM_ROW = audit.id();
@@ -415,7 +415,7 @@ public class RetentionCompactionSoakTest
             }
             if (day == 4)
             {
-                Transaction settlement = row(start + 13 * 60_000L, TransactionType.PK_LOOT, Context.PK_LOOT,
+                Transaction settlement = row(start + 13 * 60_000L, Kind.PK_LOOT, Context.PK_LOOT,
                     "Loot key chest", true, Confidence.CONFIRMED,
                     new Flow(COINS, "Coins", 5_000L, 1, 5_000L));
                 settlement.setSourceClaimId(SETTLED_CLAIM_ID);
@@ -425,13 +425,13 @@ public class RetentionCompactionSoakTest
             {
                 long killAt = start + 20 * 60_000L;
                 String kill = session.addEncounter(true);
-                Transaction loot = row(killAt + 1_000L, TransactionType.PK_LOOT, Context.PK_LOOT, "PKing", true,
+                Transaction loot = row(killAt + 1_000L, Kind.PK_LOOT, Context.PK_LOOT, "PKing", true,
                     Confidence.CONFIRMED, new Flow(COINS, "Coins", 50_000L + (DAYS - day) * 10L, 1, 50_000L + (DAYS - day) * 10L));
                 session.addTransaction(loot, 100_000, false);
                 session.attachToEncounter(loot.id(), kill, false);
                 long deathAt = start + 12L * 3_600_000L;
                 String death = session.addEncounter(false);
-                Transaction loss = row(deathAt + 1_000L, TransactionType.PK_DEATH_LOSS, Context.PK_DEATH, "PKing", true,
+                Transaction loss = row(deathAt + 1_000L, Kind.PK_DEATH_LOSS, Context.PK_DEATH, "PKing", true,
                     Confidence.CONFIRMED, new Flow(SHARK, "Shark", -(80L + day % 7), 385, -(80L + day % 7) * 385L));
                 session.addTransaction(loss, 100_000, false);
                 session.attachToEncounter(loss.id(), death, false);
@@ -447,7 +447,7 @@ public class RetentionCompactionSoakTest
         return 20L + day % 7;
     }
 
-    private static Transaction row(long at, TransactionType type, Context context, String activity,
+    private static Transaction row(long at, Kind type, Context context, String activity,
         boolean counted, Confidence confidence, Flow flow)
     {
         return new Transaction(at, type, context, type.name().toLowerCase(Locale.ROOT), activity, counted,
@@ -464,13 +464,13 @@ public class RetentionCompactionSoakTest
             truth.sessionMoney.put(session.name(), new long[] {metrics.income, metrics.cost, metrics.net, metrics.elapsed});
             long compactedRevenue = 0L;
             long compactedCosts = 0L;
-            long cutoff = NOW - Retention.DAYS_90.getDays() * DAY;
+            long cutoff = NOW - Keep.DAYS_90.getDays() * DAY;
             for (Transaction row : session.transactions())
             {
                 if (row.timestamp >= cutoff
                     || row.id().equals(PENDING_CLAIM_ROW)
                     || SETTLED_CLAIM_ID.equals(row.claimId())
-                    || row.type() == TransactionType.TRANSFER
+                    || row.type() == Kind.TRANSFER
                     || !row.counts())
                 {
                     continue;
@@ -501,35 +501,35 @@ public class RetentionCompactionSoakTest
         return truth;
     }
 
-    private static SavedState state(List<Session> sessions, boolean withClaims)
+    private static Save state(List<Session> sessions, boolean withClaims)
     {
         List<Session> newestFirst = new ArrayList<>(sessions);
         Collections.reverse(newestFirst);
-        SavedState state = new SavedState(null, null, newestFirst);
-        state.setSchemaVersion(SavedState.CURRENT_SCHEMA_VERSION);
+        Save state = new Save(null, null, newestFirst);
+        state.setSchemaVersion(Save.CURRENT_SCHEMA_VERSION);
         state.setProfileTimeZoneId("UTC");
         state.setSavedAtEpochMillis(NOW);
         if (!withClaims) return state;
-        List<SavedState.PendingClaim> claims = new ArrayList<>();
-        claims.add(new SavedState.PendingClaim(PENDING_CLAIM_ROW, KEY, 1L,
+        List<Save.PendingClaim> claims = new ArrayList<>();
+        claims.add(new Save.PendingClaim(PENDING_CLAIM_ROW, KEY, 1L,
             BASE + 3 * DAY));
-        claims.add(new SavedState.PendingClaim(SETTLED_CLAIM_ID, KEY, 1L,
+        claims.add(new Save.PendingClaim(SETTLED_CLAIM_ID, KEY, 1L,
             BASE + 4 * DAY));
         state.setPendingClaims(claims);
         return state;
     }
 
-    private static SavedState copy(String json)
+    private static Save copy(String json)
     {
-        return GSON.fromJson(json, SavedState.class);
+        return GSON.fromJson(json, Save.class);
     }
 
-    private static Engine engine(Retention period)
+    private static Engine engine(Keep period)
     {
         GpManagerConfig config = new GpManagerConfig()
         {
             @Override public int maxHistorySessions() { return 5_000; }
-            @Override public Retention receiptRetentionDays() { return period; }
+            @Override public Keep receiptRetentionDays() { return period; }
         };
         return new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), config);
     }

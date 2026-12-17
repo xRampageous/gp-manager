@@ -38,11 +38,11 @@ public class AllRaidChestMatrixTest {
                     default:return null;
                 }
             });
-            plugin.containers=new SnapshotFactory(plugin.client,null);
+            plugin.containers=new Snapshots(plugin.client,null);
             plugin.targets=GpManagerPluginProbe.tracker(plugin.client,engine,plugin.config);
             plugin.charges=new ChargeIntake(plugin.client,null,plugin.config,engine,null);
         }
-        @Override void observe(){plugin.onLootReceived(new LootReceived(RaidHistory.RULES.get(kind)[1],0,
+        @Override void observe(){plugin.onLootReceived(new LootReceived(Raids.RULES.get(kind)[1],0,
                 LootRecordType.EVENT,List.of(new ItemStack(FracturedArchiveReadinessTest.SHARD,50)),1,null));}
         void click(String field){plugin.onMenuOptionClicked(button(kind,field));}
         @Override void shrink(int q){items=q==0?new Item[0]:new Item[]{new Item(FracturedArchiveReadinessTest.SHARD,q)};
@@ -56,9 +56,9 @@ public class AllRaidChestMatrixTest {
         final String[] rule;
         String run;
         Native(int kind,int mode){
-            this.kind=kind;this.mode=mode;rule=RaidHistory.RULES.get(kind);
+            this.kind=kind;this.mode=mode;rule=Raids.RULES.get(kind);
             f.nativeRaids.pulse(f.now());inside(true);f.tick++;f.nativeRaids.pulse(f.now());
-            assertNotNull(f.engine.raids.active);assertEquals(kind,RaidHistory.kind(f.engine.raids.active.id));
+            assertNotNull(f.engine.raids.active);assertEquals(kind,Raids.kind(f.engine.raids.active.id));
             run=f.engine.raids.active.id;
             String[] counters=rule[11].split(",");int index=kind==0||kind==1?mode:kind==2?mode:0;
             f.vars.put(Integer.parseInt(counters[index]),1);f.tick++;f.nativeRaids.pulse(f.now());
@@ -79,7 +79,7 @@ public class AllRaidChestMatrixTest {
             f.widgets.add(GROUP[kind]<<16);f.containers.put(INV[kind],f.chest(50));}
         void click(String field){open();f.nativeRaids.menu(button(kind,field),f.now());assertNotNull(f.nativeRaids.request);}
         void shrink(int remaining){f.containers.put(INV[kind],f.chest(remaining));f.nativeRaids.container(INV[kind],f.containers.get(INV[kind]));}
-        Transaction receipt(long q){return f.row(565,q,100,TransactionType.LOOT);}
+        Transaction receipt(long q){return f.row(565,q,100,Kind.LOOT);}
         void booked(Transaction row,boolean bank){f.nativeRaids.booked(row,bank,bank?INV[kind]:0);}
         long all(){var view=f.engine.savedSession("raid:all");return view.view().scope(List.of(view.session)).net;}
     }
@@ -169,7 +169,7 @@ public class AllRaidChestMatrixTest {
     @Test public void zeroValueUntradeablesStillConfirmACollectionWithoutInventingMoney(){
         for(int kind=0;kind<4;kind++){
             var n=new Native(kind,0);n.click("INVENTORY");n.f.inv();n.shrink(0);
-            var row=n.f.row(565,50,0,TransactionType.LOOT);n.booked(row,false);
+            var row=n.f.row(565,50,0,Kind.LOOT);n.booked(row,false);
             assertEquals(n.run,row.flows().get(0).raid);assertEquals(0,n.all());assertTrue(n.f.engine.raids.find(n.run).claimed);}
     }
     @Test public void midRaidSuppliesAndPrivateStorageAreNotRewardChestCollection(){

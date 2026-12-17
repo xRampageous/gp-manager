@@ -35,10 +35,10 @@ public final class PkProfitSimulation
 
     private static void pkWin()
     {
-        Session session = new Session("PK win", 0L, SessionMode.AUTO);
+        Session session = new Session("PK win", 0L, Mode.AUTO);
         Transaction supplies = transaction(
             1_000L,
-            TransactionType.CONSUMPTION,
+            Kind.CONSUMPTION,
             Context.GENERIC,
             "PK supplies",
             Arrays.asList(
@@ -53,7 +53,7 @@ public final class PkProfitSimulation
 
         Transaction loot = transaction(
             11_000L,
-            TransactionType.PK_LOOT,
+            Kind.PK_LOOT,
             Context.PK_LOOT,
             "PK loot",
             Collections.singletonList(SimulationSupport.gain(10001, 1L)));
@@ -66,29 +66,29 @@ public final class PkProfitSimulation
         SimulationSupport.equal(780_000L, money[0], "PK loot revenue");
         SimulationSupport.equal(738_000L, money[2], "PK win net");
         SimulationSupport.equal(738_000L, session.bestKill(), "best kill");
-        SimulationSupport.equal(TransactionType.PK_SUPPLY_COST, supplies.original(), "retrospective supply type");
+        SimulationSupport.equal(Kind.PK_SUPPLY_COST, supplies.original(), "retrospective supply type");
     }
 
     private static void pkDeath()
     {
-        Session session = new Session("PK death", 0L, SessionMode.AUTO);
+        Session session = new Session("PK death", 0L, Mode.AUTO);
         String death = session.addEncounter(false);
 
         Transaction supplies = transaction(
             18_000L,
-            TransactionType.PK_SUPPLY_COST,
+            Kind.PK_SUPPLY_COST,
             Context.PK_DEATH,
             "Supplies consumed before death",
             Collections.singletonList(SimulationSupport.valuedFlow(11001, "PK supplies", -1L, 38_000)));
         Transaction risk = transaction(
             20_000L,
-            TransactionType.PK_DEATH_LOSS,
+            Kind.PK_DEATH_LOSS,
             Context.PK_DEATH,
             "Unprotected items lost",
             Collections.singletonList(SimulationSupport.cost(10002, 1L)));
         Transaction fee = transaction(
             20_500L,
-            TransactionType.CONSUMPTION,
+            Kind.CONSUMPTION,
             Context.PK_DEATH,
             "Reclaim fee",
             Collections.singletonList(SimulationSupport.cost(10003, 1L)));
@@ -109,13 +109,13 @@ public final class PkProfitSimulation
 
     private static void lootKeyLifecycle()
     {
-        Session session = new Session("Loot key", 0L, SessionMode.AUTO);
+        Session session = new Session("Loot key", 0L, Mode.AUTO);
         String kill = session.addEncounter(true);
 
         Transaction keyReceipt = Tx.of(
             10_000L,
             10_000L,
-            TransactionType.TRANSFER,
+            Kind.TRANSFER,
             Context.PK_LOOT,
             "Loot key received - value deferred",
             "PKing",
@@ -126,7 +126,7 @@ public final class PkProfitSimulation
 
         Transaction contents = transaction(
             30_000L,
-            TransactionType.PK_LOOT,
+            Kind.PK_LOOT,
             Context.PK_LOOT,
             "Loot key opened",
             Collections.singletonList(SimulationSupport.gain(10001, 1L)));
@@ -136,7 +136,7 @@ public final class PkProfitSimulation
         Transaction keyRemoval = Tx.of(
             30_000L,
             30_000L,
-            TransactionType.TRANSFER,
+            Kind.TRANSFER,
             Context.PK_LOOT,
             "Loot key consumed - value already deferred",
             "PKing",
@@ -153,18 +153,18 @@ public final class PkProfitSimulation
 
     private static void partialLootPickup()
     {
-        Session session = new Session("Partial pickup", 0L, SessionMode.AUTO);
+        Session session = new Session("Partial pickup", 0L, Mode.AUTO);
         String kill = session.addEncounter(true);
 
         Transaction firstPickup = transaction(
             11_000L,
-            TransactionType.PK_LOOT,
+            Kind.PK_LOOT,
             Context.PK_LOOT,
             "Partial PK loot 1",
             Collections.singletonList(SimulationSupport.valuedFlow(12001, "First pickup", 1L, 300_000)));
         Transaction secondPickup = transaction(
             14_000L,
-            TransactionType.PK_LOOT,
+            Kind.PK_LOOT,
             Context.PK_LOOT,
             "Partial PK loot 2",
             Collections.singletonList(SimulationSupport.valuedFlow(12002, "Second pickup", 1L, 480_000)));
@@ -179,17 +179,17 @@ public final class PkProfitSimulation
 
     private static void multipleKillsBeforeBanking()
     {
-        Session session = new Session("Multi-kill", 0L, SessionMode.AUTO);
+        Session session = new Session("Multi-kill", 0L, Mode.AUTO);
         String first = session.addEncounter(true);
         String second = session.addEncounter(true);
         Transaction firstLoot = transaction(
-            11_000L, TransactionType.PK_LOOT, Context.PK_LOOT,
+            11_000L, Kind.PK_LOOT, Context.PK_LOOT,
             "First kill loot", Collections.singletonList(SimulationSupport.gain(10004, 1L)));
         Transaction secondLoot = transaction(
-            21_000L, TransactionType.PK_LOOT, Context.PK_LOOT,
+            21_000L, Kind.PK_LOOT, Context.PK_LOOT,
             "Second kill loot", Collections.singletonList(SimulationSupport.gain(10005, 1L)));
         Transaction bank = Tx.of(
-            30_000L, TransactionType.TRANSFER, Context.TRANSFER,
+            30_000L, Kind.TRANSFER, Context.TRANSFER,
             "Banked PK loot", false,
             Arrays.asList(SimulationSupport.cost(10004, 1L), SimulationSupport.cost(10005, 1L)));
         session.addTransaction(firstLoot, 100, false);
@@ -205,17 +205,17 @@ public final class PkProfitSimulation
 
     private static void deathWithPriorLoot()
     {
-        Session session = new Session("Carry then die", 0L, SessionMode.AUTO);
+        Session session = new Session("Carry then die", 0L, Mode.AUTO);
         String kill = session.addEncounter(true);
         Transaction loot = transaction(
-            11_000L, TransactionType.PK_LOOT, Context.PK_LOOT,
+            11_000L, Kind.PK_LOOT, Context.PK_LOOT,
             "Carried PK loot", Collections.singletonList(SimulationSupport.gain(10004, 1L)));
         session.addTransaction(loot, 100, false);
         session.attachToEncounter(loot.id(), kill, false);
 
         String death = session.addEncounter(false);
         Transaction loss = transaction(
-            20_000L, TransactionType.PK_DEATH_LOSS, Context.PK_DEATH,
+            20_000L, Kind.PK_DEATH_LOSS, Context.PK_DEATH,
             "Carried PK loot lost", Collections.singletonList(SimulationSupport.cost(10004, 1L)));
         session.addTransaction(loss, 100, false);
         session.attachToEncounter(loss.id(), death, false);
@@ -229,11 +229,11 @@ public final class PkProfitSimulation
 
     private static void uncertainCorrectionAndUndo()
     {
-        Session session = new Session("Uncertain PK", 0L, SessionMode.AUTO);
+        Session session = new Session("Uncertain PK", 0L, Mode.AUTO);
         String kill = session.addEncounter(true);
         Transaction uncertain = new Transaction(
             11_000L,
-            TransactionType.UNCERTAIN,
+            Kind.UNCERTAIN,
             Context.GENERIC,
             "Ambiguous PK change",
             "PKing",
@@ -258,25 +258,25 @@ public final class PkProfitSimulation
 
     private static void exportPkExample()
     {
-        Session session = new Session("PK-Simulation", 1_000L, SessionMode.AUTO);
+        Session session = new Session("PK-Simulation", 1_000L, Mode.AUTO);
         String kill = session.addEncounter(true);
         Transaction loot = transaction(
-            11_000L, TransactionType.PK_LOOT, Context.PK_LOOT,
+            11_000L, Kind.PK_LOOT, Context.PK_LOOT,
             "PK loot", Collections.singletonList(SimulationSupport.gain(10004, 1L)));
         session.addTransaction(loot, 100, false);
         session.attachToEncounter(loot.id(), kill, false);
 
         String death = session.addEncounter(false);
         Transaction loss = transaction(
-            20_000L, TransactionType.PK_DEATH_LOSS, Context.PK_DEATH,
+            20_000L, Kind.PK_DEATH_LOSS, Context.PK_DEATH,
             "Risk lost", Collections.singletonList(SimulationSupport.cost(10002, 1L)));
         session.addTransaction(loss, 100, false);
         session.attachToEncounter(loss.id(), death, false);
         session.close(61_000L);
 
-        SimulationSupport.check(session.transactions().stream().anyMatch(t -> t.type() == TransactionType.PK_LOOT),
+        SimulationSupport.check(session.transactions().stream().anyMatch(t -> t.type() == Kind.PK_LOOT),
             "PvP loot rows");
-        SimulationSupport.check(session.transactions().stream().anyMatch(t -> t.type() == TransactionType.PK_DEATH_LOSS),
+        SimulationSupport.check(session.transactions().stream().anyMatch(t -> t.type() == Kind.PK_DEATH_LOSS),
             "PvP death rows");
 
 
@@ -284,7 +284,7 @@ public final class PkProfitSimulation
 
     private static Transaction transaction(
         long timestamp,
-        TransactionType type,
+        Kind type,
         Context context,
         String note,
         java.util.List<Flow> flows)

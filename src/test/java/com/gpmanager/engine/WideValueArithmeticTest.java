@@ -8,8 +8,8 @@ import static org.junit.Assert.*;
 public class WideValueArithmeticTest {
     static final long LARGE = Long.MAX_VALUE / 2 + 100;
     @Test public void partlyEatenFoodKeepsItsLongShareOfTheWholeQuote() {
-        var valuation = new Valuation(ReviewFixesTest.CONFIG, id -> null,
-                (id, active) -> id == 2327 ? 10_000_000_000L : 0, id -> false, Valuation.Economy.NORMAL);
+        var valuation = new Prices(ReviewFixesTest.CONFIG, id -> null,
+                (id, active) -> id == 2327 ? 10_000_000_000L : 0, id -> false, Prices.Economy.NORMAL);
         var half = valuation.value(Map.of(2331, 1L)).get(0);
         assertEquals(5_000_000_000L, half.unitPrice);
         assertEquals(5_000_000_000L, half.value);
@@ -32,9 +32,9 @@ public class WideValueArithmeticTest {
         assertEquals(Long.MAX_VALUE, fixture.risk());
     }
     @Test public void trayResidualValueSaturatesAfterAPartialTake() {
-        var tray = new HudTray();
-        tray.add(1, "Synthetic gear", HudTray.State.PENDING, LARGE, 3, Long.MAX_VALUE, ReviewFixesTest.T0, 0);
-        assertEquals(1, tray.take(HudTray.State.PENDING, 1, 1));
+        var tray = new Tray();
+        tray.add(1, "Synthetic gear", Tray.State.PENDING, LARGE, 3, Long.MAX_VALUE, ReviewFixesTest.T0, 0);
+        assertEquals(1, tray.take(Tray.State.PENDING, 1, 1));
         assertEquals(2, tray.entries().get(0).quantity);
         assertEquals(Long.MAX_VALUE, tray.entries().get(0).value);
     }

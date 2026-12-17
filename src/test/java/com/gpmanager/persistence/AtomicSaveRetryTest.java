@@ -20,7 +20,7 @@ public class AtomicSaveRetryTest {
     @Rule public TemporaryFolder temporary = new TemporaryFolder();
     static final Duration TIMEOUT = Duration.ofSeconds(5);
 
-    static class Denials extends SessionRepository {
+    static class Denials extends Repository {
         int remaining, attempts;
         Denials(Path directory) { super(new Gson(), FilepathTestSupport.root(directory), false); }
         @Override void atomicMove(Filepath source, Filepath target) throws IOException {
@@ -37,7 +37,7 @@ public class AtomicSaveRetryTest {
 
     static class Writer extends PersistenceWriter {
         final List<Long> waits = new CopyOnWriteArrayList<>();
-        Writer(SessionRepository repository) { super(repository); resetRevision(repository.revision); }
+        Writer(Repository repository) { super(repository); resetRevision(repository.revision); }
         @Override boolean retryLater(long millis) {
             waits.add(millis);
             return super.retryLater(millis);
@@ -63,7 +63,7 @@ public class AtomicSaveRetryTest {
             assertEquals(List.of(50L), writer.waits);
             assertEquals(3, repository.attempts);
             assertEquals(base + 1, writer.appliedRevision());
-            var restored = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), false).load();
+            var restored = new Repository(new Gson(), FilepathTestSupport.root(directory), false).load();
             assertEquals(base + 1, restored.revision);
             assertEquals(4_650, FixtureReads.currentSession(restored).metrics(20_000L).net);
             assertEquals(4_650, FixtureReads.currentSession(restored).transactions().size());

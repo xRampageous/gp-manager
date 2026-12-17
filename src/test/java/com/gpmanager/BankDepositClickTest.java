@@ -101,7 +101,7 @@ public class BankDepositClickTest
         Transaction row = last(f);
         assertNotNull("the deposit movement settles", row);
         assertEquals("a deposit at a loaded bank interface is ownership movement",
-            TransactionType.TRANSFER, row.type());
+            Kind.TRANSFER, row.type());
         assertEquals(Context.TRANSFER, row.context());
         assertFalse("a deposit is never counted", row.counts());
         assertEquals("no cost", 0L, f.engine.metrics(now).cost);
@@ -126,7 +126,7 @@ public class BankDepositClickTest
         Transaction row = last(f);
         assertNotNull("the removal still settles", row);
         assertEquals("a deposit menu click without the bank is a cost",
-            TransactionType.CONSUMPTION, row.type());
+            Kind.CONSUMPTION, row.type());
         assertEquals(30L, f.engine.metrics(now).cost);
         assertEquals(0L, f.engine.metrics(now).net);
     }
@@ -148,14 +148,14 @@ public class BankDepositClickTest
 
         Transaction row = last(f);
         assertNotNull("the deposit-box movement settles", row);
-        assertEquals(TransactionType.TRANSFER, row.type());
+        assertEquals(Kind.TRANSFER, row.type());
         assertEquals(0L, f.engine.metrics(now).cost);
         assertEquals(30L, f.engine.metrics(now).net);
         assertEquals(3L, EngineProbe.availableQty(f.engine, LOGS));
     }
 
     /**
-     * Control 2b: the deposit-box menu wording is neutral through {@link NeutralTransfers} even
+     * Control 2b: the deposit-box menu wording is neutral through {@link Neutral} even
      * when no bank widget is visible.
      */
     @Test
@@ -163,14 +163,14 @@ public class BankDepositClickTest
     {
         Fixture f = start(LOGS, 3, 10, noBankClient());
 
-        assertEquals("Deposit box transfer", NeutralTransfers.storage("Deposit Bank deposit box"));
+        assertEquals("Deposit box transfer", Neutral.storage("Deposit Bank deposit box"));
         f.plugin.onMenuOptionClicked(menu("Deposit", "Bank deposit box", LOGS));
         assertTrue("the deposit-box wording arms the transfer", f.engine.hasHardTransfer());
         depositAndSettle(f);
 
         Transaction row = last(f);
         assertNotNull("the deposit-box movement settles", row);
-        assertEquals(TransactionType.TRANSFER, row.type());
+        assertEquals(Kind.TRANSFER, row.type());
         assertEquals(0L, f.engine.metrics(now).cost);
         assertEquals(30L, f.engine.metrics(now).net);
     }
@@ -200,7 +200,7 @@ public class BankDepositClickTest
         Transaction row = tick(f, empty());
 
         assertNotNull("the burial settles", row);
-        assertEquals("a burial after bank close is a cost", TransactionType.CONSUMPTION, row.type());
+        assertEquals("a burial after bank close is a cost", Kind.CONSUMPTION, row.type());
         assertEquals(35L, f.engine.metrics(now).cost);
         assertEquals(0L, EngineProbe.availableQty(f.engine, BONES));
     }
@@ -222,17 +222,17 @@ public class BankDepositClickTest
             deltas.forEach((id, qty) -> {
                 long price = id == item ? unit : 10L;
                 flows.add(new Flow(id, id == item ? name : "Item " + id, qty, price, qty * price,
-                    PriceSource.GRAND_EXCHANGE));
+                    Quote.GRAND_EXCHANGE));
             });
             return flows;
         }, new TransactionClassifier(), config);
         engine.ensureSession(now);
         Snapshot baseline = new Snapshot(Map.of(item, quantity));
         engine.setBaseline(baseline);
-        engine.session().addTransaction(Tx.of(now, TransactionType.GAIN, Context.GENERIC,
+        engine.session().addTransaction(Tx.of(now, Kind.GAIN, Context.GENERIC,
             "Initial loot", true,
             List.of(new Flow(item, name, quantity, unit, quantity * unit,
-                PriceSource.GRAND_EXCHANGE))), 2_000, false);
+                Quote.GRAND_EXCHANGE))), 2_000, false);
 
         GpManagerPlugin plugin = new GpManagerPluginProbe();
         set(plugin, "engine", engine);
@@ -241,7 +241,7 @@ public class BankDepositClickTest
         set(plugin, "activity", new ActivityDetector(config, engine));
         set(plugin, "targets", GpManagerPluginProbe.tracker(client, engine, config));
         set(plugin, "charges", new ChargeIntake(client, null, config, engine, null));
-        set(plugin, "containers", new SnapshotFactory(client, null));
+        set(plugin, "containers", new Snapshots(client, null));
         EventBus bus = new EventBus();
         bus.register(plugin);
         return new Fixture(client, engine, plugin, bus, baseline, item, quantity);

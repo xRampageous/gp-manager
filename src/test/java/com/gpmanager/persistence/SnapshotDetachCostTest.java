@@ -18,14 +18,14 @@ public class SnapshotDetachCostTest
     public void detachLongSessionStaysUnderBudget() throws Exception
     {
         Gson gson = new Gson();
-        Session session = new Session("Cost probe", 1_000L, SessionMode.GENERAL);
+        Session session = new Session("Cost probe", 1_000L, Mode.GENERAL);
         List<Transaction> txs = new ArrayList<>();
         for (int i = 0; i < 2_000; i++)
         {
             txs.add(Tx.of(
                 1_000L + i,
                 (long) i * 600L,
-                TransactionType.LOOT,
+                Kind.LOOT,
                 Context.LOOT,
                 "",
                 "Probe",
@@ -40,7 +40,7 @@ public class SnapshotDetachCostTest
         Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), new GpManagerConfig() {});
         engine.general = session;
         engine.current = session;
-        SessionRepository repository = new SessionRepository(gson,
+        Repository repository = new Repository(gson,
             FilepathTestSupport.root(java.nio.file.Files.createTempDirectory("gp-capture-cost")), false);
         Persistence persistence = new Persistence(null, null, repository, new PersistenceWriter(repository, null), engine);
         long bestNanos = Long.MAX_VALUE;

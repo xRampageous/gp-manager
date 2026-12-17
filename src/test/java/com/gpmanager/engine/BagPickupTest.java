@@ -51,7 +51,7 @@ public class BagPickupTest
         Engine engine = started(0L);
         engine.bagged(BONES, 3L);
         Transaction pickup = settle(engine, FixtureReads.empty(), 1_600L);
-        assertEquals(TransactionType.GAIN, pickup.type());
+        assertEquals(Kind.GAIN, pickup.type());
         assertTrue(pickup.counts());
         assertEquals(105L, engine.metrics(5_000L).net);
     }

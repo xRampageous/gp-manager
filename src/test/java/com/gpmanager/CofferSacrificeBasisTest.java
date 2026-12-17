@@ -14,14 +14,14 @@ public class CofferSacrificeBasisTest
     private Engine engine() { return ReviewFixesTest.engine(); }
 
     private void gain(Engine engine, long at, long value) {
-        var row = Tx.of(at, TransactionType.GAIN, Context.GENERIC, "Bought", true,
-            List.of(new Flow(ITEM, "Item", 1, value, value, PriceSource.GRAND_EXCHANGE)));
+        var row = Tx.of(at, Kind.GAIN, Context.GENERIC, "Bought", true,
+            List.of(new Flow(ITEM, "Item", 1, value, value, Quote.GRAND_EXCHANGE)));
         engine.session().addTransaction(row, 0, false);
     }
 
     private void sacrifice(Engine engine, long at, String note) {
-        var row = Tx.of(at, TransactionType.TRANSFER, Context.GENERIC, note, false,
-            List.of(new Flow(ITEM, "Item", -1, 0, 0, PriceSource.GRAND_EXCHANGE)));
+        var row = Tx.of(at, Kind.TRANSFER, Context.GENERIC, note, false,
+            List.of(new Flow(ITEM, "Item", -1, 0, 0, Quote.GRAND_EXCHANGE)));
         engine.session().addTransaction(row, 0, false);
     }
 
@@ -72,8 +72,8 @@ public class CofferSacrificeBasisTest
     @Test public void partialStackSacrificeReleasesOnlyItsShare()
     {
         Engine engine = engine();
-        var row = Tx.of(T0 + 1, TransactionType.GAIN, Context.GENERIC, "Bought", true,
-            List.of(new Flow(ITEM, "Item", 2, 100, 200, PriceSource.GRAND_EXCHANGE)));
+        var row = Tx.of(T0 + 1, Kind.GAIN, Context.GENERIC, "Bought", true,
+            List.of(new Flow(ITEM, "Item", 2, 100, 200, Quote.GRAND_EXCHANGE)));
         engine.session().addTransaction(row, 0, false);
         assertEquals(2, EngineProbe.knownCoverageQty(engine, ITEM));
 

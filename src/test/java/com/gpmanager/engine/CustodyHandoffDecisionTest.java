@@ -15,13 +15,13 @@ public class CustodyHandoffDecisionTest {
         final Transaction acquisition;
         final Transaction review;
 
-        Fixture(long units, long filled, long price, PriceSource source) {
+        Fixture(long units, long filled, long price, Quote source) {
             this(units, filled, price, source, 0);
         }
 
-        Fixture(long units, long filled, long price, PriceSource source, long spare) {
+        Fixture(long units, long filled, long price, Quote source, long spare) {
             engine.startCustom("Handoff decisions", NOW);
-            acquisition = Tx.of(NOW + 1, TransactionType.GAIN, Context.GENERIC, "", true,
+            acquisition = Tx.of(NOW + 1, Kind.GAIN, Context.GENERIC, "", true,
                     List.of(new Flow(ITEM, "Iron dagger", units + spare, price, (units + spare) * price, source)));
             engine.session().addTransaction(acquisition, 2000, false);
             var reserved = engine.basis.reserve(ITEM, units);
@@ -49,14 +49,14 @@ public class CustodyHandoffDecisionTest {
         return new Engine(changes -> {
             var flows = new ArrayList<Flow>();
             changes.forEach((id, quantity) -> flows.add(new Flow(id, "Iron dagger", quantity,
-                    100, quantity * 100, PriceSource.GRAND_EXCHANGE)));
+                    100, quantity * 100, Quote.GRAND_EXCHANGE)));
             return flows;
         }, new TransactionClassifier(), ReviewFixesTest.CONFIG);
     }
 
     @Test public void knownHandoffsPermitBothDecisionsAndDepleteTheirStockOnce() {
         for (var decision : new Correction[]{Correction.REVENUE, Correction.COST}) {
-            var f = new Fixture(1, 1, 100, PriceSource.GRAND_EXCHANGE);
+            var f = new Fixture(1, 1, 100, Quote.GRAND_EXCHANGE);
             assertTrue(f.engine.session().canCorrect(f.review, decision));
             assertEquals("the captured share stays with its Review", 0,
                     f.engine.basis.known(ITEM).availableQty);
@@ -73,14 +73,14 @@ public class CustodyHandoffDecisionTest {
     }
 
     @Test public void partialHandoffsDoNotReturnUnobservedStock() {
-        var f = new Fixture(2, 1, 100, PriceSource.GRAND_EXCHANGE);
+        var f = new Fixture(2, 1, 100, Quote.GRAND_EXCHANGE);
         assertTrue(FixtureReads.correct(f.engine, f.review.id(), Correction.COST, "Owner decision"));
         assertEquals(0, f.engine.basis.known(ITEM).availableQty);
         assertEquals(0, f.engine.basis.known(ITEM).availableBasisGp);
     }
 
     @Test public void unknownAndKnownZeroHandoffsNeverInventCoverage() {
-        for (var source : new PriceSource[]{PriceSource.UNPRICED, PriceSource.NO_VALUE}) {
+        for (var source : new Quote[]{Quote.UNPRICED, Quote.NO_VALUE}) {
             var f = new Fixture(1, 1, 0, source);
             assertTrue(FixtureReads.correct(f.engine, f.review.id(), Correction.REVENUE, "Owner decision"));
             assertEquals(0, f.engine.basis.known(ITEM).availableQty);
@@ -89,41 +89,41 @@ public class CustodyHandoffDecisionTest {
     }
 
     @Test public void olderAcquisitionRecoveryStaysFencedWhileItsReviewIsEligible() {
-        var f = new Fixture(1, 1, 0, PriceSource.UNPRICED);
+        var f = new Fixture(1, 1, 0, Quote.UNPRICED);
         f.engine.recheck();
-        assertEquals(PriceSource.UNPRICED, f.acquisition.flows().get(0).source());
+        assertEquals(Quote.UNPRICED, f.acquisition.flows().get(0).source());
         assertTrue(f.engine.session().canCorrect(f.review, Correction.REVENUE));
         assertEquals(0, f.engine.basis.known(ITEM).availableQty);
     }
 
     @Test public void anUnrelatedReviewAtTheSameTimeCannotBorrowTheException() {
-        var f = new Fixture(1, 1, 100, PriceSource.GRAND_EXCHANGE);
-        var other = Tx.of(f.review.timestamp, TransactionType.UNCERTAIN, Context.MARKET, "", false,
-                List.of(new Flow(ITEM, "Iron dagger", -1, 100, -100, PriceSource.GRAND_EXCHANGE)));
+        var f = new Fixture(1, 1, 100, Quote.GRAND_EXCHANGE);
+        var other = Tx.of(f.review.timestamp, Kind.UNCERTAIN, Context.MARKET, "", false,
+                List.of(new Flow(ITEM, "Iron dagger", -1, 100, -100, Quote.GRAND_EXCHANGE)));
         f.engine.session().addTransaction(other, 2000, false);
         assertFalse(f.engine.session().canCorrect(other, Correction.COST));
         assertTrue(f.engine.session().canCorrect(f.review, Correction.COST));
     }
 
     @Test public void aLaterPhysicalUseAtTheSameTimeInvalidatesTheException() {
-        var f = new Fixture(1, 1, 100, PriceSource.GRAND_EXCHANGE);
-        f.engine.session().addTransaction(Tx.of(f.review.timestamp, TransactionType.CONSUMPTION,
+        var f = new Fixture(1, 1, 100, Quote.GRAND_EXCHANGE);
+        f.engine.session().addTransaction(Tx.of(f.review.timestamp, Kind.CONSUMPTION,
                 Context.GENERIC, "", true, List.of(new Flow(ITEM, "Iron dagger", -1, 100, -100,
-                        PriceSource.GRAND_EXCHANGE))), 2000, false);
+                        Quote.GRAND_EXCHANGE))), 2000, false);
         assertFalse(f.engine.session().canCorrect(f.review, Correction.REVENUE));
         assertFalse(FixtureReads.correct(f.engine, f.review.id(), Correction.COST, "Must refuse"));
     }
 
     @Test public void aLaterAcquisitionAtTheSameTimeCannotChangeTheOriginalPool() {
-        var f = new Fixture(1, 1, 100, PriceSource.GRAND_EXCHANGE);
-        f.engine.session().addTransaction(Tx.of(f.review.timestamp, TransactionType.GAIN,
+        var f = new Fixture(1, 1, 100, Quote.GRAND_EXCHANGE);
+        f.engine.session().addTransaction(Tx.of(f.review.timestamp, Kind.GAIN,
                 Context.GENERIC, "", true, List.of(new Flow(ITEM, "Iron dagger", 1, 200, 200,
-                        PriceSource.GRAND_EXCHANGE))), 2000, false);
+                        Quote.GRAND_EXCHANGE))), 2000, false);
         assertFalse(f.engine.session().canCorrect(f.review, Correction.REVENUE));
     }
 
     @Test public void anotherCapturedSaleAtTheSameTimeStillBlocksTheDecision() {
-        var f = new Fixture(1, 1, 100, PriceSource.GRAND_EXCHANGE);
+        var f = new Fixture(1, 1, 100, Quote.GRAND_EXCHANGE);
         var next = new GeOffer("later-sale", 1, GeOffer.Side.SELL, ITEM, "Iron dagger", 1, 150,
                 f.review.timestamp, f.engine.session().id());
         next.capturedQty = 1;
@@ -133,15 +133,15 @@ public class CustodyHandoffDecisionTest {
     }
 
     @Test public void aHandoffCannotReplaceAnAlreadyExistingFenceAtTheSameTime() {
-        var f = new Fixture(1, 1, 100, PriceSource.GRAND_EXCHANGE);
+        var f = new Fixture(1, 1, 100, Quote.GRAND_EXCHANGE);
         f.engine.basis.fenceRealized(ITEM, f.review.timestamp);
         assertFalse(f.engine.session().canCorrect(f.review, Correction.REVENUE));
     }
 
     @Test public void decisionIdentitySurvivesTheActualSaveShape() {
-        var f = new Fixture(1, 1, 100, PriceSource.GRAND_EXCHANGE);
+        var f = new Fixture(1, 1, 100, Quote.GRAND_EXCHANGE);
         var gson = new Gson();
-        var state = gson.fromJson(gson.toJson(f.engine.savedState()), SavedState.class);
+        var state = gson.fromJson(gson.toJson(f.engine.savedState()), Save.class);
         var restored = ReviewFixesTest.engine();
         restored.restore(state, NOW + 100);
         var review = restored.session().lookup(f.review.id());
@@ -153,7 +153,7 @@ public class CustodyHandoffDecisionTest {
     }
 
     @Test public void olderSavesWithoutTheHandoffMarkerStayTolerant() {
-        var f = new Fixture(1, 1, 100, PriceSource.GRAND_EXCHANGE);
+        var f = new Fixture(1, 1, 100, Quote.GRAND_EXCHANGE);
         var gson = new Gson();
         var json = gson.toJsonTree(f.engine.savedState()).getAsJsonObject();
         var session = json.getAsJsonObject("customSession");
@@ -161,7 +161,7 @@ public class CustodyHandoffDecisionTest {
             if (f.review.id().equals(row.getAsJsonObject().get("id").getAsString()))
                 row.getAsJsonObject().remove("handoffHeld");
         var restored = ReviewFixesTest.engine();
-        restored.restore(gson.fromJson(json, SavedState.class), NOW + 100);
+        restored.restore(gson.fromJson(json, Save.class), NOW + 100);
         var review = restored.session().lookup(f.review.id());
         assertFalse(review.handoffHeld);
         assertTrue(restored.session().canCorrect(review, Correction.COST));
@@ -171,18 +171,18 @@ public class CustodyHandoffDecisionTest {
     }
 
     @Test public void oldSavesWithoutDecisionIdentityKeepTheirOriginalFence() {
-        var f = new Fixture(1, 1, 100, PriceSource.GRAND_EXCHANGE);
+        var f = new Fixture(1, 1, 100, Quote.GRAND_EXCHANGE);
         var gson = new Gson();
         var json = gson.toJsonTree(f.engine.savedState()).getAsJsonObject();
         for (var pool : json.getAsJsonObject("trackedBasis").getAsJsonArray("pools"))
             pool.getAsJsonObject().remove("fenceOwners");
         var restored = ReviewFixesTest.engine();
-        restored.restore(gson.fromJson(json, SavedState.class), NOW + 100);
+        restored.restore(gson.fromJson(json, Save.class), NOW + 100);
         assertFalse(restored.session().canCorrect(restored.session().lookup(f.review.id()), Correction.COST));
     }
 
     @Test public void forecastsStayReadOnlyAndMatchTheAppliedDecision() {
-        var f = new Fixture(1, 1, 100, PriceSource.GRAND_EXCHANGE);
+        var f = new Fixture(1, 1, 100, Quote.GRAND_EXCHANGE);
         long revision = f.engine.revision();
         var forecasts = f.engine.reviewNets(f.review.id());
         assertEquals(revision, f.engine.revision());
@@ -195,7 +195,7 @@ public class CustodyHandoffDecisionTest {
 
     @Test public void independentHandoffsCanResolveInEitherOrderWithoutDoubleDepletion() {
         for (boolean reverse : new boolean[]{false, true}) {
-            var f = new Fixture(1, 1, 100, PriceSource.GRAND_EXCHANGE, 1);
+            var f = new Fixture(1, 1, 100, Quote.GRAND_EXCHANGE, 1);
             var reserved = f.engine.basis.reserve(ITEM, 1);
             assertEquals("the second independently captured share is known", 100, reserved.basisGp);
             var record = new GeOffer("second-handoff", 1, GeOffer.Side.SELL, ITEM, "Iron dagger",
@@ -203,7 +203,7 @@ public class CustodyHandoffDecisionTest {
             record.capturedQty = record.filledQty = 1;
             record.spentGp = 150;
             record.basisUnitPrice = 100;
-            record.basisSource = PriceSource.GRAND_EXCHANGE;
+            record.basisSource = Quote.GRAND_EXCHANGE;
             record.basisCapturedAtEpochMillis = NOW + 11;
             record.reservedTrackedQty = reserved.trackedQty;
             record.reservedTrackedBasisGp = reserved.basisGp;
@@ -227,7 +227,7 @@ public class CustodyHandoffDecisionTest {
     }
 
     @Test public void detachedSavedCoverageKeepsItsDecisionRightsAfterLiveMutation() {
-        var f = new Fixture(1, 1, 100, PriceSource.GRAND_EXCHANGE);
+        var f = new Fixture(1, 1, 100, Quote.GRAND_EXCHANGE);
         var saved = Copy.copy(f.engine.savedState());
         assertTrue(FixtureReads.correct(f.engine, f.review.id(), Correction.COST, "Live decision"));
         assertEquals(0, f.engine.basis.known(ITEM).availableQty);

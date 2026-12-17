@@ -1,6 +1,6 @@
 package com.gpmanager;
 
-import com.gpmanager.GpManagerConfig.Retention;
+import com.gpmanager.GpManagerConfig.Keep;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -43,7 +43,7 @@ public class LiveMarketExclusionTest
         market.loss(2_000L, market.now - 50_000L);
         market.sell(0, CHAOS, 30L, 104, 3_120L, 3_060L);
 
-        LiveSnapshot snapshot = snapshot(market);
+        Live snapshot = snapshot(market);
         Metrics metrics = market.engine.metrics(market.now + 1_000L);
 
         assertEquals("the canonical session still books the coverage gain and the sale cash",
@@ -66,7 +66,7 @@ public class LiveMarketExclusionTest
         Market market = new Market();
         market.buy(0, CHAOS, 30L, 102, 3_060L);
 
-        LiveSnapshot snapshot = snapshot(market);
+        Live snapshot = snapshot(market);
         Metrics metrics = market.engine.metrics(market.now + 1_000L);
 
         assertEquals("the canonical session books the exact spend as the asset value",
@@ -85,7 +85,7 @@ public class LiveMarketExclusionTest
         Market market = new Market();
         market.sell(0, CHAOS, 30L, 104, 3_120L, 3_060L);
 
-        LiveSnapshot snapshot = snapshot(market);
+        Live snapshot = snapshot(market);
 
         assertEquals("gross settlement is never an ordinary Gain", 0L, snapshot.income);
         assertEquals("the frozen listed value is never an ordinary Loss", 0L, snapshot.loss);
@@ -105,7 +105,7 @@ public class LiveMarketExclusionTest
         market.gain(3_000L, CHAOS, 30L, 100, market.now - 60_000L);
         market.sell(0, CHAOS, 30L, 104, 3_120L, 3_060L);
 
-        LiveSnapshot snapshot = snapshot(market);
+        Live snapshot = snapshot(market);
         assertEquals("loot gain plus the known-basis Market result is the booked contribution",
             3_000L + 60L, snapshot.net);
         assertEquals("the +150 holding appreciation is never booked",
@@ -135,7 +135,7 @@ public class LiveMarketExclusionTest
         assertEquals("all three Market-context transactions are folded", 3, fold.transactions);
         assertEquals(5L, fold.net());
 
-        LiveSnapshot snapshot = snapshot(market);
+        Live snapshot = snapshot(market);
         assertEquals("ordinary Gains contain no gross Market legs", 7_100L, snapshot.income);
         assertEquals("ordinary Losses contain no gross Market legs", 1_000L, snapshot.loss);
         assertEquals("Market is the exact transaction-level sum, including the adjustment",
@@ -156,14 +156,14 @@ public class LiveMarketExclusionTest
             market.engine.session().transactions());
         assertEquals("a correction never moves the transaction out of Market",
             1, corrected.transactions);
-        LiveSnapshot after = snapshot(market);
+        Live after = snapshot(market);
         assertEquals("effective corrected costs drive the Market result",
             -(3_150L + 3_060L), after.market);
         assertEquals("ordinary Gains keep only the loot gain", 3_150L, after.income);
         assertEquals("no gross leg leaks back into ordinary Losses", 0L, after.loss);
 
         assertTrue(market.engine.undoEdit());
-        LiveSnapshot restored = snapshot(market);
+        Live restored = snapshot(market);
         assertEquals("Undo restores the derived presentation", -90L, restored.market);
         assertEquals("the ordinary loot gain is untouched by the undo", 3_150L, restored.income);
     }
@@ -176,7 +176,7 @@ public class LiveMarketExclusionTest
         market.sell(0, CHAOS, 10L, 107, 1_070L, 1_060L);
         market.sell(1, CHAOS, 10L, 104, 1_040L, 1_020L);
 
-        LiveSnapshot snapshot = snapshot(market);
+        Live snapshot = snapshot(market);
         Accounting.MarketFold fold = Accounting.marketFold(
             market.engine.session().transactions());
         assertEquals("one winner and one loser fold transaction-level", -20L, fold.net());
@@ -196,10 +196,10 @@ public class LiveMarketExclusionTest
         market.sell(0, CHAOS, 30L, 104, 3_120L, 3_060L);
         market.pendingSell(1, CHAOS, 100L, 104);
 
-        LiveSnapshot plain = LiveSnapshot.capture(market.engine, market.now + 1_000L, null);
-        LiveSnapshot threshold = LiveSnapshot.capture(market.engine, market.now + 1_000L,
+        Live plain = Live.capture(market.engine, market.now + 1_000L, null);
+        Live threshold = Live.capture(market.engine, market.now + 1_000L,
             new LiveContext(false, null, 1_000L, PvpState.NONE, "", false, "", false));
-        LiveSnapshot itemFiltered = LiveSnapshot.capture(market.engine, market.now + 1_000L,
+        Live itemFiltered = Live.capture(market.engine, market.now + 1_000L,
             new LiveContext(false, flow -> flow.item != CHEAP, 0L, PvpState.NONE, "", false, "", false));
 
         assertEquals("cheap hidden loot still counts in canonical Gains", 13_200L, threshold.income);
@@ -225,24 +225,24 @@ public class LiveMarketExclusionTest
     @Test
     public void combinedCostFallbackExcludesMarketCosts()
     {
-        Transaction trade = new Transaction(T0 + 1_000L, TransactionType.TRADE,
+        Transaction trade = new Transaction(T0 + 1_000L, Kind.TRADE,
             Context.MARKET, "Grand Exchange", "Market", true,
             java.util.Arrays.asList(
-                new Flow(CHAOS, "Chaos rune", -30L, 105, -3_150L, PriceSource.GRAND_EXCHANGE),
-                new Flow(COINS, "Coins", 3_060L, 1, 3_060L, PriceSource.FACE_VALUE)),
+                new Flow(CHAOS, "Chaos rune", -30L, 105, -3_150L, Quote.GRAND_EXCHANGE),
+                new Flow(COINS, "Coins", 3_060L, 1, 3_060L, Quote.FACE_VALUE)),
             Confidence.CONFIRMED, "", null);
         Accounting.MarketFold fold = Accounting.marketFold(
             Collections.singletonList(trade));
         Metrics metrics = new Metrics("", false, 0L, 10_000L + 3_060L, 2_000L + 3_150L, 7_910L, 0L, 0L, 0L, false);
 
         assertFalse(metrics.split);
-        assertEquals(-1L, LiveSnapshot.visibleSupplies(metrics, fold));
-        assertEquals(-1L, LiveSnapshot.visibleLosses(metrics, fold));
+        assertEquals(-1L, Live.visibleSupplies(metrics, fold));
+        assertEquals(-1L, Live.visibleLosses(metrics, fold));
         assertEquals("combined ordinary Costs exclude the Market gross cost",
-            2_000L, LiveSnapshot.visibleCosts(metrics, fold));
-        assertEquals(10_000L, LiveSnapshot.visibleGains(metrics, fold));
+            2_000L, Live.visibleCosts(metrics, fold));
+        assertEquals(10_000L, Live.visibleGains(metrics, fold));
         assertEquals("no fake historical split is invented", -1L,
-            LiveSnapshot.visibleSupplies(metrics, fold));
+            Live.visibleSupplies(metrics, fold));
     }
 
     // ── cross-surface and purity ──────────────────────────────────────────────────────────────
@@ -255,15 +255,15 @@ public class LiveMarketExclusionTest
         market.loss(2_000L, market.now - 50_000L);
         market.sell(0, CHAOS, 30L, 104, 3_120L, 3_060L);
 
-        LiveSnapshot snapshot = snapshot(market);
-        LedgerData allView = LedgerData.capture(market.engine, market.now + 1_000L,
-            LedgerData.Entry.current());
-        LedgerData suppliesView = LedgerData.capture(market.engine, market.now + 1_000L,
-            new LedgerData.Entry(LedgerData.Scope.CURRENT_GRIND, null, null,
-                LedgerData.CostView.SUPPLIES, "", null, null, null, null));
-        LedgerData lossView = LedgerData.capture(market.engine, market.now + 1_000L,
-            new LedgerData.Entry(LedgerData.Scope.CURRENT_GRIND, null, null,
-                LedgerData.CostView.LOSS, "", null, null, null, null));
+        Live snapshot = snapshot(market);
+        Ledger allView = Ledger.capture(market.engine, market.now + 1_000L,
+            Ledger.Entry.current());
+        Ledger suppliesView = Ledger.capture(market.engine, market.now + 1_000L,
+            new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null,
+                Ledger.CostView.SUPPLIES, "", null, null, null, null));
+        Ledger lossView = Ledger.capture(market.engine, market.now + 1_000L,
+            new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null,
+                Ledger.CostView.LOSS, "", null, null, null, null));
 
         assertEquals("Live Gains match the Ledger Gains total",
             snapshot.income, suppliesView.income.total);
@@ -288,24 +288,24 @@ public class LiveMarketExclusionTest
         long revisionBefore = market.engine.revision();
         long netBefore = settlement.net();
 
-        LiveSnapshot snapshot = snapshot(market);
+        Live snapshot = snapshot(market);
         new LivePage(new LiveNoop(), id -> null).apply(snapshot);
 
         assertEquals(revisionBefore, market.engine.revision());
         assertEquals(netBefore, settlement.net());
-        assertEquals(110, SavedState.CURRENT_SCHEMA_VERSION);
+        assertEquals(110, Save.CURRENT_SCHEMA_VERSION);
     }
 
     // ── fixtures ───────────────────────────────────────────────────────────────────────────────
 
-    private static LiveSnapshot snapshot(Market market)
+    private static Live snapshot(Market market)
     {
-        return LiveSnapshot.capture(market.engine, market.now + 1_000L, null);
+        return Live.capture(market.engine, market.now + 1_000L, null);
     }
 
-    private static boolean hasRecentItem(LiveSnapshot snapshot, int itemId)
+    private static boolean hasRecentItem(Live snapshot, int itemId)
     {
-        for (LiveSnapshot.Recent row : snapshot.recent)
+        for (Live.Recent row : snapshot.recent)
         {
             if (row.item == itemId)
             {
@@ -319,14 +319,14 @@ public class LiveMarketExclusionTest
     {
         @Override public void togglePause() { }
 
-        @Override public void openLedger(LedgerData.Entry entry) { }
+        @Override public void openLedger(Ledger.Entry entry) { }
     }
 
     private static final class Market
     {
         final int[] quote = {105};
         final Engine engine;
-        final OfferSlots ledger = new OfferSlots();
+        final Slots ledger = new Slots();
         final Map<Integer, Long> inventory = new HashMap<>();
         long now = T0;
 
@@ -339,17 +339,17 @@ public class LiveMarketExclusionTest
                 {
                     int id = delta.getKey();
                     int unit = id == COINS ? 1 : quote[0];
-                    PriceSource source = id == COINS ? PriceSource.FACE_VALUE
-                        : PriceSource.GRAND_EXCHANGE;
+                    Quote source = id == COINS ? Quote.FACE_VALUE
+                        : Quote.GRAND_EXCHANGE;
                     flows.add(new Flow(id, id == COINS ? "Coins" : "Chaos rune", delta.getValue(),
                         unit, delta.getValue() * unit, source));
                 }
                 return flows;
             }, new TransactionClassifier(), new GpManagerConfig()
             {
-                @Override public Retention receiptRetentionDays()
+                @Override public Keep receiptRetentionDays()
                 {
-                    return Retention.DAYS_365;
+                    return Keep.DAYS_365;
                 }
                 @Override public boolean keepTransferAuditRows()
                 {
@@ -364,9 +364,9 @@ public class LiveMarketExclusionTest
         void gain(long value, int itemId, long quantity, int unit, long at)
         {
             engine.session().addTransaction(new Transaction(at,
-                TransactionType.GAIN, Context.GENERIC, "", "Loot", true,
+                Kind.GAIN, Context.GENERIC, "", "Loot", true,
                 Collections.singletonList(new Flow(itemId, "Item " + itemId, quantity, unit, value,
-                    PriceSource.GRAND_EXCHANGE)),
+                    Quote.GRAND_EXCHANGE)),
                 Confidence.CONFIRMED, "", null), 500, false);
         }
 
@@ -374,19 +374,19 @@ public class LiveMarketExclusionTest
         void loss(long value, long at)
         {
             engine.session().addTransaction(new Transaction(at,
-                TransactionType.CONSUMPTION, Context.GENERIC, "", "Loss", true,
+                Kind.CONSUMPTION, Context.GENERIC, "", "Loss", true,
                 Collections.singletonList(new Flow(385, "Shark", -value / 100L, 100, -value,
-                    PriceSource.GRAND_EXCHANGE)),
+                    Quote.GRAND_EXCHANGE)),
                 Confidence.CONFIRMED, "", null), 500, false);
         }
 
         void adjustment(long coins, long at)
         {
             engine.session().addTransaction(new Transaction(at,
-                TransactionType.TRADE, Context.MARKET, "Grand Exchange settlement adjustment",
+                Kind.TRADE, Context.MARKET, "Grand Exchange settlement adjustment",
                 "Market", true,
                 Collections.singletonList(new Flow(COINS, "Coins", coins, 1, coins,
-                    PriceSource.FACE_VALUE)),
+                    Quote.FACE_VALUE)),
                 Confidence.CONFIRMED,
                 "Grand Exchange batch settlement adjustment: exact observed cash differs from "
                     + "attributed gross execution; per-offer allocation is not provable.", null), 500, false);
@@ -439,8 +439,8 @@ public class LiveMarketExclusionTest
             int price, int spent)
         {
             now += 5_000L;
-            OfferSlots.Transition transition = ledger.observe(
-                new OfferSlots.Slot(slot, state, item, total, traded, price, spent)).orElse(null);
+            Slots.Transition transition = ledger.observe(
+                new Slots.Slot(slot, state, item, total, traded, price, spent)).orElse(null);
             if (transition != null)
             {
                 engine.noteGeOffer(transition, "Chaos rune", now);

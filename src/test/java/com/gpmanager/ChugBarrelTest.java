@@ -36,7 +36,7 @@ public class ChugBarrelTest
     @Test
     public void aChugIsOneDrankRowOfOneDoseOfEachPotion()
     {
-        Valuation valuation = ModelProbe.valuation(CONFIG, ChugBarrelTest::composition, id -> id == BREW ? 2_400 : id == RESTORE ? 3_600 : 0);
+        Prices valuation = ModelProbe.valuation(CONFIG, ChugBarrelTest::composition, id -> id == BREW ? 2_400 : id == RESTORE ? 3_600 : 0);
         Engine engine = new Engine(valuation, new TransactionClassifier(), CONFIG);
         engine.startCustom("Chug", 1_000_000L);
         engine.setBaseline(new Snapshot(new HashMap<>()));
@@ -75,7 +75,7 @@ public class ChugBarrelTest
         assertEquals("one row per chug", 1, rows.size());
         Transaction row = rows.get(0);
         assertEquals("Chugging barrel", row.spellName());
-        assertEquals(ActionKind.DRINK, row.action());
+        assertEquals(Verb.DRINK, row.action());
         assertEquals("one dose of each", -2_400L - 3_600L, engine.metrics(1_100_000L).net);
         assertEquals("one Recent row", 1, LiveProbe.recent(rows, LiveContext.NONE).size());
         assertEquals("the row shows the barrel itself", 30000, LiveProbe.recent(rows, LiveContext.NONE).get(0).item);
@@ -89,13 +89,13 @@ public class ChugBarrelTest
     public void uncharingBryophytasStaffSpendsTheRunesItDestroys()
     {
         // Owner recording 2026-10-09: the runes used to charge the staff are not returned.
-        Valuation valuation = ModelProbe.valuation(CONFIG, ChugBarrelTest::composition, id -> id == 561 ? 138 : 0);
+        Prices valuation = ModelProbe.valuation(CONFIG, ChugBarrelTest::composition, id -> id == 561 ? 138 : 0);
         Engine engine = new Engine(valuation, new TransactionClassifier(), CONFIG);
         engine.startCustom("Alching", 1_000_000L);
         engine.setBaseline(new Snapshot(new HashMap<>()));
         java.util.regex.Matcher line = GameData.pattern("bru").matcher("You remove 1000 charges from your staff, leaving it empty.");
         assertTrue(line.matches());
-        new ChargeIntake(null, null, CONFIG, engine, valuation).emptied(ChargeCheck.digits(line.group(1)), 1_001_000L);
+        new ChargeIntake(null, null, CONFIG, engine, valuation).emptied(Charges.digits(line.group(1)), 1_001_000L);
         assertEquals(-138_000L, engine.metrics(1_100_000L).net);
         Transaction row = engine.session().transactions().get(0);
         assertEquals("an exact count, not an estimate", "Measured charge spend · Bryophyta's staff", row.note());
@@ -109,7 +109,7 @@ public class ChugBarrelTest
             net.runelite.api.ChatMessageType.PUBLICCHAT, net.runelite.api.ChatMessageType.CLAN_CHAT,
             net.runelite.api.ChatMessageType.PRIVATECHAT, net.runelite.api.ChatMessageType.MESBOX})
         {
-            Valuation valuation = ModelProbe.valuation(CONFIG, ChugBarrelTest::composition, id -> id == 561 ? 138 : 0);
+            Prices valuation = ModelProbe.valuation(CONFIG, ChugBarrelTest::composition, id -> id == 561 ? 138 : 0);
             Engine engine = new Engine(valuation, new TransactionClassifier(), CONFIG);
             engine.startCustom("Alching", 1_000_000L);
             GpManagerPlugin plugin = new GpManagerPluginProbe();

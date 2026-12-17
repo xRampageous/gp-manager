@@ -124,7 +124,7 @@ public class ReviewInboxEngineTest
 
     private static Transaction uncertain(String why, long at, long value)
     {
-        return new Transaction(at, TransactionType.UNCERTAIN, Context.GENERIC,
+        return new Transaction(at, Kind.UNCERTAIN, Context.GENERIC,
             "Uncertain item change", "Testing", false,
             Arrays.asList(new Flow((int) value, "Item " + value, 1L, (int) value, value)),
             Confidence.UNCERTAIN, why, null);

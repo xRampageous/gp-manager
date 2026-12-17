@@ -38,20 +38,20 @@ public class ReleaseReviewFixesTest {
         // No Hardcore estimate: the death keeps its alch fallback (the new estimate has its own
         // coverage in HardcoreWorldPricesTest).
         long[] quote = {0L};
-        var valuation = HardcoreWorldPricesTest.valuation(Valuation.Economy.HARDCORE,
+        var valuation = HardcoreWorldPricesTest.valuation(Prices.Economy.HARDCORE,
                 (id, active) -> quote[0]);
         var fixture = new ProductionRecentTest.Fixture(java.util.Map.of(whip, 1L));
         fixture.engine.valuation = valuation;
         fixture.engine.markPvmDeath(8, java.util.Map.of(whip, 1L), java.util.Map.of(), fixture.engine.events.owner);
         fixture.become(java.util.Map.of());
         assertEquals("the deleted whip was booked as a loss", -72_000L, fixture.live().net);
-        var saved = JsonCodec.gson().fromJson(JsonCodec.gson().toJson(fixture.engine.savedState()), SavedState.class);
+        var saved = JsonCodec.gson().fromJson(JsonCodec.gson().toJson(fixture.engine.savedState()), Save.class);
         fixture.engine.restore(saved, fixture.at + 600);
         // A reload pauses for recovery until login resumes tracking, as the live client does.
-        fixture.engine.resume(fixture.at + 600, PauseReason.IDLE, PauseReason.RECOVERY);
+        fixture.engine.resume(fixture.at + 600, Pause.IDLE, Pause.RECOVERY);
         fixture.engine.setBaseline(new Snapshot(java.util.Map.of()));
         quote[0] = HardcoreWorldPricesTest.MAIN_QUOTE;
-        valuation.setEconomy(Valuation.Economy.NORMAL);
+        valuation.setEconomy(Prices.Economy.NORMAL);
         fixture.become(java.util.Map.of(whip, 1L));
         assertEquals("a later pickup after Transfer is new loot, not a return of the destroyed whip",
                 2_000_000L - 72_000L, fixture.live().net);
@@ -60,7 +60,7 @@ public class ReleaseReviewFixesTest {
     @Test public void hardcoreDeathMustBookKnownLootingBagContents() {
         int bag = ItemID.LOOTING_BAG, whip = HardcoreWorldPricesTest.WHIP;
         // The bag itself has no estimate here; its learned contents carry the death's value.
-        var valuation = HardcoreWorldPricesTest.valuation(Valuation.Economy.HARDCORE,
+        var valuation = HardcoreWorldPricesTest.valuation(Prices.Economy.HARDCORE,
                 (id, active) -> 0L);
         valuation.learn(whip, 2_500_000L, 1);
         var fixture = new ProductionRecentTest.Fixture(java.util.Map.of(bag, 1L));
@@ -76,7 +76,7 @@ public class ReleaseReviewFixesTest {
                 CrystalRevertMigrationTest.SEED, CrystalRevertMigrationTest.DRAGON);
         engine.session().addTransaction(row, 2000, false);
         engine.recheck();
-        var saved = JsonCodec.gson().fromJson(JsonCodec.gson().toJson(engine.savedState()), SavedState.class);
+        var saved = JsonCodec.gson().fromJson(JsonCodec.gson().toJson(engine.savedState()), Save.class);
         var restored = CrystalRevertMigrationTest.engine();
         restored.restore(saved, ProductionRecipeTest.T0 + 2000);
         restored.recheck();

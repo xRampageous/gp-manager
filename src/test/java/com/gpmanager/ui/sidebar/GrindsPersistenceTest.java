@@ -19,16 +19,16 @@ public class GrindsPersistenceTest
         JsonCodec.bind(new com.google.gson.Gson());
         Engine source = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
-        SavedState.SavedGrind grind = source.saveGrind("Vorkath", 5_000_000L, null, true);
+        Save.SavedGrind grind = source.saveGrind("Vorkath", 5_000_000L, null, true);
         assertNotNull(grind);
-        SavedState alice = source.savedState();
+        Save alice = source.savedState();
 
         Engine live = PresentationLifecycleTest.engine();
         live.restoreProfile("alice", alice, now);
         assertEquals("a loaded profile shows its Grinds", 1, live.plans(true).size());
         assertEquals("and the next save keeps them", 1, live.savedState().savedGrinds().size());
 
-        live.restoreProfile("bob", new SavedState(), now + 1_000L);
+        live.restoreProfile("bob", new Save(), now + 1_000L);
         assertEquals("another profile never inherits them", 0, live.plans(true).size());
         assertEquals(0, live.savedState().savedGrinds().size());
     }
@@ -36,14 +36,14 @@ public class GrindsPersistenceTest
     @Test
     public void schemaIsAdditiveAndFutureVersionsStayReadOnly() throws Exception
     {
-        assertEquals(110, SavedState.CURRENT_SCHEMA_VERSION);
-        SavedState old = new SavedState();
+        assertEquals(110, Save.CURRENT_SCHEMA_VERSION);
+        Save old = new Save();
         old.setSchemaVersion(103);
         assertFalse("pre-1.0 states are never read", old.isSupportedSchema());
-        assertFalse((old.schemaVersion > SavedState.CURRENT_SCHEMA_VERSION));
-        SavedState future = new SavedState();
-        future.setSchemaVersion(SavedState.CURRENT_SCHEMA_VERSION + 1);
-        assertTrue((future.schemaVersion > SavedState.CURRENT_SCHEMA_VERSION));
+        assertFalse((old.schemaVersion > Save.CURRENT_SCHEMA_VERSION));
+        Save future = new Save();
+        future.setSchemaVersion(Save.CURRENT_SCHEMA_VERSION + 1);
+        assertTrue((future.schemaVersion > Save.CURRENT_SCHEMA_VERSION));
         assertFalse("a newer state is never written back", future.isSupportedSchema());
     }
 
@@ -55,7 +55,7 @@ public class GrindsPersistenceTest
         source.startCustom("Legacy grind", now);
         source.session().addTransaction(booked(now + 1_000L, "Dragon bones", 1, 2, 3_200, 6_400), 2_000, false);
         source.finishCustom(now + 2_000L);
-        SavedState legacy = source.savedState();
+        Save legacy = source.savedState();
         legacy.setSchemaVersion(102);
 
         Engine upgraded = PresentationLifecycleTest.engine();
@@ -76,8 +76,8 @@ public class GrindsPersistenceTest
         engine.startCustom("Vorkath", now);
         engine.session().addTransaction(booked(now + 1_000L, "Dragon bones", 1, 1, 3_200, 3_200), 2_000, false);
         engine.finishCustom(now + 2_000L);
-        SavedState state = engine.savedState();
-        SavedState.SavedGrind grind = engine.saveGrind("Vorkath", null, null, false);
+        Save state = engine.savedState();
+        Save.SavedGrind grind = engine.saveGrind("Vorkath", null, null, false);
         assertNotNull(grind);
         state.setSavedGrinds(engine.plans(true));
 
@@ -100,15 +100,15 @@ public class GrindsPersistenceTest
         ModelProbe.pauseTimeTarget(engine.session(), now + 500L);
         engine.session().profitTargetSetNet = 12_345L;
         String sessionId = engine.session().id();
-        SavedState.SavedGrind grind = engine.saveGrind("Vorkath", 5_000_000L, 3L * 3_600_000L, true);
+        Save.SavedGrind grind = engine.saveGrind("Vorkath", 5_000_000L, 3L * 3_600_000L, true);
         engine.session().setGrindId(grind.id());
         assertNotNull(grind);
         engine.finishCustom(now + 1_000L);
-        SavedState state = engine.savedState();
+        Save state = engine.savedState();
 
         Engine restored = PresentationLifecycleTest.engine();
         restored.restore(state, now + 2_000L);
-        SavedState.SavedGrind reloaded = restored.plan(grind.id());
+        Save.SavedGrind reloaded = restored.plan(grind.id());
         assertNotNull("the definition round-trips", reloaded);
         assertEquals("Vorkath", reloaded.name());
         assertEquals(Long.valueOf(5_000_000L), reloaded.targetGp());
@@ -132,11 +132,11 @@ public class GrindsPersistenceTest
     public void savedGrindsAreProfileScoped() throws Exception
     {
         Engine engine = PresentationLifecycleTest.engine();
-        SavedState profileA = engine.savedState();
+        Save profileA = engine.savedState();
         engine.saveGrind("Vorkath", 5_000_000L, null, false);
         profileA = engine.savedState();
 
-        SavedState profileB = new SavedState();
+        Save profileB = new Save();
         profileB.setOwnerKey("profile-b");
 
         engine.restore(profileA, System.currentTimeMillis());
@@ -150,7 +150,7 @@ public class GrindsPersistenceTest
     @Test
     public void newFieldsDefaultSafelyOnLegacyShapes() throws Exception
     {
-        SavedState legacy = new SavedState();
+        Save legacy = new Save();
         legacy.setSchemaVersion(102);
         assertTrue("no NPE on a legacy state without the list", legacy.savedGrinds().isEmpty());
 
@@ -184,7 +184,7 @@ public class GrindsPersistenceTest
 
     private static Transaction booked(long at, String name, int itemId, long quantity, int unitPrice, long value)
     {
-        return new Transaction(at, TransactionType.GAIN, Context.GENERIC, "", "Vorkath", true,
+        return new Transaction(at, Kind.GAIN, Context.GENERIC, "", "Vorkath", true,
             Collections.singletonList(new Flow(itemId, name, quantity, unitPrice, value)),
             Confidence.LIKELY, "Test sample.", null);
     }

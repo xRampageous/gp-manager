@@ -1,4 +1,5 @@
 package com.gpmanager;
+import static net.runelite.api.EquipmentInventorySlot.*;
 
 import java.lang.reflect.Proxy;
 import java.util.*;
@@ -25,7 +26,7 @@ public class QuiverSupportTest {
             ItemID.DIZANAS_QUIVER_INFINITE, ItemID.DIZANAS_QUIVER_INFINITE_TROUVER,
             ItemID.SKILLCAPE_MAX_DIZANAS, ItemID.SKILLCAPE_MAX_DIZANAS_TROUVER}) {
             Harness h = new Harness();
-            h.worn.put(EquipmentInventorySlot.CAPE.getSlotIdx(), new Item(id, 1));
+            h.worn.put(CAPE.getSlotIdx(), new Item(id, 1));
             h.ammo = 250;
             assertEquals(250L, h.capture().quantity(ItemID.DRAGON_ARROW));
             h.worn.clear(); h.inventory.put(id, 1L);
@@ -52,7 +53,7 @@ public class QuiverSupportTest {
         assertEquals(0L, h.net());
         h.ammo = 14; h.settle();
         assertEquals(-20L, h.net());
-        assertEquals(ActionKind.FIRE, h.rows().get(0).action());
+        assertEquals(Verb.FIRE, h.rows().get(0).action());
     }
 
     @Test public void quiverVarpEventsMarkTheSnapshotDirty() throws Exception {
@@ -91,7 +92,7 @@ public class QuiverSupportTest {
         assertEquals(0L, h.net());
         h.charges.resetTransient(); h.progress(600);
         assertEquals(0L, h.net());
-        h.worn.put(EquipmentInventorySlot.CAPE.getSlotIdx(), new Item(ItemID.DIZANAS_QUIVER_INFINITE, 1));
+        h.worn.put(CAPE.getSlotIdx(), new Item(ItemID.DIZANAS_QUIVER_INFINITE, 1));
         h.progress(601);
         assertEquals(0L, h.net());
         h.worn.clear(); h.progress(602);
@@ -102,7 +103,7 @@ public class QuiverSupportTest {
         for (String message : new String[] {"Dizana's quiver has 1,000 charges remaining.",
             "Dizana's quiver (l) has <col=ff0000>1,000</col> charges remaining. It is 25% blessed.",
             "Dizana's quiver has 0 charges remaining."}) {
-            ChargeCheck read = ChargeCheck.parse(message);
+            Charges read = Charges.parse(message);
             assertNotNull(message, read); assertTrue(message, read.supported);
             assertTrue(read.counts.containsKey(ItemID.SUNFIRESPLINTER));
         }
@@ -127,9 +128,9 @@ public class QuiverSupportTest {
 
     @Test public void loadingSmallAmountsDoesNotSpendAndOtherOwnersPrimeAgain() throws Exception {
         Harness h=new Harness(); h.equipQuiver(); h.check(10); h.progress(100);
-        ChargeCheck.ChargedItem variant=ChargeCheck.supported(ItemID.DIZANAS_QUIVER_CHARGED);
+        Charges.Charge variant=Charges.supported(ItemID.DIZANAS_QUIVER_CHARGED);
         h.engine.markChargeLoad(variant,ItemID.SUNFIRESPLINTER,"Sunfire splinter",
-            h.charges.heldIdentity(variant,EquipmentInventorySlot.CAPE),10);
+            h.charges.heldIdentity(variant,CAPE),10);
         h.progress(101); assertEquals(0L,h.net());
         h.charges.resetOwner(); h.progress(102); assertEquals(0L,h.net());
     }
@@ -141,7 +142,7 @@ public class QuiverSupportTest {
             Harness h = new Harness();
             h.inventory.put(quiver[0],1L); h.inventory.put(ItemID.SUNFIRESPLINTER,500L);
             h.engine.setBaseline(h.capture());
-            ChargeCheck.ChargedItem variant = ChargeCheck.supported(quiver[0]);
+            Charges.Charge variant = Charges.supported(quiver[0]);
             assertNotNull(variant);
             h.engine.markChargeLoad(variant,ItemID.SUNFIRESPLINTER,"Sunfire splinter",null,10);
             h.inventory.clear(); h.inventory.put(quiver[1],1L);
@@ -157,7 +158,7 @@ public class QuiverSupportTest {
         int ammo, tick = 10;
         final Client client;
         final ItemLookup lookup;
-        final SnapshotFactory factory;
+        final Snapshots factory;
         final Engine engine;
         final ChargeIntake charges;
         final GpManagerPlugin plugin;
@@ -187,11 +188,11 @@ public class QuiverSupportTest {
                     return found;
                 }
             };
-            factory = new SnapshotFactory(client, lookup);
-            Valuation valuation = ModelProbe.valuation(CONFIG, this::composition, id -> 20);
+            factory = new Snapshots(client, lookup);
+            Prices valuation = ModelProbe.valuation(CONFIG, this::composition, id -> 20);
             engine = new Engine(deltas -> {
                 List<Flow> flows = new ArrayList<>();
-                deltas.forEach((id,q) -> flows.add(new Flow(id, name(id), q, 20, q*20, PriceSource.GRAND_EXCHANGE)));
+                deltas.forEach((id,q) -> flows.add(new Flow(id, name(id), q, 20, q*20, Quote.GRAND_EXCHANGE)));
                 return flows;
             }, new TransactionClassifier(), CONFIG);
             engine.startCustom("Quiver and gems", T0); engine.setBaseline(capture());
@@ -204,7 +205,7 @@ public class QuiverSupportTest {
                 f.setAccessible(true); f.set(plugin,field[1]);
             }
         }
-        void equipQuiver() { worn.put(EquipmentInventorySlot.CAPE.getSlotIdx(), new Item(ItemID.DIZANAS_QUIVER_CHARGED,1)); }
+        void equipQuiver() { worn.put(CAPE.getSlotIdx(), new Item(ItemID.DIZANAS_QUIVER_CHARGED,1)); }
         Snapshot capture() { return factory.capture(true,false); }
         void settle() {
             for (int i=0;i<2;i++) { tick++; engine.processIfDirty(capture(),T0+tick*600L,null); }
@@ -216,9 +217,9 @@ public class QuiverSupportTest {
             event.setVarpId(-1); event.setValue(n); plugin.onVarbitChanged(event);
         }
         void check(int n) {
-            ChargeCheck.ChargedItem variant=ChargeCheck.supported(ItemID.DIZANAS_QUIVER_CHARGED);
+            Charges.Charge variant=Charges.supported(ItemID.DIZANAS_QUIVER_CHARGED);
             assertNotNull("quiver family is supported",variant);
-            String identity=charges.heldIdentity(variant,EquipmentInventorySlot.CAPE);
+            String identity=charges.heldIdentity(variant,CAPE);
             charges.startCheck(variant,identity,tick,5);
             charges.observeCheck("Dizana's quiver has "+n+" charges remaining.",T0+tick*600L);
         }

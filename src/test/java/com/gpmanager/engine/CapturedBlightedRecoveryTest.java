@@ -15,14 +15,14 @@ public class CapturedBlightedRecoveryTest {
     static Engine engine(){var e=new Engine(BlightedDoseTest.service(IDS,"Blighted super restore",2720,""),
             new TransactionClassifier(),new GpManagerConfig(){});e.ensureSession(AT);return e;}
     static Transaction sip(int[] ids,String family,int dose,int unit,long at){
-        var flows=new ArrayList<Flow>();flows.add(new Flow(ids[dose-1],family+"("+dose+")",-1,unit*dose,-unit*dose,PriceSource.GRAND_EXCHANGE,at));
-        if(dose>1)flows.add(new Flow(ids[dose-2],family+"("+(dose-1)+")",1,unit*(dose-1),unit*(dose-1),PriceSource.GRAND_EXCHANGE,at));
-        var row=new Transaction(at,dose>1?TransactionType.UNCERTAIN:TransactionType.CONSUMPTION,Context.GENERIC,"","PKing",dose==1,flows,
+        var flows=new ArrayList<Flow>();flows.add(new Flow(ids[dose-1],family+"("+dose+")",-1,unit*dose,-unit*dose,Quote.GRAND_EXCHANGE,at));
+        if(dose>1)flows.add(new Flow(ids[dose-2],family+"("+(dose-1)+")",1,unit*(dose-1),unit*(dose-1),Quote.GRAND_EXCHANGE,at));
+        var row=new Transaction(at,dose>1?Kind.UNCERTAIN:Kind.CONSUMPTION,Context.GENERIC,"","PKing",dose==1,flows,
                 dose>1?Confidence.UNCERTAIN:Confidence.LIKELY,dose>1?GameData.msg("consumedDose"):"Consumed",null);
-        row.setAction(ActionKind.DRINK);return row;
+        row.setAction(Verb.DRINK);return row;
     }
     static String json(Object x){return new Gson().toJson(x);}
-    static String basis(Engine e){var s=new SavedState();e.basis.writeTo(s);return json(s.trackedBasis());}
+    static String basis(Engine e){var s=new Save();e.basis.writeTo(s);return json(s.trackedBasis());}
     static void locked(Engine e){for(int id:IDS){var p=e.basis.pool(id);p.availableQty=7;p.availableBasisGp=7000;p.acquiredAt=AT+50000;p.fencedAt=AT+60000;}}
     static Transaction add(Engine e,int dose){var row=sip(IDS,"Blighted super restore",dose,581,AT+dose);e.session().addTransaction(row,2000,false);return row;}
 
@@ -63,7 +63,7 @@ public class CapturedBlightedRecoveryTest {
             var e=engine();var row=add(e,4);locked(e);
             if(variant==0){row.flows.get(0).unitPrice++;row.flows.get(0).value--;}
             if(variant==1)row.flows.get(1).quantity=2;
-            if(variant==2)row.flows.get(1).priceSource=PriceSource.HIGH_ALCHEMY;
+            if(variant==2)row.flows.get(1).priceSource=Quote.HIGH_ALCHEMY;
             if(variant==3){for(var f:row.flows)f.name=f.name.replace("super restore","Saradomin brew");}
             if(variant==4)row.setSourceClaimId("claim");
             if(variant==5)row.flows.get(0).raid="raid";
@@ -101,7 +101,7 @@ public class CapturedBlightedRecoveryTest {
     static void previews(java.io.File out)throws java.io.IOException{
         var previous=SafeMath.clock;SafeMath.clock=()->AT+100000;
         try{for(int width:new int[]{213,225,300}){
-            var e=previewEngine();var panel=new SidebarPanel(e,new GpManagerConfig(){@Override public boolean discordInviteSeen(){return true;}},null,null,null);
+            var e=previewEngine();var panel=new Sidebar(e,new GpManagerConfig(){@Override public boolean discordInviteSeen(){return true;}},null,null,null);
             var frame=new javax.swing.JFrame("Offline captured-dose preview");
             frame.setUndecorated(true);frame.setFocusableWindowState(false);frame.setLocation(-10000,-10000);
             try{

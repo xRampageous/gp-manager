@@ -76,7 +76,7 @@ public class DecantNeutralTest
         List<Transaction> rows = engine.session().transactions();
         assertEquals(rows.toString(), 1, rows.size());
         Transaction decant = rows.get(0);
-        assertEquals(TransactionType.TRANSFER, decant.original());
+        assertEquals(Kind.TRANSFER, decant.original());
         assertEquals("Decanted", decant.note());
         assertEquals(false, decant.counts());
         assertEquals(0L, engine.metrics(1_010_000L).net);

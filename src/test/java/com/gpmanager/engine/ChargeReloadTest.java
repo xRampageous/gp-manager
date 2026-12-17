@@ -28,18 +28,18 @@ public class ChargeReloadTest
     {
         List<Flow> flows = new ArrayList<>();
         deltas.forEach((id, quantity) -> flows.add(new Flow(id, id == DART ? "Iron dart" : "Zulrah's scales",
-            quantity, 10, quantity * 10, PriceSource.GRAND_EXCHANGE)));
+            quantity, 10, quantity * 10, Quote.GRAND_EXCHANGE)));
         return flows;
     };
 
     private static Flow dartsSpent(long quantity)
     {
-        return new Flow(DART, "Iron dart", -quantity, 10, -quantity * 10, PriceSource.GRAND_EXCHANGE);
+        return new Flow(DART, "Iron dart", -quantity, 10, -quantity * 10, Quote.GRAND_EXCHANGE);
     }
 
-    private static ChargeCheck read(long darts)
+    private static Charges read(long darts)
     {
-        return ChargeCheck.parse("Darts: Iron dart x " + darts + ". Scales: 100 (1.0%).");
+        return Charges.parse("Darts: Iron dart x " + darts + ". Scales: 100 (1.0%).");
     }
 
     /** A Checked pipe holding 100 darts, then {@code shots} shots of one dart each. */
@@ -51,7 +51,7 @@ public class ChargeReloadTest
         engine.observeCheck(read(100), PIPE, 1_000L);
         for (int shot = 0; shot < shots; shot++)
         {
-            engine.bookEstimatedCharge(PIPE, "Toxic blowpipe", ActionKind.CAST,
+            engine.bookEstimatedCharge(PIPE, "Toxic blowpipe", Verb.CAST,
                 Collections.singletonList(dartsSpent(1)), 1_100L + shot);
         }
         return engine;
@@ -70,14 +70,14 @@ public class ChargeReloadTest
     /** Runs a measured Check the way ChargeIntake does: book the spend, then close the window. */
     private static void check(Engine engine, long darts, long now)
     {
-        ChargeDelta delta = engine.observeCheck(read(darts), PIPE, now);
-        assertEquals(ChargeDelta.CheckResult.SPEND, delta.result);
+        Delta delta = engine.observeCheck(read(darts), PIPE, now);
+        assertEquals(Delta.Check.SPEND, delta.result);
         var losses = new ArrayList<Flow>();
-        for (ChargeDelta.ComponentDelta component : delta.componentDeltas)
+        for (Delta.ComponentDelta component : delta.componentDeltas)
         {
             losses.add(component.itemId == DART ? dartsSpent(-component.quantityDelta)
                 : new Flow(SCALES, "Zulrah's scales", component.quantityDelta, 10,
-                    component.quantityDelta * 10, PriceSource.GRAND_EXCHANGE));
+                    component.quantityDelta * 10, Quote.GRAND_EXCHANGE));
         }
         engine.bookChargeSpend(delta, "Toxic blowpipe", losses, now, PIPE);
         engine.clearPendingEstimates(PIPE, delta.unchanged);
@@ -90,7 +90,7 @@ public class ChargeReloadTest
         settle(engine, 5L, 2_000L);
         assertEquals("5 picked back up", 50L, engine.metrics(5_000L).cost);
 
-        assertTrue(engine.markChargeLoad(ChargeCheck.ChargedItem.BLOWPIPE, DART, "Iron dart", PIPE, 20));
+        assertTrue(engine.markChargeLoad(Charges.Charge.BLOWPIPE, DART, "Iron dart", PIPE, 20));
         settle(engine, 0L, 6_000L);
         assertEquals("the reload is a transfer", 50L, engine.metrics(9_000L).cost);
 
@@ -104,7 +104,7 @@ public class ChargeReloadTest
         Engine engine = fired(5);
         // Five fresh darts already in the pack (not the fired ones) top the pipe back up.
         engine.setBaseline(new Snapshot(Collections.singletonMap(DART, 5L)));
-        assertTrue(engine.markChargeLoad(ChargeCheck.ChargedItem.BLOWPIPE, DART, "Iron dart", PIPE, 20));
+        assertTrue(engine.markChargeLoad(Charges.Charge.BLOWPIPE, DART, "Iron dart", PIPE, 20));
         settle(engine, 0L, 6_000L);
 
         check(engine, 100L, 10_000L);

@@ -50,7 +50,7 @@ public class ConsumptionBurialEngineTest
 
         Transaction burial = settle(engine, FixtureReads.empty(), 1_600L);
 
-        assertEquals(TransactionType.CONSUMPTION, burial.type());
+        assertEquals(Kind.CONSUMPTION, burial.type());
         assertTrue(burial.counts());
         assertEquals(-31L, burial.net());
         Metrics metrics = engine.metrics(4_000L);
@@ -73,7 +73,7 @@ public class ConsumptionBurialEngineTest
         Transaction burial = settle(engine, FixtureReads.empty(), 1_600L);
 
         assertNotNull(burial);
-        assertEquals(TransactionType.CONSUMPTION, burial.type());
+        assertEquals(Kind.CONSUMPTION, burial.type());
         assertTrue(burial.counts());
         assertEquals(31L, engine.metrics(4_000L).cost);
     }
@@ -90,7 +90,7 @@ public class ConsumptionBurialEngineTest
 
         Transaction deposit = settle(engine, FixtureReads.empty(), 1_600L);
 
-        assertEquals(TransactionType.TRANSFER, deposit.type());
+        assertEquals(Kind.TRANSFER, deposit.type());
         assertFalse(deposit.counts());
         assertEquals(0L, engine.metrics(4_000L).cost);
     }
@@ -122,9 +122,9 @@ public class ConsumptionBurialEngineTest
         engine.markDirty();
         Transaction burial = settle(engine, FixtureReads.empty(), 3_400L);
 
-        assertEquals(TransactionType.LOOT, loot.type());
+        assertEquals(Kind.LOOT, loot.type());
         assertEquals(31L, loot.revenue());
-        assertEquals(TransactionType.CONSUMPTION, burial.type());
+        assertEquals(Kind.CONSUMPTION, burial.type());
         assertEquals(31L, burial.costs());
         assertEquals(0L, engine.metrics(6_000L).net);
     }
@@ -140,14 +140,14 @@ public class ConsumptionBurialEngineTest
         }
         stale.markDirty();
         Transaction burial = settle(stale, FixtureReads.empty(), 6_000L);
-        assertEquals(TransactionType.CONSUMPTION, burial.type());
+        assertEquals(Kind.CONSUMPTION, burial.type());
         assertTrue(burial.counts());
 
         Engine duringBank = startedWithBones(1L);
         duringBank.bankOpened(6);
         duringBank.markDirty();
         Transaction deposit = settle(duringBank, FixtureReads.empty(), 1_600L);
-        assertEquals(TransactionType.TRANSFER, deposit.type());
+        assertEquals(Kind.TRANSFER, deposit.type());
         assertFalse(deposit.counts());
         assertEquals(0L, duringBank.metrics(4_000L).cost);
     }
@@ -162,7 +162,7 @@ public class ConsumptionBurialEngineTest
 
         Transaction burial = settle(engine, FixtureReads.empty(), 1_600L);
 
-        assertEquals(TransactionType.CONSUMPTION, burial.type());
+        assertEquals(Kind.CONSUMPTION, burial.type());
         assertTrue(burial.counts());
         assertEquals(31L, engine.metrics(4_000L).cost);
     }
@@ -192,7 +192,7 @@ public class ConsumptionBurialEngineTest
 
         Transaction burial = settle(engine, FixtureReads.empty(), 1_600L);
 
-        assertEquals(TransactionType.CONSUMPTION, burial.type());
+        assertEquals(Kind.CONSUMPTION, burial.type());
         assertTrue(burial.counts());
         assertEquals(-31L, burial.net());
         Metrics metrics = engine.metrics(4_000L);
@@ -219,7 +219,7 @@ public class ConsumptionBurialEngineTest
 
         Transaction burial = settle(engine, FixtureReads.empty(), 1_600L);
 
-        assertEquals(TransactionType.CONSUMPTION, burial.type());
+        assertEquals(Kind.CONSUMPTION, burial.type());
         assertTrue(burial.counts());
         assertEquals(31L, engine.metrics(4_000L).cost);
     }
@@ -240,12 +240,12 @@ public class ConsumptionBurialEngineTest
         engine.markDirty();
 
         Transaction firstBurial = settle(engine, snapshot(526, 2L), 1_600L);
-        assertEquals(TransactionType.CONSUMPTION, firstBurial.type());
+        assertEquals(Kind.CONSUMPTION, firstBurial.type());
         assertTrue(firstBurial.counts());
 
         engine.markDirty();
         Transaction secondBurial = settle(engine, FixtureReads.empty(), 3_400L);
-        assertEquals(TransactionType.CONSUMPTION, secondBurial.type());
+        assertEquals(Kind.CONSUMPTION, secondBurial.type());
         assertTrue(secondBurial.counts());
 
         assertEquals(93L, engine.metrics(6_000L).cost);
@@ -261,14 +261,14 @@ public class ConsumptionBurialEngineTest
         engine.markDirty();
 
         Transaction withdrawal = settle(engine, snapshot(526, 1L), 1_600L);
-        assertEquals(TransactionType.TRANSFER, withdrawal.type());
+        assertEquals(Kind.TRANSFER, withdrawal.type());
         assertFalse(withdrawal.counts());
 
         engine.bankClosed();
         engine.markDirty();
         Transaction burial = settle(engine, FixtureReads.empty(), 3_400L);
 
-        assertEquals(TransactionType.CONSUMPTION, burial.type());
+        assertEquals(Kind.CONSUMPTION, burial.type());
         assertTrue(burial.counts());
         assertEquals(31L, engine.metrics(6_000L).cost);
     }
@@ -287,7 +287,7 @@ public class ConsumptionBurialEngineTest
         engine.markDirty();
         Transaction deposit = settle(engine, FixtureReads.empty(), 2_400L);
 
-        assertEquals(TransactionType.TRANSFER, deposit.type());
+        assertEquals(Kind.TRANSFER, deposit.type());
         assertFalse(deposit.counts());
         assertEquals(0L, engine.metrics(5_000L).cost);
         assertEquals(0L, engine.metrics(5_000L).net);
@@ -302,7 +302,7 @@ public class ConsumptionBurialEngineTest
 
         Transaction deposit = settle(engine, FixtureReads.empty(), 1_600L);
 
-        assertEquals(TransactionType.TRANSFER, deposit.type());
+        assertEquals(Kind.TRANSFER, deposit.type());
         assertFalse(deposit.counts());
         assertEquals(0L, engine.metrics(4_000L).cost);
     }
@@ -316,7 +316,7 @@ public class ConsumptionBurialEngineTest
         closeFirst.noteConsume(526, 6, false, null, null);
         closeFirst.markDirty();
         Transaction burialCloseFirst = settle(closeFirst, FixtureReads.empty(), 1_600L);
-        assertEquals(TransactionType.CONSUMPTION, burialCloseFirst.type());
+        assertEquals(Kind.CONSUMPTION, burialCloseFirst.type());
         assertTrue(burialCloseFirst.counts());
         assertEquals(31L, closeFirst.metrics(4_000L).cost);
 
@@ -326,7 +326,7 @@ public class ConsumptionBurialEngineTest
         dirtyFirst.bankClosed();
         dirtyFirst.noteConsume(526, 6, false, null, null);
         Transaction burialDirtyFirst = settle(dirtyFirst, FixtureReads.empty(), 1_600L);
-        assertEquals(TransactionType.CONSUMPTION, burialDirtyFirst.type());
+        assertEquals(Kind.CONSUMPTION, burialDirtyFirst.type());
         assertTrue(burialDirtyFirst.counts());
         assertEquals(31L, dirtyFirst.metrics(4_000L).cost);
     }
@@ -343,7 +343,7 @@ public class ConsumptionBurialEngineTest
 
         Transaction burial = settle(engine, FixtureReads.empty(), 1_800L);
 
-        assertEquals(TransactionType.CONSUMPTION, burial.type());
+        assertEquals(Kind.CONSUMPTION, burial.type());
         assertTrue(burial.counts());
         assertEquals(31L, engine.metrics(4_000L).cost);
     }
@@ -359,7 +359,7 @@ public class ConsumptionBurialEngineTest
 
         Transaction eaten = settle(engine, FixtureReads.empty(), 1_600L);
 
-        assertEquals(TransactionType.CONSUMPTION, eaten.type());
+        assertEquals(Kind.CONSUMPTION, eaten.type());
         assertTrue(eaten.counts());
         assertEquals(100L, engine.metrics(4_000L).cost);
     }
@@ -378,7 +378,7 @@ public class ConsumptionBurialEngineTest
         after.put(139, 1L); // prayer potion(3)
         Transaction drink = settle(engine, new Snapshot(after), 1_600L);
 
-        assertEquals(TransactionType.CONSUMPTION, drink.type());
+        assertEquals(Kind.CONSUMPTION, drink.type());
         assertTrue(drink.counts());
         assertTrue(engine.metrics(4_000L).cost > 0L);
     }
@@ -397,7 +397,7 @@ public class ConsumptionBurialEngineTest
         after.put(139, 1L);
         Transaction drink = settle(engine, new Snapshot(after), 1_600L);
 
-        assertEquals(TransactionType.CONSUMPTION, drink.type());
+        assertEquals(Kind.CONSUMPTION, drink.type());
         assertTrue(drink.counts());
         // Net dose cost: lose (4) valued 200, gain (3) valued 100.
         assertEquals(-100L, drink.net());
@@ -418,7 +418,7 @@ public class ConsumptionBurialEngineTest
 
         Transaction burial = settle(engine, FixtureReads.empty(), 1_800L);
 
-        assertEquals(TransactionType.CONSUMPTION, burial.type());
+        assertEquals(Kind.CONSUMPTION, burial.type());
         assertTrue(burial.counts());
         assertEquals(31L, engine.metrics(4_000L).cost);
     }
@@ -438,7 +438,7 @@ public class ConsumptionBurialEngineTest
 
         Transaction cast = settle(engine, snapshot(556, 95L), 1_800L);
 
-        assertEquals(TransactionType.CONSUMPTION, cast.type());
+        assertEquals(Kind.CONSUMPTION, cast.type());
         assertTrue(cast.counts());
         assertEquals(500L, engine.metrics(4_000L).cost);
     }
@@ -459,7 +459,7 @@ public class ConsumptionBurialEngineTest
         Transaction alchemy = settle(engine, new Snapshot(after), 1_600L);
 
         assertNotNull(alchemy);
-        assertEquals(TransactionType.CONSUMPTION, alchemy.type());
+        assertEquals(Kind.CONSUMPTION, alchemy.type());
         assertTrue(alchemy.counts());
         assertEquals(-40L, alchemy.net());
         assertEquals(100L, engine.metrics(4_000L).cost);
@@ -477,7 +477,7 @@ public class ConsumptionBurialEngineTest
 
         Transaction deposit = settle(engine, FixtureReads.empty(), 1_600L);
 
-        assertEquals(TransactionType.TRANSFER, deposit.type());
+        assertEquals(Kind.TRANSFER, deposit.type());
         assertFalse(deposit.counts());
         assertEquals(0L, engine.metrics(4_000L).cost);
     }
@@ -492,7 +492,7 @@ public class ConsumptionBurialEngineTest
 
         Transaction deposit = settle(engine, FixtureReads.empty(), 1_600L);
 
-        assertEquals(TransactionType.TRANSFER, deposit.type());
+        assertEquals(Kind.TRANSFER, deposit.type());
         assertFalse(deposit.counts());
         assertEquals(0L, engine.metrics(4_000L).cost);
     }
@@ -508,7 +508,7 @@ public class ConsumptionBurialEngineTest
 
         Transaction harvest = settle(engine, snapshot(1942, 1L), 1_600L); // potato
 
-        assertEquals(TransactionType.GAIN, harvest.type());
+        assertEquals(Kind.GAIN, harvest.type());
         assertTrue(harvest.counts());
         assertEquals(100L, harvest.net());
         assertEquals(100L, engine.metrics(4_000L).income);
@@ -537,7 +537,7 @@ public class ConsumptionBurialEngineTest
         after.put(1942, 5L); // picked ×2
         Transaction settled = settle(engine, new Snapshot(after), 1_600L);
 
-        assertEquals(TransactionType.CONSUMPTION, settled.type());
+        assertEquals(Kind.CONSUMPTION, settled.type());
         assertTrue(settled.counts());
         Metrics metrics = engine.metrics(4_000L);
         assertTrue("bone + dose costs must book", metrics.cost > 0L);
@@ -582,7 +582,7 @@ public class ConsumptionBurialEngineTest
         engine.markDirty();
 
         Transaction burial = settle(engine, FixtureReads.empty(), 1_600L);
-        assertEquals(TransactionType.CONSUMPTION, burial.type());
+        assertEquals(Kind.CONSUMPTION, burial.type());
         assertTrue(burial.counts());
         assertEquals(31L, engine.metrics(4_000L).cost);
     }
@@ -604,7 +604,7 @@ public class ConsumptionBurialEngineTest
         after.put(1942, 3L);
         Transaction drink = settle(engine, new Snapshot(after), 1_600L);
 
-        assertEquals(TransactionType.CONSUMPTION, drink.type());
+        assertEquals(Kind.CONSUMPTION, drink.type());
         assertTrue(drink.counts());
         assertTrue(engine.metrics(4_000L).cost > 0L);
         assertTrue(engine.metrics(4_000L).income > 0L);
@@ -629,7 +629,7 @@ public class ConsumptionBurialEngineTest
         after.put(1942, 4L); // picked ×3
         Transaction settled = settle(engine, new Snapshot(after), 1_600L);
 
-        assertEquals(TransactionType.CONSUMPTION, settled.type());
+        assertEquals(Kind.CONSUMPTION, settled.type());
         assertTrue(settled.counts());
         assertTrue(engine.metrics(4_000L).cost > 0L);
         assertTrue(engine.metrics(4_000L).income > 0L);
@@ -664,7 +664,7 @@ public class ConsumptionBurialEngineTest
         after.entrySet().removeIf(e -> e.getValue() <= 0L);
         Transaction settled = settle(engine, new Snapshot(after), 1_600L);
 
-        assertEquals(TransactionType.CONSUMPTION, settled.type());
+        assertEquals(Kind.CONSUMPTION, settled.type());
         assertTrue(settled.counts());
         assertEquals(62L, engine.metrics(4_000L).cost);
         assertTrue(engine.metrics(4_000L).income > 0L);
@@ -687,7 +687,7 @@ public class ConsumptionBurialEngineTest
         after.put(1942, 3L);
         Transaction settled = settle(engine, new Snapshot(after), 1_600L);
 
-        assertEquals(TransactionType.CONSUMPTION, settled.type());
+        assertEquals(Kind.CONSUMPTION, settled.type());
         assertTrue(settled.counts());
         assertEquals(62L, engine.metrics(4_000L).cost);
         assertTrue(engine.metrics(4_000L).income > 0L);
@@ -715,7 +715,7 @@ public class ConsumptionBurialEngineTest
         after.put(1942, 3L);
         Transaction settled = settle(engine, new Snapshot(after), 1_600L);
 
-        assertEquals(TransactionType.CONSUMPTION, settled.type());
+        assertEquals(Kind.CONSUMPTION, settled.type());
         assertTrue(settled.counts());
         assertTrue(engine.metrics(4_000L).cost > 0L);
         assertTrue(engine.metrics(4_000L).income > 0L);
@@ -744,7 +744,7 @@ public class ConsumptionBurialEngineTest
         after.entrySet().removeIf(e -> e.getValue() <= 0L);
         Transaction settled = settle(engine, new Snapshot(after), 1_600L);
 
-        assertEquals(TransactionType.CONSUMPTION, settled.type());
+        assertEquals(Kind.CONSUMPTION, settled.type());
         assertTrue(settled.counts());
         assertTrue("bones + dose must book Used/lost", engine.metrics(4_000L).cost > 0L);
         assertTrue("potato picks must book Received", engine.metrics(4_000L).income > 0L);
@@ -767,7 +767,7 @@ public class ConsumptionBurialEngineTest
         after.put(1942, 4L);
         Transaction settled = settle(engine, new Snapshot(after), 1_600L);
 
-        assertEquals(TransactionType.CONSUMPTION, settled.type());
+        assertEquals(Kind.CONSUMPTION, settled.type());
         assertTrue(settled.counts());
         assertTrue(engine.metrics(4_000L).cost > 0L);
         assertTrue(engine.metrics(4_000L).income > 0L);
@@ -794,7 +794,7 @@ public class ConsumptionBurialEngineTest
         afterField.put(3014, 1L);
         afterField.put(1942, 5L);
         Transaction field = settle(engine, new Snapshot(afterField), 1_600L);
-        assertEquals(TransactionType.CONSUMPTION, field.type());
+        assertEquals(Kind.CONSUMPTION, field.type());
         assertTrue(field.counts());
 
         engine.noteConsume(1942, 8, false, null, null);
@@ -805,7 +805,7 @@ public class ConsumptionBurialEngineTest
         afterEat.put(3014, 1L);
         afterEat.put(1942, 4L);
         Transaction eat = settle(engine, new Snapshot(afterEat), 3_400L);
-        assertEquals(TransactionType.CONSUMPTION, eat.type());
+        assertEquals(Kind.CONSUMPTION, eat.type());
         assertTrue(eat.counts());
 
         Metrics metrics = engine.metrics(6_000L);
@@ -890,9 +890,9 @@ public class ConsumptionBurialEngineTest
         engine.markDirty();
         assertNull(engine.processIfDirty(snapshot(526, 26L), 1_400L, null));
         engine.bankClosed();
-        engine.noteConsume(526, 4, false, ActionKind.BURY, null);
+        engine.noteConsume(526, 4, false, Verb.BURY, null);
         assertNull(engine.processIfDirty(snapshot(526, 25L), 1_450L, null));
-        engine.noteConsume(526, 4, false, ActionKind.BURY, null);
+        engine.noteConsume(526, 4, false, Verb.BURY, null);
         assertNull(engine.processIfDirty(snapshot(526, 25L), 1_500L, null));
 
         // The stable window commits one batch: +26 withdrawn, −1 bitten.
@@ -905,12 +905,12 @@ public class ConsumptionBurialEngineTest
         Transaction transfer = null;
         for (Transaction row : rows)
         {
-            if (row.type() == TransactionType.CONSUMPTION) burial = row;
-            if (row.type() == TransactionType.TRANSFER) transfer = row;
+            if (row.type() == Kind.CONSUMPTION) burial = row;
+            if (row.type() == Kind.TRANSFER) transfer = row;
         }
         assertNotNull("the bite must not vanish into the withdrawal: " + rows, burial);
         assertTrue(burial.counts());
-        assertEquals("rows=" + rows, ActionKind.BURY, burial.action());
+        assertEquals("rows=" + rows, Verb.BURY, burial.action());
         assertEquals(-31L, burial.net());
         assertNotNull("the withdrawal keeps its own neutral row: " + rows, transfer);
         assertFalse(transfer.counts());
@@ -934,15 +934,15 @@ public class ConsumptionBurialEngineTest
         engine.markDirty();
         assertNull(engine.processIfDirty(snapshot(526, 1L), 1_400L, null));
         engine.bankClosed();
-        engine.noteConsume(526, 4, false, ActionKind.BURY, null);
+        engine.noteConsume(526, 4, false, Verb.BURY, null);
         assertNull(engine.processIfDirty(FixtureReads.empty(), 1_450L, null));
         assertNull(engine.processIfDirty(FixtureReads.empty(), 1_500L, null));
         Transaction settled = engine.processIfDirty(FixtureReads.empty(), 1_600L, null);
         if (settled == null) settled = engine.processIfDirty(FixtureReads.empty(), 1_700L, null);
 
         assertNotNull("the single bite must book", settled);
-        assertEquals(TransactionType.CONSUMPTION, settled.type());
-        assertEquals(ActionKind.BURY, settled.action());
+        assertEquals(Kind.CONSUMPTION, settled.type());
+        assertEquals(Verb.BURY, settled.action());
         Metrics metrics = engine.metrics(4_000L);
         assertEquals(31L, metrics.cost);
         assertEquals(0L, metrics.income);
@@ -960,9 +960,9 @@ public class ConsumptionBurialEngineTest
         engine.markLoot(Collections.singletonMap(526, 26L), 6, "Loot from Goblin", "Goblin");
         engine.markDirty();
         assertNull(engine.processIfDirty(snapshot(526, 26L), 1_400L, null));
-        engine.noteConsume(526, 4, false, ActionKind.BURY, null);
+        engine.noteConsume(526, 4, false, Verb.BURY, null);
         assertNull(engine.processIfDirty(snapshot(526, 25L), 1_450L, null));
-        engine.noteConsume(526, 4, false, ActionKind.BURY, null);
+        engine.noteConsume(526, 4, false, Verb.BURY, null);
         assertNull(engine.processIfDirty(snapshot(526, 25L), 1_500L, null));
         Transaction settled = engine.processIfDirty(snapshot(526, 25L), 1_600L, null);
         if (settled == null) settled = engine.processIfDirty(snapshot(526, 25L), 1_700L, null);
@@ -973,12 +973,12 @@ public class ConsumptionBurialEngineTest
         Transaction burial = null;
         for (Transaction row : rows)
         {
-            if (row.type() == TransactionType.LOOT) loot = row;
-            if (row.type() == TransactionType.CONSUMPTION) burial = row;
+            if (row.type() == Kind.LOOT) loot = row;
+            if (row.type() == Kind.CONSUMPTION) burial = row;
         }
         assertNotNull("the loot keeps its own row: " + rows, loot);
         assertNotNull("the bite books its own row: " + rows, burial);
-        assertEquals("rows=" + rows, ActionKind.BURY, burial.action());
+        assertEquals("rows=" + rows, Verb.BURY, burial.action());
         Metrics metrics = engine.metrics(4_000L);
         assertEquals(26L * 31L, metrics.income);
         assertEquals(31L, metrics.cost);
@@ -991,14 +991,14 @@ public class ConsumptionBurialEngineTest
         // Live capture (owner 2026-10-12): the Eat clicks stopped and the queued last bite
         // matched a chat-armed intent, reading "Used"; the chat line itself proves Ate.
         Engine engine = startedWithBones(1L);
-        engine.extendConsume(6, ActionKind.BURY);
+        engine.extendConsume(6, Verb.BURY);
         engine.markDirty();
 
         Transaction burial = settle(engine, FixtureReads.empty(), 1_600L);
 
-        assertEquals(TransactionType.CONSUMPTION, burial.type());
+        assertEquals(Kind.CONSUMPTION, burial.type());
         assertTrue(burial.counts());
-        assertEquals(ActionKind.BURY, burial.action());
+        assertEquals(Verb.BURY, burial.action());
         assertEquals(31L, engine.metrics(4_000L).cost);
     }
 

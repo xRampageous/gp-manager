@@ -65,7 +65,7 @@ public class DismantleNeutralTest
         List<Transaction> rows = engine.session().transactions();
         assertEquals(rows.toString(), 1, rows.size());
         Transaction shards = rows.get(0);
-        assertEquals(TransactionType.CONSUMPTION, shards.original());
+        assertEquals(Kind.CONSUMPTION, shards.original());
         assertEquals("Dismantled Crystal harpoon", shards.note());
         assertEquals(ItemID.PRIF_CRYSTAL_SHARD, shards.flows().get(0).item);
         assertEquals(-120L, shards.flows().get(0).quantity);
@@ -76,7 +76,7 @@ public class DismantleNeutralTest
     public void withoutTheClickTheSameChangeStillNeedsReview()
     {
         Engine engine = settle(-1, HARPOON, PARTS);
-        assertTrue(engine.session().transactions().stream().anyMatch(row -> row.original() == TransactionType.UNCERTAIN));
+        assertTrue(engine.session().transactions().stream().anyMatch(row -> row.original() == Kind.UNCERTAIN));
     }
 
     @Test
@@ -97,7 +97,7 @@ public class DismantleNeutralTest
             Map.of(ItemID.WILD_CAVE_BRACELET_UNCHARGED, 1L), Map.of(ItemID.WILD_CAVE_SHARD, 250L));
         List<Transaction> rows = engine.session().transactions();
         assertEquals(rows.toString(), 1, rows.size());
-        assertEquals(TransactionType.UNCERTAIN, rows.get(0).original());
+        assertEquals(Kind.UNCERTAIN, rows.get(0).original());
         assertFalse(rows.get(0).counts());
         assertTrue(ReviewRules.needsReview(rows.get(0)));
         assertEquals(0L, engine.metrics(1_010_000L).net);

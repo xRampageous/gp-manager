@@ -13,7 +13,7 @@ public final class LedgerPageProbe
 {
 
     /** The page's current read model. */
-    public static LedgerData data(LedgerPage page)
+    public static Ledger data(LedgerPage page)
     {
         return page.data;
     }
@@ -212,7 +212,7 @@ public final class LedgerPageProbe
         p.actions.select(null, null, null);
     }
 
-    public static void preview(LedgerPage p, LedgerData.CorrectionPreview preview, Correction correction)
+    public static void preview(LedgerPage p, Ledger.CorrectionPreview preview, Correction correction)
     {
         p.preview = preview;
         p.pendingCorrection = correction;

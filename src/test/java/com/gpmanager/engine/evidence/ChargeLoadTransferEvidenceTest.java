@@ -18,7 +18,7 @@ public final class ChargeLoadTransferEvidenceTest
     {
         Engine evidence = ReviewFixesTest.engine();
         assertTrue(evidence.markChargeLoad(
-            ChargeCheck.ChargedItem.BLOWPIPE,
+            Charges.Charge.BLOWPIPE,
             12934,
             "Zulrah's scales",
             null,
@@ -37,7 +37,7 @@ public final class ChargeLoadTransferEvidenceTest
     {
         Engine evidence = ReviewFixesTest.engine();
         assertTrue(evidence.markChargeLoad(
-            ChargeCheck.ChargedItem.BLOWPIPE, 12934, "Zulrah's scales", null, 5));
+            Charges.Charge.BLOWPIPE, 12934, "Zulrah's scales", null, 5));
         Flow first = new Flow(12934, "Zulrah's scales", -20L, 100, -2_000L);
         Flow second = new Flow(12934, "Zulrah's scales", -30L, 100, -3_000L);
 
@@ -52,7 +52,7 @@ public final class ChargeLoadTransferEvidenceTest
     {
         Engine evidence = ReviewFixesTest.engine();
         assertTrue(evidence.markChargeLoad(
-            ChargeCheck.ChargedItem.BLOWPIPE, 12934, "Zulrah's scales", null, 5));
+            Charges.Charge.BLOWPIPE, 12934, "Zulrah's scales", null, 5));
         Flow first = new Flow(12934, "Zulrah's scales", -3L, 100, -300L);
         Flow second = new Flow(12934, "Zulrah's scales", -2L, 100, -200L);
 
@@ -68,13 +68,13 @@ public final class ChargeLoadTransferEvidenceTest
     {
         Engine evidence = ReviewFixesTest.engine();
         assertFalse(evidence.markChargeLoad(
-            ChargeCheck.ChargedItem.BLOWPIPE,
+            Charges.Charge.BLOWPIPE,
             ItemID.RUNE_DART,
             "Adamant dart",
             null,
             5));
         assertTrue(evidence.markChargeLoad(
-            ChargeCheck.ChargedItem.BLOWPIPE,
+            Charges.Charge.BLOWPIPE,
             ItemID.RUNE_DART,
             "Rune dart",
             null,
@@ -90,7 +90,7 @@ public final class ChargeLoadTransferEvidenceTest
     {
         Engine evidence = ReviewFixesTest.engine();
         assertTrue(evidence.markChargeLoad(
-            ChargeCheck.ChargedItem.TRIDENT_SEAS,
+            Charges.Charge.TRIDENT_SEAS,
             560,
             "Death rune",
             null,

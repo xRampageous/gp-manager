@@ -60,7 +60,7 @@ public class HudBatchPresentationTest
         iconless.book(41, NOW, 1201, "Rune kiteshield", 1, 31_799);
         assertEquals("Rune kiteshield ×1", iconless.frame(NOW + 20).rows.get(0).name);
         Fixture loading = new Fixture(true);
-        loading.builder = new HudBuilder(loading.config, null);
+        loading.builder = new Builder(loading.config, null);
         loading.plugin.hud = loading.builder;
         loading.book(41, NOW, 1201, "Rune kiteshield", 1, 31_799);
         assertEquals("Rune kiteshield ×1", loading.frame(NOW + 20).rows.get(0).name);
@@ -69,7 +69,7 @@ public class HudBatchPresentationTest
     @Test public void aContainerOpeningAndAnotherReceiptInItsTickShareTheChip()
     {
         Fixture fixture = new Fixture(true);
-        fixture.plugin.transactionBooked(receipt(NOW, TransactionType.LOOT,
+        fixture.plugin.transactionBooked(receipt(NOW, Kind.LOOT,
             flow(11238, "Baby impling jar", -1, 200), flow(1201, "Rune kiteshield", 1, 31_799)), NOW);
         fixture.book(0, NOW + 10, 526, "Bones", 2, 40);
         assertEquals(31_679L, fixture.builder.tray.lastDelta());
@@ -79,9 +79,9 @@ public class HudBatchPresentationTest
     {
         Fixture fixture = new Fixture(true);
         fixture.book(41, NOW, 1201, "Rune kiteshield", 1, 31_799);
-        fixture.plugin.transactionBooked(receipt(NOW + 1, TransactionType.TRANSFER,
+        fixture.plugin.transactionBooked(receipt(NOW + 1, Kind.TRANSFER,
             flow(526, "Bones", 10, 40)), NOW + 1);
-        fixture.plugin.transactionBooked(receipt(NOW + 2, TransactionType.CONSUMPTION,
+        fixture.plugin.transactionBooked(receipt(NOW + 2, Kind.CONSUMPTION,
             flow(560, "Death rune", -2, 100)), NOW + 2);
         assertEquals(31_799L, fixture.builder.tray.lastDelta());
     }
@@ -110,14 +110,14 @@ public class HudBatchPresentationTest
     @Test public void chipAndRunningRowsSaturateInsteadOfWrappingAtLongBounds()
     {
         Fixture fixture = new Fixture(true);
-        Transaction huge = receipt(NOW, TransactionType.LOOT,
-            new Flow(100, "Huge stack", Long.MAX_VALUE, 1, Long.MAX_VALUE, PriceSource.FACE_VALUE),
-            new Flow(101, "Second stack", Long.MAX_VALUE, 1, Long.MAX_VALUE, PriceSource.FACE_VALUE));
+        Transaction huge = receipt(NOW, Kind.LOOT,
+            new Flow(100, "Huge stack", Long.MAX_VALUE, 1, Long.MAX_VALUE, Quote.FACE_VALUE),
+            new Flow(101, "Second stack", Long.MAX_VALUE, 1, Long.MAX_VALUE, Quote.FACE_VALUE));
         fixture.plugin.transactionBooked(huge, NOW);
         assertEquals(Long.MAX_VALUE, fixture.builder.tray.lastDelta());
-        fixture.plugin.transactionBooked(receipt(NOW + 1, TransactionType.LOOT,
-            new Flow(100, "Huge stack", 1, 1, 1, PriceSource.FACE_VALUE)), NOW + 1);
-        HudTray.Entry entry = fixture.builder.tray.entries().stream().filter(item -> item.item == 100).findFirst().orElseThrow();
+        fixture.plugin.transactionBooked(receipt(NOW + 1, Kind.LOOT,
+            new Flow(100, "Huge stack", 1, 1, 1, Quote.FACE_VALUE)), NOW + 1);
+        Tray.Entry entry = fixture.builder.tray.entries().stream().filter(item -> item.item == 100).findFirst().orElseThrow();
         assertEquals(Long.MAX_VALUE, entry.quantity);
         assertEquals(Long.MAX_VALUE, entry.value);
     }
@@ -128,15 +128,15 @@ public class HudBatchPresentationTest
         unknown.book(41, NOW, 100, "Unpriced item", 2, 0);
         assertEquals("Pending ×2", unknown.frame(NOW + 1).rows.get(0).value);
         Fixture worthless = new Fixture(true);
-        worthless.plugin.transactionBooked(receipt(NOW, TransactionType.LOOT,
-            new Flow(101, "Valueless ticket", 2, 0, 0, PriceSource.NO_VALUE)), NOW);
+        worthless.plugin.transactionBooked(receipt(NOW, Kind.LOOT,
+            new Flow(101, "Valueless ticket", 2, 0, 0, Quote.NO_VALUE)), NOW);
         assertEquals("×2", worthless.frame(NOW + 1).rows.get(0).value);
     }
 
     @Test public void compactLostItemsKeepTheirMinusSignAndQuantity()
     {
         Fixture fixture = new Fixture(true);
-        fixture.plugin.transactionBooked(new Transaction(NOW, TransactionType.CONSUMPTION, Context.GENERIC,
+        fixture.plugin.transactionBooked(new Transaction(NOW, Kind.CONSUMPTION, Context.GENERIC,
             "Dropped", "General", true, java.util.List.of(flow(1201, "Rune kiteshield", -2, 31_799)),
             Confidence.CONFIRMED, "fixture", null), NOW);
         HudFrame.Row row = fixture.frame(NOW + 1).rows.get(0);
@@ -154,10 +154,10 @@ public class HudBatchPresentationTest
                 @Override public int hudMaxWidth() { return width; }
                 @Override public boolean reducedMotion() { return true; }
             };
-            HudBuilder builder = new HudBuilder(config, (id, quantity) -> new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB));
-            builder.tray.booked(receipt(NOW, TransactionType.LOOT, flow(100, "Stacked loot", 20_000, 10_000)), NOW, NOW);
+            Builder builder = new Builder(config, (id, quantity) -> new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB));
+            builder.tray.booked(receipt(NOW, Kind.LOOT, flow(100, "Stacked loot", 20_000, 10_000)), NOW, NOW);
             HudFrame frame = builder.update(grind(200_000_000L, null), item -> true, NOW + 1000);
-            HudOverlay overlay = new HudOverlay(builder, config);
+            Hud overlay = new Hud(builder, config);
             java.awt.Graphics2D graphics = new BufferedImage(640, 300, BufferedImage.TYPE_INT_ARGB).createGraphics();
             try
             {
@@ -165,7 +165,7 @@ public class HudBatchPresentationTest
                 assertEquals("hidden names never leave an ellipsis beside the figures", "", overlay.names[0]);
                 String value = frame.rows.get(0).value;
                 int figures = graphics.getFontMetrics(overlay.body).stringWidth(value);
-                assertTrue(value, figures + overlay.indent + HudOverlay.PAD * 2 <= size.width);
+                assertTrue(value, figures + overlay.indent + Hud.PAD * 2 <= size.width);
                 assertEquals("200M ×20.0k", value);
             }
             finally { graphics.dispose(); }
@@ -177,7 +177,7 @@ public class HudBatchPresentationTest
         final int[] tick = {0};
         final GpManagerConfig config;
         final GpManagerPlugin plugin = new GpManagerPlugin();
-        HudBuilder builder;
+        Builder builder;
 
         Fixture(boolean icons)
         {
@@ -194,7 +194,7 @@ public class HudBatchPresentationTest
                 @Override public boolean reducedMotion() { return true; }
             };
             BufferedImage sprite = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
-            builder = new HudBuilder(config, (id, quantity) -> sprite);
+            builder = new Builder(config, (id, quantity) -> sprite);
             plugin.hud = builder;
             plugin.config = config;
             plugin.client = ReviewFixesTest.proxy(Client.class, Map.of("getTickCount", (IntSupplier) () -> tick[0]));
@@ -203,7 +203,7 @@ public class HudBatchPresentationTest
         void book(int gameTick, long at, int id, String name, long quantity, int price)
         {
             tick[0] = gameTick;
-            plugin.transactionBooked(receipt(at, TransactionType.LOOT, flow(id, name, quantity, price)), at);
+            plugin.transactionBooked(receipt(at, Kind.LOOT, flow(id, name, quantity, price)), at);
         }
 
         HudFrame frame(long now) { return builder.update(grind(31_879L, null), item -> true, now); }

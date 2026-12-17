@@ -19,13 +19,13 @@ public class PersistenceShutdownBoundaryTest {
         exercise(true);
     }
     void exercise(boolean completionAlsoFinalises) throws Exception {
-        var repository = new SessionRepository(new Gson(), FilepathTestSupport.root(temporary.newFolder().toPath()), true);
+        var repository = new Repository(new Gson(), FilepathTestSupport.root(temporary.newFolder().toPath()), true);
         var writer = new PersistenceWriter(repository);
         var engine = StoredChargeFixture.engine();
         var entered = new CountDownLatch(1); var release = new CountDownLatch(1);
         var snapshots = new AtomicInteger();
         var persistence = new Persistence(null, null, repository, writer, engine) {
-            @Override SavedState snapshotState(SavedState header) {
+            @Override Save snapshotState(Save header) {
                 if (closing) snapshots.incrementAndGet();
                 return super.snapshotState(header);
             }
@@ -41,7 +41,7 @@ public class PersistenceShutdownBoundaryTest {
             }
         };
         try {
-            var alice = new TrackingIdentity("rsprofile.shutdown-boundary", TrackingIdentity.ACCOUNT_HASH_INVALID);
+            var alice = new Identity("rsprofile.shutdown-boundary", -1);
             assertTrue(persistence.switchIdentity(alice, true));
             engine.ensureSession(StoredChargeFixture.NOW);
             engine.freePlay().rename("Before shutdown"); assertTrue(persistence.saveNow());

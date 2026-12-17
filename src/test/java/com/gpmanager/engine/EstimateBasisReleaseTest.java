@@ -212,7 +212,7 @@ public class EstimateBasisReleaseTest
 
     private static Transaction estimate(Engine engine, long quantity, long unit, long at)
     {
-        return engine.bookEstimatedCharge(TARGET, "Trident of the seas", ActionKind.CAST,
+        return engine.bookEstimatedCharge(TARGET, "Trident of the seas", Verb.CAST,
             Collections.singletonList(flow(-quantity, unit)), at);
     }
 
@@ -224,22 +224,22 @@ public class EstimateBasisReleaseTest
     private static Flow flow(long quantity, long unit)
     {
         return new Flow(RUNE, "Death rune", quantity, (int) unit, quantity * unit,
-            PriceSource.GRAND_EXCHANGE);
+            Quote.GRAND_EXCHANGE);
     }
 
-    private static ChargeDelta check(long measured)
+    private static Delta check(long measured)
     {
-        return new ChargeDelta(ChargeCheck.ChargedItem.TRIDENT_SEAS,
-            Collections.singletonList(new ChargeDelta.ComponentDelta(RUNE, -measured)),
-            ChargeDelta.CheckResult.SPEND);
+        return new Delta(Charges.Charge.TRIDENT_SEAS,
+            Collections.singletonList(new Delta.ComponentDelta(RUNE, -measured)),
+            Delta.Check.SPEND);
     }
 
     private static void seed(Engine engine, long quantity, long unit, long at)
     {
-        engine.session().addTransaction(new Transaction(at, TransactionType.GAIN,
+        engine.session().addTransaction(new Transaction(at, Kind.GAIN,
             Context.GENERIC, "", "Loot", true,
             Collections.singletonList(new Flow(RUNE, "Death rune", quantity, (int) unit,
-                quantity * unit, PriceSource.GRAND_EXCHANGE)),
+                quantity * unit, Quote.GRAND_EXCHANGE)),
             Confidence.CONFIRMED, "", null), 2_000, false);
     }
 

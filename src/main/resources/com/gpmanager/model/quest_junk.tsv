@@ -2,9 +2,11 @@
 # Non-economic quest junk: untradeable, non-equipable, unalchable/nominal-value versions
 # only. Their inventory legs are dropped before booking; tradeable ingredients, persistent
 # equipment and useful alchables stay tracked. Regenerate: python tools/build_quest_items.py
-# 1902 ids from 2614 quest ids.
+# 1929 ids from 2647 quest ids.
 # Manual addition 2026-12-06: 7 The Graveyard junk ids appended after the 2026-11-18 snapshot.
 # Manual addition 2026-12-11: 1 Salt-crusted lamp junk id appended after the 2026-11-18 snapshot.
+# Manual addition 2026-12-16: 15 A New Leaf and Rag and Bone Man III junk ids appended after the 2026-11-18 snapshot.
+# Manual addition 2026-12-17: 12 2026 Christmas event ids (helper items and the Wrapping paper / Pyjama reward cosmetics) appended after the 2026-11-18 snapshot.
 # id <TAB> Wiki page title
 1	Toolkit
 3	Nulodion's notes
@@ -1900,6 +1902,21 @@
 34795	Dew-covered branch
 34797	Restorative dew
 34799	Strong sticks
+34808	Communication cabbage
+34812	Antique lamp (A New Leaf)
+34815	Cabbage water
+34817	Brassican sentience potion
+34819	Blessed compost
+34821	All Potions Are Gazpacho Vol. 2: The Cabbage Years
+34823	Sprout spy
+34825	Perfect cabbage
+34827	Perfect potato
+34829	Perfect rosemary
+34831	Perfect cabbage stew
+34833	Prayer to Brassica
+34836	Asylum key
+34837	Magic lamp (Rag and Bone Man III)
+34838	Magic lamp (Rag and Bone Man III)
 35060	Captain's log (The Graveyard)
 35061	Captain's log (The Graveyard)
 35062	Captain's log (The Graveyard)
@@ -1908,3 +1925,15 @@
 35072	The blind seer
 35073	Waterlogged book (The Graveyard)
 35076	Scratched note
+35077	Red christmas present
+35078	Yellow christmas present
+35079	Blue christmas present
+35080	Letter from santa
+35081	Magic dust
+35082	Festive chocchip crunchies
+35084	Wrapping paper
+35086	Wrapping paper
+35088	Wrapping paper
+35090	Wrapping paper
+35092	Pyjama top
+35094	Pyjama bottoms

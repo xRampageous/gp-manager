@@ -18,17 +18,17 @@ public class ReleaseContractTest
     @Test
     public void compactDataSchemaIsPinned()
     {
-        assertEquals(110, SavedState.CURRENT_SCHEMA_VERSION);
+        assertEquals(110, Save.CURRENT_SCHEMA_VERSION);
     }
 
     @Test
     public void savedGrindAndRunJsonNamesAreUnchanged()
     {
-        SavedState state = new SavedState();
-        SavedState.SavedGrind grind = new SavedState.SavedGrind("grind", "Vorkath", 1L, 2L, true);
+        Save state = new Save();
+        Save.SavedGrind grind = new Save.SavedGrind("grind", "Vorkath", 1L, 2L, true);
         grind.setArchived(true);
         state.setSavedGrinds(List.of(grind));
-        Session run = new Session("Vorkath", 10L, SessionMode.AUTO);
+        Session run = new Session("Vorkath", 10L, Mode.AUTO);
         run.setGrindId("grind");
         run.sessionStartAt = 20L;
         run.close(30L);

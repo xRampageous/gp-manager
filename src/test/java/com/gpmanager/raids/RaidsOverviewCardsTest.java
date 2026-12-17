@@ -6,9 +6,9 @@ import static org.junit.Assert.*;
 
 /** The 1.8.0 family cards: best drop, recency, unclaimed loot and recent runs (owner 1.8.0). */
 public class RaidsOverviewCardsTest {
-    static Transaction drop(RaidHistoryTest f, RaidHistory.Run run, int item, String name, long value) {
+    static Transaction drop(RaidHistoryTest f, Raids.Run run, int item, String name, long value) {
         var flow = new Flow(item, name, 1, value, value); flow.raid = run.id;
-        var row = new Transaction(f.now(), TransactionType.LOOT, Context.GENERIC, "", "General", true,
+        var row = new Transaction(f.now(), Kind.LOOT, Context.GENERIC, "", "General", true,
                 List.of(flow), Confidence.CONFIRMED, "", null);
         f.engine.add(row, false); return row;
     }
@@ -33,7 +33,7 @@ public class RaidsOverviewCardsTest {
         var run = f.engine.raids.start(0, "Normal", ReviewFixesTest.T0, false);
         drop(f, run, 565, "Blood rune", 500);
         var supply = new Flow(2434, "Supplies", -1, 900, -900); supply.raid = run.id;
-        f.engine.add(new Transaction(f.now(), TransactionType.CONSUMPTION, Context.GENERIC, "", "General", true,
+        f.engine.add(new Transaction(f.now(), Kind.CONSUMPTION, Context.GENERIC, "", "General", true,
                 List.of(supply), Confidence.CONFIRMED, "", null), false);
         f.engine.raids.read("all");
         assertEquals("Blood rune", f.engine.raids.bestFlows.get(0).name);

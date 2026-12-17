@@ -1,7 +1,7 @@
 package com.gpmanager;
 
 import com.google.gson.Gson;
-import com.gpmanager.SavedState.PendingClaim;
+import com.gpmanager.Save.PendingClaim;
 import java.lang.reflect.Proxy;
 import java.util.Arrays;
 import java.util.Collections;
@@ -22,7 +22,7 @@ import static org.junit.Assert.assertTrue;
 
 /**
  * Loot-key runtime evidence is transient (container removal window); only the
- * minimal {@link SavedState.PendingClaim} survives restart. Tests cover settlement, death and idempotency.
+ * minimal {@link Save.PendingClaim} survives restart. Tests cover settlement, death and idempotency.
  */
 public class KeyClaimsTest
 {
@@ -112,10 +112,10 @@ public class KeyClaimsTest
         assertEquals(1L, claim.quantity());
         assertEquals(5_000L, claim.createdAtEpochMillis());
 
-        SavedState state = new SavedState();
+        Save state = new Save();
         claims.writeTo(state);
         Gson gson = new Gson();
-        SavedState reloaded = gson.fromJson(gson.toJson(state), SavedState.class);
+        Save reloaded = gson.fromJson(gson.toJson(state), Save.class);
         KeyClaims restored = new KeyClaims();
         restored.restore(reloaded, Collections.emptyList());
         PendingClaim persisted = find(restored, "audit-1");
@@ -234,7 +234,7 @@ public class KeyClaimsTest
     @Test
     public void localDeathClosesOnlyMatchingKeyAndNeverBooksKeyAsLoss()
     {
-        Session session = new Session("PK", 1_000L, SessionMode.GENERAL);
+        Session session = new Session("PK", 1_000L, Mode.GENERAL);
         Transaction row = keyAuditRow(ItemID.WILDY_LOOT_KEY0, 1L, session);
         KeyClaims claims = new KeyClaims();
         claims.open(row.id(), ItemID.WILDY_LOOT_KEY0, 1L, 2_000L);
@@ -298,7 +298,7 @@ public class KeyClaimsTest
 
     private static Transaction keyAuditRow(int keyItemId, long quantity, Session session)
     {
-        Transaction row = new Transaction(2_000L, TransactionType.ADJUSTMENT,
+        Transaction row = new Transaction(2_000L, Kind.ADJUSTMENT,
             Context.PK_LOOT, KeyClaims.LOOT_KEY_NOTE, "PKing", false,
             Collections.singletonList(new Flow(keyItemId, "Loot key", quantity, 0, 0L)),
             Confidence.LIKELY, "Deferred loot-key value", null);

@@ -49,7 +49,7 @@ public class QuickSaveTest
         assertEquals(plain(gson, engine), strip(PersistenceProbe.snapshotJson(coordinator, null, true)));
         closed.compactBefore(closed.startedAt + 5_000L, null);
         assertEquals(plain(gson, engine), strip(PersistenceProbe.snapshotJson(coordinator, null, true)));
-        Session newlyClosed = new Session("Fresh", T0, SessionMode.GENERAL);
+        Session newlyClosed = new Session("Fresh", T0, Mode.GENERAL);
         newlyClosed.addTransaction(receipt(T0 + 1L), 2_000, false);
         newlyClosed.close(T0 + 10L);
         engine.history.add(0, newlyClosed);
@@ -93,7 +93,7 @@ public class QuickSaveTest
         Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), new GpManagerConfig() {});
         for (int grind = 0; grind < 5; grind++)
         {
-            Session done = new Session("Grind <" + grind + "> & 'co'", T0 - (5 - grind) * 3_600_000L, SessionMode.GENERAL);
+            Session done = new Session("Grind <" + grind + "> & 'co'", T0 - (5 - grind) * 3_600_000L, Mode.GENERAL);
             for (int i = 0; i < 8; i++)
             {
                 done.addTransaction(receipt(done.startedAt + i * 1_000L), 2_000, false);
@@ -109,14 +109,14 @@ public class QuickSaveTest
 
     private static Persistence coordinator(Gson gson, Engine engine) throws Exception
     {
-        SessionRepository repository = new SessionRepository(gson,
+        Repository repository = new Repository(gson,
             FilepathTestSupport.root(Files.createTempDirectory("gp-quick")), false);
         return new Persistence(null, null, repository, new PersistenceWriter(repository, null), engine);
     }
 
     private static Transaction receipt(long at)
     {
-        return new Transaction(at, TransactionType.LOOT, Context.LOOT, "", "Guard", true,
+        return new Transaction(at, Kind.LOOT, Context.LOOT, "", "Guard", true,
             Collections.singletonList(new Flow(560, "Death rune", 46L, 187, 8_602L)), Confidence.CONFIRMED, "test", null);
     }
 }

@@ -156,7 +156,7 @@ public class BlastFurnaceCofferTest
         Session run = rig.engine.session();
         rig.work(99);
         // A pause that skipped the engine's boundary (a missed hook): the save cannot book.
-        run.pause(5_000L, PauseReason.MANUAL);
+        run.pause(5_000L, Pause.MANUAL);
         rig.work(1);
         rig.engine.savedState();
         assertEquals(0L, drained(run));
@@ -173,7 +173,7 @@ public class BlastFurnaceCofferTest
     {
         Rig rig = new Rig();
         rig.work(50);
-        SavedState saved = rig.engine.savedState();
+        Save saved = rig.engine.savedState();
         assertEquals("a save carries the 600 gp observed so far", 600L, drained(FixtureReads.currentSession(saved)));
         rig.work(25);
         rig.engine.pauseForLifecycle(8_000L);
@@ -231,7 +231,7 @@ public class BlastFurnaceCofferTest
     {
         Rig rig = new Rig();
         JsonCodec.bind(new Gson());
-        rig.engine.restoreProfile("rsprofile.bob", new SavedState(), 2_000L);
+        rig.engine.restoreProfile("rsprofile.bob", new Save(), 2_000L);
         rig.engine.ensureSession(2_000L);
         rig.work(100);
         assertEquals("the first reading after the switch only sets the balance", 0L, drained(rig.engine.session()));
@@ -243,17 +243,17 @@ public class BlastFurnaceCofferTest
     public void anAccountSwitchSavesTheBatchWithItsOwnerOnly() throws Exception
     {
         Path root = temporary.newFolder().toPath();
-        TrackingIdentity alice = new TrackingIdentity("rsprofile.alice", -1L);
-        TrackingIdentity bob = new TrackingIdentity("rsprofile.bob", -1L);
+        Identity alice = new Identity("rsprofile.alice", -1L);
+        Identity bob = new Identity("rsprofile.bob", -1L);
         JsonCodec.bind(new Gson());
         Rig rig = new Rig();
-        SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(root), true);
+        Repository repository = new Repository(new Gson(), FilepathTestSupport.root(root), true);
         PersistenceWriter writer = new PersistenceWriter(repository);
-        TrackingIdentity[] who = {alice};
+        Identity[] who = {alice};
         Persistence coordinator = new Persistence(null, null, repository, writer, rig.engine)
         {
             @Override
-            TrackingIdentity currentIdentity()
+            Identity currentIdentity()
             {
                 return who[0];
             }
@@ -272,7 +272,7 @@ public class BlastFurnaceCofferTest
             who[0] = alice;
             assertTrue(coordinator.switchIdentity(alice, true));
 
-            SessionRepository reader = new SessionRepository(new Gson(), FilepathTestSupport.root(root), true);
+            Repository reader = new Repository(new Gson(), FilepathTestSupport.root(root), true);
             reader.bindIdentity(alice);
             assertEquals("Alice's 480 gp saved with Alice, once", 480L, drained(FixtureReads.currentSession(reader.load())));
             reader.bindIdentity(bob);

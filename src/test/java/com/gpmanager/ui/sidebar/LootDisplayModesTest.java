@@ -19,11 +19,11 @@ public class LootDisplayModesTest
             WorldType.HARDCORE_MAIN, WorldType.QUEST_SPEEDRUNNING, WorldType.BETA_WORLD,
             WorldType.TOURNAMENT_WORLD, WorldType.NOSAVE_MODE)))
         {
-            Valuation valuation = new Valuation(new GpManagerConfig() {}, id -> null,
+            Prices valuation = new Prices(new GpManagerConfig() {}, id -> null,
                 (id, active) -> 52, id -> false,
-                Valuation.economyFor(EnumSet.of(WorldType.MEMBERS, flag)));
+                Prices.economyFor(EnumSet.of(WorldType.MEMBERS, flag)));
             Flow drop = valuation.value(Collections.singletonMap(1420, 1L), T0).get(0);
-            assertEquals(flag + " prices drops", PriceSource.GRAND_EXCHANGE, drop.source());
+            assertEquals(flag + " prices drops", Quote.GRAND_EXCHANGE, drop.source());
             assertEquals(52L, drop.value);
         }
     }

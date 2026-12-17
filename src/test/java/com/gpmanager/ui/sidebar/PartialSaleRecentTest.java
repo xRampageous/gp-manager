@@ -24,13 +24,13 @@ public class PartialSaleRecentTest
     private static final int COINS = 995;
     private static final int ETHER = 21820;
 
-    private final OfferSlots ledger = new OfferSlots();
+    private final Slots ledger = new Slots();
     private final Map<Integer, Long> inventory = new HashMap<>(Map.of(COINS, 1_000_000L, ETHER, 1_927L));
     private final Engine engine = new Engine(deltas ->
     {
         List<Flow> flows = new ArrayList<>();
         deltas.forEach((id, quantity) -> flows.add(new Flow(id, id == COINS ? "Coins" : "Revenant ether", quantity,
-            id == COINS ? 1 : 174, quantity * (id == COINS ? 1 : 174), id == COINS ? PriceSource.FACE_VALUE : PriceSource.GRAND_EXCHANGE)));
+            id == COINS ? 1 : 174, quantity * (id == COINS ? 1 : 174), id == COINS ? Quote.FACE_VALUE : Quote.GRAND_EXCHANGE)));
         return flows;
     }, new TransactionClassifier(), new GpManagerConfig()
     {
@@ -75,10 +75,10 @@ public class PartialSaleRecentTest
             rows.put(row.presentationId, row);
             assertEquals(step + ": the Result adds every settlement", result, row.realizedResultGp);
         }
-        List<LiveSnapshot.Recent> recent = LiveSnapshot.recentRows(engine.summary().view(engine.summary().scope(
+        List<Live.Recent> recent = Live.recentRows(engine.summary().view(engine.summary().scope(
             Collections.singletonList(engine.session())), LiveContext.NONE::flowVisible), rows, null);
         assertEquals(step + ": one row, no separate Traded item cost", 1, recent.size());
-        LiveSnapshot.Recent row = recent.get(0);
+        Live.Recent row = recent.get(0);
         assertTrue(step, row.market);
         assertEquals(step, quantity, row.quantity);
         assertEquals(step + ": the received cash so far", received, row.value);
@@ -88,7 +88,7 @@ public class PartialSaleRecentTest
     {
         now += 1_000L;
         boolean empty = state == EMPTY;
-        OfferSlots.Transition transition = ledger.observe(new OfferSlots.Slot(0, state, empty ? 0 : ETHER,
+        Slots.Transition transition = ledger.observe(new Slots.Slot(0, state, empty ? 0 : ETHER,
             empty ? 0 : 1_927, traded, empty ? 0 : 174, spent)).orElse(null);
         if (transition != null)
         {

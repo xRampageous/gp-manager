@@ -27,7 +27,7 @@ public class PresentationFilterAccountingIsolationEngineTest
 
     private Transaction gain(Flow... flows)
     {
-        return Tx.of(1600L, TransactionType.GAIN, Context.GENERIC,
+        return Tx.of(1600L, Kind.GAIN, Context.GENERIC,
             "Pickup", true, Arrays.asList(flows));
     }
 
@@ -43,7 +43,7 @@ public class PresentationFilterAccountingIsolationEngineTest
         engine.processIfDirty(FixtureReads.empty(), 1600L, null);
         engine.processIfDirty(FixtureReads.empty(), 2200L, null);
         Transaction tx = engine.processIfDirty(FixtureReads.empty(), 2800L, null);
-        assertEquals(TransactionType.CONSUMPTION, tx.type());
+        assertEquals(Kind.CONSUMPTION, tx.type());
     }
 
     @Test public void hiddenItemsStillCountInNetAndInsights()

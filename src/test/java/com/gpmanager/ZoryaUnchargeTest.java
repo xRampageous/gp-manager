@@ -1,4 +1,5 @@
 package com.gpmanager;
+import static net.runelite.api.EquipmentInventorySlot.*;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -8,7 +9,6 @@ import java.util.function.LongSupplier;
 import com.google.gson.Gson;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
-import net.runelite.api.EquipmentInventorySlot;
 import net.runelite.api.GameState;
 import net.runelite.api.Item;
 import net.runelite.api.ItemComposition;
@@ -100,8 +100,8 @@ public class ZoryaUnchargeTest
         assertEquals("the uncharge must not disturb the per-attack charge: " + describe(rows),
             1, rows.size());
         Transaction cast = rows.get(0);
-        assertEquals(TransactionType.CONSUMPTION, cast.type());
-        assertEquals(ActionKind.CAST, cast.action());
+        assertEquals(Kind.CONSUMPTION, cast.type());
+        assertEquals(Verb.CAST, cast.action());
         assertEquals("the bare tome still spends three astral runes", 3L,
             cast.quantity(ASTRAL, false));
         assertEquals("the bare tome still spends two nature runes", 2L,
@@ -163,7 +163,7 @@ public class ZoryaUnchargeTest
         List<Transaction> rows = f.counted();
         assertEquals("only the later unrelated astral rune books: " + describe(rows),
             1, rows.size());
-        assertEquals(TransactionType.GAIN, rows.get(0).type());
+        assertEquals(Kind.GAIN, rows.get(0).type());
         assertEquals(UNIT_ASTRAL, f.income());
         assertEquals(UNIT_ASTRAL, f.net());
     }
@@ -229,7 +229,7 @@ public class ZoryaUnchargeTest
         f.settle();
         List<Transaction> rows = f.counted();
         assertEquals("the picked-up pair is ordinary loot: " + describe(rows), 1, rows.size());
-        assertEquals(TransactionType.GAIN, rows.get(0).type());
+        assertEquals(Kind.GAIN, rows.get(0).type());
         assertEquals(1L, rows.get(0).quantity(ASTRAL, true));
         assertEquals(1L, rows.get(0).quantity(NATURE, true));
         assertEquals(UNIT_ASTRAL + UNIT_NATURE, f.income());
@@ -281,7 +281,7 @@ public class ZoryaUnchargeTest
         List<Transaction> rows = f.counted();
         assertEquals("unrelated loot during the return window still books: " + describe(rows),
             1, rows.size());
-        assertEquals(TransactionType.GAIN, rows.get(0).type());
+        assertEquals(Kind.GAIN, rows.get(0).type());
         assertEquals(1L, rows.get(0).quantity(ASTRAL, true));
         assertEquals(UNIT_ASTRAL, f.income());
 
@@ -345,7 +345,7 @@ public class ZoryaUnchargeTest
         List<Transaction> rows = f.counted();
         assertEquals("runes after a declined uncharge still book: " + describe(rows),
             1, rows.size());
-        assertEquals(TransactionType.GAIN, rows.get(0).type());
+        assertEquals(Kind.GAIN, rows.get(0).type());
         assertEquals("the whole later stack is loot", 15_280L, f.income());
     }
 
@@ -395,8 +395,8 @@ public class ZoryaUnchargeTest
                 return ReviewFixesTest.proxy(ItemComposition.class, Map.of("getName", name(id)));
             }
         };
-        final Valuation valuation = new Valuation(ReviewFixesTest.CONFIG, lookup::composition,
-            (id, active) -> unit(id), id -> false, Valuation.Economy.NORMAL);
+        final Prices valuation = new Prices(ReviewFixesTest.CONFIG, lookup::composition,
+            (id, active) -> unit(id), id -> false, Prices.Economy.NORMAL);
         final Client client;
         final Player player;
         final ReviewFixesTest.Plugin plugin = new ReviewFixesTest.Plugin();
@@ -433,7 +433,7 @@ public class ZoryaUnchargeTest
             plugin.client = client;
             plugin.config = ReviewFixesTest.CONFIG;
             plugin.lookup = lookup;
-            plugin.containers = new SnapshotFactory(client, lookup);
+            plugin.containers = new Snapshots(client, lookup);
             plugin.charges = new ChargeIntake(client, lookup, ReviewFixesTest.CONFIG, engine, valuation);
         }
 
@@ -585,7 +585,7 @@ public class ZoryaUnchargeTest
         {
             List<Flow> flows = new ArrayList<>();
             deltas.forEach((id, quantity) -> flows.add(new Flow(id, name(id), quantity, unit(id),
-                quantity * unit(id), PriceSource.GRAND_EXCHANGE)));
+                quantity * unit(id), Quote.GRAND_EXCHANGE)));
             return flows;
         }, new TransactionClassifier(), ReviewFixesTest.CONFIG);
         engine.ensureSession(T0);
@@ -612,8 +612,8 @@ public class ZoryaUnchargeTest
 
     private static Item[] wornTome(int id)
     {
-        Item[] slots = new Item[EquipmentInventorySlot.values().length];
-        slots[EquipmentInventorySlot.WEAPON.getSlotIdx()] = new Item(id, 1);
+        Item[] slots = new Item[values().length];
+        slots[WEAPON.getSlotIdx()] = new Item(id, 1);
         return slots;
     }
 

@@ -16,7 +16,7 @@ public class TransactionClassifierTest
     public void transferContextAlwaysWins()
     {
         assertEquals(
-            TransactionType.TRANSFER,
+            Kind.TRANSFER,
             classifier.classify(
                 Context.TRANSFER,
                 Collections.singletonList(new Flow(1, "Item", 1, 100, 100))));
@@ -26,7 +26,7 @@ public class TransactionClassifierTest
     public void genericMixedFlowsBecomeUncertain()
     {
         assertEquals(
-            TransactionType.UNCERTAIN,
+            Kind.UNCERTAIN,
             classifier.classify(
                 Context.GENERIC,
                 Arrays.asList(
@@ -38,7 +38,7 @@ public class TransactionClassifierTest
     public void lootContextLabelsPositiveFlowAsLoot()
     {
         assertEquals(
-            TransactionType.LOOT,
+            Kind.LOOT,
             classifier.classify(
                 Context.LOOT,
                 Collections.singletonList(new Flow(1, "Drop", 1, 100, 100))));
@@ -48,7 +48,7 @@ public class TransactionClassifierTest
     public void productionContextLabelsMixedFlowsAsProcessing()
     {
         assertEquals(
-            TransactionType.PROCESSING,
+            Kind.PROCESSING,
             classifier.classify(
                 Context.PRODUCTION,
                 Arrays.asList(
@@ -60,7 +60,7 @@ public class TransactionClassifierTest
     public void playerLootContextLabelsPositiveFlowAsPkLoot()
     {
         assertEquals(
-            TransactionType.PK_LOOT,
+            Kind.PK_LOOT,
             classifier.classify(
                 Context.PK_LOOT,
                 Collections.singletonList(new Flow(1, "Drop", 1, 100, 100))));
@@ -69,14 +69,14 @@ public class TransactionClassifierTest
     @Test
     public void unpricedQuantityStillHasItsRealDirection()
     {
-        Flow gain = new Flow(SCALES, "Unknown gain", 2, 0, 0, PriceSource.UNPRICED);
-        Flow cost = new Flow(COINS, "Unknown cost", -1, 0, 0, PriceSource.UNPRICED);
+        Flow gain = new Flow(SCALES, "Unknown gain", 2, 0, 0, Quote.UNPRICED);
+        Flow cost = new Flow(COINS, "Unknown cost", -1, 0, 0, Quote.UNPRICED);
 
-        assertEquals(TransactionType.GAIN,
+        assertEquals(Kind.GAIN,
             classifier.classify(Context.GENERIC, Collections.singletonList(gain)));
-        assertEquals(TransactionType.CONSUMPTION,
+        assertEquals(Kind.CONSUMPTION,
             classifier.classify(Context.GENERIC, Collections.singletonList(cost)));
-        assertEquals(TransactionType.UNCERTAIN,
+        assertEquals(Kind.UNCERTAIN,
             classifier.classify(Context.GENERIC, Arrays.asList(gain, cost)));
     }
 

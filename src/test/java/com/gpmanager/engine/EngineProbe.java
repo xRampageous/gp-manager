@@ -31,7 +31,7 @@ public final class EngineProbe
         }
     }
 
-    public static String saveLiveSession(Engine engine, Session expected, Long start, SavedState.SavedSession copy) {
+    public static String saveLiveSession(Engine engine, Session expected, Long start, Save.SavedSession copy) {
         return engine.saveLiveSession(start, copy);
     }
 
@@ -108,7 +108,7 @@ public final class EngineProbe
     }
 
     /** The cash retained internally pending exact attribution. */
-    public static long pendingSettlementCash(GeCustodyLedger ledger)
+    public static long pendingSettlementCash(Custody ledger)
     {
         synchronized (ledger)
         {

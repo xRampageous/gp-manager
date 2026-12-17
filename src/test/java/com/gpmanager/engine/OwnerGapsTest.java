@@ -42,7 +42,7 @@ public class OwnerGapsTest
             boolean clue = GameData.pattern("clue").matcher(name).matches();
             int unit = clue ? 0 : PRICES.getOrDefault(id, 0);
             flows.add(new Flow(id, name, quantity, unit, quantity * unit,
-                id == COINS ? PriceSource.FACE_VALUE : clue ? PriceSource.DEFERRED_CLAIM : PriceSource.GRAND_EXCHANGE));
+                id == COINS ? Quote.FACE_VALUE : clue ? Quote.DEFERRED_CLAIM : Quote.GRAND_EXCHANGE));
         });
         return flows;
     }, new TransactionClassifier(), new GpManagerConfig()
@@ -61,22 +61,22 @@ public class OwnerGapsTest
         start();
         Transaction drop = change(CLUE, 1L);
         assertTrue("a clue drop books now", drop != null);
-        HudTray tray = new HudTray();
+        Tray tray = new Tray();
         tray.booked(drop, now, now);
-        HudTray.Entry entry = tray.entries().get(0);
+        Tray.Entry entry = tray.entries().get(0);
         assertEquals("Clue scroll (hard)", entry.name);
-        assertEquals("worth nothing yet, and no question mark", "", HudBuilder.value(entry));
+        assertEquals("worth nothing yet, and no question mark", "", Builder.value(entry));
         assertNull("opening it books nothing", change(CLUE, -1L, CASKET, 1L));
     }
 
     @Test
     public void openingCasketsIsOneRowPerCasketTypeWithItsTotal()
     {
-        HudTray tray = new HudTray();
+        Tray tray = new Tray();
         tray.booked(opened(PLATEBODY, 38_000L), now, now);
         tray.booked(opened(PLATEBODY, 38_000L), now + 600L, now + 600L);
         assertEquals("one row, not one per reward", 1, tray.entries().size());
-        HudTray.Entry casket = tray.entries().get(0);
+        Tray.Entry casket = tray.entries().get(0);
         assertEquals("Reward casket (hard)", casket.name);
         assertEquals(2L, casket.quantity);
         assertEquals(76_000L, casket.value);
@@ -88,8 +88,8 @@ public class OwnerGapsTest
 
         Flow empty = new Flow(JAR, "Impling jar", -1L, 290, -290L);
         Flow full = new Flow(11248, "Eclectic impling jar", 1L, 20_000, 20_000L);
-        assertNull("catching an impling is no opening", HudTray.opened(List.of(empty, full)));
-        assertEquals("looting the jar is", 11248, HudTray.opened(List.of(new Flow(11248, "Eclectic impling jar", -1L, 20_000, -20_000L),
+        assertNull("catching an impling is no opening", Tray.opened(List.of(empty, full)));
+        assertEquals("looting the jar is", 11248, Tray.opened(List.of(new Flow(11248, "Eclectic impling jar", -1L, 20_000, -20_000L),
             new Flow(PLATEBODY, "Rune platebody", 1L, 38_000, 38_000L))).item);
     }
 
@@ -100,7 +100,7 @@ public class OwnerGapsTest
         assertTrue("without a conversation it stays Review", ReviewRules.needsReview(change(COINS, -2_000L, JAR, 1L)));
         engine.events.put(Inbox.DIALOGUE, 0, 1L, 4, null);
         Transaction bought = change(COINS, -2_000L, JAR, 1L);
-        assertSame(TransactionType.TRADE, bought.type());
+        assertSame(Kind.TRADE, bought.type());
         assertSame(Context.MARKET, bought.context());
         assertTrue(bought.counts());
         assertTrue("not Review", !ReviewRules.needsReview(bought));
@@ -135,15 +135,15 @@ public class OwnerGapsTest
     @Test
     public void thePvpTutorialArenaIsALendingZone()
     {
-        assertTrue(MinigameHints.pvpTutorial(10588));
-        assertTrue("Ferox Enclave itself is not", !MinigameHints.pvpTutorial(12344));
-        assertTrue("the Gauntlet keeps its own rule", MinigameHints.isNeutralZoneRegion(7512) && !MinigameHints.pvpTutorial(7512));
+        assertTrue(Minigames.pvpTutorial(10588));
+        assertTrue("Ferox Enclave itself is not", !Minigames.pvpTutorial(12344));
+        assertTrue("the Gauntlet keeps its own rule", Minigames.isNeutralZoneRegion(7512) && !Minigames.pvpTutorial(7512));
     }
 
     private Transaction opened(int reward, long value)
     {
-        return Tx.of(now, TransactionType.GAIN, Context.GENERIC, "", true, List.of(
-            new Flow(CASKET, "Reward casket (hard)", -1L, 0, 0L, PriceSource.DEFERRED_CLAIM),
+        return Tx.of(now, Kind.GAIN, Context.GENERIC, "", true, List.of(
+            new Flow(CASKET, "Reward casket (hard)", -1L, 0, 0L, Quote.DEFERRED_CLAIM),
             new Flow(reward, NAMES.get(reward), 1L, (int) Math.min(Integer.MAX_VALUE, value), value)));
     }
 

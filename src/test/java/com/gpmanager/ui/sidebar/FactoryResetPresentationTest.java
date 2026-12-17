@@ -28,7 +28,7 @@ public class FactoryResetPresentationTest
     @Rule
     public final TemporaryFolder temporary = new TemporaryFolder();
 
-    private final AtomicReference<SidebarPanel> panel = new AtomicReference<>();
+    private final AtomicReference<Sidebar> panel = new AtomicReference<>();
 
     @Test
     public void appliedFactoryResetClearsTheBoundHudTrip() throws Exception
@@ -36,7 +36,7 @@ public class FactoryResetPresentationTest
         JsonCodec.bind(new Gson());
         GpManagerConfig config = testConfig();
         Path directory = temporary.newFolder().toPath();
-        SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), false);
+        Repository repository = new Repository(new Gson(), FilepathTestSupport.root(directory), false);
         PersistenceWriter writer = new PersistenceWriter(repository);
         Engine engine = new Engine(deltas -> Collections.emptyList(),
             new TransactionClassifier(), config);
@@ -45,11 +45,11 @@ public class FactoryResetPresentationTest
         try
         {
             coordinator.start();
-            assertTrue(coordinator.switchIdentity(new TrackingIdentity("rsprofile.alice", TrackingIdentity.ACCOUNT_HASH_INVALID), true));
+            assertTrue(coordinator.switchIdentity(new Identity("rsprofile.alice", -1), true));
 
             long now = System.currentTimeMillis();
             engine.ensureSession(now);
-            HudBuilder builder = axn(config, engine, repository, coordinator);
+            Builder builder = axn(config, engine, repository, coordinator);
             render(builder, engine, now);
             bookLoot(builder, now + 1L);
             HudFrame before = render(builder, engine, now + 2L);
@@ -87,7 +87,7 @@ public class FactoryResetPresentationTest
         JsonCodec.bind(new Gson());
         GpManagerConfig config = testConfig();
         Path directory = temporary.newFolder().toPath();
-        SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), false);
+        Repository repository = new Repository(new Gson(), FilepathTestSupport.root(directory), false);
         PersistenceWriter writer = new PersistenceWriter(repository);
         Engine engine = new Engine(deltas -> Collections.emptyList(),
             new TransactionClassifier(), config);
@@ -98,7 +98,7 @@ public class FactoryResetPresentationTest
             coordinator.start();
             long now = System.currentTimeMillis();
             engine.ensureSession(now);
-            HudBuilder builder = axn(config, engine, repository, coordinator);
+            Builder builder = axn(config, engine, repository, coordinator);
             render(builder, engine, now);
             bookLoot(builder, now + 1L);
             assertFalse(render(builder, engine, now + 2L).rows.isEmpty());
@@ -119,20 +119,20 @@ public class FactoryResetPresentationTest
         }
     }
 
-    private HudBuilder axn(GpManagerConfig config, Engine engine, SessionRepository repository,
+    private Builder axn(GpManagerConfig config, Engine engine, Repository repository,
         Persistence coordinator) throws Exception
     {
         return onEdt(() ->
         {
-            SidebarPanel created = new SidebarPanel(engine, config, null, repository, coordinator);
-            HudBuilder builder = new HudBuilder(config, null);
+            Sidebar created = new Sidebar(engine, config, null, repository, coordinator);
+            Builder builder = new Builder(config, null);
             created.bindHud(builder);
             panel.set(created);
             return builder;
         });
     }
 
-    private static void bookLoot(HudBuilder builder, long now)
+    private static void bookLoot(Builder builder, long now)
     {
         for (int k = 0; k < 3; k++)
         {
@@ -141,12 +141,12 @@ public class FactoryResetPresentationTest
         builder.tray.booked(receipt(now, flow(11286, "Draconic visage", 1L, 2_500_000)), now, now);
     }
 
-    private static HudFrame render(HudBuilder builder, Engine engine, long now) throws Exception
+    private static HudFrame render(Builder builder, Engine engine, long now) throws Exception
     {
-        return onEdt(() -> builder.update(LiveSnapshot.capture(engine, now, null), f -> true, now));
+        return onEdt(() -> builder.update(Live.capture(engine, now, null), f -> true, now));
     }
 
-    private static void resetThroughTheMenu(SidebarPanel panel)
+    private static void resetThroughTheMenu(Sidebar panel)
     {
         JMenuItem reset = find(SidebarPanelProbe.dataMenu(panel), "Delete Profile");
         assertNotNull("the reset action is present", reset);
@@ -188,13 +188,13 @@ public class FactoryResetPresentationTest
 
     private static Transaction receipt(long at, Flow... flows)
     {
-        return new Transaction(at, TransactionType.LOOT, Context.LOOT, "", "Vorkath", true,
+        return new Transaction(at, Kind.LOOT, Context.LOOT, "", "Vorkath", true,
             Arrays.asList(flows), Confidence.CONFIRMED, "fixture", null);
     }
 
     private static Flow flow(int id, String name, long quantity, int unit)
     {
-        return new Flow(id, name, quantity, unit, quantity * unit, PriceSource.GRAND_EXCHANGE);
+        return new Flow(id, name, quantity, unit, quantity * unit, Quote.GRAND_EXCHANGE);
     }
 
     private static GpManagerConfig testConfig()

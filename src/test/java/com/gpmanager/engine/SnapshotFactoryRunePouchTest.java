@@ -43,7 +43,7 @@ public class SnapshotFactoryRunePouchTest
         runeEnum.put(4, FIRE_RUNE);
         runeEnum.put(10, CHAOS_RUNE);
         Client client = client(varbits, runeEnum, new Item(FIRE_RUNE, 20), new Item(995, 100));
-        SnapshotFactory factory = new SnapshotFactory(client, null);
+        Snapshots factory = new Snapshots(client, null);
 
         Snapshot with = factory.capture(false, true);
         Snapshot without = factory.capture(false, false);
@@ -63,9 +63,9 @@ public class SnapshotFactoryRunePouchTest
         Map<Integer, Integer> varbits = new HashMap<>();
         varbits.put(VarbitID.SMALL_ESSENCE_POUCH, 28);
         varbits.put(VarbitID.COLOSSAL_ESSENCE_POUCH, 3);
-        Snapshot with = new SnapshotFactory(
+        Snapshot with = new Snapshots(
             client(varbits, new HashMap<>(), new Item(995, 7)), null).capture(false, true);
-        Snapshot without = new SnapshotFactory(
+        Snapshot without = new Snapshots(
             client(varbits, new HashMap<>(), new Item(995, 7)), null).capture(false, false);
         assertEquals(31L, with.quantity(ItemID.BLANKRUNE_HIGH));
         assertEquals(0L, without.quantity(ItemID.BLANKRUNE_HIGH));
@@ -77,7 +77,7 @@ public class SnapshotFactoryRunePouchTest
         Map<Integer, Integer> varbits = new HashMap<>();
         varbits.put(VarbitID.RUNE_POUCH_TYPE_1, 4);
         varbits.put(VarbitID.RUNE_POUCH_QUANTITY_1, 0);
-        SnapshotFactory factory = new SnapshotFactory(
+        Snapshots factory = new Snapshots(
             client(varbits, new HashMap<>(), new Item(995, 7)), null);
 
         assertEquals(0L, factory.capture(false, true).quantity(FIRE_RUNE));
@@ -91,18 +91,18 @@ public class SnapshotFactoryRunePouchTest
         varbits.put(VarbitID.RUNE_POUCH_QUANTITY_1, 100);
         Map<Integer, Integer> runeEnum = new HashMap<>();
         runeEnum.put(4, FIRE_RUNE);
-        Snapshot before = new SnapshotFactory(
+        Snapshot before = new Snapshots(
             client(varbits, runeEnum, new Item(FIRE_RUNE, 50)), null).capture(false, true);
 
         // Fill: 50 runes move from the inventory into the pouch.
         varbits.put(VarbitID.RUNE_POUCH_QUANTITY_1, 150);
-        Snapshot filled = new SnapshotFactory(client(varbits, runeEnum), null)
+        Snapshot filled = new Snapshots(client(varbits, runeEnum), null)
             .capture(false, true);
         assertTrue("fill nets to zero", filled.diff(before).isEmpty());
 
         // Cast: five runes leave the pouch with no inventory change at all.
         varbits.put(VarbitID.RUNE_POUCH_QUANTITY_1, 145);
-        Snapshot cast = new SnapshotFactory(client(varbits, runeEnum), null)
+        Snapshot cast = new Snapshots(client(varbits, runeEnum), null)
             .capture(false, true);
         assertEquals(Long.valueOf(-5L), cast.diff(filled).get(FIRE_RUNE));
     }
@@ -110,10 +110,10 @@ public class SnapshotFactoryRunePouchTest
     @Test
     public void onlyPouchVarbitsAreRecognised()
     {
-        assertTrue(SnapshotFactory.isPouchVarbit(VarbitID.RUNE_POUCH_TYPE_1));
-        assertTrue(SnapshotFactory.isPouchVarbit(VarbitID.RUNE_POUCH_QUANTITY_6));
-        assertFalse(SnapshotFactory.isPouchVarbit(VarbitID.LOOTINGBAG_USEALLITEMS));
-        assertFalse(SnapshotFactory.isPouchVarbit(-1));
+        assertTrue(Snapshots.isPouchVarbit(VarbitID.RUNE_POUCH_TYPE_1));
+        assertTrue(Snapshots.isPouchVarbit(VarbitID.RUNE_POUCH_QUANTITY_6));
+        assertFalse(Snapshots.isPouchVarbit(VarbitID.LOOTINGBAG_USEALLITEMS));
+        assertFalse(Snapshots.isPouchVarbit(-1));
     }
 
     @Test
@@ -122,7 +122,7 @@ public class SnapshotFactoryRunePouchTest
         Map<Integer, Integer> varbits = new HashMap<>();
         varbits.put(VarbitID.RUNE_POUCH_TYPE_1, 4);
         varbits.put(VarbitID.RUNE_POUCH_QUANTITY_1, 100);
-        Snapshot snapshot = new SnapshotFactory(
+        Snapshot snapshot = new Snapshots(
             client(varbits, null, new Item(995, 7)), null).capture(false, true);
         assertEquals(7L, snapshot.quantity(995));
         assertNull(snapshot.diff(new Snapshot(new HashMap<>())).get(FIRE_RUNE));
@@ -151,7 +151,7 @@ public class SnapshotFactoryRunePouchTest
             }
             return null;
         });
-        SnapshotFactory factory = new SnapshotFactory(client, null);
+        Snapshots factory = new Snapshots(client, null);
 
         Snapshot withEquipment = factory.captureDeathHeld();
 

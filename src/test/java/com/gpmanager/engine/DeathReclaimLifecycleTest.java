@@ -144,7 +144,7 @@ public class DeathReclaimLifecycleTest
         Transaction loss = settle(engine, FixtureReads.empty(), 1_600L);
 
         assertNotNull(loss);
-        assertEquals(TransactionType.CONSUMPTION, loss.type());
+        assertEquals(Kind.CONSUMPTION, loss.type());
         assertTrue("without the canonical death snapshot the loss remains counted", loss.counts());
         assertFalse(EngineProbe.isAwaitingDeathReclaim(engine));
     }
@@ -166,7 +166,7 @@ public class DeathReclaimLifecycleTest
         Transaction wipe = settle(engine, FixtureReads.empty(), 5_000L);
 
         assertNotNull(wipe);
-        assertEquals(TransactionType.TRANSFER, wipe.type());
+        assertEquals(Kind.TRANSFER, wipe.type());
         assertFalse(wipe.counts());
         assertEquals("Death: items held by gravestone / retrieval service", wipe.note());
         assertEquals(2L, FixtureReads.deathStatus(engine).items);
@@ -178,7 +178,7 @@ public class DeathReclaimLifecycleTest
         engine.markDirty();
         Transaction returned = settle(engine, carried, 8_000L);
         assertNotNull(returned);
-        assertEquals(TransactionType.TRANSFER, returned.type());
+        assertEquals(Kind.TRANSFER, returned.type());
         assertFalse(returned.counts());
         assertEquals("Death reclaim: items recovered", returned.note());
         assertFalse(FixtureReads.deathStatus(engine).pending);
@@ -195,7 +195,7 @@ public class DeathReclaimLifecycleTest
         Transaction residualLoss = settle(engine, FixtureReads.empty(), 1_600L);
 
         assertNotNull(residualLoss);
-        assertEquals("unobserved ownership follows ordinary accounting", TransactionType.CONSUMPTION,
+        assertEquals("unobserved ownership follows ordinary accounting", Kind.CONSUMPTION,
             residualLoss.type());
         assertTrue(residualLoss.counts());
         assertEquals(-15_000_000L, residualLoss.net());
@@ -217,7 +217,7 @@ public class DeathReclaimLifecycleTest
         engine.markDirty();
         Transaction firstWipe = settle(engine, gear(0L, 1L, 0L, 0L), 1_600L);
         assertNotNull(firstWipe);
-        assertEquals(TransactionType.TRANSFER, firstWipe.type());
+        assertEquals(Kind.TRANSFER, firstWipe.type());
         assertTrue(FixtureReads.deathStatus(engine).pending);
         assertEquals("only the still-held item remains outstanding", 1L,
             FixtureReads.deathStatus(engine).items);
@@ -226,7 +226,7 @@ public class DeathReclaimLifecycleTest
         engine.markDirty();
         Transaction secondWipe = settle(engine, FixtureReads.empty(), 3_000L);
         assertNotNull(secondWipe);
-        assertEquals(TransactionType.TRANSFER, secondWipe.type());
+        assertEquals(Kind.TRANSFER, secondWipe.type());
         assertFalse(secondWipe.counts());
         assertEquals(2L, FixtureReads.deathStatus(engine).items);
     }
@@ -246,7 +246,7 @@ public class DeathReclaimLifecycleTest
         Transaction wipe = settle(engine, FixtureReads.empty(), 5_000L);
 
         assertNotNull(wipe);
-        assertEquals(TransactionType.TRANSFER, wipe.type());
+        assertEquals(Kind.TRANSFER, wipe.type());
         assertFalse(wipe.counts());
         assertEquals("Death: items held by gravestone / retrieval service", wipe.note());
         assertEquals(0L, engine.metrics(8_000L).net);
@@ -300,7 +300,7 @@ public class DeathReclaimLifecycleTest
 
         assertNotNull(movement);
         assertEquals(Context.MARKET, movement.context());
-        assertEquals(TransactionType.UNCERTAIN, movement.type());
+        assertEquals(Kind.UNCERTAIN, movement.type());
         assertFalse("without custody, the GE movement waits for owner review", movement.counts());
         assertEquals(0L, engine.metrics(1_600L).net);
         assertFalse("the stronger market evidence closes the stale wipe whitelist",
@@ -323,7 +323,7 @@ public class DeathReclaimLifecycleTest
         Transaction consumed = settle(engine, FixtureReads.empty(), 3_000L);
 
         assertNotNull(consumed);
-        assertEquals(TransactionType.CONSUMPTION, consumed.type());
+        assertEquals(Kind.CONSUMPTION, consumed.type());
         assertTrue(consumed.counts());
         assertFalse(FixtureReads.deathStatus(engine).pending);
     }
@@ -340,7 +340,7 @@ public class DeathReclaimLifecycleTest
         Transaction consumption = settle(engine, FixtureReads.empty(), 1_600L);
 
         assertNotNull(consumption);
-        assertEquals(TransactionType.CONSUMPTION, consumption.type());
+        assertEquals(Kind.CONSUMPTION, consumption.type());
         assertTrue(consumption.counts());
         Transaction deathTransfer = sw(engine,
             "Death: items held by gravestone / retrieval service");
@@ -361,7 +361,7 @@ public class DeathReclaimLifecycleTest
         engine.setBaseline(FixtureReads.empty());
 
         while (FixtureReads.deathStatus(engine).age
-            < DeathReclaimLifecycle.AWAIT_TICKS - 1L)
+            < 1500 - 1L)
         {
             assertNull(engine.processIfDirty(FixtureReads.empty(), 4_000L, null));
         }
@@ -369,7 +369,7 @@ public class DeathReclaimLifecycleTest
         Transaction returned = settle(engine, carried, 5_000L);
 
         assertNotNull(returned);
-        assertEquals(TransactionType.TRANSFER, returned.type());
+        assertEquals(Kind.TRANSFER, returned.type());
         assertEquals("Death reclaim: items recovered", returned.note());
         assertFalse(FixtureReads.deathStatus(engine).pending);
         assertNull(sw(engine, "Death reclaim expired"));
@@ -380,7 +380,7 @@ public class DeathReclaimLifecycleTest
     {
         DeathReclaimLifecycle lifecycle = new DeathReclaimLifecycle();
         lifecycle.onPvmDeath(java.util.Collections.singletonMap(WHIP, 1L), false);
-        for (int i = 0; i < DeathReclaimLifecycle.DEATH_WIPE_TICKS - 1; i++)
+        for (int i = 0; i < 100 - 1; i++)
         {
             lifecycle.tick(false);
         }
@@ -415,14 +415,14 @@ public class DeathReclaimLifecycleTest
         assertNotNull(settle(engine, FixtureReads.empty(), 1_600L));
         assertEquals(2L, FixtureReads.deathStatus(engine).items);
 
-        stabilization[0] = DeathReclaimLifecycle.AWAIT_TICKS + 100;
+        stabilization[0] = 1500 + 100;
         engine.setBaseline(FixtureReads.empty());
         engine.markDirty();
         Snapshot changing = new Snapshot(
             java.util.Collections.singletonMap(99_999, 1L));
         Transaction expired = null;
         Transaction unrelatedGain = null;
-        int maxWait = DeathReclaimLifecycle.AWAIT_TICKS + stabilization[0] + 5;
+        int maxWait = 1500 + stabilization[0] + 5;
         for (int i = 0; i < maxWait; i++)
         {
             Transaction tick = engine.processIfDirty(changing, 4_000L + i * 600L, null);
@@ -457,7 +457,7 @@ public class DeathReclaimLifecycleTest
         // outstanding ownership by replacing its baseline before the return can settle.
         Transaction keptCash = settle(engine, gear(0L, 0L, 150_000L, 0L), 2_500L);
         assertNotNull(keptCash);
-        assertEquals(TransactionType.TRANSFER, keptCash.type());
+        assertEquals(Kind.TRANSFER, keptCash.type());
         assertFalse(keptCash.counts());
 
         assertTrue(engine.death.noteReclaimIntent(
@@ -467,7 +467,7 @@ public class DeathReclaimLifecycleTest
         Transaction fee = settle(engine, gear(1L, 0L, 50_000L, 0L), 4_000L);
 
         assertNotNull(fee);
-        assertEquals(TransactionType.CONSUMPTION, fee.type());
+        assertEquals(Kind.CONSUMPTION, fee.type());
         assertEquals(-100_000L, fee.net());
         assertTrue(fee.explanation().contains("Gravestone"));
         assertFalse(FixtureReads.deathStatus(engine).pending);
@@ -505,13 +505,13 @@ public class DeathReclaimLifecycleTest
         Transaction wipe = settle(engine, FixtureReads.empty(), 1_600L);
 
         assertNotNull(wipe);
-        assertEquals(TransactionType.TRANSFER, wipe.type());
+        assertEquals(Kind.TRANSFER, wipe.type());
         engine.setBaseline(FixtureReads.empty());
         engine.markDirty();
         Transaction returned = settle(engine, carried, 4_000L);
 
         assertNotNull("the measured return is partitioned before the minimum-value gate", returned);
-        assertEquals(TransactionType.TRANSFER, returned.type());
+        assertEquals(Kind.TRANSFER, returned.type());
         assertFalse(returned.counts());
         assertEquals("Death reclaim: items recovered", returned.note());
         assertFalse(FixtureReads.deathStatus(engine).pending);
@@ -531,13 +531,13 @@ public class DeathReclaimLifecycleTest
         Transaction firstReturn = settle(engine, gear(1L, 0L, 0L, 0L), 4_000L);
 
         assertNotNull(firstReturn);
-        assertEquals(TransactionType.TRANSFER, firstReturn.type());
+        assertEquals(Kind.TRANSFER, firstReturn.type());
         assertTrue(FixtureReads.deathStatus(engine).pending);
         assertEquals(1L, FixtureReads.deathStatus(engine).items);
 
         Transaction expired = null;
         Snapshot afterPartialReturn = gear(1L, 0L, 0L, 0L);
-        for (int i = 0; i < DeathReclaimLifecycle.AWAIT_TICKS; i++)
+        for (int i = 0; i < 1500; i++)
         {
             Transaction tick = engine.processIfDirty(afterPartialReturn, 6_000L + i * 600L, null);
             if (tick != null)
@@ -548,7 +548,7 @@ public class DeathReclaimLifecycleTest
 
         assertNotNull("timer expiry is retained as an audit event", expired);
         assertEquals("Death reclaim expired", expired.note());
-        assertEquals(TransactionType.TRANSFER, expired.type());
+        assertEquals(Kind.TRANSFER, expired.type());
         assertFalse(expired.counts());
         assertTrue(expired.flows().isEmpty());
         assertTrue(expired.explanation().contains("Amulet of torture"));
@@ -562,7 +562,7 @@ public class DeathReclaimLifecycleTest
         engine.markDirty();
         Transaction collected = settle(engine, gear(1L, 1L, 0L, 0L), 1_000_000L);
         assertNotNull(collected);
-        assertEquals(TransactionType.TRANSFER, collected.type());
+        assertEquals(Kind.TRANSFER, collected.type());
         assertFalse(collected.counts());
         assertEquals(0L, engine.metrics(2_000_000L).net);
     }
@@ -588,7 +588,7 @@ public class DeathReclaimLifecycleTest
         engine.markDirty();
         Transaction recovered = settle(engine, gear(1L, 1L, 0L, 0L), 6_000L);
         assertNotNull(recovered);
-        assertEquals(TransactionType.TRANSFER, recovered.type());
+        assertEquals(Kind.TRANSFER, recovered.type());
         assertEquals("Death reclaim: items recovered", recovered.note());
         assertFalse(FixtureReads.deathStatus(engine).pending);
         assertEquals(0L, engine.metrics(10_000L).net);
@@ -605,7 +605,7 @@ public class DeathReclaimLifecycleTest
         engine.markDirty();
         Transaction wipe = settle(engine, FixtureReads.empty(), 1_600L);
         assertNotNull(wipe);
-        assertEquals(TransactionType.TRANSFER, wipe.type());
+        assertEquals(Kind.TRANSFER, wipe.type());
         assertFalse(wipe.counts());
         assertTrue(wipe.note(), wipe.note().startsWith("Death: items held"));
         assertTrue(wipe.explanation(), wipe.explanation().startsWith("Ownership-neutral transfer: Death"));
@@ -614,7 +614,7 @@ public class DeathReclaimLifecycleTest
         // Respawn with the coins for the fee (coins are kept on death in this fixture).
         Transaction keptCash = settle(engine, gear(0L, 0L, 150_000L, 0L), 4_000L);
         assertNotNull(keptCash);
-        assertEquals(TransactionType.TRANSFER, keptCash.type());
+        assertEquals(Kind.TRANSFER, keptCash.type());
         assertFalse(keptCash.counts());
 
         // Reclaim at Zul-Gwenwynig: 100k leaves, whip + torture return in the same settle.
@@ -623,7 +623,7 @@ public class DeathReclaimLifecycleTest
         engine.markDirty();
         Transaction fee = settle(engine, gear(1L, 1L, 50_000L, 0L), 6_000L);
         assertNotNull(fee);
-        assertEquals(TransactionType.CONSUMPTION, fee.type());
+        assertEquals(Kind.CONSUMPTION, fee.type());
         assertTrue(fee.counts());
         assertEquals(-100_000L, fee.net());
         assertEquals("Death reclaim", fee.activityName());
@@ -643,7 +643,7 @@ public class DeathReclaimLifecycleTest
             }
         }
         assertNotNull(recovered);
-        assertEquals(TransactionType.TRANSFER, recovered.type());
+        assertEquals(Kind.TRANSFER, recovered.type());
         assertFalse(recovered.counts());
         assertFalse(recovered.explanation().contains("Death evidence"));
         assertEquals(2, recovered.flows().size());
@@ -667,7 +667,7 @@ public class DeathReclaimLifecycleTest
         Transaction eat = settle(engine, gear(0L, 0L, 0L, 1L), 1_600L);
 
         assertNotNull(eat);
-        assertEquals("a shark eaten in the window is still a consume", TransactionType.CONSUMPTION, eat.type());
+        assertEquals("a shark eaten in the window is still a consume", Kind.CONSUMPTION, eat.type());
         assertEquals(-800L, eat.net());
         assertFalse("Death reclaim".equals(eat.activityName()));
     }
@@ -680,7 +680,7 @@ public class DeathReclaimLifecycleTest
         engine.markDirty();
         Transaction wipe = settle(engine, gear(0L, 0L, 150_000L, 0L), 1_600L);
         assertNotNull(wipe);
-        assertEquals(TransactionType.TRANSFER, wipe.type());
+        assertEquals(Kind.TRANSFER, wipe.type());
         assertTrue(EngineProbe.isAwaitingDeathReclaim(engine));
 
         assertTrue(engine.death.noteReclaimIntent(BossRetrievalCatalogue.serviceFor("Talk-to", "Torfinn"), 40));
@@ -688,7 +688,7 @@ public class DeathReclaimLifecycleTest
         Transaction loot = settle(engine, gear(0L, 0L, 150_000L, 1L), 4_000L);
 
         assertNotNull(loot);
-        assertEquals("ordinary loot keeps its normal counted classification", TransactionType.GAIN, loot.type());
+        assertEquals("ordinary loot keeps its normal counted classification", Kind.GAIN, loot.type());
         assertTrue(loot.counts());
         assertEquals(800L, loot.net());
         assertTrue("the unrelated gain must not finish the reclaim", EngineProbe.isAwaitingDeathReclaim(engine));
@@ -696,7 +696,7 @@ public class DeathReclaimLifecycleTest
         engine.markDirty();
         Transaction fee = settle(engine, gear(1L, 0L, 50_000L, 1L), 6_000L);
         assertNotNull(fee);
-        assertEquals(TransactionType.CONSUMPTION, fee.type());
+        assertEquals(Kind.CONSUMPTION, fee.type());
         assertEquals(-100_000L, fee.net());
         assertFalse(EngineProbe.isAwaitingDeathReclaim(engine));
 
@@ -731,7 +731,7 @@ public class DeathReclaimLifecycleTest
         Transaction loot = settle(engine, gear(1L, 0L, 0L, 0L), 4_000L);
 
         assertNotNull(loot);
-        assertEquals(TransactionType.LOOT, loot.type());
+        assertEquals(Kind.LOOT, loot.type());
         assertTrue("RuneLite's matched loot source stays counted", loot.counts());
         assertEquals(2_000_000L, loot.net());
         assertEquals("Loot from Dragon", loot.note());
@@ -755,7 +755,7 @@ public class DeathReclaimLifecycleTest
             new Snapshot(java.util.Collections.singletonMap(WHIP, 2L)), 4_000L);
 
         assertNotNull(loot);
-        assertEquals("only the source-backed quantity is a counted drop", TransactionType.LOOT, loot.type());
+        assertEquals("only the source-backed quantity is a counted drop", Kind.LOOT, loot.type());
         assertTrue(loot.counts());
         assertEquals(2_000_000L, loot.net());
         assertEquals(1L, loot.flows().get(0).quantity);
@@ -787,7 +787,7 @@ public class DeathReclaimLifecycleTest
         Transaction deposit = settle(engine, gear(0L, 0L, 149_000L, 0L), 1_600L);
 
         assertNotNull(deposit);
-        assertEquals(TransactionType.TRANSFER, deposit.type());
+        assertEquals(Kind.TRANSFER, deposit.type());
         assertFalse(deposit.counts());
         assertFalse("bank movement is not labelled as a reclaim fee",
             "Death reclaim".equals(deposit.activityName()));
@@ -830,7 +830,7 @@ public class DeathReclaimLifecycleTest
         Transaction loot = settle(engine, gear(1L, 0L, 150_000L, 1L), 4_000L);
 
         assertNotNull(loot);
-        assertEquals(TransactionType.GAIN, loot.type());
+        assertEquals(Kind.GAIN, loot.type());
         assertTrue(loot.counts());
         assertEquals(800L, loot.net());
         assertTrue("an unmatched gain must not close a partially returned reclaim", EngineProbe.isAwaitingDeathReclaim(engine));
@@ -850,7 +850,7 @@ public class DeathReclaimLifecycleTest
         engine.markDirty();
         Transaction fee = settle(engine, gear(1L, 1L, 50_000L, 1L), 6_000L);
         assertNotNull(fee);
-        assertEquals(TransactionType.CONSUMPTION, fee.type());
+        assertEquals(Kind.CONSUMPTION, fee.type());
         assertEquals(-100_000L, fee.net());
         assertFalse(EngineProbe.isAwaitingDeathReclaim(engine));
     }
@@ -877,7 +877,7 @@ public class DeathReclaimLifecycleTest
         assertNotNull(returned);
         assertEquals("the owned return is a reclaim transfer, never fresh income",
             "Death reclaim: items recovered", returned.note());
-        assertEquals(TransactionType.TRANSFER, returned.type());
+        assertEquals(Kind.TRANSFER, returned.type());
         assertFalse(returned.counts());
         assertEquals("no phantom GAIN", 0L, engine.metrics(8_000L).net);
     }
@@ -917,7 +917,7 @@ public class DeathReclaimLifecycleTest
         assertNotNull(wipe);
         assertTrue(EngineProbe.isAwaitingDeathReclaim(engine));
 
-        engine.restore(new SavedState(), SafeMath.now());
+        engine.restore(new Save(), SafeMath.now());
         engine.ensureSession(4_000L);
         engine.setBaseline(FixtureReads.empty());
 
@@ -928,7 +928,7 @@ public class DeathReclaimLifecycleTest
         engine.markDirty();
         Transaction newOwnerGain = settle(engine, gear(1L, 0L, 0L, 0L), 5_000L);
         assertNotNull(newOwnerGain);
-        assertEquals(TransactionType.GAIN, newOwnerGain.type());
+        assertEquals(Kind.GAIN, newOwnerGain.type());
         assertTrue(newOwnerGain.counts());
         assertEquals(2_000_000L, newOwnerGain.net());
     }
@@ -945,7 +945,7 @@ public class DeathReclaimLifecycleTest
 
         engine.pauseForLifecycle(3_000L);
         assertNull("paused inventory churn is ignored", engine.processIfDirty(gear(0L, 0L, 0L, 1L), 3_200L, null));
-        engine.resume(4_000L, PauseReason.LIFECYCLE);
+        engine.resume(4_000L, Pause.LIFECYCLE);
         engine.setBaseline(FixtureReads.empty());
         assertTrue("pause must not discard same-owner death ownership evidence",
             EngineProbe.isAwaitingDeathReclaim(engine));
@@ -956,7 +956,7 @@ public class DeathReclaimLifecycleTest
         Transaction returned = settle(engine, gear(1L, 0L, 0L, 0L), 5_000L);
 
         assertNotNull(returned);
-        assertEquals(TransactionType.TRANSFER, returned.type());
+        assertEquals(Kind.TRANSFER, returned.type());
         assertFalse(returned.counts());
         assertEquals(0L, engine.metrics(8_000L).net);
     }
@@ -970,16 +970,16 @@ public class DeathReclaimLifecycleTest
         assertNotNull(settle(first, FixtureReads.empty(), 1_600L));
         assertTrue(EngineProbe.isAwaitingDeathReclaim(first));
 
-        SavedState direct = first.savedState();
+        Save direct = first.savedState();
         assertNotNull("pending record on the live snapshot", direct.pendingDeathReclaim);
-        SavedState persisted = roundTrip(direct);
+        Save persisted = roundTrip(direct);
         assertNotNull("the pending death record must persist", persisted.pendingDeathReclaim);
         assertEquals(1, persisted.pendingDeathReclaim.outstandingItems().size());
         assertEquals(WHIP, persisted.pendingDeathReclaim.outstandingItems().get(0).itemId);
 
         Engine restarted = new Engine(valuator, new TransactionClassifier(), CONFIG);
         restarted.restore(persisted, 10_000L);
-        restarted.resume(11_000L, PauseReason.IDLE, PauseReason.RECOVERY);
+        restarted.resume(11_000L, Pause.IDLE, Pause.RECOVERY);
         restarted.setBaseline(FixtureReads.empty());
         assertTrue("a restart restores the pending reclaim", EngineProbe.isAwaitingDeathReclaim(restarted));
         assertTrue(restarted.death.noteReclaimIntent(
@@ -989,7 +989,7 @@ public class DeathReclaimLifecycleTest
         Transaction returned = settle(restarted, gear(1L, 0L, 0L, 0L), 12_000L);
 
         assertNotNull(returned);
-        assertEquals(TransactionType.TRANSFER, returned.type());
+        assertEquals(Kind.TRANSFER, returned.type());
         assertFalse(returned.counts());
         assertEquals("reclaimed gear must not become revenue", 0L, restarted.metrics(20_000L).income);
         assertEquals(0L, restarted.metrics(20_000L).net);
@@ -1004,18 +1004,18 @@ public class DeathReclaimLifecycleTest
         Engine first = started(carried);
         first.markPvmDeath(20, carried.items, Map.of(), first.events.owner);
 
-        SavedState persisted = roundTrip(first.savedState());
+        Save persisted = roundTrip(first.savedState());
         assertNotNull("death evidence is persisted before the inventory wipe", persisted.pendingDeathReclaim);
 
         Engine restarted = new Engine(valuator, new TransactionClassifier(), CONFIG);
         restarted.restore(persisted, 10_000L);
-        restarted.resume(11_000L, PauseReason.IDLE, PauseReason.RECOVERY);
+        restarted.resume(11_000L, Pause.IDLE, Pause.RECOVERY);
         restarted.setBaseline(carried);
         restarted.markDirty();
         Transaction wipe = settle(restarted, FixtureReads.empty(), 12_000L);
 
         assertNotNull(wipe);
-        assertEquals(TransactionType.TRANSFER, wipe.type());
+        assertEquals(Kind.TRANSFER, wipe.type());
         assertFalse("the post-restart death wipe remains ownership-neutral", wipe.counts());
         assertTrue(EngineProbe.isAwaitingDeathReclaim(restarted));
     }
@@ -1032,16 +1032,16 @@ public class DeathReclaimLifecycleTest
         first.markDirty();
         Transaction partial = settle(first, gear(1L, 0L, 0L, 0L), 3_000L);
         assertNotNull(partial);
-        assertEquals(TransactionType.TRANSFER, partial.type());
+        assertEquals(Kind.TRANSFER, partial.type());
         assertEquals("one item remains outstanding", 1L, FixtureReads.deathStatus(first).items);
 
-        SavedState persisted = roundTrip(first.savedState());
+        Save persisted = roundTrip(first.savedState());
         assertNotNull(persisted.pendingDeathReclaim);
         assertEquals(1, persisted.pendingDeathReclaim.outstandingItems().size());
 
         Engine restarted = new Engine(valuator, new TransactionClassifier(), CONFIG);
         restarted.restore(persisted, 10_000L);
-        restarted.resume(11_000L, PauseReason.IDLE, PauseReason.RECOVERY);
+        restarted.resume(11_000L, Pause.IDLE, Pause.RECOVERY);
         restarted.setBaseline(gear(1L, 0L, 0L, 0L));
         assertEquals(1L, FixtureReads.deathStatus(restarted).items);
         assertTrue(restarted.death.noteReclaimIntent(
@@ -1050,7 +1050,7 @@ public class DeathReclaimLifecycleTest
         Transaction remainder = settle(restarted, gear(1L, 1L, 0L, 0L), 12_000L);
 
         assertNotNull(remainder);
-        assertEquals(TransactionType.TRANSFER, remainder.type());
+        assertEquals(Kind.TRANSFER, remainder.type());
         assertEquals(0L, restarted.metrics(20_000L).net);
         assertFalse(EngineProbe.isAwaitingDeathReclaim(restarted));
         assertNull(roundTrip(restarted.savedState()).pendingDeathReclaim);
@@ -1071,7 +1071,7 @@ public class DeathReclaimLifecycleTest
 
         Engine restarted = new Engine(valuator, new TransactionClassifier(), CONFIG);
         restarted.restore(roundTrip(first.savedState()), 10_000L);
-        restarted.resume(11_000L, PauseReason.IDLE, PauseReason.RECOVERY);
+        restarted.resume(11_000L, Pause.IDLE, Pause.RECOVERY);
         restarted.setBaseline(FixtureReads.empty());
         assertFalse(EngineProbe.isAwaitingDeathReclaim(restarted));
         assertFalse("closed reclaim evidence cannot arm again", restarted.death.noteReclaimIntent(
@@ -1080,7 +1080,7 @@ public class DeathReclaimLifecycleTest
         restarted.markDirty();
         Transaction later = settle(restarted, gear(1L, 0L, 0L, 0L), 12_000L);
         assertNotNull(later);
-        assertEquals(TransactionType.GAIN, later.type());
+        assertEquals(Kind.GAIN, later.type());
         assertTrue(later.counts());
         assertEquals(2_000_000L, restarted.metrics(20_000L).income);
     }
@@ -1095,7 +1095,7 @@ public class DeathReclaimLifecycleTest
         assertNotNull(engine.savedState().pendingDeathReclaim);
 
         // Another owner's state carries no pending record and must not inherit this one.
-        engine.restoreProfile("profile-b", new SavedState(), 3_000L);
+        engine.restoreProfile("profile-b", new Save(), 3_000L);
         assertFalse(EngineProbe.isAwaitingDeathReclaim(engine));
         assertNull(engine.savedState().pendingDeathReclaim);
 
@@ -1118,7 +1118,7 @@ public class DeathReclaimLifecycleTest
 
         Engine restarted = new Engine(valuator, new TransactionClassifier(), CONFIG);
         restarted.restore(roundTrip(first.savedState()), 10_000L);
-        restarted.resume(11_000L, PauseReason.IDLE, PauseReason.RECOVERY);
+        restarted.resume(11_000L, Pause.IDLE, Pause.RECOVERY);
         restarted.setBaseline(gear(0L, 0L, 150_000L, 0L));
         assertTrue(restarted.death.noteReclaimIntent(
             BossRetrievalCatalogue.serviceFor("Talk-to", "Priestess Zul-Gwenwynig"), 40));
@@ -1126,7 +1126,7 @@ public class DeathReclaimLifecycleTest
         Transaction fee = settle(restarted, gear(1L, 0L, 50_000L, 0L), 12_000L);
 
         assertNotNull(fee);
-        assertEquals(TransactionType.CONSUMPTION, fee.type());
+        assertEquals(Kind.CONSUMPTION, fee.type());
         assertTrue(fee.counts());
         assertEquals(-100_000L, fee.net());
         assertEquals(100_000L, restarted.metrics(20_000L).cost);
@@ -1138,10 +1138,10 @@ public class DeathReclaimLifecycleTest
         assertEquals(100_000L, restarted.metrics(30_000L).cost);
     }
 
-    private static SavedState roundTrip(SavedState state)
+    private static Save roundTrip(Save state)
     {
         com.google.gson.Gson gson = new com.google.gson.Gson();
-        return gson.fromJson(gson.toJson(state), SavedState.class);
+        return gson.fromJson(gson.toJson(state), Save.class);
     }
 
     private Engine started(Snapshot baseline)

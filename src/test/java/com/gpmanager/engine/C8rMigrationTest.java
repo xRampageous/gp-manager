@@ -1,6 +1,6 @@
 package com.gpmanager;
 
-import com.gpmanager.GpManagerConfig.Retention;
+import com.gpmanager.GpManagerConfig.Keep;
 
 import com.google.gson.Gson;
 import java.time.Instant;
@@ -37,7 +37,7 @@ public class C8rMigrationTest
             @Override
             public int maxHistorySessions() { return maxHistory; }
             @Override
-            public Retention receiptRetentionDays() { return Retention.DAYS_365; }
+            public Keep receiptRetentionDays() { return Keep.DAYS_365; }
             @Override
             public boolean autoStartSession() { return false; }
         };
@@ -50,18 +50,18 @@ public class C8rMigrationTest
     {
         for (int preRelease : new int[] {9, 23, 99, 100, 101, 102, 104, 107})
         {
-            SavedState gap = new SavedState();
+            Save gap = new Save();
             gap.setSchemaVersion(preRelease);
             assertFalse("older schema " + preRelease + " is never read as current", gap.isSupportedSchema());
-            assertFalse((gap.schemaVersion > SavedState.CURRENT_SCHEMA_VERSION));
+            assertFalse((gap.schemaVersion > Save.CURRENT_SCHEMA_VERSION));
         }
-        SavedState future = new SavedState();
-        future.setSchemaVersion(SavedState.CURRENT_SCHEMA_VERSION + 1);
+        Save future = new Save();
+        future.setSchemaVersion(Save.CURRENT_SCHEMA_VERSION + 1);
         assertFalse(future.isSupportedSchema());
-        assertTrue((future.schemaVersion > SavedState.CURRENT_SCHEMA_VERSION));
-        SavedState current = new SavedState();
+        assertTrue((future.schemaVersion > Save.CURRENT_SCHEMA_VERSION));
+        Save current = new Save();
         assertTrue(current.isSupportedSchema());
-        assertFalse((current.schemaVersion > SavedState.CURRENT_SCHEMA_VERSION));
+        assertFalse((current.schemaVersion > Save.CURRENT_SCHEMA_VERSION));
     }
 
     // ── legacy daily classification ───────────────────────────────────────────

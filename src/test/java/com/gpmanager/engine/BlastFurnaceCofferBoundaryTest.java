@@ -53,10 +53,10 @@ public class BlastFurnaceCofferBoundaryTest
         rig.work(50, 2_000L, 600L);
         assertEquals("the old session has 600 gp waiting for its batch", 0L, drained(old));
         // A boundary that skipped the engine hook leaves the batch unbookable for its owner.
-        old.pause(40_000L, PauseReason.MANUAL);
+        old.pause(40_000L, Pause.MANUAL);
 
         JsonCodec.bind(new Gson());
-        rig.engine.restoreProfile("rsprofile.bob", new SavedState(), 41_000L);
+        rig.engine.restoreProfile("rsprofile.bob", new Save(), 41_000L);
         rig.engine.ensureSession(41_000L);
         Session next = rig.engine.session();
 

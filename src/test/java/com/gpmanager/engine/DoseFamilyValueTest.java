@@ -33,14 +33,14 @@ public class DoseFamilyValueTest
     @Test
     public void aPartialDoseIsPricedFromItsFamilyFullQuote()
     {
-        Valuation service = service(new GpManagerConfig() { }, Map.of(BURNING_5, 2_231));
+        Prices service = service(new GpManagerConfig() { }, Map.of(BURNING_5, 2_231));
 
         assertEquals("the full amulet keeps its own quote", 2_231, one(service, BURNING_5).unitPrice);
         assertEquals(1_784, one(service, BURNING_4).unitPrice);
         assertEquals(1_338, one(service, BURNING_3).unitPrice);
         assertEquals(892, one(service, BURNING_2).unitPrice);
         assertEquals(446, one(service, BURNING_1).unitPrice);
-        assertEquals(PriceSource.GRAND_EXCHANGE, one(service, BURNING_4).source());
+        assertEquals(Quote.GRAND_EXCHANGE, one(service, BURNING_4).source());
 
         Map<Integer, Long> swap = new HashMap<>();
         swap.put(BURNING_3, -1L);
@@ -61,9 +61,9 @@ public class DoseFamilyValueTest
                 return "21166=2500";
             }
         };
-        Valuation fromFull = service(full, Map.of());
+        Prices fromFull = service(full, Map.of());
         assertEquals(2_000, one(fromFull, BURNING_4).unitPrice);
-        assertEquals(PriceSource.MANUAL_OVERRIDE, one(fromFull, BURNING_4).source());
+        assertEquals(Quote.MANUAL_OVERRIDE, one(fromFull, BURNING_4).source());
 
         GpManagerConfig oneDose = new GpManagerConfig()
         {
@@ -73,22 +73,22 @@ public class DoseFamilyValueTest
                 return "21175=500";
             }
         };
-        Valuation fromOne = service(oneDose, Map.of(BURNING_5, 2_231));
+        Prices fromOne = service(oneDose, Map.of(BURNING_5, 2_231));
         assertEquals("an override outranks the family quote", 2_000,
             one(fromOne, BURNING_4).unitPrice);
-        assertEquals(PriceSource.MANUAL_OVERRIDE, one(fromOne, BURNING_4).source());
+        assertEquals(Quote.MANUAL_OVERRIDE, one(fromOne, BURNING_4).source());
     }
 
     @Test
     public void withoutAnyFamilyQuoteNothingIsInvented()
     {
-        Valuation service = service(new GpManagerConfig() { }, Map.of());
+        Prices service = service(new GpManagerConfig() { }, Map.of());
         assertEquals(0, one(service, BURNING_4).unitPrice);
-        assertEquals(PriceSource.UNPRICED, one(service, BURNING_4).source());
-        assertEquals(PriceSource.UNPRICED, one(service, 999_999).source());
+        assertEquals(Quote.UNPRICED, one(service, BURNING_4).source());
+        assertEquals(Quote.UNPRICED, one(service, 999_999).source());
     }
 
-    static Valuation service(GpManagerConfig config, Map<Integer, Integer> prices)
+    static Prices service(GpManagerConfig config, Map<Integer, Integer> prices)
     {
         return ModelProbe.valuation(config,
             id -> composition(NAMES.getOrDefault(id, "Item " + id)),
@@ -109,7 +109,7 @@ public class DoseFamilyValueTest
             });
     }
 
-    private static Flow one(Valuation service, int itemId)
+    private static Flow one(Prices service, int itemId)
     {
         List<Flow> flows = service.value(Map.of(itemId, 1L), 1_000L);
         assertNotNull(flows);

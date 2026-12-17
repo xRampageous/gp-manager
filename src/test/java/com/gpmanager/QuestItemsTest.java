@@ -61,6 +61,36 @@ public class QuestItemsTest
                         && junk.contains(35076));
         assertTrue("Salt-crusted lamp is recognised", ids.contains(35071));
         assertTrue("Salt-crusted lamp is non-economic junk", junk.contains(35071));
+        assertTrue("A New Leaf and Rag and Bone Man III quest items are recognised",
+                ids.contains(34808) && ids.contains(34810) && ids.contains(34812)
+                        && ids.contains(34813) && ids.contains(34815) && ids.contains(34817)
+                        && ids.contains(34819) && ids.contains(34821) && ids.contains(34823)
+                        && ids.contains(34825) && ids.contains(34827) && ids.contains(34829)
+                        && ids.contains(34831) && ids.contains(34833) && ids.contains(34835)
+                        && ids.contains(34836) && ids.contains(34837) && ids.contains(34838)
+                        && ids.contains(34839) && ids.contains(34840) && ids.contains(34842));
+        assertTrue("A New Leaf and Rag and Bone Man III junk ids are non-economic junk",
+                junk.contains(34808) && junk.contains(34812) && junk.contains(34815)
+                        && junk.contains(34817) && junk.contains(34819) && junk.contains(34821)
+                        && junk.contains(34823) && junk.contains(34825) && junk.contains(34827)
+                        && junk.contains(34829) && junk.contains(34831) && junk.contains(34833)
+                        && junk.contains(34836) && junk.contains(34837) && junk.contains(34838));
+        assertFalse("The Bib is items-only (value 200, alchable blank)", junk.contains(34810));
+        assertFalse("Seed of growth is items-only (tradeable)", junk.contains(34813));
+        assertFalse("Sedridor's staff is items-only (equipable)", junk.contains(34835));
+        assertFalse("Condition notes are items-only (value 30, alchable blank)", junk.contains(34839));
+        assertTrue("2026 Christmas event helper items are recognised",
+                ids.contains(35077) && ids.contains(35078) && ids.contains(35079)
+                        && ids.contains(35080) && ids.contains(35081) && ids.contains(35082)
+                        && ids.contains(35092) && ids.contains(35094));
+        assertTrue("2026 Christmas event helper items are non-economic junk",
+                junk.contains(35077) && junk.contains(35078) && junk.contains(35079)
+                        && junk.contains(35080) && junk.contains(35081) && junk.contains(35082));
+        assertTrue("2026 Christmas event reward cosmetics are non-economic junk",
+                junk.contains(35084) && junk.contains(35086) && junk.contains(35088) && junk.contains(35090)
+                        && junk.contains(35092) && junk.contains(35094));
+        assertFalse("Heavy bonesacks are items-only (equipable)",
+                junk.contains(34840) || junk.contains(34842));
         assertFalse("arctic pine stakes are items-only (HA 60, alchable)", junk.contains(35063));
         assertFalse("infused arctic pine stakes are items-only (HA 60, alchable)", junk.contains(35065));
         assertFalse("binding stakes are items-only (HA 60, alchable)", junk.contains(35067));

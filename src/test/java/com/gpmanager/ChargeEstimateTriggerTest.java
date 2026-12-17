@@ -40,51 +40,51 @@ public class ChargeEstimateTriggerTest
     @Test
     public void castGraphicsArePinnedPerFamilyAndIgnoreUnsupportedVariants()
     {
-        assertEquals(1251, ChargeProbes.nx(ChargeCheck.ChargedItem.TRIDENT_SEAS));
-        assertEquals(1251, ChargeProbes.nx(ChargeCheck.ChargedItem.TRIDENT_SEAS_ENHANCED));
-        assertEquals(665, ChargeProbes.nx(ChargeCheck.ChargedItem.TRIDENT_SWAMP));
-        assertEquals(665, ChargeProbes.nx(ChargeCheck.ChargedItem.TRIDENT_SWAMP_ENHANCED));
-        assertEquals(2125, ChargeProbes.nx(ChargeCheck.ChargedItem.SHADOW));
-        assertEquals(2567, ChargeProbes.nx(ChargeCheck.ChargedItem.WARPED));
-        assertEquals(1540, ChargeProbes.nx(ChargeCheck.ChargedItem.SANGUINESTI));
-        assertEquals(1540, ChargeProbes.nx(ChargeCheck.ChargedItem.SANGUINESTI_HOLY));
+        assertEquals(1251, ChargeProbes.nx(Charges.Charge.TRIDENT_SEAS));
+        assertEquals(1251, ChargeProbes.nx(Charges.Charge.TRIDENT_SEAS_ENHANCED));
+        assertEquals(665, ChargeProbes.nx(Charges.Charge.TRIDENT_SWAMP));
+        assertEquals(665, ChargeProbes.nx(Charges.Charge.TRIDENT_SWAMP_ENHANCED));
+        assertEquals(2125, ChargeProbes.nx(Charges.Charge.SHADOW));
+        assertEquals(2567, ChargeProbes.nx(Charges.Charge.WARPED));
+        assertEquals(1540, ChargeProbes.nx(Charges.Charge.SANGUINESTI));
+        assertEquals(1540, ChargeProbes.nx(Charges.Charge.SANGUINESTI_HOLY));
         assertTrue("the Justiciar casting graphic is still the same family",
-            ChargeIntake.isCastGraphic(ChargeCheck.ChargedItem.SANGUINESTI, 1900));
-        assertFalse(ChargeIntake.isCastGraphic(ChargeCheck.ChargedItem.SHADOW, 1900));
-        assertEquals(2289, ChargeProbes.nx(ChargeCheck.ChargedItem.VENATOR));
-        assertEquals(0, ChargeProbes.nx(ChargeCheck.ChargedItem.SCYTHE));
-        assertEquals(5061, (ChargeCheck.ChargedItem.BLOWPIPE == ChargeCheck.ChargedItem.BLOWPIPE ? 5061 : 0));
-        assertEquals(0, (ChargeCheck.ChargedItem.VENATOR == ChargeCheck.ChargedItem.BLOWPIPE ? 5061 : 0));
-        assertEquals(ActionKind.FIRE, ChargeCheck.ChargedItem.VENATOR.action);
-        assertEquals(ActionKind.SUPPLIES, ChargeCheck.ChargedItem.SCYTHE.action);
-        assertEquals(ActionKind.CAST, ChargeCheck.ChargedItem.SHADOW.action);
-        assertEquals(0, ChargeProbes.nx(ChargeCheck.ChargedItem.BLOWPIPE));
+            ChargeIntake.isCastGraphic(Charges.Charge.SANGUINESTI, 1900));
+        assertFalse(ChargeIntake.isCastGraphic(Charges.Charge.SHADOW, 1900));
+        assertEquals(2289, ChargeProbes.nx(Charges.Charge.VENATOR));
+        assertEquals(0, ChargeProbes.nx(Charges.Charge.SCYTHE));
+        assertEquals(5061, (Charges.Charge.BLOWPIPE == Charges.Charge.BLOWPIPE ? 5061 : 0));
+        assertEquals(0, (Charges.Charge.VENATOR == Charges.Charge.BLOWPIPE ? 5061 : 0));
+        assertEquals(Verb.FIRE, Charges.Charge.VENATOR.action);
+        assertEquals(Verb.SUPPLIES, Charges.Charge.SCYTHE.action);
+        assertEquals(Verb.CAST, Charges.Charge.SHADOW.action);
+        assertEquals(0, ChargeProbes.nx(Charges.Charge.BLOWPIPE));
     }
 
     @Test
     public void castRecipesArePinnedPerFamily()
     {
-        Map<Integer, Long> shadow = new java.util.LinkedHashMap<>(ChargeCheck.ChargedItem.SHADOW.recipe);
+        Map<Integer, Long> shadow = new java.util.LinkedHashMap<>(Charges.Charge.SHADOW.recipe);
         assertEquals(Long.valueOf(2L), shadow.get(ItemID.SOULRUNE));
         assertEquals(Long.valueOf(5L), shadow.get(ItemID.CHAOSRUNE));
         assertEquals(2, shadow.size());
 
-        Map<Integer, Long> warped = new java.util.LinkedHashMap<>(ChargeCheck.ChargedItem.WARPED.recipe);
+        Map<Integer, Long> warped = new java.util.LinkedHashMap<>(Charges.Charge.WARPED.recipe);
         assertEquals(Long.valueOf(2L), warped.get(ItemID.CHAOSRUNE));
         assertEquals(Long.valueOf(5L), warped.get(ItemID.EARTHRUNE));
 
-        Map<Integer, Long> sang = new java.util.LinkedHashMap<>(ChargeCheck.ChargedItem.SANGUINESTI.recipe);
+        Map<Integer, Long> sang = new java.util.LinkedHashMap<>(Charges.Charge.SANGUINESTI.recipe);
         assertEquals(Long.valueOf(2L), sang.get(ItemID.BLOODRUNE));
         assertEquals(1, sang.size());
-        assertEquals(sang, new java.util.LinkedHashMap<>(ChargeCheck.ChargedItem.SANGUINESTI_HOLY.recipe));
+        assertEquals(sang, new java.util.LinkedHashMap<>(Charges.Charge.SANGUINESTI_HOLY.recipe));
 
-        Map<Integer, Long> venator = new java.util.LinkedHashMap<>(ChargeCheck.ChargedItem.VENATOR.recipe);
+        Map<Integer, Long> venator = new java.util.LinkedHashMap<>(Charges.Charge.VENATOR.recipe);
         assertEquals(Long.valueOf(1L), venator.get(ItemID.ANCIENT_ESSENCE));
         assertEquals(1, venator.size());
 
-        Map<Integer, Long> scythe = new java.util.LinkedHashMap<>(ChargeCheck.ChargedItem.SCYTHE.recipe);
+        Map<Integer, Long> scythe = new java.util.LinkedHashMap<>(Charges.Charge.SCYTHE.recipe);
         assertEquals(Long.valueOf(2L), scythe.get(ItemID.BLOODRUNE));
-        Map<Integer, Long> ates = new java.util.LinkedHashMap<>(ChargeCheck.ChargedItem.ATES.recipe);
+        Map<Integer, Long> ates = new java.util.LinkedHashMap<>(Charges.Charge.ATES.recipe);
         assertEquals(Long.valueOf(1L), ates.get(ItemID.FROZEN_TEAR));
         assertEquals(1, ates.size());
         assertTrue("a pendant location click spends a tear", ChargeIntake.isAtesLocation("darkfrost"));
@@ -105,7 +105,7 @@ public class ChargeEstimateTriggerTest
         assertFalse(ChargeIntake.isAtesLocation("take"));
         assertFalse(ChargeIntake.isAtesLocation(""));
         assertTrue("blowpipe scales accrue fractionally, nothing whole per shot",
-            new java.util.LinkedHashMap<>(ChargeCheck.ChargedItem.BLOWPIPE.recipe).isEmpty());
+            new java.util.LinkedHashMap<>(Charges.Charge.BLOWPIPE.recipe).isEmpty());
     }
 
     @Test
@@ -113,28 +113,28 @@ public class ChargeEstimateTriggerTest
     {
         // Crystal bow and Bowfa shoot; the halberd swings. One shard carries 100 charges,
         // and each attack books one charge priced at a hundredth of a shard.
-        assertEquals(ActionKind.FIRE, ChargeCheck.ChargedItem.BOWFA.action);
-        assertEquals(ActionKind.FIRE, ChargeCheck.ChargedItem.CRYSTAL_BOW.action);
-        assertEquals(ActionKind.SUPPLIES, ChargeCheck.ChargedItem.CRYSTAL_HALBERD.action);
-        assertEquals(1888, ChargeProbes.nx(ChargeCheck.ChargedItem.BOWFA));
-        assertEquals(0, ChargeProbes.nx(ChargeCheck.ChargedItem.CRYSTAL_BOW));
-        assertEquals(0, ChargeProbes.nx(ChargeCheck.ChargedItem.CRYSTAL_HALBERD));
-        assertTrue(ChargeIntake.isPinnedAttack(ChargeCheck.ChargedItem.CRYSTAL_BOW, AnimationID.HUMAN_BOW));
-        assertTrue(ChargeIntake.isPinnedAttack(ChargeCheck.ChargedItem.CRYSTAL_HALBERD, AnimationID.HUMAN_SPEAR_SPIKE));
-        assertTrue(ChargeIntake.isPinnedAttack(ChargeCheck.ChargedItem.CRYSTAL_HALBERD, AnimationID.HUMAN_SCYTHE_SWEEP));
-        assertTrue(ChargeIntake.isPinnedAttack(ChargeCheck.ChargedItem.CRYSTAL_HALBERD, AnimationID.DRAGON_HALBERD_SPECIAL_ATTACK));
-        assertFalse(ChargeIntake.isPinnedAttack(ChargeCheck.ChargedItem.CRYSTAL_BOW, AnimationID.HUMAN_SCYTHE_SWEEP));
-        assertFalse(ChargeIntake.isPinnedAttack(ChargeCheck.ChargedItem.BOWFA, AnimationID.HUMAN_BOW));
-        assertNull(ChargeCheck.ChargedItem.CRYSTAL_BOW.fraction);
-        assertNull(ChargeCheck.ChargedItem.CRYSTAL_HALBERD.fraction);
-        assertNull(ChargeCheck.ChargedItem.BOWFA.fraction);
+        assertEquals(Verb.FIRE, Charges.Charge.BOWFA.action);
+        assertEquals(Verb.FIRE, Charges.Charge.CRYSTAL_BOW.action);
+        assertEquals(Verb.SUPPLIES, Charges.Charge.CRYSTAL_HALBERD.action);
+        assertEquals(1888, ChargeProbes.nx(Charges.Charge.BOWFA));
+        assertEquals(0, ChargeProbes.nx(Charges.Charge.CRYSTAL_BOW));
+        assertEquals(0, ChargeProbes.nx(Charges.Charge.CRYSTAL_HALBERD));
+        assertTrue(ChargeIntake.isPinnedAttack(Charges.Charge.CRYSTAL_BOW, AnimationID.HUMAN_BOW));
+        assertTrue(ChargeIntake.isPinnedAttack(Charges.Charge.CRYSTAL_HALBERD, AnimationID.HUMAN_SPEAR_SPIKE));
+        assertTrue(ChargeIntake.isPinnedAttack(Charges.Charge.CRYSTAL_HALBERD, AnimationID.HUMAN_SCYTHE_SWEEP));
+        assertTrue(ChargeIntake.isPinnedAttack(Charges.Charge.CRYSTAL_HALBERD, AnimationID.DRAGON_HALBERD_SPECIAL_ATTACK));
+        assertFalse(ChargeIntake.isPinnedAttack(Charges.Charge.CRYSTAL_BOW, AnimationID.HUMAN_SCYTHE_SWEEP));
+        assertFalse(ChargeIntake.isPinnedAttack(Charges.Charge.BOWFA, AnimationID.HUMAN_BOW));
+        assertNull(Charges.Charge.CRYSTAL_BOW.fraction);
+        assertNull(Charges.Charge.CRYSTAL_HALBERD.fraction);
+        assertNull(Charges.Charge.BOWFA.fraction);
         assertEquals(Long.valueOf(1L),
-            new java.util.LinkedHashMap<>(ChargeCheck.ChargedItem.CRYSTAL_BOW.recipe).get(ItemID.PRIF_CRYSTAL_SHARD));
+            new java.util.LinkedHashMap<>(Charges.Charge.CRYSTAL_BOW.recipe).get(ItemID.PRIF_CRYSTAL_SHARD));
         assertEquals(Long.valueOf(1L),
-            new java.util.LinkedHashMap<>(ChargeCheck.ChargedItem.CRYSTAL_HALBERD.recipe).get(ItemID.PRIF_CRYSTAL_SHARD));
+            new java.util.LinkedHashMap<>(Charges.Charge.CRYSTAL_HALBERD.recipe).get(ItemID.PRIF_CRYSTAL_SHARD));
         assertEquals(Long.valueOf(1L),
-            new java.util.LinkedHashMap<>(ChargeCheck.ChargedItem.BOWFA.recipe).get(ItemID.PRIF_CRYSTAL_SHARD));
-        assertEquals(100, ChargeCheck.ChargedItem.CRYSTAL_BOW.units);
+            new java.util.LinkedHashMap<>(Charges.Charge.BOWFA.recipe).get(ItemID.PRIF_CRYSTAL_SHARD));
+        assertEquals(100, Charges.Charge.CRYSTAL_BOW.units);
         assertArrayEquals("a shard costs a thirtieth of a crystal weapon seed (crystal tree route, owner 2026-11-07)",
             new int[]{ItemID.CRYSTAL_SEED_OLD, 30},
             CurrencyProxyCatalogue.PROXIES.get(ItemID.PRIF_CRYSTAL_SHARD));
@@ -145,41 +145,41 @@ public class ChargeEstimateTriggerTest
     {
         // One charge per attack, hit or miss; a shard feeds 100 charges and prices at a hundredth.
         // Its crystal-family Check now books measured shards (ChargeCheckToCheckContractTest).
-        assertEquals(ActionKind.SUPPLIES, ChargeCheck.ChargedItem.SAELDOR.action);
-        assertTrue(ChargeIntake.isPinnedAttack(ChargeCheck.ChargedItem.SAELDOR, AnimationID.HUMAN_SWORD_SLASH));
-        assertTrue(ChargeIntake.isPinnedAttack(ChargeCheck.ChargedItem.SAELDOR, AnimationID.HUMAN_SWORD_LUNGE));
-        assertFalse(ChargeIntake.isPinnedAttack(ChargeCheck.ChargedItem.SAELDOR, AnimationID.HUMAN_BOW));
-        assertFalse(ChargeIntake.isPinnedAttack(ChargeCheck.ChargedItem.CRYSTAL_BOW, AnimationID.HUMAN_SWORD_SLASH));
+        assertEquals(Verb.SUPPLIES, Charges.Charge.SAELDOR.action);
+        assertTrue(ChargeIntake.isPinnedAttack(Charges.Charge.SAELDOR, AnimationID.HUMAN_SWORD_SLASH));
+        assertTrue(ChargeIntake.isPinnedAttack(Charges.Charge.SAELDOR, AnimationID.HUMAN_SWORD_LUNGE));
+        assertFalse(ChargeIntake.isPinnedAttack(Charges.Charge.SAELDOR, AnimationID.HUMAN_BOW));
+        assertFalse(ChargeIntake.isPinnedAttack(Charges.Charge.CRYSTAL_BOW, AnimationID.HUMAN_SWORD_SLASH));
         assertEquals(Long.valueOf(1L),
-            new java.util.LinkedHashMap<>(ChargeCheck.ChargedItem.SAELDOR.recipe).get(ItemID.PRIF_CRYSTAL_SHARD));
-        assertEquals(100, ChargeCheck.ChargedItem.SAELDOR.units);
-        assertEquals(ChargeCheck.ChargedItem.SAELDOR, ChargeCheck.supported(ItemID.BLADE_OF_SAELDOR));
-        assertEquals(ChargeCheck.ChargedItem.SAELDOR, ChargeCheck.supported(ItemID.BLADE_OF_SAELDOR_INACTIVE));
+            new java.util.LinkedHashMap<>(Charges.Charge.SAELDOR.recipe).get(ItemID.PRIF_CRYSTAL_SHARD));
+        assertEquals(100, Charges.Charge.SAELDOR.units);
+        assertEquals(Charges.Charge.SAELDOR, Charges.supported(ItemID.BLADE_OF_SAELDOR));
+        assertEquals(Charges.Charge.SAELDOR, Charges.supported(ItemID.BLADE_OF_SAELDOR_INACTIVE));
         assertEquals("the restart icon fallback resolves the blade",
-            ChargeCheck.ChargedItem.SAELDOR, ChargeCheck.namedVariant("Blade of Saeldor"));
+            Charges.Charge.SAELDOR, Charges.namedVariant("Blade of Saeldor"));
     }
 
     @Test
     public void corruptedCrystalWeaponsStayUnmatchedAndTheEchoBowSharesItsFamily()
     {
-        assertEquals(2289, ChargeProbes.nx(ChargeCheck.ChargedItem.VENATOR_ECHO));
-        assertEquals(ActionKind.FIRE, ChargeCheck.ChargedItem.VENATOR_ECHO.action);
+        assertEquals(2289, ChargeProbes.nx(Charges.Charge.VENATOR_ECHO));
+        assertEquals(Verb.FIRE, Charges.Charge.VENATOR_ECHO.action);
         assertEquals(Long.valueOf(1L),
-            new java.util.LinkedHashMap<>(ChargeCheck.ChargedItem.VENATOR_ECHO.recipe).get(ItemID.ANCIENT_ESSENCE));
+            new java.util.LinkedHashMap<>(Charges.Charge.VENATOR_ECHO.recipe).get(ItemID.ANCIENT_ESSENCE));
         assertNull("corrupted (permanently charged) crystal weapons cost nothing",
-            ChargeCheck.supported(ItemID.BOW_OF_FAERDHINEN_INFINITE));
-        assertNull(ChargeCheck.supported(ItemID.BOW_OF_FAERDHINEN_INFINITE_ITHELL));
-        assertNull(ChargeCheck.supported(ItemID.BLADE_OF_SAELDOR_INFINITE));
+            Charges.supported(ItemID.BOW_OF_FAERDHINEN_INFINITE));
+        assertNull(Charges.supported(ItemID.BOW_OF_FAERDHINEN_INFINITE_ITHELL));
+        assertNull(Charges.supported(ItemID.BLADE_OF_SAELDOR_INFINITE));
     }
 
     @Test
     public void fractionalComponentsAccrueWholeUnits()
     {
-        assertArrayEquals(new long[]{ChargeCheck.SCALES, 2L, 3L},
-            ChargeCheck.ChargedItem.BLOWPIPE.fraction);
+        assertArrayEquals(new long[]{ItemID.SNAKEBOSS_SCALE, 2L, 3L},
+            Charges.Charge.BLOWPIPE.fraction);
         assertArrayEquals(new long[]{ItemID.VIAL_BLOOD, 1L, 100L},
-            ChargeCheck.ChargedItem.SCYTHE.fraction);
-        assertNull(ChargeCheck.ChargedItem.SHADOW.fraction);
+            Charges.Charge.SCYTHE.fraction);
+        assertNull(Charges.Charge.SHADOW.fraction);
 
         assertArrayEquals(new long[]{0L, 2L}, ChargeIntake.accrue(0L, 2L, 3L));
         assertArrayEquals(new long[]{1L, 1L}, ChargeIntake.accrue(2L, 2L, 3L));
@@ -196,7 +196,7 @@ public class ChargeEstimateTriggerTest
         GpManagerConfig config = new GpManagerConfig() { };
         Engine engine = new Engine(deltas -> new ArrayList<Flow>(), new TransactionClassifier(), config);
         ChargeIntake intake = new ChargeIntake(null, null, config, engine, null);
-        String key = ChargeCheck.ChargedItem.SCYTHE.name() + ":" + ItemID.VIAL_BLOOD;
+        String key = Charges.Charge.SCYTHE.name() + ":" + ItemID.VIAL_BLOOD;
         intake.chargeCarry.put(key, 99L);
         intake.valueCarry.put(key, new long[] {123L});
 
@@ -215,7 +215,7 @@ public class ChargeEstimateTriggerTest
     {
         int equipmentWidget = InterfaceID.Wornitems.UNIVERSE;
         assertEquals((equipmentWidget >>> 16) + ":3:" + ItemID.TOTS_CHARGED + ":TRIDENT_SEAS",
-            ChargeIntake.wornIdentity(ChargeCheck.ChargedItem.TRIDENT_SEAS,
+            ChargeIntake.wornIdentity(Charges.Charge.TRIDENT_SEAS,
                 ItemID.TOTS_CHARGED));
     }
 
@@ -237,9 +237,9 @@ public class ChargeEstimateTriggerTest
     @Test
     public void eyeChargeLineIsAParsedTearRead()
     {
-        ChargeCheck eye = ChargeCheck.parse("The Eye of Ayak has been charged with demon tears. It currently has 1,996 charges.");
+        Charges eye = Charges.parse("The Eye of Ayak has been charged with demon tears. It currently has 1,996 charges.");
         assertNotNull("the owner's live line must parse", eye);
-        assertEquals(ChargeCheck.ChargedItem.EYE_OF_AYAK, eye.variant);
+        assertEquals(Charges.Charge.EYE_OF_AYAK, eye.variant);
         assertTrue(eye.supported);
         assertEquals(Long.valueOf(1_996L), eye.counts.get(ItemID.DEMON_TEAR));
     }
@@ -247,11 +247,11 @@ public class ChargeEstimateTriggerTest
     @Test
     public void eyeLoadsValidateForBothChargingModes()
     {
-        assertTrue(ChargeCheck.isLoadComponent(ChargeCheck.ChargedItem.EYE_OF_AYAK, ItemID.DEMON_TEAR, "Demon tear"));
-        assertTrue(ChargeCheck.isLoadComponent(ChargeCheck.ChargedItem.EYE_OF_AYAK, ItemID.DEATHRUNE, "Death rune"));
-        assertTrue(ChargeCheck.isLoadComponent(ChargeCheck.ChargedItem.EYE_OF_AYAK, ItemID.CHAOSRUNE, "Chaos rune"));
+        assertTrue(Charges.isLoadComponent(Charges.Charge.EYE_OF_AYAK, ItemID.DEMON_TEAR, "Demon tear"));
+        assertTrue(Charges.isLoadComponent(Charges.Charge.EYE_OF_AYAK, ItemID.DEATHRUNE, "Death rune"));
+        assertTrue(Charges.isLoadComponent(Charges.Charge.EYE_OF_AYAK, ItemID.CHAOSRUNE, "Chaos rune"));
         assertFalse("an unrelated rune never validates as an eye load",
-            ChargeCheck.isLoadComponent(ChargeCheck.ChargedItem.EYE_OF_AYAK, ItemID.BLOODRUNE, "Blood rune"));
+            Charges.isLoadComponent(Charges.Charge.EYE_OF_AYAK, ItemID.BLOODRUNE, "Blood rune"));
     }
 
     @Test
@@ -268,9 +268,9 @@ public class ChargeEstimateTriggerTest
     @Test
     public void eyeRuneModeParsesAsRunesNotTears()
     {
-        ChargeCheck runes = ChargeCheck.parse("The Eye of Ayak has been charged with runes. It currently has 98 charges.");
+        Charges runes = Charges.parse("The Eye of Ayak has been charged with runes. It currently has 98 charges.");
         assertNotNull(runes);
-        assertEquals(ChargeCheck.ChargedItem.EYE_OF_AYAK, runes.variant);
+        assertEquals(Charges.Charge.EYE_OF_AYAK, runes.variant);
         assertEquals(Long.valueOf(196L), runes.counts.get(ItemID.DEATHRUNE));
         assertEquals(Long.valueOf(98L), runes.counts.get(ItemID.CHAOSRUNE));
         assertNull("a rune-charged eye never books demon tears",
@@ -280,16 +280,16 @@ public class ChargeEstimateTriggerTest
     @Test
     public void eyeIsAChargeMeasuredFamilyAtOneTearPerCharge()
     {
-        assertTrue(ChargeCheck.ChargedItem.EYE_OF_AYAK.implemented);
-        assertEquals(1, ChargeCheck.ChargedItem.EYE_OF_AYAK.units);
+        assertTrue(Charges.Charge.EYE_OF_AYAK.implemented);
+        assertEquals(1, Charges.Charge.EYE_OF_AYAK.units);
     }
 
     @Test
     public void eyeCastsBookOneDemonTearLikeASpell()
     {
-        assertEquals(ActionKind.CAST, ChargeCheck.ChargedItem.EYE_OF_AYAK.action);
-        assertEquals(Long.valueOf(1L), new java.util.LinkedHashMap<>(ChargeCheck.ChargedItem.EYE_OF_AYAK.recipe).get(ItemID.DEMON_TEAR));
-        assertEquals(1, ChargeCheck.ChargedItem.EYE_OF_AYAK.units);
+        assertEquals(Verb.CAST, Charges.Charge.EYE_OF_AYAK.action);
+        assertEquals(Long.valueOf(1L), new java.util.LinkedHashMap<>(Charges.Charge.EYE_OF_AYAK.recipe).get(ItemID.DEMON_TEAR));
+        assertEquals(1, Charges.Charge.EYE_OF_AYAK.units);
     }
 
     @Test
@@ -329,17 +329,17 @@ public class ChargeEstimateTriggerTest
     public void furyEstimatesOneTenThousandthOfAShardPerCountedHit()
     {
         // The hit estimate must price in hit units, so the Check delta reconciles on the same scale.
-        assertEquals(ActionKind.SUPPLIES, ChargeCheck.ChargedItem.BLOOD_FURY.action);
-        assertEquals(Long.valueOf(1L), new java.util.LinkedHashMap<>(ChargeCheck.ChargedItem.BLOOD_FURY.recipe).get(ItemID.BLOOD_SHARD));
-        assertEquals(10_000, ChargeCheck.ChargedItem.BLOOD_FURY.units);
+        assertEquals(Verb.SUPPLIES, Charges.Charge.BLOOD_FURY.action);
+        assertEquals(Long.valueOf(1L), new java.util.LinkedHashMap<>(Charges.Charge.BLOOD_FURY.recipe).get(ItemID.BLOOD_SHARD));
+        assertEquals(10_000, Charges.Charge.BLOOD_FURY.units);
     }
 
     @Test
     public void seasTridentEstimatesBookTenCoinsPerCast()
     {
-        assertEquals(Long.valueOf(10L), new java.util.LinkedHashMap<>(ChargeCheck.ChargedItem.TRIDENT_SEAS.recipe).get(ItemID.COINS));
+        assertEquals(Long.valueOf(10L), new java.util.LinkedHashMap<>(Charges.Charge.TRIDENT_SEAS.recipe).get(ItemID.COINS));
         assertEquals(Long.valueOf(10L),
-            new java.util.LinkedHashMap<>(ChargeCheck.ChargedItem.TRIDENT_SEAS_ENHANCED.recipe).get(ItemID.COINS));
+            new java.util.LinkedHashMap<>(Charges.Charge.TRIDENT_SEAS_ENHANCED.recipe).get(ItemID.COINS));
     }
 
     @Test
@@ -347,11 +347,11 @@ public class ChargeEstimateTriggerTest
     {
         ChargeIntake intake = new ChargeIntake(null, null, null, null, null);
         // 100 units of a 101-gp item: the first 50 book 50, the next 50 book 51 — 101 in total.
-        assertEquals(50L, intake.carriedValue(ChargeCheck.ChargedItem.BLOOD_FURY, 1, 50L, 101, 100));
-        assertEquals(51L, intake.carriedValue(ChargeCheck.ChargedItem.BLOOD_FURY, 1, 50L, 101, 100));
+        assertEquals(50L, intake.carriedValue(Charges.Charge.BLOOD_FURY, 1, 50L, 101, 100));
+        assertEquals(51L, intake.carriedValue(Charges.Charge.BLOOD_FURY, 1, 50L, 101, 100));
         ChargeIntake other = new ChargeIntake(null, null, null, null, null);
         assertEquals("a fresh window books the whole item at once", 101L,
-            other.carriedValue(ChargeCheck.ChargedItem.BLOOD_FURY, 1, 100L, 101, 100));
+            other.carriedValue(Charges.Charge.BLOOD_FURY, 1, 100L, 101, 100));
     }
 
     @Test
@@ -421,7 +421,7 @@ public class ChargeEstimateTriggerTest
     {
         ChargeIntake intake = new ChargeIntake(null, null, null, null, null);
         intake.dart = -1;
-        assertTrue("the dart table knows dragon darts", ChargeCheck.DARTS.containsValue(11230));
+        assertTrue("the dart table knows dragon darts", Charges.DARTS.containsValue(11230));
     }
 
     private static ActorSpotAnim anim(int id, int startCycle)
@@ -443,6 +443,6 @@ public class ChargeEstimateTriggerTest
     private static Flow flow(int itemId, String name, long quantity, long unitPrice)
     {
         return new Flow(itemId, name, quantity, (int) unitPrice, quantity * unitPrice,
-            PriceSource.GRAND_EXCHANGE);
+            Quote.GRAND_EXCHANGE);
     }
 }

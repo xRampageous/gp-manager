@@ -29,7 +29,7 @@ public class MarketSettlementProjectionTest
         record.setSettledCashGp(settledCash);
         record.setRealizedResultGp(realized);
         record.setBasisUnitPrice(6L);
-        record.setBasisSource(PriceSource.GRAND_EXCHANGE);
+        record.setBasisSource(Quote.GRAND_EXCHANGE);
         record.setBasisCapturedAtEpochMillis(1_000L);
         return record;
     }
@@ -99,9 +99,9 @@ public class MarketSettlementProjectionTest
 
     private static Transaction neutralReplaySettlement()
     {
-        return new Transaction(1_000L, TransactionType.TRADE, Context.MARKET, "", "", false,
-            List.of(new Flow(563, "Law rune", -1_000L, 0L, 0L, PriceSource.UNPRICED),
-                new Flow(995, "Coins", 117_000L, 1L, 117_000L, PriceSource.FACE_VALUE)),
+        return new Transaction(1_000L, Kind.TRADE, Context.MARKET, "", "", false,
+            List.of(new Flow(563, "Law rune", -1_000L, 0L, 0L, Quote.UNPRICED),
+                new Flow(995, "Coins", 117_000L, 1L, 117_000L, Quote.FACE_VALUE)),
             Confidence.CONFIRMED, "", null);
     }
 
@@ -143,9 +143,9 @@ public class MarketSettlementProjectionTest
 
     private static Transaction replaySettlement()
     {
-        return new Transaction(1_000L, TransactionType.TRADE, Context.MARKET, "", "", true,
-            List.of(new Flow(563, "Law rune", -1_000L, 119L, -119_000L, PriceSource.GRAND_EXCHANGE),
-                new Flow(995, "Coins", 117_000L, 1L, 117_000L, PriceSource.FACE_VALUE)),
+        return new Transaction(1_000L, Kind.TRADE, Context.MARKET, "", "", true,
+            List.of(new Flow(563, "Law rune", -1_000L, 119L, -119_000L, Quote.GRAND_EXCHANGE),
+                new Flow(995, "Coins", 117_000L, 1L, 117_000L, Quote.FACE_VALUE)),
             Confidence.CONFIRMED, "", null);
     }
 

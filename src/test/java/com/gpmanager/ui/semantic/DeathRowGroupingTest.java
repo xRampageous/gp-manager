@@ -7,7 +7,7 @@ import static org.junit.Assert.*;
 /** A death's bag and measured gear remain separate facts behind one presentation row. */
 public class DeathRowGroupingTest {
     static Transaction loss(String fight, boolean bag, Flow... flows) {
-        return new Transaction(bag ? 1000 : 1600, TransactionType.PK_DEATH_LOSS, Context.PK_DEATH,
+        return new Transaction(bag ? 1000 : 1600, Kind.PK_DEATH_LOSS, Context.PK_DEATH,
                 bag ? GameData.msg("bagLoss") : "PK death loss", "PKing", true, Arrays.asList(flows),
                 Confidence.LIKELY, bag ? GameData.msg("bagLossProof") : "Measured gear loss", fight);
     }
@@ -45,7 +45,7 @@ public class DeathRowGroupingTest {
     }
 
     @Test public void partialUnknownStaysOneHonestIncompleteDeath() {
-        var unknown = loss("death:1", false, new Flow(999999, "Unknown", -1, 0, 0, PriceSource.UNPRICED));
+        var unknown = loss("death:1", false, new Flow(999999, "Unknown", -1, 0, 0, Quote.UNPRICED));
         var groups = capture(bag("death:1"), unknown).groups;
         assertEquals(1, groups.size());
         assertTrue(groups.get(0).incomplete());
@@ -64,7 +64,7 @@ public class DeathRowGroupingTest {
     }
 
     @Test public void graveMovementsNeverBecomeRows() {
-        var row = new Transaction(1000, TransactionType.TRANSFER, Context.TRANSFER,
+        var row = new Transaction(1000, Kind.TRANSFER, Context.TRANSFER,
                 GameData.msg("deathItems"), "Death reclaim", false,
                 List.of(new Flow(10499, "Ava's accumulator", -1, 600, -600),
                         new Flow(19564, "Royal seed pod", -1, 12, -12)), Confidence.LIKELY, "Owned items", null);

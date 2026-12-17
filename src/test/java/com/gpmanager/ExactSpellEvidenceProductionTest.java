@@ -49,11 +49,11 @@ public class ExactSpellEvidenceProductionTest
     {
         Harness h = harness("Nechryael");
         h.animate("Ice Burst", 1979);
-        h.engine.noteConsume(2434, 10, false, ActionKind.DRINK, null);
+        h.engine.noteConsume(2434, 10, false, Verb.DRINK, null);
         h.inventory.put(CHAOS_RUNE, 66L); // pickup hides the chaos spent
         Transaction cast = h.settle(new int[] {DEATH_RUNE, WATER_RUNE}, T0 + 100L);
         Transaction receipt = h.engine.session().transactions().stream()
-            .filter(t -> t.action() == ActionKind.CAST).findFirst().orElseThrow(AssertionError::new);
+            .filter(t -> t.action() == Verb.CAST).findFirst().orElseThrow(AssertionError::new);
         assertEquals("Ice Burst", receipt.spellName());
         assertEquals("Ice Burst", recentFor(h, receipt.id()).name);
         assertEquals("measured net quantities stay unchanged", 46L, h.engine.session()
@@ -140,7 +140,7 @@ public class ExactSpellEvidenceProductionTest
             Transaction cast = settleStable(h.engine, h.inventory, T0 + 100L);
             assertEquals(bolt ? "Water Bolt" : "Water Blast", Spells.spellFor(cast.flows()));
             assertEquals("Ice Burst", cast.spellName());
-            Transaction copied = MoneySnapshot.copy(cast);
+            Transaction copied = Money.copy(cast);
             assertEquals("detached UI reads keep the execution identity", "Ice Burst", copied.spellName());
         }
     }
@@ -182,7 +182,7 @@ public class ExactSpellEvidenceProductionTest
             assertEquals("", cast.spellName());
         }
         cast.observedSpellName = "Ice Burst";
-        cast.setAction(ActionKind.DRINK);
+        cast.setAction(Verb.DRINK);
         assertEquals("a non-cast ignores a spell stamp", "", cast.spellName());
         assertEquals("identity never creates or removes money", net, cast.net());
     }
@@ -201,7 +201,7 @@ public class ExactSpellEvidenceProductionTest
         }
         settleStable(h.engine, h.inventory, T0 + 4_000L);
         Transaction cast = h.engine.session().transactions().stream()
-            .filter(t -> t.action() == ActionKind.CAST).findFirst().orElseThrow(AssertionError::new);
+            .filter(t -> t.action() == Verb.CAST).findFirst().orElseThrow(AssertionError::new);
         assertEquals("Ice Burst", cast.spellName());
     }
 
@@ -231,9 +231,9 @@ public class ExactSpellEvidenceProductionTest
         Transaction cast = harness.cast("Ice Burst", "Guard", ICE_BURST_RUNES, T0 + 100L);
 
         assertNotNull("the rune spend settles", cast);
-        assertEquals(TransactionType.CONSUMPTION, cast.type());
+        assertEquals(Kind.CONSUMPTION, cast.type());
         assertTrue(cast.counts());
-        assertEquals(ActionKind.CAST, cast.action());
+        assertEquals(Verb.CAST, cast.action());
         assertNotNull("the two-stage interaction keeps its exact spell", cast.actionLabel());
         assertEquals("Ice Burst", cast.actionLabel().value);
         assertEquals(-180L, cast.net());
@@ -241,7 +241,7 @@ public class ExactSpellEvidenceProductionTest
         assertEquals("the spell spend stays a supply",
             CostKind.SUPPLIES, CostKind.of(cast, cast.flows().get(0)));
 
-        LiveSnapshot.Recent row = recentFor(harness, cast.id());
+        Live.Recent row = recentFor(harness, cast.id());
         assertEquals("Ice Burst", row.name);
         assertEquals("Cast", LivePage.metaOf(row));
     }
@@ -286,7 +286,7 @@ public class ExactSpellEvidenceProductionTest
         Transaction cast = harness.settle(ICE_BURST_RUNES, T0 + 8_000L);
 
         assertNotNull(cast);
-        assertEquals(ActionKind.CAST, cast.action());
+        assertEquals(Verb.CAST, cast.action());
         assertNull("expired evidence must never name a later rune loss",
             cast.actionLabel());
         assertEquals("Cast", recentFor(harness, cast.id()).name);
@@ -367,12 +367,12 @@ public class ExactSpellEvidenceProductionTest
         assertEquals("Ice Burst", cast.actionLabel().value);
         assertEquals(net, cast.net());
         assertEquals(flows, cast.flows().size());
-        assertEquals(TransactionType.CONSUMPTION, cast.type());
+        assertEquals(Kind.CONSUMPTION, cast.type());
         assertTrue(cast.counts());
 
         Transaction later = harness.settle(ICE_BURST_RUNES, T0 + 2_000L);
         assertNotNull(later);
-        assertEquals(ActionKind.CAST, later.action());
+        assertEquals(Verb.CAST, later.action());
         assertNull("pending pre-fence evidence must not label a later cast",
             later.actionLabel());
     }
@@ -387,12 +387,12 @@ public class ExactSpellEvidenceProductionTest
         // post-login baseline priming keeps the first change from inheriting anything.
         harness.engine.pauseForLifecycle(T0 + 200L);
         harness.tickStable(2, T0 + 300L);
-        harness.engine.resume(T0 + 1_000L, PauseReason.LIFECYCLE);
+        harness.engine.resume(T0 + 1_000L, Pause.LIFECYCLE);
         harness.engine.setBaseline(new Snapshot(harness.inventory));
         Transaction cast = harness.settle(ICE_BURST_RUNES, T0 + 2_000L);
 
         assertNotNull(cast);
-        assertEquals(ActionKind.CAST, cast.action());
+        assertEquals(Verb.CAST, cast.action());
         assertNull("a paused/relogged session must not inherit pre-logout spell evidence",
             cast.actionLabel());
     }
@@ -408,9 +408,9 @@ public class ExactSpellEvidenceProductionTest
         harness.targetNamed("Guard");
         assertNotNull(harness.settle(ICE_BURST_RUNES, T0 + 4_000L));
 
-        LedgerData data = LedgerData.capture(harness.engine, T0 + 5_000L,
-            new LedgerData.Entry(LedgerData.Scope.CURRENT_GRIND, null, null,
-                LedgerData.CostView.SUPPLIES, "", null, null, null, null));
+        Ledger data = Ledger.capture(harness.engine, T0 + 5_000L,
+            new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null,
+                Ledger.CostView.SUPPLIES, "", null, null, null, null));
         Semantics.Group burstGroup = groupNamed(data.cost.groups, "Ice Burst", "Cast");
         Semantics.Group barrage = groupNamed(data.cost.groups, "Ice Barrage", "Cast");
         Semantics.Group generic = groupNamed(data.cost.groups, "Cast", "Cast");
@@ -526,9 +526,9 @@ public class ExactSpellEvidenceProductionTest
         return harness;
     }
 
-    private static LiveSnapshot.Recent recentFor(Harness harness, String transactionId)
+    private static Live.Recent recentFor(Harness harness, String transactionId)
     {
-        LiveSnapshot snapshot = LiveSnapshot.capture(harness.engine, T0 + 60_000L, LiveContext.NONE);
+        Live snapshot = Live.capture(harness.engine, T0 + 60_000L, LiveContext.NONE);
         return snapshot.recent.stream()
             .filter(row -> transactionId.equals(row.receiptId))
             .findFirst().orElseThrow(AssertionError::new);
@@ -579,7 +579,7 @@ public class ExactSpellEvidenceProductionTest
                 int id = delta.getKey();
                 flows.add(new Flow(id, runeName(id), delta.getValue(), price(id),
                     delta.getValue() * price(id),
-                    id == ItemID.COINS ? PriceSource.FACE_VALUE : PriceSource.GRAND_EXCHANGE));
+                    id == ItemID.COINS ? Quote.FACE_VALUE : Quote.GRAND_EXCHANGE));
             }
             return flows;
         }, new TransactionClassifier(), config);

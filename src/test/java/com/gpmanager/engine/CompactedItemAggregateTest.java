@@ -39,7 +39,7 @@ public class CompactedItemAggregateTest
 
         assertEquals("the old receipt is compacted", 1, FixtureReads.compactOlderThan(engine, 1, T0));
 
-        FixtureReads.LedgerView data = FixtureReads.ledger(engine, T0, LedgerData.Entry.current());
+        FixtureReads.LedgerView data = FixtureReads.ledger(engine, T0, Ledger.Entry.current());
         Semantics.Group row = groupNamed(data.income.groups, "Dragon bones");
         assertNotNull("the item does not disappear", row);
         assertEquals("quantity survives compaction", 3L, row.quantity);
@@ -57,7 +57,7 @@ public class CompactedItemAggregateTest
 
         assertEquals(1, FixtureReads.compactOlderThan(engine, 1, T0));
 
-        FixtureReads.LedgerView data = FixtureReads.ledger(engine, T0, LedgerData.Entry.current());
+        FixtureReads.LedgerView data = FixtureReads.ledger(engine, T0, Ledger.Entry.current());
         Semantics.Group row = groupNamed(data.cost.groups, "Shark");
         assertNotNull(row);
         assertEquals(1L, row.quantity);
@@ -77,7 +77,7 @@ public class CompactedItemAggregateTest
 
         assertEquals(1, FixtureReads.compactOlderThan(engine, 1, T0));
 
-        FixtureReads.LedgerView data = FixtureReads.ledger(engine, T0, LedgerData.Entry.current());
+        FixtureReads.LedgerView data = FixtureReads.ledger(engine, T0, Ledger.Entry.current());
         List<Semantics.Group> rows = matchingGroups(data.income.groups, "Dragon bones");
         assertEquals("one merged row, never a second compacted row", 1, rows.size());
         assertEquals(4L, rows.get(0).quantity);
@@ -95,12 +95,12 @@ public class CompactedItemAggregateTest
             gain(T0 - 2L * DAY, "Dragon bones", BONES, 3L, 1_000, 3_000L), 2_000, false);
         assertEquals(1, FixtureReads.compactOlderThan(engine, 1, T0));
 
-        SavedState saved = JsonCodec.gson().fromJson(JsonCodec.gson().toJson(engine.savedState()),
-            SavedState.class);
+        Save saved = JsonCodec.gson().fromJson(JsonCodec.gson().toJson(engine.savedState()),
+            Save.class);
         Engine restored = PresentationLifecycleTest.engine();
         restored.restoreProfile(null, saved, T0);
 
-        FixtureReads.LedgerView data = FixtureReads.ledger(restored, T0, LedgerData.Entry.current());
+        FixtureReads.LedgerView data = FixtureReads.ledger(restored, T0, Ledger.Entry.current());
         Semantics.Group row = groupNamed(data.income.groups, "Dragon bones");
         assertNotNull(row);
         assertEquals(3_000L, row.value);
@@ -117,7 +117,7 @@ public class CompactedItemAggregateTest
 
         FixtureReads.compactOlderThan(engine, 1, T0);
 
-        FixtureReads.LedgerView data = FixtureReads.ledger(engine, T0, LedgerData.Entry.current());
+        FixtureReads.LedgerView data = FixtureReads.ledger(engine, T0, Ledger.Entry.current());
         assertEquals("the Review row keeps its own detail", 1, engine.session().transactions().size());
         assertEquals("it stays in the Review audit", 1, data.review.total);
         assertNull("nothing is aggregated for it", engine.session().compactedItems);
@@ -129,9 +129,9 @@ public class CompactedItemAggregateTest
         Engine engine = session();
         engine.session().addTransaction(gain(T0 - 2L * DAY, "Dragon bones", BONES, 3L, 1_000, 3_000L),
             2_000, false);
-        Transaction trade = new Transaction(T0 - 2L * DAY, TransactionType.TRADE, Context.GENERIC, "",
+        Transaction trade = new Transaction(T0 - 2L * DAY, Kind.TRADE, Context.GENERIC, "",
             "Grand Exchange", true, Collections.singletonList(
-                new Flow(COINS, "Coins", 3_000L, 1, 3_000L, PriceSource.GRAND_EXCHANGE)),
+                new Flow(COINS, "Coins", 3_000L, 1, 3_000L, Quote.GRAND_EXCHANGE)),
             Confidence.CONFIRMED, "Sell", null);
 
         engine.session().compactTransaction(trade);
@@ -150,7 +150,7 @@ public class CompactedItemAggregateTest
         Session live = engine.session();
         live.sessionStartAt = T0 - DAY;
 
-        SavedState.SavedSession saved = engine.captureLiveSession(live, live.sessionStartAt, T0);
+        Save.SavedSession saved = engine.captureLiveSession(live, live.sessionStartAt, T0);
 
         assertNotNull(saved);
         assertNull("the window has no retained money to explain", saved.session.compactedItems);
@@ -165,7 +165,7 @@ public class CompactedItemAggregateTest
         assertEquals(1, FixtureReads.compactOlderThan(engine, 1, T0));
 
         FixtureReads.LedgerView data = FixtureReads.ledger(engine, T0,
-            new LedgerData.Entry(LedgerData.Scope.CURRENT_GRIND, null, null, LedgerData.CostView.ALL,
+            new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null, Ledger.CostView.ALL,
                 "Dragon", null, null, null, null));
 
         assertEquals(1, data.income.groups.size());
@@ -181,7 +181,7 @@ public class CompactedItemAggregateTest
         assertEquals(1, FixtureReads.compactOlderThan(engine, 1, T0));
         engine.session().compactedItems.put("GAINS:not-a-number:Dragon bones", new long[] {1L, 100L});
 
-        FixtureReads.LedgerView data = FixtureReads.ledger(engine, T0, LedgerData.Entry.current());
+        FixtureReads.LedgerView data = FixtureReads.ledger(engine, T0, Ledger.Entry.current());
 
         assertEquals("the valid aggregate still renders", 1, data.income.groups.size());
         assertEquals("Net is unchanged", 3_000L, data.net);
@@ -228,18 +228,18 @@ public class CompactedItemAggregateTest
     private static Transaction gain(long at, String name, int itemId, long quantity,
         int unitPrice, long value, Confidence confidence)
     {
-        return new Transaction(at, TransactionType.GAIN, Context.GENERIC, "", "Vorkath",
+        return new Transaction(at, Kind.GAIN, Context.GENERIC, "", "Vorkath",
             true, Collections.singletonList(new Flow(itemId, name, quantity, unitPrice, value,
-                PriceSource.GRAND_EXCHANGE)), confidence, "Test gain", null);
+                Quote.GRAND_EXCHANGE)), confidence, "Test gain", null);
     }
 
     private static Transaction food(long at, String name, int itemId, long value)
     {
-        Transaction transaction = new Transaction(at, TransactionType.CONSUMPTION,
+        Transaction transaction = new Transaction(at, Kind.CONSUMPTION,
             Context.GENERIC, "", "Vorkath", true,
             Collections.singletonList(new Flow(itemId, name, -1L, (int) value, -value,
-                PriceSource.GRAND_EXCHANGE)), Confidence.CONFIRMED, "Test food", null);
-        transaction.setAction(ActionKind.EAT);
+                Quote.GRAND_EXCHANGE)), Confidence.CONFIRMED, "Test food", null);
+        transaction.setAction(Verb.EAT);
         return transaction;
     }
 }

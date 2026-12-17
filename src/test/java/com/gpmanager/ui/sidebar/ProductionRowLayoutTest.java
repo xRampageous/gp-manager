@@ -28,7 +28,7 @@ public class ProductionRowLayoutTest
                 ProductionRecipeTest.receipt("Fletching",ProductionRecipeTest.leg(48,"Longbow (u)",-14),ProductionRecipeTest.leg(1777,"Bow string",-14),ProductionRecipeTest.leg(839,"Longbow",14)),
                 ProductionRecipeTest.receipt("Fletching",ProductionRecipeTest.leg(1607,"Sapphire",-28),ProductionRecipeTest.leg(9189,"Sapphire bolt tips",336))))
                 engine.session().addTransaction(receipt,2000,false);
-            LiveSnapshot snapshot=LiveSnapshot.capture(engine,ProductionRecipeTest.T0+3000,LiveContext.NONE);
+            Live snapshot=Live.capture(engine,ProductionRecipeTest.T0+3000,LiveContext.NONE);
             assertEquals(5,snapshot.recent.size());
             LivePage page=new LivePage(ReviewFixesTest.proxy(LivePage.Actions.class,Map.of()),id->new BufferedImage(16,16,BufferedImage.TYPE_INT_ARGB));
             page.apply(snapshot);

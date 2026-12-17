@@ -36,7 +36,7 @@ public class GpManagerConfigLayoutTest
     }
 
     /**
-     * Settings help stays short for the 1.8.0 Hub size trade: the four longest list descriptions
+     * GpManagerConfig help stays short for the 1.8.0 Hub size trade: the four longest list descriptions
      * are withheld, while the two policy lines the owner still relies on remain. Owner
      * 2026-10-01 (F12/F24) originally pinned the longer naming; owner 2026-11-23 approved the trim.
      */

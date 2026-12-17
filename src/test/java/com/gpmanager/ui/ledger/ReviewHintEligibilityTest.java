@@ -20,10 +20,10 @@ public class ReviewHintEligibilityTest {
     }
 
     private static Transaction book(Engine engine, long at, long quantity, int unit, boolean counted, boolean review) {
-        var row = new Transaction(at, review ? TransactionType.UNCERTAIN
-                        : quantity > 0 ? TransactionType.GAIN : TransactionType.CONSUMPTION,
+        var row = new Transaction(at, review ? Kind.UNCERTAIN
+                        : quantity > 0 ? Kind.GAIN : Kind.CONSUMPTION,
                 Context.GENERIC, "", "Review eligibility", counted,
-                List.of(new Flow(LOGS, "Logs", quantity, unit, quantity * unit, PriceSource.GRAND_EXCHANGE)),
+                List.of(new Flow(LOGS, "Logs", quantity, unit, quantity * unit, Quote.GRAND_EXCHANGE)),
                 review ? Confidence.UNCERTAIN : Confidence.CONFIRMED, "", null);
         engine.session().addTransaction(row, 500, false);
         return row;
@@ -47,7 +47,7 @@ public class ReviewHintEligibilityTest {
         String saved = JsonCodec.gson().toJson(engine.session());
         long revision = engine.revision();
         var nets = readOnly(engine, review);
-        assertNull(LedgerData.preview(engine, review.id(), decision.correction, NOW));
+        assertNull(Ledger.preview(engine, review.id(), decision.correction, NOW));
         assertFalse("the existing guard must continue refusing this correction",
                 engine.correctEntries(List.of(review.id()), decision.correction));
         assertEquals(saved, JsonCodec.gson().toJson(engine.session()));

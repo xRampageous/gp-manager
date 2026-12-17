@@ -19,7 +19,7 @@ public class HudTrayOwnerBoundaryTest
         GpManagerPlugin plugin = new GpManagerPlugin();
         plugin.config = new GpManagerConfig() {};
         plugin.engine = new Engine(d -> Collections.emptyList(), new TransactionClassifier(), plugin.config);
-        plugin.hud = new HudBuilder(plugin.config, null);
+        plugin.hud = new Builder(plugin.config, null);
         return plugin;
     }
 
@@ -37,7 +37,7 @@ public class HudTrayOwnerBoundaryTest
 
         plugin.hud.tray.kill("Vorkath");
         plugin.hud.tray.kill("Vorkath");
-        plugin.hud.tray.booked(receipt(NOW, TransactionType.LOOT,
+        plugin.hud.tray.booked(receipt(NOW, Kind.LOOT,
             flow(536, "Dragon bones", 1L, 100_000)), NOW, NOW);
         assertEquals(2, plugin.hud.tray.kills());
         assertEquals(1, plugin.hud.tray.entries().size());
@@ -60,7 +60,7 @@ public class HudTrayOwnerBoundaryTest
         plugin.engine.ensureSession(NOW);
         plugin.ownerScopeChanged(scope(plugin));
         plugin.hud.tray.kill("Vorkath");
-        plugin.hud.tray.booked(receipt(NOW, TransactionType.LOOT,
+        plugin.hud.tray.booked(receipt(NOW, Kind.LOOT,
             flow(536, "Dragon bones", 1L, 100_000)), NOW, NOW);
         assertEquals(1, plugin.hud.tray.kills());
 

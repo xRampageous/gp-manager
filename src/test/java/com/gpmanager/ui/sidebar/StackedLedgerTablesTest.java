@@ -31,7 +31,7 @@ public class StackedLedgerTablesTest
         Engine engine = session();
         engine.session().addTransaction(gain(T0 + 1_000L, "Dragon bones", 536, 1L, 3_200, 3_200L), 2_000, false);
         engine.session().addTransaction(food(T0 + 2_000L, "Shark", SHARK, 950L), 2_000, false);
-        FixtureReads.LedgerView data = capture(engine, T0 + 3_000L, LedgerData.Entry.current());
+        FixtureReads.LedgerView data = capture(engine, T0 + 3_000L, Ledger.Entry.current());
 
         String csv = LedgerPage.tableCsv(data);
 
@@ -46,7 +46,7 @@ public class StackedLedgerTablesTest
         Engine engine = session();
         engine.session().addTransaction(gain(T0 + 1_000L, "Dragon bones", 536, 1L, 3_200, 3_200L), 2_000, false);
         engine.session().addTransaction(food(T0 + 2_000L, "Shark", SHARK, 950L), 2_000, false);
-        FixtureReads.LedgerView data = capture(engine, T0 + 3_000L, LedgerData.Entry.current());
+        FixtureReads.LedgerView data = capture(engine, T0 + 3_000L, Ledger.Entry.current());
         LedgerPage page = onEdt(() ->
         {
             LedgerPage created = new LedgerPage(new NoopActions(), id -> null);
@@ -73,8 +73,8 @@ public class StackedLedgerTablesTest
         engine.session().addTransaction(exactCast(T0 + 1_000L, "Ice Burst", 1, 1, 1), 2_000, false);
         engine.session().addTransaction(exactCast(T0 + 2_000L, "Blood Barrage", 1, 1, 1), 2_000, false);
 
-        FixtureReads.LedgerView data = capture(engine, T0 + 3_000L, new LedgerData.Entry(
-            LedgerData.Scope.CURRENT_GRIND, null, null, LedgerData.CostView.SUPPLIES,
+        FixtureReads.LedgerView data = capture(engine, T0 + 3_000L, new Ledger.Entry(
+            Ledger.Scope.CURRENT_GRIND, null, null, Ledger.CostView.SUPPLIES,
             "Death rune", null, null, null, null));
 
         assertEquals("search reaches the underlying rune of both spells", 2, data.cost.groups.size());
@@ -101,15 +101,15 @@ public class StackedLedgerTablesTest
             engine.session().addTransaction(food(T0 + 50_000L + i * 1_000L, "Food " + i,
                 3_000 + i, 10L), 2_000, false);
         }
-        FixtureReads.LedgerView data = capture(engine, T0 + 100_000L, new LedgerData.Entry(
-            LedgerData.Scope.CURRENT_GRIND, null, null, LedgerData.CostView.SUPPLIES,
+        FixtureReads.LedgerView data = capture(engine, T0 + 100_000L, new Ledger.Entry(
+            Ledger.Scope.CURRENT_GRIND, null, null, Ledger.CostView.SUPPLIES,
             "", null, null, null, null));
         assertEquals("gains carry every row; the page table pages them", 25, data.income.groups.size());
         assertEquals("costs carry every row", 25, data.cost.groups.size());
 
         engine.session().addTransaction(gain(T0 + 200_000L, "Newest", 9_999, 1L, 100, 100L), 2_000, false);
-        FixtureReads.LedgerView later = capture(engine, T0 + 300_000L, new LedgerData.Entry(
-            LedgerData.Scope.CURRENT_GRIND, null, null, LedgerData.CostView.SUPPLIES,
+        FixtureReads.LedgerView later = capture(engine, T0 + 300_000L, new Ledger.Entry(
+            Ledger.Scope.CURRENT_GRIND, null, null, Ledger.CostView.SUPPLIES,
             "", null, null, null, null));
         assertEquals(26, later.income.groups.size());
         assertTrue("the new receipt is present in the whole-filter set",
@@ -127,8 +127,8 @@ public class StackedLedgerTablesTest
             engine.session().addTransaction(gain(T0 + 2_000L + i * 1_000L, "Item " + i,
                 2_000 + i, 1L, 100, 100L), 2_000, false);
         }
-        FixtureReads.LedgerView anchored = capture(engine, T0 + 50_000L, new LedgerData.Entry(
-            LedgerData.Scope.CURRENT_GRIND, null, null, LedgerData.CostView.SUPPLIES,
+        FixtureReads.LedgerView anchored = capture(engine, T0 + 50_000L, new Ledger.Entry(
+            Ledger.Scope.CURRENT_GRIND, null, null, Ledger.CostView.SUPPLIES,
             "", oldest.id(), null, null, null));
         assertNotNull("the selected receipt resolves its detail", anchored.detail);
         assertTrue("the detail is the selected row's group",
@@ -138,8 +138,8 @@ public class StackedLedgerTablesTest
             engine.session().addTransaction(gain(T0 + 100_000L + i * 1_000L, "Newer " + i,
                 5_000 + i, 1L, 100, 100L), 2_000, false);
         }
-        FixtureReads.LedgerView stillAnchored = capture(engine, T0 + 200_000L, new LedgerData.Entry(
-            LedgerData.Scope.CURRENT_GRIND, null, null, LedgerData.CostView.SUPPLIES,
+        FixtureReads.LedgerView stillAnchored = capture(engine, T0 + 200_000L, new Ledger.Entry(
+            Ledger.Scope.CURRENT_GRIND, null, null, Ledger.CostView.SUPPLIES,
             "", oldest.id(), null, null, null));
         assertNotNull("the open detail stays anchored, not silently reset", stillAnchored.detail);
         assertTrue(stillAnchored.detail.group.containsTransaction(oldest.id()));
@@ -153,15 +153,15 @@ public class StackedLedgerTablesTest
         engine.session().addTransaction(gain(T0 + 1_000L, "Dragon bones", 536, 1L, 3_200, 3_200L), 2_000, false);
         engine.session().addTransaction(food(T0 + 2_000L, "Shark", SHARK, 950L), 2_000, false);
         // A mixed alchemy-shaped receipt contributes one Gain and one Cost entry from one receipt.
-        Transaction alchemy = new Transaction(T0 + 3_000L, TransactionType.CONSUMPTION,
+        Transaction alchemy = new Transaction(T0 + 3_000L, Kind.CONSUMPTION,
             Context.GENERIC, "", "Vorkath", true, Arrays.asList(
-                new Flow(561, "Nature rune", -1L, 100, -100L, PriceSource.GRAND_EXCHANGE),
-                new Flow(995, "Coins", 120L, 1, 120L, PriceSource.FACE_VALUE)),
+                new Flow(561, "Nature rune", -1L, 100, -100L, Quote.GRAND_EXCHANGE),
+                new Flow(995, "Coins", 120L, 1, 120L, Quote.FACE_VALUE)),
             Confidence.CONFIRMED, "High alchemy", null);
-        alchemy.setAction(ActionKind.CAST);
+        alchemy.setAction(Verb.CAST);
         engine.session().addTransaction(alchemy, 2_000, false);
 
-        FixtureReads.LedgerView data = capture(engine, T0 + 4_000L, LedgerData.Entry.current());
+        FixtureReads.LedgerView data = capture(engine, T0 + 4_000L, Ledger.Entry.current());
         long net = engine.metrics(T0 + 4_000L).net;
         assertEquals("Total Net is canonical, not a page sum", net, data.net);
         assertEquals("complete detail reconciles the equation",
@@ -175,15 +175,15 @@ public class StackedLedgerTablesTest
     public void unpricedSupplyStaysInCostsSuppliesAndNeverOpensReview()
     {
         Engine engine = session();
-        Transaction unpriced = new Transaction(T0 + 1_000L, TransactionType.CONSUMPTION,
+        Transaction unpriced = new Transaction(T0 + 1_000L, Kind.CONSUMPTION,
             Context.GENERIC, "", "Vorkath", true,
             java.util.Collections.singletonList(new Flow(SHARK, "Shark", -1L, 0, 0L,
-                PriceSource.UNPRICED)),
+                Quote.UNPRICED)),
             Confidence.CONFIRMED, "Unpriced food", null);
-        unpriced.setAction(ActionKind.EAT);
+        unpriced.setAction(Verb.EAT);
         engine.session().addTransaction(unpriced, 2_000, false);
 
-        FixtureReads.LedgerView data = capture(engine, T0 + 2_000L, LedgerData.Entry.current());
+        FixtureReads.LedgerView data = capture(engine, T0 + 2_000L, Ledger.Entry.current());
         assertEquals("the unpriced supply belongs to Costs/Supplies", 1, data.cost.groups.size());
         assertTrue("the unpriced supply stays incomplete at the group level",
                 data.cost.groups.get(0).incomplete());
@@ -195,7 +195,7 @@ public class StackedLedgerTablesTest
     public void reviewAndCorrectedAuditsStayFunctional()
     {
         Engine engine = session();
-        Transaction uncertain = new Transaction(T0 + 1_000L, TransactionType.UNCERTAIN,
+        Transaction uncertain = new Transaction(T0 + 1_000L, Kind.UNCERTAIN,
             Context.GENERIC, "", "Vorkath", true,
             java.util.Collections.singletonList(new Flow(777, "Unknown rune", -1L, 0, 0L)),
             Confidence.UNCERTAIN, "Awaiting a decision", null);
@@ -204,7 +204,7 @@ public class StackedLedgerTablesTest
         corrected.applyCorrection(Correction.IGNORE, "excluded");
         engine.session().addTransaction(corrected, 2_000, false);
 
-        FixtureReads.LedgerView data = capture(engine, T0 + 4_000L, LedgerData.Entry.current());
+        FixtureReads.LedgerView data = capture(engine, T0 + 4_000L, Ledger.Entry.current());
         assertEquals("only genuine review decisions are listed", 1, data.review.total);
         assertEquals(uncertain.id(), data.review.rows.get(0).transaction);
         assertEquals("corrected receipts keep an exact audit page", 1, data.corrected.size());
@@ -221,7 +221,7 @@ public class StackedLedgerTablesTest
             engine.session().addTransaction(gain(T0 + 1_000L + i * 1_000L, "Item " + i,
                 2_000 + i, 1L, 100, 100L), 2_000, false);
         }
-        FixtureReads.LedgerView data = capture(engine, T0 + 10_000L, LedgerData.Entry.current());
+        FixtureReads.LedgerView data = capture(engine, T0 + 10_000L, Ledger.Entry.current());
         LedgerPage page = onEdt(() ->
         {
             LedgerPage created = new LedgerPage(new NoopActions(), id -> null);
@@ -259,8 +259,8 @@ public class StackedLedgerTablesTest
         assertTrue(SafeMath.subtract(closed.retainedRevenue, closed.retainedCosts) == 0L);
         FixtureReads.compactOlderThan(engine, 1, T0);
 
-        FixtureReads.LedgerView data = capture(engine, T0, new LedgerData.Entry(
-            LedgerData.Scope.HISTORY, sessionId, "Old Grind"));
+        FixtureReads.LedgerView data = capture(engine, T0, new Ledger.Entry(
+            Ledger.Scope.HISTORY, sessionId, "Old Grind"));
         assertTrue("the compacted scope is honest", data.compacted);
         assertFalse("row detail is unavailable", data.detailed);
         assertEquals("canonical Net is preserved", 3_200L, data.net);
@@ -281,7 +281,7 @@ public class StackedLedgerTablesTest
         return engine;
     }
 
-    private static FixtureReads.LedgerView capture(Engine engine, long now, LedgerData.Entry entry)
+    private static FixtureReads.LedgerView capture(Engine engine, long now, Ledger.Entry entry)
     {
         return FixtureReads.ledger(engine, now, entry);
     }
@@ -301,32 +301,32 @@ public class StackedLedgerTablesTest
 
     private static Transaction exactCast(long at, String name, int deathQty, int chaosQty, int waterQty)
     {
-        Transaction transaction = new Transaction(at, TransactionType.CONSUMPTION,
+        Transaction transaction = new Transaction(at, Kind.CONSUMPTION,
             Context.GENERIC, "", "Vorkath", true, Arrays.asList(
                 new Flow(DEATH, "Death rune", -deathQty, 100, -deathQty * 100L),
                 new Flow(CHAOS, "Chaos rune", -chaosQty, 50, -chaosQty * 50L),
                 new Flow(WATER, "Water rune", -waterQty, 30, -waterQty * 30L)),
             Confidence.CONFIRMED, "Exact fixture", null);
-        transaction.setAction(ActionKind.CAST);
-        transaction.setActionLabel(ActionLabel.of(name));
+        transaction.setAction(Verb.CAST);
+        transaction.setActionLabel(Label.of(name));
         return transaction;
     }
 
     private static Transaction gain(long at, String name, int itemId, long quantity,
         int unitPrice, long value)
     {
-        return new Transaction(at, TransactionType.GAIN, Context.GENERIC, "", "Vorkath",
+        return new Transaction(at, Kind.GAIN, Context.GENERIC, "", "Vorkath",
             true, java.util.Collections.singletonList(new Flow(itemId, name, quantity, unitPrice, value,
-                PriceSource.GRAND_EXCHANGE)), Confidence.LIKELY, "Test gain", null);
+                Quote.GRAND_EXCHANGE)), Confidence.LIKELY, "Test gain", null);
     }
 
     private static Transaction food(long at, String name, int itemId, long value)
     {
-        Transaction transaction = new Transaction(at, TransactionType.CONSUMPTION,
+        Transaction transaction = new Transaction(at, Kind.CONSUMPTION,
             Context.GENERIC, "", "Vorkath", true,
             java.util.Collections.singletonList(new Flow(itemId, name, -1L, (int) value, -value,
-                PriceSource.GRAND_EXCHANGE)), Confidence.CONFIRMED, "Test food", null);
-        transaction.setAction(ActionKind.EAT);
+                Quote.GRAND_EXCHANGE)), Confidence.CONFIRMED, "Test food", null);
+        transaction.setAction(Verb.EAT);
         return transaction;
     }
 
@@ -406,14 +406,14 @@ public class StackedLedgerTablesTest
     private static final class NoopActions implements LedgerPage.Actions
     {
         @Override public void openScopeMenu(javax.swing.JComponent anchor) { }
-        @Override public void costViewChanged(LedgerData.CostView view) { }
+        @Override public void costViewChanged(Ledger.CostView view) { }
         @Override public void searchChanged(String text) { }
-        @Override public LedgerData.CorrectionPreview preview(String id,
+        @Override public Ledger.CorrectionPreview preview(String id,
             Correction correction) { return null; }
         @Override public LedgerPage.CorrectionOutcome correct(String id,
             Correction correction, long previewRevision)
         { return LedgerPage.CorrectionOutcome.REFUSED; }
-        @Override public void split(String id, java.util.function.BiConsumer<long[], LedgerData.CorrectionPreview> previewed) { }
+        @Override public void split(String id, java.util.function.BiConsumer<long[], Ledger.CorrectionPreview> previewed) { }
         @Override public void undoEdit() { }
         @Override public void refresh() { }
     }

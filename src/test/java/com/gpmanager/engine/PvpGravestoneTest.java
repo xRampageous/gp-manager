@@ -41,10 +41,10 @@ public class PvpGravestoneTest {
         assertEquals(0, engine.metrics(4000).income);
         assertEquals(1, engine.session().pk().deaths);
         var rows = engine.session().transactions();
-        assertEquals(2, rows.stream().filter(row -> row.original() == TransactionType.PK_DEATH_LOSS).count());
+        assertEquals(2, rows.stream().filter(row -> row.original() == Kind.PK_DEATH_LOSS).count());
         var loss = rows.stream().filter(row -> row.flows().stream().anyMatch(flow -> flow.item == 861)).findFirst().orElseThrow();
         assertTrue(loss.encounterId().startsWith("death:"));
-        assertEquals(TransactionType.PK_DEATH_LOSS, loss.original());
+        assertEquals(Kind.PK_DEATH_LOSS, loss.original());
         assertTrue(engine.death.noteReclaimIntent(BossRetrievalCatalogue.serviceFor("Loot", "Grave"), 20));
         settle(engine, Map.of(10499,1L,19564,1L), 5000);
         assertEquals(-921, engine.metrics(6000).net);
@@ -54,16 +54,16 @@ public class PvpGravestoneTest {
     @Test public void whitelistMatchesPinnedNamedGameItems() throws Exception {
         for (var row : GameData.rows("pvp_gravestone"))
             assertEquals(Integer.parseInt(row[0]),net.runelite.api.gameval.ItemID.class.getField(row[1]).getInt(null));
-        assertEquals(Set.of(10499,19564),Engine.PVP_GRAVE);
+        assertEquals(Set.of(10499,19564),GameData.byId("pvp_gravestone").keySet());
     }
 
     @Test public void pendingWhitelistSurvivesReloadBeforeTheWipe() {
         var first = engine();
         first.markPkDeath(2000, Map.of(), HELD, first.events.owner);
         var gson = new com.google.gson.Gson();
-        var state = gson.fromJson(gson.toJson(first.savedState()), SavedState.class);
+        var state = gson.fromJson(gson.toJson(first.savedState()), Save.class);
         var next = engine(); next.restore(state, 2500);
-        next.resume(2600, PauseReason.IDLE, PauseReason.RECOVERY);
+        next.resume(2600, Pause.IDLE, Pause.RECOVERY);
         next.setBaseline(new Snapshot(HELD));
         settle(next, Map.of(), 3000);
         assertEquals(-721, next.metrics(4000).net);

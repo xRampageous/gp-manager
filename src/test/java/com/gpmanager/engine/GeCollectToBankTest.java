@@ -36,7 +36,7 @@ public class GeCollectToBankTest
     }
 
     private final Map<Integer, Long> inventory = new HashMap<>(Map.of(COINS, 1_000_000L, RUNE, 100L));
-    private final OfferSlots ledger = new OfferSlots();
+    private final Slots ledger = new Slots();
     private final Engine engine = engine(inventory);
 
     @Test
@@ -145,7 +145,7 @@ public class GeCollectToBankTest
         int count = 0;
         for (Transaction transaction : engine.session().transactions())
         {
-            if (transaction.original() == TransactionType.TRADE) count++;
+            if (transaction.original() == Kind.TRADE) count++;
         }
         return count;
     }
@@ -155,7 +155,7 @@ public class GeCollectToBankTest
         Transaction last = null;
         for (Transaction transaction : engine.session().transactions())
         {
-            if (transaction.original() == TransactionType.TRADE) last = transaction;
+            if (transaction.original() == Kind.TRADE) last = transaction;
         }
         return last;
     }
@@ -163,7 +163,7 @@ public class GeCollectToBankTest
     private void offer(int slot, GrandExchangeOfferState state, int total, int price, int traded, int spent, long at)
     {
         int item = state == EMPTY ? 0 : state == BUYING || state == BOUGHT ? ItemID.WILD_CAVE_SHARD : RUNE;
-        ledger.observe(new OfferSlots.Slot(slot, state, item, total, traded, price, spent))
+        ledger.observe(new Slots.Slot(slot, state, item, total, traded, price, spent))
             .ifPresent(transition -> engine.noteGeOffer(transition, "Item " + item, at));
     }
 
@@ -185,7 +185,7 @@ public class GeCollectToBankTest
                 int id = delta.getKey();
                 long unit = id == COINS ? 1L : 137L;
                 flows.add(new Flow(id, id == COINS ? "Coins" : "Item " + id, delta.getValue(), (int) unit,
-                    delta.getValue() * unit, id == COINS ? PriceSource.FACE_VALUE : PriceSource.GRAND_EXCHANGE));
+                    delta.getValue() * unit, id == COINS ? Quote.FACE_VALUE : Quote.GRAND_EXCHANGE));
             }
             return flows;
         }, new TransactionClassifier(), new GpManagerConfig()

@@ -10,16 +10,16 @@ final class ChargeProbes
     }
 
     /** The family's first pinned local cast graphic (d20); 0 means no automatic estimate. */
-    static int nx(ChargeCheck.ChargedItem variant)
+    static int nx(Charges.Charge variant)
     {
         return variant.graphics.length == 0 ? 0 : variant.graphics[0];
     }
 
     /** The journal's still-open estimated quantity of one component for one weapon. */
-    static long adp(ChargeEstimateJournal journal, String sessionId, String targetIdentity, String family, int itemId)
+    static long adp(ChargeJournal journal, String sessionId, String targetIdentity, String family, int itemId)
     {
         long total = 0L;
-        for (ChargeEstimateJournal.Receipt receipt : journal.receipts(sessionId, targetIdentity, itemId))
+        for (ChargeJournal.Receipt receipt : journal.receipts(sessionId, targetIdentity, itemId))
         {
             total = SafeMath.sum(total, Math.max(0L, receipt.remaining));
         }

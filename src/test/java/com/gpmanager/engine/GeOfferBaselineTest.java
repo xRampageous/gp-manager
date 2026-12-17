@@ -22,21 +22,21 @@ import static org.junit.Assert.assertTrue;
  */
 public class GeOfferBaselineTest
 {
-    private final OfferSlots offers = new OfferSlots();
-    private final GeCustodyLedger custody = new GeCustodyLedger();
+    private final Slots offers = new Slots();
+    private final Custody custody = new Custody();
     private long now = 1_000L;
 
-    private static OfferSlots.Slot snap(int slot, GrandExchangeOfferState state, int item,
+    private static Slots.Slot snap(int slot, GrandExchangeOfferState state, int item,
         int total, int traded, int price, int spent)
     {
-        return new OfferSlots.Slot(slot, state, item, total, traded, price, spent);
+        return new Slots.Slot(slot, state, item, total, traded, price, spent);
     }
 
     /** Feed one snapshot through the offer ledger into custody; returns any Review handoffs. */
-    private List<Transaction> step(OfferSlots.Slot snapshot)
+    private List<Transaction> step(Slots.Slot snapshot)
     {
         now += 600L;
-        OfferSlots.Transition transition = offers.observe(snapshot).orElse(null);
+        Slots.Transition transition = offers.observe(snapshot).orElse(null);
         return transition == null ? Collections.emptyList()
             : custody.observeTransition(transition, "Item", now, "s1");
     }

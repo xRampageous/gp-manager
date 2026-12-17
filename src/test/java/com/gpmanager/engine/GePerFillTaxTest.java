@@ -1,6 +1,6 @@
 package com.gpmanager;
 
-import com.gpmanager.GpManagerConfig.Retention;
+import com.gpmanager.GpManagerConfig.Keep;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -142,21 +142,21 @@ public class GePerFillTaxTest
     {
         Fixture fixture = new Fixture(RUNE, 40L);
         fixture.sellInFills(0, new long[] {30L, 10L}, new long[] {4_200L, 1_290L}, T0 + 1_000L);
-        SavedState state = fixture.engine.savedState();
+        Save state = fixture.engine.savedState();
         assertEquals(110, state.schemaVersion);
         GeOffer saved = state.geCustody().get(0);
         assertTrue(saved.fillTaxExact);
         assertEquals(80L, saved.getFillTaxGp());
 
         String json = JsonCodec.gson().toJson(state);
-        SavedState reloaded = JsonCodec.gson().fromJson(json, SavedState.class);
+        Save reloaded = JsonCodec.gson().fromJson(json, Save.class);
         assertTrue(reloaded.geCustody().get(0).fillTaxExact);
         assertEquals(80L, reloaded.geCustody().get(0).getFillTaxGp());
 
         // A pre-107 record has no per-fill fields: it keeps the conservative uniform rule.
         String legacy = json.replace("\"fillTaxExact\":true", "\"fillTaxExact\":false")
             .replace("\"fillTaxGp\":80", "\"fillTaxGp\":0");
-        GeOffer old = JsonCodec.gson().fromJson(legacy, SavedState.class)
+        GeOffer old = JsonCodec.gson().fromJson(legacy, Save.class)
             .geCustody().get(0);
         assertFalse(old.fillTaxExact);
     }
@@ -166,7 +166,7 @@ public class GePerFillTaxTest
     private static final class Fixture
     {
         final Engine engine;
-        final OfferSlots ledger = new OfferSlots();
+        final Slots ledger = new Slots();
         final Map<Integer, Long> inventory = new HashMap<>();
         final int item;
 
@@ -182,15 +182,15 @@ public class GePerFillTaxTest
                     long unit = id == COINS ? 1L : 137L;
                     flows.add(new Flow(id, id == COINS ? "Coins" : "Item " + id, delta.getValue(),
                         (int) unit, delta.getValue() * unit,
-                        id == COINS ? PriceSource.FACE_VALUE : PriceSource.GRAND_EXCHANGE));
+                        id == COINS ? Quote.FACE_VALUE : Quote.GRAND_EXCHANGE));
                 }
                 return flows;
             }, new TransactionClassifier(), new GpManagerConfig()
             {
                 @Override
-                public Retention receiptRetentionDays()
+                public Keep receiptRetentionDays()
                 {
-                    return Retention.DAYS_365;
+                    return Keep.DAYS_365;
                 }
 
                 @Override
@@ -270,7 +270,7 @@ public class GePerFillTaxTest
         private void offer(int slot, GrandExchangeOfferState state, long total, long traded, long spent,
             long at)
         {
-            ledger.observe(new OfferSlots.Slot(slot, state, item, (int) total, (int) traded, 137,
+            ledger.observe(new Slots.Slot(slot, state, item, (int) total, (int) traded, 137,
                 (int) spent)).ifPresent(transition -> engine.noteGeOffer(transition, "Item", at));
         }
 

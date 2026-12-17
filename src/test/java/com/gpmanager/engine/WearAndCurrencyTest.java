@@ -37,7 +37,7 @@ public class WearAndCurrencyTest
     {
         List<Flow> flows = new ArrayList<>();
         deltas.forEach((id, quantity) -> flows.add(new Flow(id, NAMES.get(id), quantity, PRICES.get(id),
-            quantity * PRICES.get(id), id == COINS ? PriceSource.FACE_VALUE : PriceSource.GRAND_EXCHANGE)));
+            quantity * PRICES.get(id), id == COINS ? Quote.FACE_VALUE : Quote.GRAND_EXCHANGE)));
         return flows;
     }, new TransactionClassifier(), new GpManagerConfig()
     {
@@ -91,7 +91,7 @@ public class WearAndCurrencyTest
         assertEquals(1_200_000L, metrics.net);
         assertEquals(1_200_000L, metrics.income);
         assertEquals(0L, metrics.cost);
-        assertSame(TransactionType.LOOT, loot.type());
+        assertSame(Kind.LOOT, loot.type());
         assertTrue(loot.counts());
         assertEquals(1, loot.flows().size());
         assertEquals(HELM, loot.flows().get(0).item);
@@ -105,7 +105,7 @@ public class WearAndCurrencyTest
         start();
         engine.events.put(Inbox.DIALOGUE, 0, 1L, 4, null);
         Transaction bought = change(FLAKES, -6_000L, FISH_BARREL, 1L);
-        assertSame(TransactionType.TRADE, bought.type());
+        assertSame(Kind.TRADE, bought.type());
         assertSame(Context.MARKET, bought.context());
         assertTrue("not Review", !ReviewRules.needsReview(bought));
     }
@@ -113,17 +113,17 @@ public class WearAndCurrencyTest
     @Test
     public void anImpInABoxBanksAndAKeyHalfIsAGain()
     {
-        assertEquals("Sent to the bank by an imp-in-a-box", NeutralTransfers.storage("use dragon bones -> imp-in-a-box(2)"));
-        assertEquals("Master scroll book", NeutralTransfers.storage("use teleport to house -> master scroll book"));
-        assertTrue("a loot sack is held at zero until opened", ActionReader.isClaim("Hunters' loot sack (expert)"));
+        assertEquals("Sent to the bank by an imp-in-a-box", Neutral.storage("use dragon bones -> imp-in-a-box(2)"));
+        assertEquals("Master scroll book", Neutral.storage("use teleport to house -> master scroll book"));
+        assertTrue("a loot sack is held at zero until opened", Verbs.isClaim("Hunters' loot sack (expert)"));
         for (String bag : new String[] {"Tiny port coin bag", "Port coin bag", "Large port reward bag", "Hallowed sack"})
         {
-            assertTrue(bag + " is held at zero until opened", ActionReader.isClaim(bag));
+            assertTrue(bag + " is held at zero until opened", Verbs.isClaim(bag));
         }
-        assertTrue("an empty sack is no claim", !ActionReader.isClaim("Empty sack"));
+        assertTrue("an empty sack is no claim", !Verbs.isClaim("Empty sack"));
         start();
         Transaction half = change(KEY_HALF, 1L);
-        assertSame(TransactionType.GAIN, half.type());
+        assertSame(Kind.GAIN, half.type());
         assertEquals(9_543L, net());
     }
 

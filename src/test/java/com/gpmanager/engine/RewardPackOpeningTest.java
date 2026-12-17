@@ -48,10 +48,10 @@ public class RewardPackOpeningTest {
             }
         });
     }
-    private Valuation values() {
-        return new Valuation(new GpManagerConfig(){}, this::definition,
+    private Prices values() {
+        return new Prices(new GpManagerConfig(){}, this::definition,
                 (id,active) -> id == reward ? 50 : id == 561 ? 100 : 0,
-                id -> Valuation.hasUnsupportedMapping(ItemMapping.map(id)), Valuation.Economy.NORMAL);
+                id -> Prices.hasUnsupportedMapping(ItemMapping.map(id)), Prices.Economy.NORMAL);
     }
     private Engine engine() {
         JsonCodec.bind(new com.google.gson.Gson());
@@ -74,7 +74,7 @@ public class RewardPackOpeningTest {
         settle(engine,Map.of(currency,(long)cost));
         assertEquals("the stripped currency grant books nothing (owner 2026-11-19)",0L,engine.metrics(now+1000).net);
         engine.events.put(Inbox.DIALOGUE,0,1,4,null);
-        assertEquals(TransactionType.GAIN,settle(engine,Map.of(pack,1L)).type());
+        assertEquals(Kind.GAIN,settle(engine,Map.of(pack,1L)).type());
         assertEquals("held pack retains its current own HA",ha,engine.metrics(now+1000).net);
         engine.events.drop(Inbox.DIALOGUE);
         var opened = settle(engine,Map.of(reward,(long)quantity));
@@ -87,9 +87,9 @@ public class RewardPackOpeningTest {
         var values = values();
         var flow = values.value(Map.of(pack,1L),now).get(0);
         assertEquals(ha,flow.unitPrice);
-        assertEquals(PriceSource.HIGH_ALCHEMY,flow.source());
+        assertEquals(Quote.HIGH_ALCHEMY,flow.source());
         var currencyFlow = values.value(Map.of(currency,1L),now).get(0);
-        assertEquals("a stripped activity currency never prices", PriceSource.UNPRICED, currencyFlow.source());
+        assertEquals("a stripped activity currency never prices", Quote.UNPRICED, currencyFlow.source());
         assertEquals(0, currencyFlow.unitPrice);
     }
 
@@ -97,7 +97,7 @@ public class RewardPackOpeningTest {
         var engine=engine();engine.setBaseline(new Snapshot(Map.of(pack,1L)));
         engine.markContext(Context.MARKET,4,"sell 1 "+name);
         var sale=settle(engine,Map.of(currency,1L));
-        assertEquals(TransactionType.TRADE,sale.type());
+        assertEquals(Kind.TRADE,sale.type());
         assertEquals("Traded",Semantics.verbOf(sale));
         assertEquals("the pack leaves at its own HA; the currency receipt never books",-ha,engine.metrics(now+1000).net);
     }

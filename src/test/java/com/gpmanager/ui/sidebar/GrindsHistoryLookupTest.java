@@ -23,21 +23,21 @@ public class GrindsHistoryLookupTest {
     }
 
     static Transaction gain(long at, long quantity) {
-        return Tx.of(at, TransactionType.GAIN, Context.GENERIC, "", true,
+        return Tx.of(at, Kind.GAIN, Context.GENERIC, "", true,
                 Collections.singletonList(new Flow(995, "Coins", quantity, 1, quantity)));
     }
 
     @Test public void aFullGrindsCaptureDoesNotRescanHistoryForEveryCanonicalSession() {
         var engine = new Probe();
         for (int index = 0; index < 2_000; index++) {
-            var session = new Session("Run " + index, NOW - (index + 1L) * 100_000L, SessionMode.GENERAL);
+            var session = new Session("Run " + index, NOW - (index + 1L) * 100_000L, Mode.GENERAL);
             session.addTransaction(gain(session.startedAt, 500), 2_000, false);
             session.close(session.startedAt + 60_000L);
             engine.history.add(session);
         }
         engine.startCustom("Current", NOW);
         engine.session().addTransaction(gain(NOW, 1_000), 2_000, false);
-        var view = GrindsData.capture(engine, NOW + 60_000L);
+        var view = Grinds.capture(engine, NOW + 60_000L);
         assertEquals(1_001_000L, view.overall.net);
         assertEquals(1_000L, view.activeNet);
         assertEquals("the closed history runs and the paused open general join Free play", 2_001,
@@ -49,7 +49,7 @@ public class GrindsHistoryLookupTest {
 
     @Test public void anAliasStillUsesTheRetainedHistoricalCopy() {
         var engine = new Probe();
-        var retained = new Session("Retained", NOW, SessionMode.GENERAL);
+        var retained = new Session("Retained", NOW, Mode.GENERAL);
         retained.addTransaction(gain(NOW, 500), 2_000, false);
         retained.close(NOW + 60_000L);
         var alias = Copy.copy(retained);

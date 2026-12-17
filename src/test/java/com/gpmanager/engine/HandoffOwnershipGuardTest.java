@@ -18,7 +18,7 @@ public class HandoffOwnershipGuardTest {
             var flows = new ArrayList<Flow>();
             changes.forEach((id, qty) -> flows.add(new Flow(id, id == 995 ? "Coins" : "Iron dagger", qty,
                     id == 995 ? 1 : 100, qty * (id == 995 ? 1 : 100),
-                    id == 995 ? PriceSource.FACE_VALUE : PriceSource.GRAND_EXCHANGE)));
+                    id == 995 ? Quote.FACE_VALUE : Quote.GRAND_EXCHANGE)));
             return flows;
         }, new TransactionClassifier(), ReviewFixesTest.CONFIG);
         engine.startCustom("Further accounting review", NOW);
@@ -26,8 +26,8 @@ public class HandoffOwnershipGuardTest {
     }
 
     private static Transaction gain(Engine engine, long at, long qty, long value) {
-        var row = Tx.of(at, TransactionType.GAIN, Context.GENERIC, "", true,
-                List.of(new Flow(ITEM, "Iron dagger", qty, value / qty, value, PriceSource.MANUAL_OVERRIDE)));
+        var row = Tx.of(at, Kind.GAIN, Context.GENERIC, "", true,
+                List.of(new Flow(ITEM, "Iron dagger", qty, value / qty, value, Quote.MANUAL_OVERRIDE)));
         engine.session().addTransaction(row, 2000, false);
         return row;
     }
@@ -45,7 +45,7 @@ public class HandoffOwnershipGuardTest {
         record.filledQty = filled;
         record.spentGp = filled * 150;
         record.basisUnitPrice = 100;
-        record.basisSource = PriceSource.GRAND_EXCHANGE;
+        record.basisSource = Quote.GRAND_EXCHANGE;
         record.reservedTrackedQty = held.trackedQty;
         record.reservedTrackedBasisGp = held.basisGp;
         record.basisCapturedAtEpochMillis = NOW + 3;
@@ -54,10 +54,10 @@ public class HandoffOwnershipGuardTest {
         engine.exchange.releaseShare(record, returned);
         record.returnedQty = returned;
         engine.exchange.now = NOW + 10;
-        var previous = new OfferSlots.Slot(0, GrandExchangeOfferState.SELLING, ITEM, 2, (int) filled,
+        var previous = new Slots.Slot(0, GrandExchangeOfferState.SELLING, ITEM, 2, (int) filled,
                 150, (int) (filled * 150));
         engine.exchange.baseline.put(0, previous);
-        engine.exchange.observe(previous, new OfferSlots.Slot(0, GrandExchangeOfferState.SELLING,
+        engine.exchange.observe(previous, new Slots.Slot(0, GrandExchangeOfferState.SELLING,
                 882, 1, 0, 10, 0), "Bronze arrow");
         for (var review : engine.exchange.rows) engine.session().addTransaction(review, 2000, false);
         assertEquals("only the explicitly observed return is retained", returned, record.returnedQty);
@@ -66,12 +66,12 @@ public class HandoffOwnershipGuardTest {
 
     private static void sellUntrackedSpare(Engine engine) {
         engine.setBaseline(new Snapshot(Map.of(ITEM, 1L, 995, 10_000L)));
-        var slots = new OfferSlots();
-        slots.observe(new OfferSlots.Slot(1, GrandExchangeOfferState.EMPTY, 0, 0, 0, 0, 0));
-        engine.noteGeOffer(slots.observe(new OfferSlots.Slot(1, GrandExchangeOfferState.SELLING,
+        var slots = new Slots();
+        slots.observe(new Slots.Slot(1, GrandExchangeOfferState.EMPTY, 0, 0, 0, 0, 0));
+        engine.noteGeOffer(slots.observe(new Slots.Slot(1, GrandExchangeOfferState.SELLING,
                 ITEM, 1, 0, 150, 0)).get(), "Iron dagger", NOW + 600);
         settle(engine, Map.of(995, 10_000L), NOW + 1200);
-        engine.noteGeOffer(slots.observe(new OfferSlots.Slot(1, GrandExchangeOfferState.SOLD,
+        engine.noteGeOffer(slots.observe(new Slots.Slot(1, GrandExchangeOfferState.SOLD,
                 ITEM, 1, 1, 150, 147)).get(), "Iron dagger", NOW + 3600);
         settle(engine, Map.of(995, 10_147L), NOW + 4200);
         var sale = engine.marketRows().stream().filter(row -> row.itemId == ITEM).findFirst().get();
@@ -144,8 +144,8 @@ public class HandoffOwnershipGuardTest {
     }
 
     private static Transaction uncertain(Engine engine, String id, long quantity) {
-        var row = new Transaction(NOW + 10, TransactionType.UNCERTAIN, Context.GENERIC, "", "Review", false,
-                List.of(new Flow(ITEM, "Iron dagger", quantity, 100, quantity * 100, PriceSource.GRAND_EXCHANGE)),
+        var row = new Transaction(NOW + 10, Kind.UNCERTAIN, Context.GENERIC, "", "Review", false,
+                List.of(new Flow(ITEM, "Iron dagger", quantity, 100, quantity * 100, Quote.GRAND_EXCHANGE)),
                 Confidence.UNCERTAIN, "Review", null);
         row.id = id;
         engine.session().addTransaction(row, 2000, false);
@@ -247,8 +247,8 @@ public class HandoffOwnershipGuardTest {
         var engine = engine();
         gain(engine, NOW + 1, 1, FOUR);
         gain(engine, NOW + 2, 1, FOUR);
-        var last = new Transaction(NOW + 3, TransactionType.UNCERTAIN, Context.GENERIC, "", "Review", false,
-                List.of(new Flow(ITEM, "Iron dagger", 1, FOUR, FOUR, PriceSource.MANUAL_OVERRIDE)),
+        var last = new Transaction(NOW + 3, Kind.UNCERTAIN, Context.GENERIC, "", "Review", false,
+                List.of(new Flow(ITEM, "Iron dagger", 1, FOUR, FOUR, Quote.MANUAL_OVERRIDE)),
                 Confidence.UNCERTAIN, "Review", null);
         engine.session().addTransaction(last, 2000, false);
         assertTrue(FixtureReads.correct(engine, last.id(), Correction.REVENUE, "Count gain"));

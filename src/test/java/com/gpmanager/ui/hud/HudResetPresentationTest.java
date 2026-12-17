@@ -19,9 +19,9 @@ public class HudResetPresentationTest
     public void aFactoryResetStartsTheHudTripClean()
     {
         GpManagerConfig config = config(false);
-        HudBuilder builder = new HudBuilder(config, null);
+        Builder builder = new Builder(config, null);
         builder.update(grind(150_000L, null), f -> true, NOW);
-        builder.tray.booked(receipt(NOW, TransactionType.LOOT, flow(11286, "Draconic visage", 1L, 2_500_000)), NOW, NOW);
+        builder.tray.booked(receipt(NOW, Kind.LOOT, flow(11286, "Draconic visage", 1L, 2_500_000)), NOW, NOW);
         for (int k = 0; k < 3; k++)
         {
             builder.tray.kill("Vorkath");
@@ -33,7 +33,7 @@ public class HudResetPresentationTest
 
         Engine free = engine();
         free.ensureSession(NOW + 700_000L);
-        HudFrame after = builder.update(LiveSnapshot.capture(free, NOW + 700_000L, null), f -> true,
+        HudFrame after = builder.update(Live.capture(free, NOW + 700_000L, null), f -> true,
             NOW + 700_000L);
         assertTrue("the reset tray is empty", after.rows.isEmpty());
         assertEquals("no trip chip survives", "", after.trip);
@@ -46,21 +46,21 @@ public class HudResetPresentationTest
     public void aFactoryResetHidesHudLikeANewInstallUntilPlay()
     {
         GpManagerConfig config = config(true);
-        HudBuilder builder = new HudBuilder(config, null);
+        Builder builder = new Builder(config, null);
         Engine engine = engine();
         engine.ensureSession(NOW);
-        builder.tray.booked(receipt(NOW, TransactionType.LOOT, flow(11286, "Draconic visage", 1L, 2_500_000)), NOW, NOW);
+        builder.tray.booked(receipt(NOW, Kind.LOOT, flow(11286, "Draconic visage", 1L, 2_500_000)), NOW, NOW);
         assertTrue("the running profile shows",
-            builder.update(LiveSnapshot.capture(engine, NOW + 10L, null), f -> true, NOW + 10L).visible);
+            builder.update(Live.capture(engine, NOW + 10L, null), f -> true, NOW + 10L).visible);
 
         builder.resetPresentation();
         engine.resetData(NOW + 20L);
         assertFalse("after a reset HUD+ waits, as on a new install",
-            builder.update(LiveSnapshot.capture(engine, NOW + 20L, null), f -> true, NOW + 20L).visible);
+            builder.update(Live.capture(engine, NOW + 20L, null), f -> true, NOW + 20L).visible);
 
         engine.ensureSession(NOW + 30L);
-        builder.tray.booked(receipt(NOW + 30L, TransactionType.LOOT, flow(536, "Dragon bones", 1L, 2_000)), NOW + 30L, NOW + 30L);
-        HudFrame back = builder.update(LiveSnapshot.capture(engine, NOW + 30L, null), f -> true, NOW + 30L);
+        builder.tray.booked(receipt(NOW + 30L, Kind.LOOT, flow(536, "Dragon bones", 1L, 2_000)), NOW + 30L, NOW + 30L);
+        HudFrame back = builder.update(Live.capture(engine, NOW + 30L, null), f -> true, NOW + 30L);
         assertTrue("play brings it back", back.visible);
         assertEquals("only the new loot", 1, back.rows.size());
     }

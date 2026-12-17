@@ -90,7 +90,7 @@ public class HunterPouchReceiptTest
                     default: return null;
                 }
             });
-            plugin.containers = new SnapshotFactory(plugin.client, null);
+            plugin.containers = new Snapshots(plugin.client, null);
             plugin.lookup = new ItemLookup(null) {
                 @Override ItemComposition composition(int id)
                 {
@@ -120,7 +120,7 @@ public class HunterPouchReceiptTest
             Engine engine = new Engine(deltas -> {
                 List<Flow> flows = new ArrayList<>();
                 deltas.forEach((id, q) -> flows.add(new Flow(id, NAMES.getOrDefault(id, "Item " + id), q, 100, q * 100,
-                    PriceSource.GRAND_EXCHANGE)));
+                    Quote.GRAND_EXCHANGE)));
                 return flows;
             }, new TransactionClassifier(), ReviewFixesTest.CONFIG);
             engine.ensureSession(T0);
@@ -308,8 +308,8 @@ public class HunterPouchReceiptTest
         Fixture own = new Fixture(LOOTING);
         own.pack.put(MEAT, 1L);
         own.engine.setBaseline(own.capture());
-        own.engine.session().addTransaction(Tx.of(T0, TransactionType.GAIN, Context.GENERIC, "Initial loot", true,
-            List.of(new Flow(MEAT, "Raw pyre fox", 1, 100, 100, PriceSource.GRAND_EXCHANGE))), 2_000, false);
+        own.engine.session().addTransaction(Tx.of(T0, Kind.GAIN, Context.GENERIC, "Initial loot", true,
+            List.of(new Flow(MEAT, "Raw pyre fox", 1, 100, 100, Quote.GRAND_EXCHANGE))), 2_000, false);
         own.engine.noteDrop(MEAT, 6);
         own.pack.remove(MEAT);
         own.ticks(3);
@@ -340,7 +340,7 @@ public class HunterPouchReceiptTest
     @Test public void aPausedRunBooksNoPouchReceipt()
     {
         Fixture f = new Fixture(MEAT_POUCH);
-        f.engine.session().pause(T0, PauseReason.MANUAL);
+        f.engine.session().pause(T0, Pause.MANUAL);
         f.chat(FOX);
         f.ticks(3);
         assertNotNull(f.engine.session());

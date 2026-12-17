@@ -52,7 +52,7 @@ public class ChargeUnloadTest
             }
         }
         assertNotNull(result);
-        assertEquals("the refund is a transfer, not income", TransactionType.TRANSFER, result.type());
+        assertEquals("the refund is a transfer, not income", Kind.TRANSFER, result.type());
         assertFalse(result.counts());
         assertEquals("nothing books to the session", 0L, engine.metrics(T0 + 2_400L).net);
         assertEquals(0L, engine.metrics(T0 + 2_400L).cost);
@@ -108,20 +108,20 @@ public class ChargeUnloadTest
             }
         }
         assertNotNull(result);
-        assertEquals("a slow confirm is still a transfer, not income", TransactionType.TRANSFER, result.type());
+        assertEquals("a slow confirm is still a transfer, not income", Kind.TRANSFER, result.type());
         assertEquals(0L, engine.metrics(now).net);
     }
 
     @Test
     public void onlyTheWeaponsOwnComponentsCountAsTheReturn()
     {
-        assertTrue("blowpipe scales coming back are the return", ChargeIntake.returnLanded(ChargeCheck.ChargedItem.BLOWPIPE,
+        assertTrue("blowpipe scales coming back are the return", ChargeIntake.returnLanded(Charges.Charge.BLOWPIPE,
             counts(ItemID.SNAKEBOSS_SCALE, 10L), counts(ItemID.SNAKEBOSS_SCALE, 2_010L), ChargeUnloadTest::name));
-        assertTrue("trident runes coming back are the return", ChargeIntake.returnLanded(ChargeCheck.ChargedItem.TRIDENT_SEAS,
+        assertTrue("trident runes coming back are the return", ChargeIntake.returnLanded(Charges.Charge.TRIDENT_SEAS,
             Collections.emptyMap(), counts(ItemID.DEATHRUNE, 500L), ChargeUnloadTest::name));
-        assertFalse("loot that is not a load component never counts", ChargeIntake.returnLanded(ChargeCheck.ChargedItem.BLOWPIPE,
+        assertFalse("loot that is not a load component never counts", ChargeIntake.returnLanded(Charges.Charge.BLOWPIPE,
             Collections.emptyMap(), counts(ItemID.BIG_BONES, 1L), ChargeUnloadTest::name));
-        assertFalse("an unchanged stack is not a return", ChargeIntake.returnLanded(ChargeCheck.ChargedItem.BLOWPIPE,
+        assertFalse("an unchanged stack is not a return", ChargeIntake.returnLanded(Charges.Charge.BLOWPIPE,
             counts(ItemID.SNAKEBOSS_SCALE, 10L), counts(ItemID.SNAKEBOSS_SCALE, 10L), ChargeUnloadTest::name));
     }
 
@@ -185,7 +185,7 @@ public class ChargeUnloadTest
             {
                 int unit = delta.getKey() == ItemID.DEATHRUNE ? 200 : 1_000_000;
                 flows.add(new Flow(delta.getKey(), names.get(delta.getKey()), delta.getValue(), unit,
-                    delta.getValue() * unit, PriceSource.GRAND_EXCHANGE));
+                    delta.getValue() * unit, Quote.GRAND_EXCHANGE));
             }
             return flows;
         }, new TransactionClassifier(), config);

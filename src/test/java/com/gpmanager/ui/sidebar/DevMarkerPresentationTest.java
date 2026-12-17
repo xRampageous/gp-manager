@@ -18,7 +18,7 @@ public class DevMarkerPresentationTest
     @Test
     public void developmentBadgeShowsVersionAndBuildIdentityAtRealWidth() throws Exception
     {
-        SidebarPanel panel = onEdt(() -> new SidebarPanel(PresentationLifecycleTest.engine(),
+        Sidebar panel = onEdt(() -> new Sidebar(PresentationLifecycleTest.engine(),
             PresentationLifecycleTest.config(), null, null, null));
         onEdt(() ->
         {
@@ -44,7 +44,7 @@ public class DevMarkerPresentationTest
     @Test
     public void releaseBuildLeavesTheFooterCollapsed() throws Exception
     {
-        SidebarPanel panel = onEdt(() -> new SidebarPanel(PresentationLifecycleTest.engine(),
+        Sidebar panel = onEdt(() -> new Sidebar(PresentationLifecycleTest.engine(),
             PresentationLifecycleTest.config(), null, null, null));
         onEdt(() ->
         {
@@ -60,7 +60,7 @@ public class DevMarkerPresentationTest
     @Test
     public void missingMetadataDegradesToTheBareDevelopmentMarker() throws Exception
     {
-        SidebarPanel panel = onEdt(() -> new SidebarPanel(PresentationLifecycleTest.engine(),
+        Sidebar panel = onEdt(() -> new Sidebar(PresentationLifecycleTest.engine(),
             PresentationLifecycleTest.config(), null, null, null));
         onEdt(() ->
         {
@@ -81,14 +81,14 @@ public class DevMarkerPresentationTest
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now);
         engine.session().addTransaction(new Transaction(
-            now + 1L, TransactionType.CONSUMPTION,
+            now + 1L, Kind.CONSUMPTION,
             Context.GENERIC, "", "Vorkath", true,
             java.util.Arrays.asList(new Flow(385, "Shark", -1L, 950, -950L)),
             Confidence.CONFIRMED, "Exact cost fixture", null), 2_000, false);
         long net = engine.metrics(now + 2L).net;
         int receipts = engine.session().transactions().size();
 
-        SidebarPanel panel = onEdt(() -> new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null));
+        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
         onEdt(() ->
         {
             DevBadge.apply(panel, BuildInfo.of("1.2.0", "1.2.0-dev", "105",

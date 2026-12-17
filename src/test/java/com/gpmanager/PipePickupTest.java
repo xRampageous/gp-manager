@@ -18,22 +18,22 @@ public class PipePickupTest
 
     private static Flow dartsSpent(long quantity)
     {
-        return new Flow(DART, "Iron dart", -quantity, 10, -quantity * 10, PriceSource.GRAND_EXCHANGE);
+        return new Flow(DART, "Iron dart", -quantity, 10, -quantity * 10, Quote.GRAND_EXCHANGE);
     }
 
     /** A Checked pipe, twelve shots on the ground, and a Take on eight of them. */
     private static ReviewFixesTest.Plugin firedThenTake(long packAfterPickup, int[] tick)
     {
         Engine engine = ReviewFixesTest.engine();
-        engine.observeCheck(ChargeCheck.parse("Darts: Iron dart x 100. Scales: 100 (1.0%)."), PIPE,
+        engine.observeCheck(Charges.parse("Darts: Iron dart x 100. Scales: 100 (1.0%)."), PIPE,
             ReviewFixesTest.T0);
         for (int shot = 0; shot < 12; shot++)
         {
-            engine.bookEstimatedCharge(PIPE, "Toxic blowpipe", ActionKind.CAST,
+            engine.bookEstimatedCharge(PIPE, "Toxic blowpipe", Verb.CAST,
                 Collections.singletonList(dartsSpent(1)), ReviewFixesTest.T0 + 100L + shot);
         }
         ReviewFixesTest.Plugin p = ReviewFixesTest.plugin(engine, tick);
-        p.containers = new SnapshotFactory(p.client, null)
+        p.containers = new Snapshots(p.client, null)
         {
             @Override
             Snapshot capture(boolean equipment, boolean pouch)

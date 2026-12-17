@@ -58,7 +58,7 @@ public class NeutralStorageTableTest
     {
         for (Object[] row : CASES)
         {
-            assertEquals(String.valueOf(row[0]), row[1], NeutralTransfers.storage((String) row[0]));
+            assertEquals(String.valueOf(row[0]), row[1], Neutral.storage((String) row[0]));
         }
     }
 }

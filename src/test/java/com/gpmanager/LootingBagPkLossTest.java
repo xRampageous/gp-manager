@@ -37,7 +37,7 @@ public class LootingBagPkLossTest {
     static class Probe extends GpManagerPlugin {
         boolean ready = true;
         final List<Transaction> published = new ArrayList<>();
-        SavedState saved;
+        Save saved;
         @Override boolean canIngest() { return ready; }
         @Override void persist() { saved = engine.savedState(); }
         @Override void transactionBooked(Transaction row, long now) {
@@ -80,19 +80,19 @@ public class LootingBagPkLossTest {
                     ? (dangerous ? 1 : 0) : (int) args[0] == VarbitID.THIS_IS_A_PVP_ARENA_WORLD && arena ? 1 : 0;
                 return null;
             });
-            plugin.pvp = new PvpContextReader(plugin.client);
+            plugin.pvp = new PvpReader(plugin.client);
             plugin.targets = GpManagerPluginProbe.tracker(plugin.client, engine, plugin.config);
             plugin.idle = new CharacterIdleTracker(null, new CharacterIdleModel());
             plugin.activity = new ActivityDetector(plugin.config, engine);
-            plugin.containers = new SnapshotFactory(plugin.client, null);
-            plugin.hud = new HudBuilder(plugin.config, null);
+            plugin.containers = new Snapshots(plugin.client, null);
+            plugin.hud = new Builder(plugin.config, null);
             plugin.combat = 20;
             engine.rememberBag(Map.of(RUNE, 3L));
         }
         void die() { plugin.onActorDeath(new ActorDeath(local)); }
         Transaction loss() {
             return engine.session().transactions().stream()
-                .filter(row -> row.type() == TransactionType.PK_DEATH_LOSS).findFirst().orElse(null);
+                .filter(row -> row.type() == Kind.PK_DEATH_LOSS).findFirst().orElse(null);
         }
         void settle(Map<Integer, Long> items) {
             engine.markDirty();
@@ -219,7 +219,7 @@ public class LootingBagPkLossTest {
         for (boolean reset : new boolean[] {false, true}) {
             Fixture f = new Fixture();
             if (reset) f.engine.resetData(T0 + 1_000);
-            else f.engine.restoreProfile("other", new SavedState(), T0 + 1_000);
+            else f.engine.restoreProfile("other", new Save(), T0 + 1_000);
             f.engine.ensureSession(T0 + 2_000); f.die();
             assertNull(f.loss());
         }
@@ -227,13 +227,13 @@ public class LootingBagPkLossTest {
 
     @Test public void anOwnerFenceDuringDeathClassificationCannotBookThePreviousBag() {
         Fixture f = new Fixture();
-        f.plugin.pvp = new PvpContextReader(f.plugin.client) {
-            @Override PvpContext sample(Player player) {
+        f.plugin.pvp = new PvpReader(f.plugin.client) {
+            @Override Pvp sample(Player player) {
                 f.engine.events.owner(f.engine.events.owner + 1);
-                SavedState other = new SavedState(); other.lootingBag = Map.of(FOOD, 2L);
+                Save other = new Save(); other.lootingBag = Map.of(FOOD, 2L);
                 f.engine.restoreProfile("other", other, T0 + 3_000);
                 f.engine.ensureSession(T0 + 4_000);
-                return PvpContext.DANGEROUS_PVP;
+                return Pvp.DANGEROUS_PVP;
             }
         };
         f.die();
@@ -246,27 +246,27 @@ public class LootingBagPkLossTest {
         Engine engine = new Engine(deltas -> {
             List<Flow> result = new ArrayList<>();
             deltas.forEach((id, quantity) -> result.add(new Flow(id, "Unknown item", quantity, 0, 0,
-                PriceSource.UNPRICED)));
+                Quote.UNPRICED)));
             return result;
         }, new TransactionClassifier(), ReviewFixesTest.CONFIG);
         engine.ensureSession(T0); engine.setBaseline(FixtureReads.empty());
         Fixture f = new Fixture(engine); f.die();
         assertNotNull(f.loss());
         assertEquals(Map.of(RUNE, -3L), quantities(f.loss()));
-        assertEquals(PriceSource.UNPRICED, f.loss().flows().get(0).source());
+        assertEquals(Quote.UNPRICED, f.loss().flows().get(0).source());
         assertEquals(0L, f.engine.metrics(T0 + 6_000).net);
     }
 
     @Test public void relogRestoresKnownStockAndTheBookedLossSurvivesReloadWithoutRepeating() {
         Fixture f = new Fixture();
         Gson gson = new Gson();
-        SavedState saved = gson.fromJson(gson.toJson(f.engine.savedState()), SavedState.class);
+        Save saved = gson.fromJson(gson.toJson(f.engine.savedState()), Save.class);
         f.engine.restoreProfile("same", saved, T0 + 1_000);
-        f.engine.resume(T0 + 2_000, PauseReason.RECOVERY);
+        f.engine.resume(T0 + 2_000, Pause.RECOVERY);
         f.die(); assertNotNull(f.loss());
-        saved = gson.fromJson(gson.toJson(f.plugin.saved), SavedState.class);
+        saved = gson.fromJson(gson.toJson(f.plugin.saved), Save.class);
         f.engine.restoreProfile("same", saved, T0 + 7_000);
-        f.engine.resume(T0 + 8_000, PauseReason.RECOVERY);
+        f.engine.resume(T0 + 8_000, Pause.RECOVERY);
         f.plugin.combat = 20; f.die();
         assertEquals(-300L, f.engine.metrics(T0 + 9_000).net);
         assertEquals(1, f.engine.session().transactions().size());
@@ -276,10 +276,10 @@ public class LootingBagPkLossTest {
         Fixture f = new Fixture(); f.die();
         Transaction loss = f.loss(); assertNotNull(loss);
         assertEquals(List.of(loss), f.plugin.published);
-        assertTrue(f.plugin.hud.tray.entries().stream().anyMatch(entry -> entry.state == HudTray.State.LOST));
-        assertEquals(-300L, LiveSnapshot.capture(f.engine, T0 + 6_000, null).net);
-        assertFalse(LiveSnapshot.capture(f.engine, T0 + 6_000, null).recent.isEmpty());
-        assertEquals(-300L, LedgerData.capture(f.engine, T0 + 6_000, null).net);
+        assertTrue(f.plugin.hud.tray.entries().stream().anyMatch(entry -> entry.state == Tray.State.LOST));
+        assertEquals(-300L, Live.capture(f.engine, T0 + 6_000, null).net);
+        assertFalse(Live.capture(f.engine, T0 + 6_000, null).recent.isEmpty());
+        assertEquals(-300L, Ledger.capture(f.engine, T0 + 6_000, null).net);
         assertFalse("a physical sink retains the existing basis fence",
             FixtureReads.correct(f.engine, loss.id(), Correction.IGNORE, "test"));
         assertTrue(FixtureReads.correct(f.engine, loss.id(), Correction.COST, "test"));

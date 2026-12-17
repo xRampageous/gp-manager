@@ -26,10 +26,10 @@ public class ReviewConfirmationEligibilityTest {
     }
 
     private static Transaction book(Engine engine, long at, int item, long quantity, int unit, boolean counted, boolean review) {
-        var row = new Transaction(at, review ? TransactionType.UNCERTAIN
-                        : quantity > 0 ? TransactionType.GAIN : TransactionType.CONSUMPTION,
+        var row = new Transaction(at, review ? Kind.UNCERTAIN
+                        : quantity > 0 ? Kind.GAIN : Kind.CONSUMPTION,
                 Context.GENERIC, "", "Review confirmation", counted,
-                List.of(new Flow(item, "Item " + item, quantity, unit, quantity * unit, PriceSource.GRAND_EXCHANGE)),
+                List.of(new Flow(item, "Item " + item, quantity, unit, quantity * unit, Quote.GRAND_EXCHANGE)),
                 review ? Confidence.UNCERTAIN : Confidence.CONFIRMED, "", null);
         engine.session().addTransaction(row, 500, false);
         return row;
@@ -107,30 +107,30 @@ public class ReviewConfirmationEligibilityTest {
         assertEquals(Correction.AUTO, second.correction());
     }
 
-    private static SidebarPanel panel(Engine engine, AtomicInteger saves) throws Exception {
+    private static Sidebar panel(Engine engine, AtomicInteger saves) throws Exception {
         var storage = new Persistence(null, null, null, null, engine) {
             @Override boolean scheduleSave() { saves.incrementAndGet(); return true; }
-            @Override SaveStatus saveStatus() { return SaveStatus.neverSaved(); }
+            @Override Status saveStatus() { return Status.neverSaved(); }
         };
         return SwingTestSupport.onEdt(() -> {
-            var panel = new SidebarPanel(engine, new GpManagerConfig() {}, null, null, storage);
+            var panel = new Sidebar(engine, new GpManagerConfig() {}, null, null, storage);
             panel.mutationOwner = Runnable::run;
             return panel;
         });
     }
 
-    private static void open(SidebarPanel panel, Transaction row, Decision decision) throws Exception {
+    private static void open(Sidebar panel, Transaction row, Decision decision) throws Exception {
         SwingTestSupport.onEdt(() -> {
             new LedgerController(panel).decide(row.id(), decision);
             return null;
         });
     }
 
-    private static void press(SidebarPanel panel, String button) throws Exception {
+    private static void press(Sidebar panel, String button) throws Exception {
         SwingTestSupport.onEdt(() -> { ShellProbe.pressSheet(panel.shell, button); return null; });
     }
 
-    private static void notApplied(SidebarPanel panel) throws Exception {
+    private static void notApplied(Sidebar panel) throws Exception {
         assertTrue(SwingTestSupport.onEdt(() -> ShellProbe.noticeText(panel.shell)).contains("Not applied"));
     }
 

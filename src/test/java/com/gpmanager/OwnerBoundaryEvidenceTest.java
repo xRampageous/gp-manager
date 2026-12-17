@@ -27,10 +27,10 @@ public class OwnerBoundaryEvidenceTest
         plugin.config = new GpManagerConfig() {};
         plugin.engine = new Engine(d -> Collections.emptyList(), new TransactionClassifier(), plugin.config);
         plugin.charges = new ChargeIntake(null, null, plugin.config, plugin.engine, null);
-        plugin.offers = new OfferSlots();
+        plugin.offers = new Slots();
         plugin.idle = new CharacterIdleTracker(null, new CharacterIdleModel());
-        plugin.targets = new InteractionContextTracker(null, plugin.engine, plugin.config);
-        plugin.containers = new SnapshotFactory(null, null);
+        plugin.targets = new Interactions(null, plugin.engine, plugin.config);
+        plugin.containers = new Snapshots(null, null);
         plugin.storage = new Persistence(null, null, null, null, plugin.engine)
         {
             @Override boolean isTrackingReady() { return false; }

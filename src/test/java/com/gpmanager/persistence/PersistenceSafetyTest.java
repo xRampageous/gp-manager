@@ -24,9 +24,9 @@ public class PersistenceSafetyTest
     @Rule
     public TemporaryFolder temporary = new TemporaryFolder();
 
-    private SavedState named(String name, long revision)
+    private Save named(String name, long revision)
     {
-        SavedState state = new SavedState(new Session(name, 1_000L, SessionMode.GENERAL), null, Collections.emptyList());
+        Save state = new Save(new Session(name, 1_000L, Mode.GENERAL), null, Collections.emptyList());
         state.setRevision(revision);
         return state;
     }
@@ -35,12 +35,12 @@ public class PersistenceSafetyTest
     public void resetFailureAfterPrimaryStillCommitsAndInvalidatesObsoleteBackup() throws Exception
     {
         Path directory = temporary.newFolder().toPath();
-        SessionRepository baseline = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), false);
+        Repository baseline = new Repository(new Gson(), FilepathTestSupport.root(directory), false);
         PersistenceProbe.save(baseline, named("Old history", 1L));
         PersistenceProbe.save(baseline, named("Older backup seed", 2L));
 
         AtomicInteger backupReplacements = new AtomicInteger();
-        SessionRepository failing = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), false)
+        Repository failing = new Repository(new Gson(), FilepathTestSupport.root(directory), false)
         {
             @Override
             void replaceFile(Filepath source, Filepath target) throws IOException
@@ -60,8 +60,8 @@ public class PersistenceSafetyTest
             }
         };
 
-        SavedState reset = named("Fresh reset", 3L);
-        SessionRepository.ReplaceOutcome outcome = PersistenceProbe.replaceStateDetailed(failing, reset);
+        Save reset = named("Fresh reset", 3L);
+        Repository.Outcome outcome = PersistenceProbe.replaceStateDetailed(failing, reset);
         assertTrue(outcome.isCommitted());
         assertEquals("Fresh reset", FixtureReads.currentSession(failing.load()).name());
         // Cleared data must not reappear via backup fallback.
@@ -70,12 +70,12 @@ public class PersistenceSafetyTest
         if (Files.exists(directory.resolve("sessions.backup.json")))
         {
             assertEquals("Fresh reset",
-                FixtureReads.currentSession(new SessionRepository(new Gson(), FilepathTestSupport.root(directory), false).load()).name());
+                FixtureReads.currentSession(new Repository(new Gson(), FilepathTestSupport.root(directory), false).load()).name());
         }
         else
         {
             assertEquals(null,
-                FixtureReads.currentSession(new SessionRepository(new Gson(), FilepathTestSupport.root(directory), false).load()));
+                FixtureReads.currentSession(new Repository(new Gson(), FilepathTestSupport.root(directory), false).load()));
         }
     }
 
@@ -83,7 +83,7 @@ public class PersistenceSafetyTest
     public void staleRevisionCannotOverwriteNewerDiskState() throws Exception
     {
         Path directory = temporary.newFolder().toPath();
-        SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), false);
+        Repository repository = new Repository(new Gson(), FilepathTestSupport.root(directory), false);
         assertTrue(PersistenceProbe.save(repository, named("First", 1L)));
         assertTrue(PersistenceProbe.save(repository, named("Second", 2L)));
         assertFalse(PersistenceProbe.save(repository, named("Stale", 1L)));
@@ -94,15 +94,15 @@ public class PersistenceSafetyTest
     public void staleDestructiveResetIsRefusedNotRebased() throws Exception
     {
         Path directory = temporary.newFolder().toPath();
-        SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), false);
+        Repository repository = new Repository(new Gson(), FilepathTestSupport.root(directory), false);
         assertTrue(PersistenceProbe.save(repository, named("First", 1L)));
         assertTrue(PersistenceProbe.save(repository, named("Second", 2L)));
         String before = Files.readString(directory.resolve("sessions.json"));
 
         // Reset fenced on base 1 while disk is at 2: CONFLICT, disk untouched, revision not advanced.
-        SessionRepository.ReplaceOutcome outcome = repository.replaceStateDetailed(
+        Repository.Outcome outcome = repository.replaceStateDetailed(
             new WriteIntent(null, repository.generation, 1L, named("Reset", 2L), null));
-        assertEquals(SessionRepository.ReplaceOutcome.Kind.CONFLICT, outcome.kind);
+        assertEquals(Repository.Outcome.Kind.CONFLICT, outcome.kind);
         assertFalse(outcome.isCommitted());
         assertEquals(before, Files.readString(directory.resolve("sessions.json")));
         assertEquals("Second", FixtureReads.currentSession(repository.load()).name());
@@ -124,32 +124,32 @@ public class PersistenceSafetyTest
     public void twoWritersFromSameBaseCannotBothCommit() throws Exception
     {
         Path directory = temporary.newFolder().toPath();
-        SessionRepository first = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), false);
+        Repository first = new Repository(new Gson(), FilepathTestSupport.root(directory), false);
         assertTrue(PersistenceProbe.save(first, named("Shared", 10L)));
         long base = first.load().revision;
         assertEquals(10L, base);
 
-        SessionRepository writerA = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), false);
+        Repository writerA = new Repository(new Gson(), FilepathTestSupport.root(directory), false);
         writerA.load();
-        SessionRepository writerB = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), false);
+        Repository writerB = new Repository(new Gson(), FilepathTestSupport.root(directory), false);
         writerB.load();
 
-        SavedState a = named("From A", 11L);
-        SavedState b = named("From B", 11L);
+        Save a = named("From A", 11L);
+        Save b = named("From B", 11L);
         WriteIntent intentA = new WriteIntent(null, writerA.generation, base, a, null);
         WriteIntent intentB = new WriteIntent(null, writerB.generation, base, b, null);
 
         assertTrue(writerA.save(intentA));
         assertFalse("Second writer must lose the CAS race", writerB.save(intentB));
-        assertEquals("From A", FixtureReads.currentSession(new SessionRepository(new Gson(), FilepathTestSupport.root(directory), false).load()).name());
+        assertEquals("From A", FixtureReads.currentSession(new Repository(new Gson(), FilepathTestSupport.root(directory), false).load()).name());
     }
 
     @Test
     public void heldAccountLockRefusesSaveAndReplaceUntilReleased() throws Exception
     {
         Path root = temporary.newFolder().toPath();
-        SessionRepository store = new SessionRepository(new Gson(), FilepathTestSupport.root(root), true);
-        TrackingIdentity alice = new TrackingIdentity("rsprofile.alice", TrackingIdentity.ACCOUNT_HASH_INVALID);
+        Repository store = new Repository(new Gson(), FilepathTestSupport.root(root), true);
+        Identity alice = new Identity("rsprofile.alice", -1);
         store.bindIdentity(alice);
         assertTrue(PersistenceProbe.save(store, named("Alice-1", 1L)));
         Path primary = FilepathTestSupport.path(store.dataDir().joinSegment("sessions.json"));
@@ -175,16 +175,16 @@ public class PersistenceSafetyTest
     public void queuedWriteKeepsImmutableAccountDestinationAfterSwitch() throws Exception
     {
         Path root = temporary.newFolder().toPath();
-        SessionRepository store = new SessionRepository(new Gson(), FilepathTestSupport.root(root), true);
-        TrackingIdentity alice = new TrackingIdentity("rsprofile.alice", TrackingIdentity.ACCOUNT_HASH_INVALID);
-        TrackingIdentity bob = new TrackingIdentity("rsprofile.bob", TrackingIdentity.ACCOUNT_HASH_INVALID);
+        Repository store = new Repository(new Gson(), FilepathTestSupport.root(root), true);
+        Identity alice = new Identity("rsprofile.alice", -1);
+        Identity bob = new Identity("rsprofile.bob", -1);
 
         store.bindIdentity(alice);
         assertTrue(PersistenceProbe.save(store, named("Alice-1", 1L)));
         long aliceBase = store.revision;
         long aliceGeneration = store.generation;
 
-        SavedState pending = named("Alice-pending", aliceBase + 1L);
+        Save pending = named("Alice-pending", aliceBase + 1L);
         WriteIntent aliceIntent = new WriteIntent(alice, aliceGeneration, aliceBase, pending, null);
 
         store.bindIdentity(bob);
@@ -202,7 +202,7 @@ public class PersistenceSafetyTest
     public void writerSurvivesShutdownThenRestart() throws Exception
     {
         Path directory = temporary.newFolder().toPath();
-        SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), false);
+        Repository repository = new Repository(new Gson(), FilepathTestSupport.root(directory), false);
         PersistenceWriter writer = new PersistenceWriter(repository);
 
         writer.submit(new WriteIntent(null,
@@ -228,7 +228,7 @@ public class PersistenceSafetyTest
     public void orderedWriterCoalescesAndIgnoresStaleSnapshots() throws Exception
     {
         Path directory = temporary.newFolder().toPath();
-        SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), false);
+        Repository repository = new Repository(new Gson(), FilepathTestSupport.root(directory), false);
         ExecutorService sameThread = Executors.newSingleThreadExecutor();
         PersistenceWriter writer = new PersistenceWriter(repository, sameThread);
 
@@ -238,7 +238,7 @@ public class PersistenceSafetyTest
         assertTrue(writer.flush(Duration.ofSeconds(5)));
         assertEquals("New", FixtureReads.currentSession(repository.load()).name());
         assertEquals(2L, writer.appliedRevision());
-        assertEquals(SaveStatus.State.OK, writer.status().state);
+        assertEquals(Status.State.OK, writer.status().state);
 
         long base = repository.revision;
         writer.submit(new WriteIntent(null, generation, base, named("Stale again", 1L), null));
@@ -251,7 +251,7 @@ public class PersistenceSafetyTest
     public void shutdownPreservesPreviouslyQueuedDetachedSnapshot() throws Exception
     {
         Path directory = temporary.newFolder().toPath();
-        SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), false);
+        Repository repository = new Repository(new Gson(), FilepathTestSupport.root(directory), false);
         PersistenceWriter writer = new PersistenceWriter(
             repository,
             Executors.newSingleThreadExecutor());
@@ -263,6 +263,6 @@ public class PersistenceSafetyTest
             writer.flush(Duration.ofSeconds(5)));
         writer.shutdown(Duration.ofSeconds(5));
         assertEquals("Shutdown save", FixtureReads.currentSession(repository.load()).name());
-        assertNotEquals(SaveStatus.State.NEVER_SAVED, writer.status().state);
+        assertNotEquals(Status.State.NEVER_SAVED, writer.status().state);
     }
 }

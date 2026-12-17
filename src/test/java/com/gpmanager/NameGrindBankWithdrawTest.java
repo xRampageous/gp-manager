@@ -61,7 +61,7 @@ public class NameGrindBankWithdrawTest
                 String name = id == DIVINE ? "Divine bastion potion(4)"
                     : id == ANGLER ? "Anglerfish" : "Item " + id;
                 flows.add(new Flow(id, name, quantity, unit, quantity * unit,
-                    PriceSource.GRAND_EXCHANGE));
+                    Quote.GRAND_EXCHANGE));
             });
             return flows;
         }, new TransactionClassifier(), config);
@@ -85,7 +85,7 @@ public class NameGrindBankWithdrawTest
             engine.session().transactions().size());
         Transaction row = engine.session().transactions().get(0);
         assertNotNull("the withdrawal settles", row);
-        assertEquals("a withdrawal is ownership movement", TransactionType.TRANSFER, row.type());
+        assertEquals("a withdrawal is ownership movement", Kind.TRANSFER, row.type());
         assertEquals("Bank transfer", row.note());
         assertFalse("a withdrawal is never counted", row.counts());
         assertEquals("income", 0L, engine.metrics(now).income);

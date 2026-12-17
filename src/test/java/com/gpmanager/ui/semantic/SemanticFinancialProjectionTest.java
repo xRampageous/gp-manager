@@ -114,12 +114,12 @@ public class SemanticFinancialProjectionTest
     public void mixedGainAndCostActionStaysAdditiveContributionTruth()
     {
         Transaction alchemy = new Transaction(T0 + 1_000L,
-            TransactionType.CONSUMPTION, Context.GENERIC, "", "Vorkath", true,
+            Kind.CONSUMPTION, Context.GENERIC, "", "Vorkath", true,
             Arrays.asList(
-                new Flow(NATURE, "Nature rune", -1L, 100, -100L, PriceSource.GRAND_EXCHANGE),
-                new Flow(995, "Coins", 120L, 1, 120L, PriceSource.FACE_VALUE)),
+                new Flow(NATURE, "Nature rune", -1L, 100, -100L, Quote.GRAND_EXCHANGE),
+                new Flow(995, "Coins", 120L, 1, 120L, Quote.FACE_VALUE)),
             Confidence.CONFIRMED, "High alchemy", null);
-        alchemy.setAction(ActionKind.CAST);
+        alchemy.setAction(Verb.CAST);
 
         Semantics.Result result = capture(alchemy);
         assertEquals("a mixed action never collapses into one cost composite", 2, result.groups.size());
@@ -143,8 +143,8 @@ public class SemanticFinancialProjectionTest
     public void estimatedChargeCastsAreChargeUseAndSpellsStaySupplies()
     {
         Transaction estimate = estimatedCharge(T0 + 1_000L, "Trident of the Seas",
-            new Flow(DEATH, "Death rune", -1L, 100, -100L, PriceSource.GRAND_EXCHANGE),
-            new Flow(CHAOS, "Chaos rune", -1L, 50, -50L, PriceSource.GRAND_EXCHANGE));
+            new Flow(DEATH, "Death rune", -1L, 100, -100L, Quote.GRAND_EXCHANGE),
+            new Flow(CHAOS, "Chaos rune", -1L, 50, -50L, Quote.GRAND_EXCHANGE));
 
         Semantics.Result result =
             capture(estimate, exactCast(T0 + 2_000L, "Ice Barrage", 1, 1, 1));
@@ -159,8 +159,8 @@ public class SemanticFinancialProjectionTest
         assertFalse("an ordinary spell is a supply, never a charge", spell.charge);
 
         Semantics.Group measured = named(capture(measuredCharge(
-            T0 + 3_000L, ActionKind.CAST, "Trident of the swamp",
-            new Flow(DEATH, "Death rune", -1L, 100, -100L, PriceSource.GRAND_EXCHANGE))).groups,
+            T0 + 3_000L, Verb.CAST, "Trident of the swamp",
+            new Flow(DEATH, "Death rune", -1L, 100, -100L, Quote.GRAND_EXCHANGE))).groups,
             "Death rune");
         assertNotNull(measured);
         assertTrue("a measured charge spend is charge use", measured.charge);
@@ -170,7 +170,7 @@ public class SemanticFinancialProjectionTest
     public void estimatedScytheChargeWearsTheSpentComponent()
     {
         Transaction estimate = estimatedCharge(T0 + 1_000L, "Scythe of vitur",
-            new Flow(BLOOD, "Blood rune", -2L, 100, -200L, PriceSource.GRAND_EXCHANGE));
+            new Flow(BLOOD, "Blood rune", -2L, 100, -200L, Quote.GRAND_EXCHANGE));
 
         Semantics.Group charge = named(capture(estimate).groups, "Scythe of vitur");
         assertNotNull(charge);
@@ -185,8 +185,8 @@ public class SemanticFinancialProjectionTest
         // Owner live 2026-10-14: the sailors' amulet's cast spends law and water runes; no single
         // component is "what it spent", so the row wears the amulet itself.
         Transaction estimate = estimatedCharge(T0 + 1_000L, "Sailors' amulet",
-            new Flow(ItemID.LAWRUNE, "Law rune", -1L, 100, -10L, PriceSource.GRAND_EXCHANGE),
-            new Flow(WATER, "Water rune", -10L, 4, -4L, PriceSource.GRAND_EXCHANGE));
+            new Flow(ItemID.LAWRUNE, "Law rune", -1L, 100, -10L, Quote.GRAND_EXCHANGE),
+            new Flow(WATER, "Water rune", -10L, 4, -4L, Quote.GRAND_EXCHANGE));
 
         Semantics.Group charge = named(capture(estimate).groups, "Sailors' amulet");
         assertNotNull(charge);
@@ -199,11 +199,11 @@ public class SemanticFinancialProjectionTest
     public void aPaidFeeIsOneRowNamedByItsNote()
     {
         // Retired boat recovery, kept for save compat: a FEE row reads "Recovered Junior Jim", value only.
-        Transaction fee = new Transaction(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC,
+        Transaction fee = new Transaction(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC,
             "Recovered Junior Jim", "General", true,
-            Collections.singletonList(new Flow(995, "Coins", -4_500L, 1, -4_500L, PriceSource.FACE_VALUE)),
+            Collections.singletonList(new Flow(995, "Coins", -4_500L, 1, -4_500L, Quote.FACE_VALUE)),
             Confidence.CONFIRMED, "Recovered Junior Jim", null);
-        fee.setAction(ActionKind.FEE);
+        fee.setAction(Verb.FEE);
 
         Semantics.Group row = named(capture(fee).groups, "Recovered Junior Jim");
         assertNotNull(row);
@@ -218,7 +218,7 @@ public class SemanticFinancialProjectionTest
     public void eyeEstimateBooksTheDemonTearRowItsCheckWould()
     {
         Transaction estimate = estimatedCharge(T0 + 1_000L, "Eye of Ayak",
-            new Flow(ItemID.DEMON_TEAR, "Demon tear", -1L, 249, -249L, PriceSource.GRAND_EXCHANGE));
+            new Flow(ItemID.DEMON_TEAR, "Demon tear", -1L, 249, -249L, Quote.GRAND_EXCHANGE));
 
         Semantics.Group tear = named(capture(estimate).groups, "Demon tear");
         assertNotNull(tear);
@@ -236,9 +236,9 @@ public class SemanticFinancialProjectionTest
     public void bloodFuryIsOneBloodFuryChargeRow()
     {
         Transaction estimate = estimatedCharge(T0 + 1_000L, "Blood fury",
-            new Flow(ItemID.BLOOD_SHARD, "Blood shard", -1L, 12, -12L, PriceSource.GRAND_EXCHANGE));
-        Transaction measured = measuredCharge(T0 + 2_000L, ActionKind.CAST, "Blood fury",
-            new Flow(ItemID.BLOOD_SHARD, "Blood shard", -1L, 12, -12L, PriceSource.GRAND_EXCHANGE));
+            new Flow(ItemID.BLOOD_SHARD, "Blood shard", -1L, 12, -12L, Quote.GRAND_EXCHANGE));
+        Transaction measured = measuredCharge(T0 + 2_000L, Verb.CAST, "Blood fury",
+            new Flow(ItemID.BLOOD_SHARD, "Blood shard", -1L, 12, -12L, Quote.GRAND_EXCHANGE));
         for (Transaction receipt : new Transaction[] {estimate, measured})
         {
             Semantics.Group fury = named(capture(receipt).groups, "Blood fury");
@@ -274,10 +274,10 @@ public class SemanticFinancialProjectionTest
     @Test
     public void anOpenedKeyIsOneRowWithItsLootNet()
     {
-        Transaction open = new Transaction(T0 + 1_000L, TransactionType.GAIN, Context.GENERIC, "", "Chest", true,
+        Transaction open = new Transaction(T0 + 1_000L, Kind.GAIN, Context.GENERIC, "", "Chest", true,
             Arrays.asList(
-                new Flow(ItemID.CRYSTAL_KEY, "Crystal key", -1L, 0, 0L, PriceSource.DEFERRED_CLAIM),
-                new Flow(ItemID.DIAMOND, "Diamond", 1L, 2_000, 2_000L, PriceSource.GRAND_EXCHANGE)),
+                new Flow(ItemID.CRYSTAL_KEY, "Crystal key", -1L, 0, 0L, Quote.DEFERRED_CLAIM),
+                new Flow(ItemID.DIAMOND, "Diamond", 1L, 2_000, 2_000L, Quote.GRAND_EXCHANGE)),
             Confidence.CONFIRMED, "Exact fixture", null);
 
         Semantics.Result result = capture(open);
@@ -294,9 +294,9 @@ public class SemanticFinancialProjectionTest
     @Test
     public void toxicBlowpipeIsContextAndTheResourcesAreTheFinancialRows()
     {
-        Transaction blowpipe = measuredCharge(T0 + 1_000L, ActionKind.FIRE, "Toxic blowpipe",
-            new Flow(11230, "Dragon dart", -2L, 100, -200L, PriceSource.GRAND_EXCHANGE),
-            new Flow(12934, "Zulrah's scales", -1L, 110, -110L, PriceSource.GRAND_EXCHANGE));
+        Transaction blowpipe = measuredCharge(T0 + 1_000L, Verb.FIRE, "Toxic blowpipe",
+            new Flow(11230, "Dragon dart", -2L, 100, -200L, Quote.GRAND_EXCHANGE),
+            new Flow(12934, "Zulrah's scales", -1L, 110, -110L, Quote.GRAND_EXCHANGE));
 
         Semantics.Result result = capture(blowpipe);
         assertEquals(2, result.groups.size());
@@ -325,10 +325,10 @@ public class SemanticFinancialProjectionTest
     @Test
     public void tridentMeasuredSpendUsesTheSameResourceLaw()
     {
-        Transaction trident = measuredCharge(T0 + 1_000L, ActionKind.CAST, "Trident of the swamp",
-            new Flow(DEATH, "Death rune", -1L, 100, -100L, PriceSource.GRAND_EXCHANGE),
-            new Flow(CHAOS, "Chaos rune", -1L, 50, -50L, PriceSource.GRAND_EXCHANGE),
-            new Flow(566, "Soul rune", -1L, 100, -100L, PriceSource.GRAND_EXCHANGE));
+        Transaction trident = measuredCharge(T0 + 1_000L, Verb.CAST, "Trident of the swamp",
+            new Flow(DEATH, "Death rune", -1L, 100, -100L, Quote.GRAND_EXCHANGE),
+            new Flow(CHAOS, "Chaos rune", -1L, 50, -50L, Quote.GRAND_EXCHANGE),
+            new Flow(566, "Soul rune", -1L, 100, -100L, Quote.GRAND_EXCHANGE));
 
         Semantics.Result result = capture(trident);
         assertEquals(3, result.groups.size());
@@ -349,10 +349,10 @@ public class SemanticFinancialProjectionTest
     @Test
     public void measuredResourceUseUpdatesOneLivingResourceGroup()
     {
-        Transaction first = measuredCharge(T0 + 1_000L, ActionKind.FIRE, "Toxic blowpipe",
-            new Flow(12934, "Zulrah's scales", -1L, 110, -110L, PriceSource.GRAND_EXCHANGE));
-        Transaction second = measuredCharge(T0 + 2_000L, ActionKind.FIRE, "Toxic blowpipe",
-            new Flow(12934, "Zulrah's scales", -1L, 110, -110L, PriceSource.GRAND_EXCHANGE));
+        Transaction first = measuredCharge(T0 + 1_000L, Verb.FIRE, "Toxic blowpipe",
+            new Flow(12934, "Zulrah's scales", -1L, 110, -110L, Quote.GRAND_EXCHANGE));
+        Transaction second = measuredCharge(T0 + 2_000L, Verb.FIRE, "Toxic blowpipe",
+            new Flow(12934, "Zulrah's scales", -1L, 110, -110L, Quote.GRAND_EXCHANGE));
 
         Semantics.Result result = capture(first, second);
         assertEquals("repeated matching resource use is one living row", 1, result.groups.size());
@@ -367,11 +367,11 @@ public class SemanticFinancialProjectionTest
     public void unpricedSupplyStaysInCostsSuppliesIncompleteAndNotReview()
     {
         Transaction unpriced = new Transaction(T0 + 1_000L,
-            TransactionType.CONSUMPTION, Context.GENERIC, "", "Vorkath", true,
+            Kind.CONSUMPTION, Context.GENERIC, "", "Vorkath", true,
             Collections.singletonList(
-                new Flow(385, "Shark", -1L, 0, 0L, PriceSource.UNPRICED)),
+                new Flow(385, "Shark", -1L, 0, 0L, Quote.UNPRICED)),
             Confidence.CONFIRMED, "Exact food fixture", null);
-        unpriced.setAction(ActionKind.EAT);
+        unpriced.setAction(Verb.EAT);
 
         Semantics.Result result = capture(unpriced);
         assertEquals(1, result.groups.size());
@@ -388,7 +388,7 @@ public class SemanticFinancialProjectionTest
     public void reviewRequiredTransactionsStayTheirOwnGroups()
     {
         Transaction review = new Transaction(T0 + 1_000L,
-            TransactionType.UNCERTAIN, Context.GENERIC, "", "Vorkath", true,
+            Kind.UNCERTAIN, Context.GENERIC, "", "Vorkath", true,
             Collections.singletonList(new Flow(777, "Unknown rune", -1L, 0, 0L)),
             Confidence.UNCERTAIN, "Awaiting a decision", null);
         Transaction normal = consumed(T0 + 2_000L, "Shark", 385, -1L, 950, -950L);
@@ -420,7 +420,7 @@ public class SemanticFinancialProjectionTest
     public void aPlantingIsPerItemRowsNotAnUnnamedUsedBundle()
     {
         Transaction withPayment = planting(T0 + 1_000L, new Flow(3004, "White berries", -10L, 653, -6_530L,
-            PriceSource.GRAND_EXCHANGE));
+            Quote.GRAND_EXCHANGE));
         Transaction alone = planting(T0 + 2_000L);
 
         Semantics.Result result = capture(withPayment, alone);
@@ -441,13 +441,13 @@ public class SemanticFinancialProjectionTest
     private static Transaction planting(long at, Flow... extra)
     {
         List<Flow> flows = new ArrayList<>();
-        flows.add(new Flow(31_481, "Camphor sapling", -1L, 7_507, -7_507L, PriceSource.GRAND_EXCHANGE));
+        flows.add(new Flow(31_481, "Camphor sapling", -1L, 7_507, -7_507L, Quote.GRAND_EXCHANGE));
         flows.addAll(Arrays.asList(extra));
-        flows.add(new Flow(5350, "Empty plant pot", 1L, 8, 8L, PriceSource.GRAND_EXCHANGE));
-        Transaction transaction = new Transaction(at, TransactionType.CONSUMPTION,
+        flows.add(new Flow(5350, "Empty plant pot", 1L, 8, 8L, Quote.GRAND_EXCHANGE));
+        Transaction transaction = new Transaction(at, Kind.CONSUMPTION,
             Context.GENERIC, "", "General", true, flows, Confidence.CONFIRMED,
             "Exact fixture", null);
-        transaction.setAction(ActionKind.SUPPLIES);
+        transaction.setAction(Verb.SUPPLIES);
         return transaction;
     }
 
@@ -473,7 +473,7 @@ public class SemanticFinancialProjectionTest
     private static Transaction exactCast(long at, String name, int deathQty, int chaosQty, int waterQty)
     {
         Transaction transaction = castFlows(at, deathQty, chaosQty, waterQty);
-        transaction.setActionLabel(ActionLabel.of(name));
+        transaction.setActionLabel(Label.of(name));
         return transaction;
     }
 
@@ -484,37 +484,37 @@ public class SemanticFinancialProjectionTest
 
     private static Transaction bloodGenericCast(long at)
     {
-        Transaction transaction = new Transaction(at, TransactionType.CONSUMPTION,
+        Transaction transaction = new Transaction(at, Kind.CONSUMPTION,
             Context.GENERIC, "", "Vorkath", true, Arrays.asList(
                 rune(DEATH, "Death rune", -1L),
                 rune(BLOOD, "Blood rune", -1L),
                 rune(WATER, "Water rune", -1L)),
             Confidence.CONFIRMED, "Exact fixture", null);
-        transaction.setAction(ActionKind.CAST);
+        transaction.setAction(Verb.CAST);
         return transaction;
     }
 
     private static Transaction castFlows(long at, int deathQty, int chaosQty, int waterQty)
     {
-        Transaction transaction = new Transaction(at, TransactionType.CONSUMPTION,
+        Transaction transaction = new Transaction(at, Kind.CONSUMPTION,
             Context.GENERIC, "", "Vorkath", true, Arrays.asList(
                 rune(DEATH, "Death rune", -deathQty),
                 rune(CHAOS, "Chaos rune", -chaosQty),
                 rune(WATER, "Water rune", -waterQty)),
             Confidence.CONFIRMED, "Exact fixture", null);
-        transaction.setAction(ActionKind.CAST);
+        transaction.setAction(Verb.CAST);
         return transaction;
     }
 
     private static Flow rune(int id, String name, long quantity)
     {
         int unit = id == DEATH ? 100 : id == CHAOS ? 50 : id == BLOOD ? 200 : 30;
-        return new Flow(id, name, quantity, unit, quantity * unit, PriceSource.GRAND_EXCHANGE);
+        return new Flow(id, name, quantity, unit, quantity * unit, Quote.GRAND_EXCHANGE);
     }
 
-    private static Transaction measuredCharge(long at, ActionKind kind, String weapon, Flow... flows)
+    private static Transaction measuredCharge(long at, Verb kind, String weapon, Flow... flows)
     {
-        Transaction transaction = new Transaction(at, TransactionType.CONSUMPTION,
+        Transaction transaction = new Transaction(at, Kind.CONSUMPTION,
             Context.GENERIC, "Measured charge spend \u00b7 " + weapon, "Vorkath", true,
             Arrays.asList(flows), Confidence.CONFIRMED,
             "Measured Check difference for " + weapon + ".", null);
@@ -524,10 +524,10 @@ public class SemanticFinancialProjectionTest
 
     private static Transaction estimatedCharge(long at, String weapon, Flow... flows)
     {
-        Transaction transaction = new Transaction(at, TransactionType.CONSUMPTION,
+        Transaction transaction = new Transaction(at, Kind.CONSUMPTION,
             Context.GENERIC, "Estimated charge use \u00b7 " + weapon, "Vorkath", true,
             Arrays.asList(flows), Confidence.LIKELY, "Estimated", null);
-        transaction.setAction(ActionKind.CAST);
+        transaction.setAction(Verb.CAST);
         return transaction;
     }
 
@@ -535,21 +535,21 @@ public class SemanticFinancialProjectionTest
     {
         List<Flow> flows = new ArrayList<>();
         flows.add(new Flow(ItemID.PICKPOCKET_COIN_POUCH_ELF, "Coin pouch", quantity, 0, 0L,
-            PriceSource.DEFERRED_CLAIM));
+            Quote.DEFERRED_CLAIM));
         if (coins > 0L)
         {
-            flows.add(new Flow(995, "Coins", coins, 1, coins, PriceSource.FACE_VALUE));
+            flows.add(new Flow(995, "Coins", coins, 1, coins, Quote.FACE_VALUE));
         }
-        return new Transaction(at, TransactionType.GAIN, Context.GENERIC, "", "Pickpocket", true, flows,
+        return new Transaction(at, Kind.GAIN, Context.GENERIC, "", "Pickpocket", true, flows,
             Confidence.CONFIRMED, "Exact fixture", null);
     }
 
     private static Transaction consumed(long at, String name, int itemId, long quantity,
         int unitPrice, long value)
     {
-        return new Transaction(at, TransactionType.CONSUMPTION, Context.GENERIC,
+        return new Transaction(at, Kind.CONSUMPTION, Context.GENERIC,
             "", "Vorkath", true, Collections.singletonList(
-                new Flow(itemId, name, quantity, unitPrice, value, PriceSource.GRAND_EXCHANGE)),
+                new Flow(itemId, name, quantity, unitPrice, value, Quote.GRAND_EXCHANGE)),
             Confidence.CONFIRMED, "Exact fixture", null);
     }
 }

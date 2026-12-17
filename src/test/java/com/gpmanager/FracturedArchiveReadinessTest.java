@@ -43,7 +43,7 @@ public class FracturedArchiveReadinessTest {
             new Class<?>[]{ItemContainer.class},(p,m,a)->"getItems".equals(m.getName())?items:null);
         Probe plugin=new Probe();
         Fixture() {
-            engine.session().mode=SessionMode.AUTO;
+            engine.session().mode=Mode.AUTO;
             plugin.engine=engine; plugin.config=ReviewFixesTest.CONFIG;
             plugin.client=(Client)Proxy.newProxyInstance(Client.class.getClassLoader(),new Class<?>[]{Client.class},
                 (p,m,a)->"isClientThread".equals(m.getName())?true:
@@ -53,9 +53,9 @@ public class FracturedArchiveReadinessTest {
                     "getItemContainer".equals(m.getName())&&((int)a[0])==InventoryID.TFA_CHESTS?chest:
                     "getWidget".equals(m.getName())&&a.length==1&&((int)a[0])==InterfaceID.TfaHud.UNIVERSE&&visible?raidHud:null);
             plugin.lookup=new ItemLookup(null);
-            plugin.containers=new SnapshotFactory(plugin.client,null);
-            plugin.valuation=new Valuation(plugin.config,id->null,(id,active)->100, id -> false, Valuation.Economy.NORMAL);
-            plugin.hud=new HudBuilder(plugin.config,null);
+            plugin.containers=new Snapshots(plugin.client,null);
+            plugin.valuation=new Prices(plugin.config,id->null,(id,active)->100, id -> false, Prices.Economy.NORMAL);
+            plugin.hud=new Builder(plugin.config,null);
             plugin.activity=new ActivityDetector(plugin.config,engine);
         }
         void observe() { plugin.onLootReceived(new LootReceived(RAID,0,LootRecordType.EVENT,
@@ -86,7 +86,7 @@ public class FracturedArchiveReadinessTest {
         assertEquals(0,f.engine.metrics(T0).net);
         assertTrue(f.engine.session().transactions().isEmpty());
         assertEquals(1,f.plugin.hud.tray.entries().size());
-        assertEquals(HudTray.State.PENDING,f.plugin.hud.tray.entries().get(0).state);
+        assertEquals(Tray.State.PENDING,f.plugin.hud.tray.entries().get(0).state);
         assertEquals(50,f.plugin.hud.tray.entries().get(0).quantity);
     }
     @Test public void inventoryClaimConsumesItsPreviewWithoutCountingTwice() {
@@ -95,7 +95,7 @@ public class FracturedArchiveReadinessTest {
         assertNotNull(receipt); f.plugin.transactionBooked(receipt,T0+600);
         assertEquals(5_000,f.engine.metrics(T0+600).net);
         assertEquals(1,f.plugin.hud.tray.entries().size());
-        assertEquals(HudTray.State.CLAIMED,f.plugin.hud.tray.entries().get(0).state);
+        assertEquals(Tray.State.CLAIMED,f.plugin.hud.tray.entries().get(0).state);
         assertEquals(50,f.plugin.hud.tray.entries().get(0).quantity);
         assertNull(f.settle(Map.of(SHARD,50L)));
     }
@@ -154,7 +154,7 @@ public class FracturedArchiveReadinessTest {
         f.hidden=false;
         f.plugin.activity=new ActivityDetector(new GpManagerConfig(){@Override public boolean autoActivityDetection(){return false;}},f.engine);
         f.plugin.raidActivity(); assertEquals("Mining",f.engine.session().activity());
-        f.engine.session().mode=SessionMode.GENERAL;
+        f.engine.session().mode=Mode.GENERAL;
         f.plugin.activity=new ActivityDetector(f.plugin.config,f.engine); f.plugin.raidActivity();
         assertEquals("Mining",f.engine.session().activity());
     }
@@ -175,7 +175,7 @@ public class FracturedArchiveReadinessTest {
     @Test public void aSavedBankAllClaimSurvivesReloadWithoutRebooking() {
         Fixture f=new Fixture(); f.observe(); f.plugin.bankAll(InterfaceID.TFA_CHESTS); f.shrink(0);
         assertEquals(5_000,f.engine.metrics(T0+1200).net);
-        SavedState saved=f.engine.savedState(); f.engine.restore(saved,T0+1200);
+        Save saved=f.engine.savedState(); f.engine.restore(saved,T0+1200);
         f.plugin.chestChanged(InventoryID.TFA_CHESTS,f.chest);
         assertEquals(5_000,f.engine.metrics(T0+1200).net);
         assertEquals(1,f.engine.session().transactions().size());

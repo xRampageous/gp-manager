@@ -26,8 +26,8 @@ public class HudSizingTest
     public void fitShortensWithOneEllipsisAndLeavesShortTextAlone()
     {
         FontMetrics metrics = G.getFontMetrics(FontManager.getRunescapeFont());
-        assertEquals("Logs ×4", HudOverlay.fit(metrics, "Logs ×4", 200));
-        String cut = HudOverlay.fit(metrics, "Superior dragon bones ×2", 60);
+        assertEquals("Logs ×4", Hud.fit(metrics, "Logs ×4", 200));
+        String cut = Hud.fit(metrics, "Superior dragon bones ×2", 60);
         assertTrue(cut, cut.endsWith("…"));
         assertTrue(metrics.stringWidth(cut) <= 60);
     }
@@ -37,10 +37,10 @@ public class HudSizingTest
     public void aLongNameShortensButKeepsItsCount()
     {
         GpManagerConfig config = config(true);
-        HudBuilder builder = new HudBuilder(config, null);
-        HudOverlay overlay = new HudOverlay(builder, config);
-        builder.tray.booked(receipt(NOW, TransactionType.LOOT, flow(21817, "Bracelet of ethereum (uncharged)", 2L, 90_000)), NOW, NOW);
-        builder.tray.booked(receipt(NOW + 1L, TransactionType.LOOT, flow(1, "An extraordinarily long item name that "
+        Builder builder = new Builder(config, null);
+        Hud overlay = new Hud(builder, config);
+        builder.tray.booked(receipt(NOW, Kind.LOOT, flow(21817, "Bracelet of ethereum (uncharged)", 2L, 90_000)), NOW, NOW);
+        builder.tray.booked(receipt(NOW + 1L, Kind.LOOT, flow(1, "An extraordinarily long item name that "
             + "would never fit any sensible overlay", 3L, 10)), NOW + 1L, NOW + 1L);
         builder.update(grind(46L, null), f -> true, NOW + 10L);
         overlay.render(G);
@@ -64,14 +64,14 @@ public class HudSizingTest
     public void autoWidthHugsContentAndStopsAtTheCeiling()
     {
         GpManagerConfig config = config(true);
-        HudBuilder builder = new HudBuilder(config, null);
-        HudOverlay overlay = new HudOverlay(builder, config);
+        Builder builder = new Builder(config, null);
+        Hud overlay = new Hud(builder, config);
         builder.update(grind(46L, null), f -> true, NOW);
         Dimension resting = overlay.render(G);
         assertTrue("short content leaves room below the ceiling", resting.width < config.hudMaxWidth());
-        assertTrue(resting.width >= HudOverlay.MIN_WIDTH);
+        assertTrue(resting.width >= Hud.MIN_WIDTH);
 
-        builder.tray.booked(receipt(NOW, TransactionType.LOOT, flow(1, "An extraordinarily long item name that "
+        builder.tray.booked(receipt(NOW, Kind.LOOT, flow(1, "An extraordinarily long item name that "
             + "would never fit any sensible overlay", 1L, 10)), NOW, NOW);
         builder.update(grind(46L, null), f -> true, NOW + 10L);
         assertEquals("long rows stop at Max width and shorten instead", config.hudMaxWidth(), overlay.render(G).width);
@@ -82,8 +82,8 @@ public class HudSizingTest
     public void theRateSharesTheNetLineWhenItFits()
     {
         GpManagerConfig config = config(true);
-        HudBuilder builder = new HudBuilder(config, null);
-        HudOverlay overlay = new HudOverlay(builder, config);
+        Builder builder = new Builder(config, null);
+        Hud overlay = new Hud(builder, config);
         builder.update(grind(-3_800L, 5_000_000L), f -> true, NOW);
         assertTrue("room to spare", overlay.render(G).width < config.hudMaxWidth());
         assertEquals("no line of its own", 0, overlay.moneyY[3]);
@@ -93,16 +93,16 @@ public class HudSizingTest
     public void tickingDigitsNeverWobbleTheWidth()
     {
         GpManagerConfig config = config(true);
-        HudBuilder builder = new HudBuilder(config, null);
-        HudOverlay overlay = new HudOverlay(builder, config);
+        Builder builder = new Builder(config, null);
+        Hud overlay = new Hud(builder, config);
         builder.interaction("Ancient Wyvern of the Long Tail", true);
         Engine engine = HudBuilderTest.engine();
         engine.startCustom("Vorkath", NOW);
-        builder.update(LiveSnapshot.capture(engine, NOW + 11_000L, null),
+        builder.update(Live.capture(engine, NOW + 11_000L, null),
             f -> true, NOW + 11_000L);
         int narrowDigits = overlay.render(G).width;
-        assertTrue("the title needs more than the minimum", narrowDigits > HudOverlay.MIN_WIDTH);
-        builder.update(LiveSnapshot.capture(engine, NOW + 18_000L, null),
+        assertTrue("the title needs more than the minimum", narrowDigits > Hud.MIN_WIDTH);
+        builder.update(Live.capture(engine, NOW + 18_000L, null),
             f -> true, NOW + 18_000L);
         assertEquals(narrowDigits, overlay.render(G).width);
     }
@@ -110,30 +110,30 @@ public class HudSizingTest
     @Test
     public void emptyFreePlayFitsTimerAndRateOnOneLineAtEveryTextSize()
     {
-        for (GpManagerConfig.TextSize textSize : GpManagerConfig.TextSize.values())
+        for (GpManagerConfig.Size textSize : GpManagerConfig.Size.values())
         {
             GpManagerConfig config = new GpManagerConfig()
             {
                 @Override
                 public boolean hudHideWhenIdle() { return false; }
                 @Override
-                public TextSize hudTextSize() { return textSize; }
+                public Size hudTextSize() { return textSize; }
             };
             Engine engine = HudBuilderTest.engine();
             engine.ensureSession(NOW);
-            HudBuilder builder = new HudBuilder(config, null);
-            HudFrame snapshot = builder.update(LiveSnapshot.capture(engine, NOW + 533_000L, null),
+            Builder builder = new Builder(config, null);
+            HudFrame snapshot = builder.update(Live.capture(engine, NOW + 533_000L, null),
                 f -> true, NOW + 533_000L);
             assertEquals("8m53s", snapshot.timer);
             assertEquals("0/h", snapshot.rate);
-            HudOverlay overlay = new HudOverlay(builder, config);
+            Hud overlay = new Hud(builder, config);
             Dimension rendered = overlay.render(G);
             assertTrue("empty " + textSize + " HUD fits below the old floor", rendered.width < 120);
-            assertEquals("only one line remains", HudOverlay.PAD * 2 + G.getFontMetrics(FixtureReads.bold(overlay)).getHeight(),
+            assertEquals("only one line remains", Hud.PAD * 2 + G.getFontMetrics(FixtureReads.bold(overlay)).getHeight(),
                 rendered.height);
             FontMetrics metrics = G.getFontMetrics(FixtureReads.body(overlay));
-            assertTrue("timer and rate retain a gap", HudOverlay.PAD + 11 + HudOverlay.width(metrics, snapshot.timer) + 8
-                <= rendered.width - HudOverlay.PAD - HudOverlay.width(metrics, snapshot.rate));
+            assertTrue("timer and rate retain a gap", Hud.PAD + 11 + Hud.width(metrics, snapshot.timer) + 8
+                <= rendered.width - Hud.PAD - Hud.width(metrics, snapshot.rate));
         }
     }
 
@@ -153,11 +153,11 @@ public class HudSizingTest
                 @Override
                 public boolean reducedMotion() { return true; }
             };
-            HudBuilder builder = new HudBuilder(config, null);
-            builder.tray.booked(receipt(NOW, TransactionType.LOOT,
+            Builder builder = new Builder(config, null);
+            builder.tray.booked(receipt(NOW, Kind.LOOT,
                 flow(1, "Whip", 1L, 1_500_000)), NOW, NOW);
             builder.update(grind(123_400_000L, null), f -> false, NOW + 10L);
-            HudOverlay overlay = new HudOverlay(builder, config);
+            Hud overlay = new Hud(builder, config);
             Dimension rendered = overlay.render(G);
             assertTrue("the HUD never draws wider than its ceiling", rendered.width <= ceiling);
         }
@@ -176,12 +176,12 @@ public class HudSizingTest
                 @Override
                 public boolean reducedMotion() { return true; }
             };
-            HudBuilder builder = new HudBuilder(config, null);
+            Builder builder = new Builder(config, null);
             builder.update(grind(1_000L, null), f -> true, NOW - 1L);
             builder.interaction("Goblin", true);
             builder.tray.kill("Goblin");
             builder.update(grind(1_000L, null), f -> true, NOW);
-            HudOverlay overlay = new HudOverlay(builder, config);
+            Hud overlay = new Hud(builder, config);
             overlay.render(G);
             if (ceiling == 320)
             {

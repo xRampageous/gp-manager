@@ -38,7 +38,7 @@ public class ShopCurrencyMatcherTest {
             var flows = new ArrayList<Flow>();
             deltas.forEach((id, quantity) -> flows.add(new Flow(id, id == currency ? name : "Logs", quantity,
                     id == currency ? 30 : 100, quantity * (id == currency ? 30 : 100),
-                    id == currency && !known ? PriceSource.UNPRICED : PriceSource.GRAND_EXCHANGE)));
+                    id == currency && !known ? Quote.UNPRICED : Quote.GRAND_EXCHANGE)));
             return flows;
         }, new TransactionClassifier(), new GpManagerConfig() {
             @Override public int stabilizationTicks() { return 0; }
@@ -61,7 +61,7 @@ public class ShopCurrencyMatcherTest {
         var engine = engine(true);
         engine.events.put(Inbox.DIALOGUE, 0, 1L, 4, null);
         var row = change(engine, true);
-        assertEquals(TransactionType.TRADE, row.type());
+        assertEquals(Kind.TRADE, row.type());
         assertEquals(Context.MARKET, row.context());
         assertTrue(row.counts());
         assertFalse(ReviewRules.needsReview(row));
@@ -73,7 +73,7 @@ public class ShopCurrencyMatcherTest {
         var engine = engine(true);
         engine.events.put(Inbox.DIALOGUE, 0, 1L, 4, null);
         var row = change(engine, false);
-        assertEquals(TransactionType.TRADE, row.type());
+        assertEquals(Kind.TRADE, row.type());
         assertTrue(row.counts());
         assertFalse(ReviewRules.needsReview(row));
         assertEquals(200, engine.metrics(NOW + 4000).net);

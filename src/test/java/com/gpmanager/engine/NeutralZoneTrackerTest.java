@@ -12,38 +12,38 @@ public class NeutralZoneTrackerTest
     @Test
     public void gauntletInstancesAreNeutralAndTheLobbyIsNot()
     {
-        assertTrue(MinigameHints.isNeutralZoneRegion(7512));
-        assertTrue(MinigameHints.isNeutralZoneRegion(7768));
-        assertFalse("reward chest is claimed in the lobby", MinigameHints.isNeutralZoneRegion(12127));
-        assertFalse(MinigameHints.isNeutralZoneRegion(12850)); // Lumbridge
-        assertFalse(MinigameHints.isNeutralZoneRegion(0));
+        assertTrue(Minigames.isNeutralZoneRegion(7512));
+        assertTrue(Minigames.isNeutralZoneRegion(7768));
+        assertFalse("reward chest is claimed in the lobby", Minigames.isNeutralZoneRegion(12127));
+        assertFalse(Minigames.isNeutralZoneRegion(12850)); // Lumbridge
+        assertFalse(Minigames.isNeutralZoneRegion(0));
     }
 
     @Test
     public void insideEveryTickThenExactlyOneLeaveSignal()
     {
-        ZoneTracker tracker = new ZoneTracker();
-        assertEquals(ZoneTracker.Signal.NONE, tracker.onRegion(12127, false));
-        assertEquals(ZoneTracker.Signal.ENTERED, tracker.onRegion(7512, false));
-        assertEquals(ZoneTracker.Signal.INSIDE, tracker.onRegion(7512, false));
+        Zones tracker = new Zones();
+        assertEquals(Zones.Signal.NONE, tracker.onRegion(12127, false));
+        assertEquals(Zones.Signal.ENTERED, tracker.onRegion(7512, false));
+        assertEquals(Zones.Signal.INSIDE, tracker.onRegion(7512, false));
         assertTrue(tracker.isInside());
-        assertEquals(ZoneTracker.Signal.LEFT, tracker.onRegion(12127, false));
+        assertEquals(Zones.Signal.LEFT, tracker.onRegion(12127, false));
         assertFalse(tracker.isInside());
-        assertEquals(ZoneTracker.Signal.NONE, tracker.onRegion(12127, false));
+        assertEquals(Zones.Signal.NONE, tracker.onRegion(12127, false));
     }
 
     @Test
     public void unknownRegionDuringLoadingKeepsStateWithoutSignalling()
     {
-        ZoneTracker tracker = new ZoneTracker();
+        Zones tracker = new Zones();
         tracker.onRegion(7768, false);
-        assertEquals(ZoneTracker.Signal.NONE, tracker.onRegion(0, false));
+        assertEquals(Zones.Signal.NONE, tracker.onRegion(0, false));
         assertTrue(tracker.isInside());
-        assertEquals(ZoneTracker.Signal.LEFT, tracker.onRegion(12127, false));
+        assertEquals(Zones.Signal.LEFT, tracker.onRegion(12127, false));
         tracker.onRegion(7768, false);
         tracker.reset();
         assertFalse(tracker.isInside());
-        assertEquals(ZoneTracker.Signal.NONE, tracker.onRegion(12127, false));
+        assertEquals(Zones.Signal.NONE, tracker.onRegion(12127, false));
     }
 
     @Test
@@ -63,25 +63,25 @@ public class NeutralZoneTrackerTest
         engine.setBaseline(new Snapshot(gear));
 
         // Entering the instance: the tick marks the zone, then the gear vanishes.
-        ZoneTracker tracker = new ZoneTracker();
-        assertEquals(ZoneTracker.Signal.ENTERED, tracker.onRegion(7512, false));
+        Zones tracker = new Zones();
+        assertEquals(Zones.Signal.ENTERED, tracker.onRegion(7512, false));
         engine.beginNeutralZone();
         engine.markTransfer("Neutral zone instance", config.stabilizationTicks() + 4);
         engine.markDirty();
         Transaction stored = settle(engine, FixtureReads.empty(), 1_600L);
-        assertEquals(TransactionType.TRANSFER, stored.type());
+        assertEquals(Kind.TRANSFER, stored.type());
         assertFalse(stored.counts());
         assertEquals("Neutral zone instance", stored.note());
         assertTrue(stored.explanation().startsWith("Ownership-neutral transfer: Neutral zone"));
 
         // Leaving: one closing window, then the gear comes back.
-        assertEquals(ZoneTracker.Signal.LEFT, tracker.onRegion(12127, false));
+        assertEquals(Zones.Signal.LEFT, tracker.onRegion(12127, false));
         engine.endNeutralZone(20);
         engine.markDirty();
         java.util.Map<Integer, Long> lobbyItems = new java.util.HashMap<>(gear);
         lobbyItems.put(526, 1L); // reward chest item arriving beside the restored gear
         Transaction loot = settle(engine, new Snapshot(lobbyItems), 4_000L);
-        assertEquals(TransactionType.GAIN, loot.type());
+        assertEquals(Kind.GAIN, loot.type());
         assertTrue("unmatched lobby chest loot remains counted", loot.counts());
         assertEquals(526, loot.flows().get(0).item);
         assertEquals(100_000L, engine.metrics(8_000L).net);
@@ -158,7 +158,7 @@ public class NeutralZoneTrackerTest
         Transaction gain = settle(
             engine, new Snapshot(restoredPlusLoot), 7_600L);
 
-        assertEquals(TransactionType.GAIN, gain.type());
+        assertEquals(Kind.GAIN, gain.type());
         assertTrue("same-id excess and unrelated reward remain counted", gain.counts());
         assertEquals(3, gain.flows().size());
         assertEquals(1L, gain.flows().stream().filter(flow -> flow.item == 4151)

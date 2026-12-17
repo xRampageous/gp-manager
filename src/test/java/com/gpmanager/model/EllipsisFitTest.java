@@ -25,9 +25,9 @@ public class EllipsisFitTest
     public void hudShowsEllipsisAtNonPositiveRoomButKeepsEmptyText()
     {
         FontMetrics metrics = fixed(false);
-        assertEquals(ELLIPSIS, HudOverlay.fit(metrics, "abcdef", 0));
-        assertEquals("", HudOverlay.fit(metrics, "", 0));
-        assertEquals(ELLIPSIS, HudOverlay.fit(metrics, "", -1));
+        assertEquals(ELLIPSIS, Hud.fit(metrics, "abcdef", 0));
+        assertEquals("", Hud.fit(metrics, "", 0));
+        assertEquals(ELLIPSIS, Hud.fit(metrics, "", -1));
     }
 
     @Test
@@ -37,7 +37,7 @@ public class EllipsisFitTest
         FontMetrics metrics = label.getFontMetrics(label.getFont());
         int budget = metrics.stringWidth("ab ") + metrics.stringWidth(ELLIPSIS);
         assertEquals("ab" + ELLIPSIS, Kit.fit(label, "ab cd", budget));
-        assertEquals("ab" + ELLIPSIS, HudOverlay.fit(metrics, "ab cd", budget));
+        assertEquals("ab" + ELLIPSIS, Hud.fit(metrics, "ab cd", budget));
     }
 
     @Test
@@ -46,7 +46,7 @@ public class EllipsisFitTest
         FontMetrics metrics = fixed(true);
         // Raw width is 90; the normalized HUD width is 70, so only the normalization fits.
         String value = "\u2212" + "000000";
-        assertEquals(value, HudOverlay.fit(metrics, value, 75));
+        assertEquals(value, Hud.fit(metrics, value, 75));
     }
 
     private static JLabel label()

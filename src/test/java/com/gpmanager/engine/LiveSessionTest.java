@@ -23,7 +23,7 @@ public class LiveSessionTest
         Engine engine = TargetFreshStartTest.engine();
         coins(engine, 5L, 1_000L);
         engine.newLive(HOUR);
-        LiveSnapshot fresh = live(engine, HOUR);
+        Live fresh = live(engine, HOUR);
         assertEquals(0L, fresh.net);
         assertEquals(0L, fresh.income);
         assertEquals(0L, fresh.elapsed);
@@ -33,7 +33,7 @@ public class LiveSessionTest
         assertEquals("the run keeps its whole total", 1_000L, fresh.run);
 
         coins(engine, HOUR + 5L, 500L);
-        LiveSnapshot later = live(engine, 2 * HOUR);
+        Live later = live(engine, 2 * HOUR);
         assertEquals(500L, later.net);
         assertEquals(500L, recentTotal(later));
         assertEquals(HOUR, later.elapsed);
@@ -63,7 +63,7 @@ public class LiveSessionTest
         engine.newLive(HOUR);
         coins(engine, HOUR + 5L, 500L);
         engine.showWholeRun();
-        LiveSnapshot whole = live(engine, 2 * HOUR);
+        Live whole = live(engine, 2 * HOUR);
         assertFalse(whole.fresh);
         assertEquals(1_500L, whole.net);
         assertEquals(1_500L, recentTotal(whole));
@@ -71,7 +71,7 @@ public class LiveSessionTest
 
         engine.setTargets(5_000_000L, null, 2 * HOUR);
         engine.showWholeRun();
-        LiveSnapshot closed = live(engine, 2 * HOUR);
+        Live closed = live(engine, 2 * HOUR);
         assertFalse("End closes a target window", closed.fresh);
         assertEquals(1_500L, closed.net);
         assertEquals(0L, closed.goal.current);
@@ -95,8 +95,8 @@ public class LiveSessionTest
         long now = System.currentTimeMillis() - HOUR;
         engine.startCustom("TEST", now);
         coins(engine, now + 5L, 500L);
-        SidebarPanel panel = MilestoneTest.onEdt(() ->
-            new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null));
+        Sidebar panel = MilestoneTest.onEdt(() ->
+            new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
         MilestoneTest.onEdt(() ->
         {
             new GrindsController(panel).newSession();
@@ -118,8 +118,8 @@ public class LiveSessionTest
 
         Engine free = PresentationLifecycleTest.engine();
         free.ensureSession(now);
-        SidebarPanel freePanel = MilestoneTest.onEdt(() ->
-            new SidebarPanel(free, PresentationLifecycleTest.config(), null, null, null));
+        Sidebar freePanel = MilestoneTest.onEdt(() ->
+            new Sidebar(free, PresentationLifecycleTest.config(), null, null, null));
         assertFalse("Free play keeps Reset and has no End Grind", MilestoneTest.onEdt(() ->
         {
             new GrindsController(freePanel).newSession();
@@ -143,7 +143,7 @@ public class LiveSessionTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.ensureSession(System.currentTimeMillis() - HOUR);
-        SidebarPanel panel = MilestoneTest.onEdt(() -> new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null));
+        Sidebar panel = MilestoneTest.onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
         Shell shell = panel.shell;
         GrindsController grinds = new GrindsController(panel);
         assertEquals("Session", MilestoneTest.onEdt(() ->

@@ -25,7 +25,7 @@ public class StartFreePlayOverTest
         coins(engine, 5L, 1_000L);
         coins(engine, 10L, 500L);
         engine.setMilestone(1_000_000_000L);
-        before.pause(HOUR - 1L, PauseReason.MANUAL);
+        before.pause(HOUR - 1L, Pause.MANUAL);
 
         assertTrue(engine.startFreePlayOver(HOUR));
         Session kept = engine.history().get(0);
@@ -40,7 +40,7 @@ public class StartFreePlayOverTest
         assertSame(fresh, engine.session());
         assertTrue("the new Free play starts at zero", fresh.transactions().isEmpty());
         assertEquals("the milestone counts the new run", Long.valueOf(1_000_000_000L), fresh.milestoneGp);
-        assertSame("a manual pause holds", PauseReason.MANUAL, fresh.pauseReason());
+        assertSame("a manual pause holds", Pause.MANUAL, fresh.pauseReason());
         assertEquals(0L, TargetFreshStartTest.live(engine, HOUR + 1L).run);
     }
 
@@ -124,8 +124,8 @@ public class StartFreePlayOverTest
         engine.startFreePlayOver(HOUR);
         engine.startCustom("Vorkath", HOUR);
         engine.finishCustom(2 * HOUR);
-        GrindsData data = GrindsData.capture(engine, 2 * HOUR);
-        GrindsData.Activity free = SidebarPanelProbe.activity(data, "free");
+        Grinds data = Grinds.capture(engine, 2 * HOUR);
+        Grinds.Activity free = SidebarPanelProbe.activity(data, "free");
         assertEquals("the reset run and the current Free play", 2, free.runs.size());
         assertTrue(free.runs.stream().allMatch(run -> run.general));
         assertTrue(SidebarPanelProbe.activity(data, "other").runs.stream()
@@ -142,7 +142,7 @@ public class StartFreePlayOverTest
         Session old = engine.freePlay();
         coins(engine, now - 60_000L, 1_000L);
         engine.startFreePlayOver(now - 30_000L);
-        SidebarPanel panel = MilestoneTest.onEdt(() -> new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null));
+        Sidebar panel = MilestoneTest.onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
         java.util.List<String> labels = MilestoneTest.onEdt(() ->
         {
             panel.shell.show(Shell.GRINDS);
@@ -163,7 +163,7 @@ public class StartFreePlayOverTest
 
         Engine panelEngine = PresentationLifecycleTest.engine();
         panelEngine.startCustom("Vorkath", System.currentTimeMillis());
-        SidebarPanel panel = MilestoneTest.onEdt(() -> new SidebarPanel(panelEngine, PresentationLifecycleTest.config(), null, null, null));
+        Sidebar panel = MilestoneTest.onEdt(() -> new Sidebar(panelEngine, PresentationLifecycleTest.config(), null, null, null));
         javax.swing.JPopupMenu menu = MilestoneTest.onEdt(() -> new GrindsController(panel).dataMenu());
         boolean enabled = true;
         for (java.awt.Component item : menu.getComponents())

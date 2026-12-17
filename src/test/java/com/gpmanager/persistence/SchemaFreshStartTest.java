@@ -18,9 +18,9 @@ public class SchemaFreshStartTest
     @Rule
     public TemporaryFolder temporary = new TemporaryFolder();
 
-    private static SavedState state(String name)
+    private static Save state(String name)
     {
-        return new SavedState(new Session(name, 1_000L, SessionMode.GENERAL), null, Collections.emptyList());
+        return new Save(new Session(name, 1_000L, Mode.GENERAL), null, Collections.emptyList());
     }
 
     /** Rewrites the saved file's schema field; a negative schema removes it. */
@@ -48,12 +48,12 @@ public class SchemaFreshStartTest
     private void startsFresh(int olderSchema) throws Exception
     {
         Path directory = temporary.newFolder().toPath();
-        SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), false);
+        Repository repository = new Repository(new Gson(), FilepathTestSupport.root(directory), false);
         assertTrue(PersistenceProbe.save(repository, state("Old")));
         assertTrue(PersistenceProbe.save(repository, state("Older backup")));
         stamp(directory, olderSchema);
 
-        SavedState loaded = repository.load();
+        Save loaded = repository.load();
         assertNull("nothing from the older save is read", FixtureReads.currentSession(loaded));
         assertTrue(loaded.isSupportedSchema());
         assertEquals("primary and backup are kept beside the profile", 2L, setAside(directory));
@@ -85,11 +85,11 @@ public class SchemaFreshStartTest
     public void aSaveThatMeetsAnOlderFileSetsItAsideInsteadOfRefusing() throws Exception
     {
         Path directory = temporary.newFolder().toPath();
-        SessionRepository writer = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), false);
+        Repository writer = new Repository(new Gson(), FilepathTestSupport.root(directory), false);
         assertTrue(PersistenceProbe.save(writer, state("Old")));
         stamp(directory, 108);
 
-        SessionRepository fresh = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), false);
+        Repository fresh = new Repository(new Gson(), FilepathTestSupport.root(directory), false);
         assertTrue(fresh.save(new WriteIntent(null, fresh.generation, fresh.revision,
             state("New"), null)));
         assertEquals("New", FixtureReads.currentSession(fresh.load()).name());
@@ -100,9 +100,9 @@ public class SchemaFreshStartTest
     public void aNewerSaveIsNeverReadAsCurrentOrOverwritten() throws Exception
     {
         Path directory = temporary.newFolder().toPath();
-        SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), false);
+        Repository repository = new Repository(new Gson(), FilepathTestSupport.root(directory), false);
         assertTrue(PersistenceProbe.save(repository, state("Future")));
-        stamp(directory, SavedState.CURRENT_SCHEMA_VERSION + 1);
+        stamp(directory, Save.CURRENT_SCHEMA_VERSION + 1);
         String before = Files.readString(directory.resolve("sessions.json"));
 
         assertFalse(repository.load().isSupportedSchema());

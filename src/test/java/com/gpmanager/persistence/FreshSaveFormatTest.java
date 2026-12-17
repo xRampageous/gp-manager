@@ -20,18 +20,18 @@ public class FreshSaveFormatTest
     public void preOneZeroSavesAreNeverReadOrRewritten() throws Exception
     {
         Path root = Files.createTempDirectory("gp-manager-fresh-format");
-        TrackingIdentity identity = new TrackingIdentity("profile-key", TrackingIdentity.ACCOUNT_HASH_INVALID);
+        Identity identity = new Identity("profile-key", -1);
         Path oldSave = root.resolve("accounts").resolve(identity.folderName()).resolve("sessions.json");
         Files.createDirectories(oldSave.getParent());
         Files.writeString(oldSave, OLD_SAVE, StandardCharsets.UTF_8);
 
-        SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(root), true);
+        Repository repository = new Repository(new Gson(), FilepathTestSupport.root(root), true);
         repository.bindIdentity(identity);
-        SavedState loaded = repository.load();
+        Save loaded = repository.load();
         assertNull("the old owner is never read", loaded.generalSession);
-        assertEquals(SavedState.CURRENT_SCHEMA_VERSION, loaded.schemaVersion);
+        assertEquals(Save.CURRENT_SCHEMA_VERSION, loaded.schemaVersion);
 
-        assertTrue(PersistenceProbe.save(repository, new SavedState()));
+        assertTrue(PersistenceProbe.save(repository, new Save()));
         assertEquals("the old file is never rewritten", OLD_SAVE, Files.readString(oldSave, StandardCharsets.UTF_8));
     }
 }

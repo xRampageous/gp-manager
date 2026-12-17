@@ -14,8 +14,8 @@ public class ReviewGroupingTest
 {
     private static final long NOW = ReviewFixesTest.T0 + 5_000L;
 
-    private static Transaction add(Engine engine, long at, TransactionType type, boolean counted,
-        Confidence confidence, ActionKind action, Flow flow)
+    private static Transaction add(Engine engine, long at, Kind type, boolean counted,
+        Confidence confidence, Verb action, Flow flow)
     {
         var transaction = Tx.of(at, type, Context.GENERIC, "", counted, List.of(flow));
         transaction.confidence = confidence;
@@ -24,19 +24,19 @@ public class ReviewGroupingTest
         return transaction;
     }
 
-    private static LedgerData capture(Engine engine)
+    private static Ledger capture(Engine engine)
     {
-        return LedgerData.capture(engine, NOW,
-            new LedgerData.Entry(LedgerData.Scope.CURRENT_GRIND, null, null));
+        return Ledger.capture(engine, NOW,
+            new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null));
     }
 
-    private static List<Semantics.Group> rows(LedgerData data, String name)
+    private static List<Semantics.Group> rows(Ledger data, String name)
     {
         return Stream.concat(data.income.groups.stream(), data.cost.groups.stream())
             .filter(candidate -> name.equals(candidate.name)).collect(Collectors.toList());
     }
 
-    private static Semantics.Group group(LedgerData data, String name)
+    private static Semantics.Group group(Ledger data, String name)
     {
         return Stream.concat(Stream.concat(data.income.groups.stream(), data.cost.groups.stream()),
                 data.market.groups.stream())
@@ -47,15 +47,15 @@ public class ReviewGroupingTest
     public void aResolvedGainReturnsToTheReceivedRow()
     {
         var engine = ReviewFixesTest.engine();
-        add(engine, ReviewFixesTest.T0, TransactionType.GAIN, true, Confidence.LIKELY, null,
-            new Flow(24592, "Blighted anglerfish", 1, 55, 55, PriceSource.GRAND_EXCHANGE));
-        var review = add(engine, ReviewFixesTest.T0 + 1_000L, TransactionType.UNCERTAIN, true,
+        add(engine, ReviewFixesTest.T0, Kind.GAIN, true, Confidence.LIKELY, null,
+            new Flow(24592, "Blighted anglerfish", 1, 55, 55, Quote.GRAND_EXCHANGE));
+        var review = add(engine, ReviewFixesTest.T0 + 1_000L, Kind.UNCERTAIN, true,
             Confidence.UNCERTAIN, null,
-            new Flow(24592, "Blighted anglerfish", 1, 55, 55, PriceSource.GRAND_EXCHANGE));
+            new Flow(24592, "Blighted anglerfish", 1, 55, 55, Quote.GRAND_EXCHANGE));
 
         assertTrue(engine.correctEntries(List.of(review.id()), Correction.REVENUE, "Review decision: GAIN"));
 
-        LedgerData data = capture(engine);
+        Ledger data = capture(engine);
         Semantics.Group row = group(data, "Blighted anglerfish");
         assertNotNull("the item row remains", row);
         assertEquals("one received row, not a separate corrected row", 1,
@@ -71,13 +71,13 @@ public class ReviewGroupingTest
     public void anOwnerAteChoiceNamesASupplyLossWithoutAnEatAction()
     {
         var engine = ReviewFixesTest.engine();
-        var review = add(engine, ReviewFixesTest.T0, TransactionType.UNCERTAIN, true,
-            Confidence.UNCERTAIN, ActionKind.SUPPLIES,
-            new Flow(24592, "Blighted anglerfish", -1, 55, -55, PriceSource.GRAND_EXCHANGE));
+        var review = add(engine, ReviewFixesTest.T0, Kind.UNCERTAIN, true,
+            Confidence.UNCERTAIN, Verb.SUPPLIES,
+            new Flow(24592, "Blighted anglerfish", -1, 55, -55, Quote.GRAND_EXCHANGE));
 
         assertTrue(engine.correctEntries(List.of(review.id()), Correction.COST, "Review decision: ATE"));
 
-        LedgerData data = capture(engine);
+        Ledger data = capture(engine);
         Semantics.Group row = group(data, "Blighted anglerfish");
         assertNotNull("the supply row remains", row);
         assertTrue("the owner's Ate choice names it: " + row.context, row.context.contains("Ate"));
@@ -87,13 +87,13 @@ public class ReviewGroupingTest
     public void anOwnerAteChoiceNamesACorrectedGainAsAte()
     {
         var engine = ReviewFixesTest.engine();
-        var row = add(engine, ReviewFixesTest.T0, TransactionType.UNCERTAIN, true,
+        var row = add(engine, ReviewFixesTest.T0, Kind.UNCERTAIN, true,
             Confidence.UNCERTAIN, null,
-            new Flow(24592, "Blighted anglerfish", 1, 55, 55, PriceSource.GRAND_EXCHANGE));
+            new Flow(24592, "Blighted anglerfish", 1, 55, 55, Quote.GRAND_EXCHANGE));
         assertTrue(engine.correctEntries(List.of(row.id()), Correction.COST, "Ledger correction"));
         assertTrue(engine.correctEntries(List.of(row.id()), Correction.COST, "Review decision: ATE"));
 
-        LedgerData data = capture(engine);
+        Ledger data = capture(engine);
         Semantics.Group group = group(data, "Blighted anglerfish");
         assertNotNull("the corrected cost row remains", group);
         assertTrue("the explicit Ate choice names the corrected gain: " + group.context,
@@ -105,15 +105,15 @@ public class ReviewGroupingTest
     public void anOwnerAteChoiceJoinsTheNormalAteRow()
     {
         var engine = ReviewFixesTest.engine();
-        add(engine, ReviewFixesTest.T0, TransactionType.CONSUMPTION, true, Confidence.LIKELY, ActionKind.EAT,
-            new Flow(24592, "Blighted anglerfish", -1, 55, -55, PriceSource.GRAND_EXCHANGE));
-        var review = add(engine, ReviewFixesTest.T0 + 1_000L, TransactionType.UNCERTAIN, true,
+        add(engine, ReviewFixesTest.T0, Kind.CONSUMPTION, true, Confidence.LIKELY, Verb.EAT,
+            new Flow(24592, "Blighted anglerfish", -1, 55, -55, Quote.GRAND_EXCHANGE));
+        var review = add(engine, ReviewFixesTest.T0 + 1_000L, Kind.UNCERTAIN, true,
             Confidence.UNCERTAIN, null,
-            new Flow(24592, "Blighted anglerfish", -1, 55, -55, PriceSource.GRAND_EXCHANGE));
+            new Flow(24592, "Blighted anglerfish", -1, 55, -55, Quote.GRAND_EXCHANGE));
 
         assertTrue(engine.correctEntries(List.of(review.id()), Correction.COST, "Review decision: ATE"));
 
-        LedgerData data = capture(engine);
+        Ledger data = capture(engine);
         List<Semantics.Group> rows = rows(data, "Blighted anglerfish");
         assertEquals("the corrected review joins the normal Ate row", 1, rows.size());
         Semantics.Group row = rows.get(0);
@@ -126,15 +126,15 @@ public class ReviewGroupingTest
     public void anOwnerAteChoiceJoinsTheAteRowAcrossTables()
     {
         var engine = ReviewFixesTest.engine();
-        add(engine, ReviewFixesTest.T0, TransactionType.CONSUMPTION, true, Confidence.LIKELY, ActionKind.EAT,
-            new Flow(24592, "Blighted anglerfish", -1, 55, -55, PriceSource.GRAND_EXCHANGE));
-        var review = add(engine, ReviewFixesTest.T0 + 1_000L, TransactionType.UNCERTAIN, true,
+        add(engine, ReviewFixesTest.T0, Kind.CONSUMPTION, true, Confidence.LIKELY, Verb.EAT,
+            new Flow(24592, "Blighted anglerfish", -1, 55, -55, Quote.GRAND_EXCHANGE));
+        var review = add(engine, ReviewFixesTest.T0 + 1_000L, Kind.UNCERTAIN, true,
             Confidence.UNCERTAIN, null,
-            new Flow(24592, "Blighted anglerfish", 1, 55, 55, PriceSource.GRAND_EXCHANGE));
+            new Flow(24592, "Blighted anglerfish", 1, 55, 55, Quote.GRAND_EXCHANGE));
 
         assertTrue(engine.correctEntries(List.of(review.id()), Correction.COST, "Review decision: ATE"));
 
-        LedgerData data = capture(engine);
+        Ledger data = capture(engine);
         List<Semantics.Group> rows = rows(data, "Blighted anglerfish");
         assertEquals("the Loss review joins the Supplies Ate row", 1, rows.size());
         Semantics.Group row = rows.get(0);
@@ -148,15 +148,15 @@ public class ReviewGroupingTest
     public void anOwnerAteChoiceDoesNotJoinTheUsedRow()
     {
         var engine = ReviewFixesTest.engine();
-        add(engine, ReviewFixesTest.T0, TransactionType.CONSUMPTION, true, Confidence.LIKELY, null,
-            new Flow(24592, "Blighted anglerfish", -1, 55, -55, PriceSource.GRAND_EXCHANGE));
-        var review = add(engine, ReviewFixesTest.T0 + 1_000L, TransactionType.UNCERTAIN, true,
+        add(engine, ReviewFixesTest.T0, Kind.CONSUMPTION, true, Confidence.LIKELY, null,
+            new Flow(24592, "Blighted anglerfish", -1, 55, -55, Quote.GRAND_EXCHANGE));
+        var review = add(engine, ReviewFixesTest.T0 + 1_000L, Kind.UNCERTAIN, true,
             Confidence.UNCERTAIN, null,
-            new Flow(24592, "Blighted anglerfish", -1, 55, -55, PriceSource.GRAND_EXCHANGE));
+            new Flow(24592, "Blighted anglerfish", -1, 55, -55, Quote.GRAND_EXCHANGE));
 
         assertTrue(engine.correctEntries(List.of(review.id()), Correction.COST, "Review decision: ATE"));
 
-        LedgerData data = capture(engine);
+        Ledger data = capture(engine);
         List<Semantics.Group> rows = rows(data, "Blighted anglerfish");
         assertEquals("the Ate choice stands alone; the Used row keeps its own row", 2, rows.size());
         assertTrue("the normal Used row stays Used", rows.stream()
@@ -169,15 +169,15 @@ public class ReviewGroupingTest
     public void aResolvedFoodLossReturnsToTheAteRow()
     {
         var engine = ReviewFixesTest.engine();
-        add(engine, ReviewFixesTest.T0, TransactionType.CONSUMPTION, true, Confidence.LIKELY, ActionKind.EAT,
-            new Flow(24589, "Blighted manta ray", -1, 100, -100, PriceSource.GRAND_EXCHANGE));
-        var review = add(engine, ReviewFixesTest.T0 + 1_000L, TransactionType.UNCERTAIN, true,
-            Confidence.UNCERTAIN, ActionKind.EAT,
-            new Flow(24589, "Blighted manta ray", -1, 100, -100, PriceSource.GRAND_EXCHANGE));
+        add(engine, ReviewFixesTest.T0, Kind.CONSUMPTION, true, Confidence.LIKELY, Verb.EAT,
+            new Flow(24589, "Blighted manta ray", -1, 100, -100, Quote.GRAND_EXCHANGE));
+        var review = add(engine, ReviewFixesTest.T0 + 1_000L, Kind.UNCERTAIN, true,
+            Confidence.UNCERTAIN, Verb.EAT,
+            new Flow(24589, "Blighted manta ray", -1, 100, -100, Quote.GRAND_EXCHANGE));
 
         assertTrue(engine.correctEntries(List.of(review.id()), Correction.COST, "Review decision: COST"));
 
-        LedgerData data = capture(engine);
+        Ledger data = capture(engine);
         Semantics.Group row = group(data, "Blighted manta ray");
         assertNotNull("the ate row remains", row);
         assertTrue("the row keeps its Ate action", "Ate".equals(row.context) || row.context.contains("Ate"));
@@ -191,13 +191,13 @@ public class ReviewGroupingTest
     public void aMixedAwardAndBiteShowsTheAwardAsReceived()
     {
         var engine = ReviewFixesTest.engine();
-        var booking = Tx.of(ReviewFixesTest.T0, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(24592, "Blighted anglerfish", 1, 62, 62, PriceSource.GRAND_EXCHANGE),
-                new Flow(24592, "Blighted anglerfish", -1, 55, -55, PriceSource.GRAND_EXCHANGE)));
-        booking.setAction(ActionKind.EAT);
+        var booking = Tx.of(ReviewFixesTest.T0, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(24592, "Blighted anglerfish", 1, 62, 62, Quote.GRAND_EXCHANGE),
+                new Flow(24592, "Blighted anglerfish", -1, 55, -55, Quote.GRAND_EXCHANGE)));
+        booking.setAction(Verb.EAT);
         engine.session().addTransaction(booking, 2_000, false);
 
-        LedgerData data = capture(engine);
+        Ledger data = capture(engine);
         Semantics.Group award = data.income.groups.stream()
             .filter(candidate -> "Blighted anglerfish".equals(candidate.name)).findFirst().orElse(null);
         assertNotNull("the award leg is a Gains row", award);
@@ -232,17 +232,17 @@ public class ReviewGroupingTest
     public void aMixedAwardMergesWithTheNormalReceivedRow()
     {
         var engine = ReviewFixesTest.engine();
-        add(engine, ReviewFixesTest.T0, TransactionType.LOOT, true, Confidence.LIKELY, null,
-            new Flow(24592, "Blighted anglerfish", 1, 825, 825, PriceSource.GRAND_EXCHANGE));
-        add(engine, ReviewFixesTest.T0 + 1_000L, TransactionType.LOOT, true, Confidence.LIKELY, null,
-            new Flow(24592, "Blighted anglerfish", 1, 825, 825, PriceSource.GRAND_EXCHANGE));
-        var booking = Tx.of(ReviewFixesTest.T0 + 2_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(24592, "Blighted anglerfish", 1, 62, 62, PriceSource.GRAND_EXCHANGE),
-                new Flow(24592, "Blighted anglerfish", -1, 55, -55, PriceSource.GRAND_EXCHANGE)));
-        booking.setAction(ActionKind.EAT);
+        add(engine, ReviewFixesTest.T0, Kind.LOOT, true, Confidence.LIKELY, null,
+            new Flow(24592, "Blighted anglerfish", 1, 825, 825, Quote.GRAND_EXCHANGE));
+        add(engine, ReviewFixesTest.T0 + 1_000L, Kind.LOOT, true, Confidence.LIKELY, null,
+            new Flow(24592, "Blighted anglerfish", 1, 825, 825, Quote.GRAND_EXCHANGE));
+        var booking = Tx.of(ReviewFixesTest.T0 + 2_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(24592, "Blighted anglerfish", 1, 62, 62, Quote.GRAND_EXCHANGE),
+                new Flow(24592, "Blighted anglerfish", -1, 55, -55, Quote.GRAND_EXCHANGE)));
+        booking.setAction(Verb.EAT);
         engine.session().addTransaction(booking, 2_000, false);
 
-        LedgerData data = capture(engine);
+        Ledger data = capture(engine);
         List<Semantics.Group> awards = data.income.groups.stream()
             .filter(candidate -> "Blighted anglerfish".equals(candidate.name)).collect(Collectors.toList());
         assertEquals("the old award merges into the normal Received stack", 1, awards.size());

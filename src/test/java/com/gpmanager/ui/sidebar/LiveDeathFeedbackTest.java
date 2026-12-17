@@ -14,7 +14,7 @@ public class LiveDeathFeedbackTest {
     @Test public void automaticViewFollowsActualDangerWithoutChangingRecordedStats() throws Exception {
         SwingTestSupport.onEdt(()->{
             var e=DeathViewTest.populated();e.session().addEncounter(false);
-            var page=MilestoneTest.page();var snapshot=LiveSnapshot.capture(e,NOW,null);
+            var page=MilestoneTest.page();var snapshot=Live.capture(e,NOW,null);
             assertTrue(snapshot.pvp);
             assertFalse(labels(page,snapshot).contains("DEATHS"));
             assertFalse(labels(page,snapshot).contains("KILLS"));
@@ -43,7 +43,7 @@ public class LiveDeathFeedbackTest {
             var config=(GpManagerConfig)java.lang.reflect.Proxy.newProxyInstance(GpManagerConfig.class.getClassLoader(),
                     new Class<?>[]{GpManagerConfig.class},(p,m,a)->m.getName().equals("pvpView")
                         ? method.getReturnType().getEnumConstants()[1] : m.invoke(new GpManagerConfig(){},a));
-            var panel=new SidebarPanel(DeathViewTest.populated(),config,null,null,null);
+            var panel=new Sidebar(DeathViewTest.populated(),config,null,null,null);
             panel.bindPvp(()->new PvpState(false,false,false,1_000_000));SidebarPanelProbe.refresh(panel);
             assertTrue(labels(panel.live,panel.snapshot).contains("DEATHS"));
             assertFalse(panel.live.risk.isVisible());
@@ -56,7 +56,7 @@ public class LiveDeathFeedbackTest {
     @Test public void moneyAndPvpFitInTwoRowsAndBadgesFollowHero() throws Exception {
         SwingTestSupport.onEdt(()->{
             var e=DeathViewTest.populated();e.session().addTransaction(SavedSessionTest.trade(7000),2000,false);
-            var s=LiveSnapshot.capture(e,NOW,null);s.possible=true;s.reviews=3;
+            var s=Live.capture(e,NOW,null);s.possible=true;s.reviews=3;
             s.income=16_400_000;s.supplies=2_110_000;s.loss=12_200_000;s.market=-2300;
             var page=MilestoneTest.page();page.apply(s);
             assertEquals(2,page.strips(s).size());
@@ -105,7 +105,7 @@ public class LiveDeathFeedbackTest {
             var panel=SavedSessionTest.panel(e);panel.shell.show(Shell.LEDGER);SidebarPanelProbe.refresh(panel);
             assertTrue(panel.ledger.data.cost.groups.isEmpty());
             assertEquals(0,e.metrics(NOW).net);
-            assertTrue(LedgerData.capture(e,NOW,LedgerData.Entry.current()).cost.groups.isEmpty());
+            assertTrue(Ledger.capture(e,NOW,Ledger.Entry.current()).cost.groups.isEmpty());
             return null;
         });
     }
@@ -117,7 +117,7 @@ public class LiveDeathFeedbackTest {
                 var config=new GpManagerConfig(){@Override public PvpView pvpView(){
                     return mode.equals("always-safe")?PvpView.Always:PvpView.Auto;}
                     @Override public boolean discordInviteSeen(){return true;}};
-                var panel=new SidebarPanel(DeathViewTest.populated(),config,null,null,null);
+                var panel=new Sidebar(DeathViewTest.populated(),config,null,null,null);
                 panel.bindPvp(()->new PvpState(mode.equals("auto-danger"),false,false,75000));
                 var frame=new javax.swing.JFrame("Offline live feedback preview");
                 frame.setUndecorated(true);frame.setFocusableWindowState(false);frame.setLocation(-10_000,-10_000);
@@ -135,6 +135,6 @@ public class LiveDeathFeedbackTest {
         } finally {SafeMath.clock=previous;}
     }
 
-    static List<String> labels(LivePage page,LiveSnapshot s){return page.strips(s).stream().flatMap(Collection::stream)
+    static List<String> labels(LivePage page,Live s){return page.strips(s).stream().flatMap(Collection::stream)
             .map(c->c.label).collect(java.util.stream.Collectors.toList());}
 }

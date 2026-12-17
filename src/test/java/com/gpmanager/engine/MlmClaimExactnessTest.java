@@ -241,7 +241,7 @@ public class MlmClaimExactnessTest
         h.claim(Map.of(COAL, 22L));
 
         assertTrue("the claim is visible in Recent",
-            LiveSnapshot.capture(h.engine, h.now, null).recent.stream()
+            Live.capture(h.engine, h.now, null).recent.stream()
                 .anyMatch(row -> row.item == COAL));
     }
 

@@ -1,6 +1,6 @@
 package com.gpmanager;
 
-import com.gpmanager.GpManagerConfig.Retention;
+import com.gpmanager.GpManagerConfig.Keep;
 
 import com.google.gson.Gson;
 import java.nio.file.Files;
@@ -39,18 +39,18 @@ public class Schema105ActionLabelPersistenceTest
     @Test
     public void exactLabelIsDurableInSchema105StateAndReloads()
     {
-        Session session = new Session("General", 1_000L, SessionMode.GENERAL);
+        Session session = new Session("General", 1_000L, Mode.GENERAL);
         Transaction labelled = cast("Ice Burst", 2_000L);
         Transaction generic = genericCast(3_000L);
         session.addTransaction(labelled, 100, false);
         session.addTransaction(generic, 100, false);
-        SavedState state = new SavedState(session, null, Collections.emptyList());
+        Save state = new Save(session, null, Collections.emptyList());
         assertEquals(110, state.schemaVersion);
         String json = new Gson().toJson(state);
         assertTrue("the bounded label is a stable JSON field",
             json.contains("\"observedActionLabel\":\"Ice Burst\""));
 
-        SavedState loaded = new Gson().fromJson(json, SavedState.class);
+        Save loaded = new Gson().fromJson(json, Save.class);
         Transaction restored = FixtureReads.currentSession(loaded).transactions().get(0);
         assertNotNull(restored.actionLabel());
         assertEquals("Ice Burst", restored.actionLabel().value);
@@ -94,9 +94,9 @@ public class Schema105ActionLabelPersistenceTest
         String before = fingerprint(transaction);
         long netBefore = engine.metrics(T0 + 200L).net;
 
-        transaction.setActionLabel(ActionLabel.of("Ice Burst"));
+        transaction.setActionLabel(Label.of("Ice Burst"));
         assertEquals("setting a label never changes money", before, fingerprint(transaction));
-        transaction.setActionLabel(ActionLabel.of("Smoke Barrage"));
+        transaction.setActionLabel(Label.of("Smoke Barrage"));
         assertEquals("changing a label never changes money", before, fingerprint(transaction));
         transaction.setActionLabel(null);
         assertEquals("clearing a label never changes money", before, fingerprint(transaction));
@@ -104,7 +104,7 @@ public class Schema105ActionLabelPersistenceTest
 
         Transaction trade = trade();
         String tradeBefore = fingerprint(trade);
-        trade.setActionLabel(ActionLabel.of("Ice Burst"));
+        trade.setActionLabel(Label.of("Ice Burst"));
         assertNull("a non-CAST receipt never reads a spell label", trade.actionLabel());
         assertEquals("GE-shaped receipts stay financially identical", tradeBefore, fingerprint(trade));
     }
@@ -129,14 +129,14 @@ public class Schema105ActionLabelPersistenceTest
     @Test
     public void onlyTheCurrentSchemaIsRead()
     {
-        assertEquals(110, SavedState.CURRENT_SCHEMA_VERSION);
-        SavedState old = new SavedState();
+        assertEquals(110, Save.CURRENT_SCHEMA_VERSION);
+        Save old = new Save();
         old.setSchemaVersion(107);
         assertFalse("an older schema is never read", old.isSupportedSchema());
-        assertFalse((old.schemaVersion > SavedState.CURRENT_SCHEMA_VERSION));
-        SavedState future = new SavedState();
-        future.setSchemaVersion(SavedState.CURRENT_SCHEMA_VERSION + 1);
-        assertTrue((future.schemaVersion > SavedState.CURRENT_SCHEMA_VERSION));
+        assertFalse((old.schemaVersion > Save.CURRENT_SCHEMA_VERSION));
+        Save future = new Save();
+        future.setSchemaVersion(Save.CURRENT_SCHEMA_VERSION + 1);
+        assertTrue((future.schemaVersion > Save.CURRENT_SCHEMA_VERSION));
         assertFalse("a newer schema is refused/read-only", future.isSupportedSchema());
         assertEquals("a restored profile saves as the current schema", 110,
             engine().savedState().schemaVersion);
@@ -152,10 +152,10 @@ public class Schema105ActionLabelPersistenceTest
         source.session().addTransaction(cast("Ice Burst", now + 2_000L), 100, false);
         // Runes that name no spell (a staff covered them) keep the click; runes that do name one win.
         Transaction smoke = genericCast(now + 3_000L);
-        smoke.setActionLabel(ActionLabel.of("Smoke Barrage"));
+        smoke.setActionLabel(Label.of("Smoke Barrage"));
         source.session().addTransaction(smoke, 100, false);
         source.session().addTransaction(genericCast(now + 4_000L), 100, false);
-        SavedState detached = source.savedState();
+        Save detached = source.savedState();
         assertEquals("detach keeps the bounded label", "Ice Burst",
             FixtureReads.currentSession(detached).transactions().get(0).actionLabel().value);
 
@@ -192,17 +192,17 @@ public class Schema105ActionLabelPersistenceTest
     public void repositoryRoundTripAndBackupRotationPreserveTheLabel() throws Exception
     {
         Path directory = temporary.newFolder().toPath();
-        Session session = new Session("General", 1_000L, SessionMode.GENERAL);
+        Session session = new Session("General", 1_000L, Mode.GENERAL);
         Transaction labelled = cast("Ice Burst", 2_000L);
         session.addTransaction(labelled, 100, false);
-        SavedState state = new SavedState(session, null, Collections.emptyList());
-        SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), false);
+        Save state = new Save(session, null, Collections.emptyList());
+        Repository repository = new Repository(new Gson(), FilepathTestSupport.root(directory), false);
         PersistenceProbe.save(repository, state);
         // Ordinary next save rotates the previous labelled generation into the backup file.
         session.addTransaction(cast("Smoke Barrage", 3_000L), 100, false);
-        PersistenceProbe.save(repository, new SavedState(session, null, Collections.emptyList()));
+        PersistenceProbe.save(repository, new Save(session, null, Collections.emptyList()));
 
-        SavedState reloaded = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), false).load();
+        Save reloaded = new Repository(new Gson(), FilepathTestSupport.root(directory), false).load();
         assertEquals(110, reloaded.schemaVersion);
         Transaction restored = FixtureReads.currentSession(reloaded).transactions().get(0);
         assertEquals(labelled.id(), restored.id());
@@ -244,18 +244,18 @@ public class Schema105ActionLabelPersistenceTest
             new GpManagerConfig()
             {
                 @Override
-                public Retention receiptRetentionDays()
+                public Keep receiptRetentionDays()
                 {
-                    return Retention.DAYS_365;
+                    return Keep.DAYS_365;
                 }
             });
     }
 
-    private static SavedState stateWith(Transaction transaction)
+    private static Save stateWith(Transaction transaction)
     {
-        Session session = new Session("General", 1_000L, SessionMode.GENERAL);
+        Session session = new Session("General", 1_000L, Mode.GENERAL);
         session.addTransaction(transaction, 100, false);
-        return new SavedState(session, null, Collections.emptyList());
+        return new Save(session, null, Collections.emptyList());
     }
 
     /** Serialize, inject one raw wire value and reload; every read revalidates the label. */
@@ -264,22 +264,22 @@ public class Schema105ActionLabelPersistenceTest
         Transaction source = nonCast ? eat("Ice Burst") : cast("Ice Burst", 2_000L);
         String json = new Gson().toJson(stateWith(source))
             .replace("\"observedActionLabel\":\"Ice Burst\"", "\"observedActionLabel\":" + rawJsonValue);
-        SavedState loaded = new Gson().fromJson(json, SavedState.class);
+        Save loaded = new Gson().fromJson(json, Save.class);
         return FixtureReads.currentSession(loaded).transactions().get(0);
     }
 
     private static Transaction cast(String label, long at)
     {
-        Transaction transaction = new Transaction(at, TransactionType.CONSUMPTION,
+        Transaction transaction = new Transaction(at, Kind.CONSUMPTION,
             Context.GENERIC, "", "Vorkath", true, Arrays.asList(
-                new Flow(560, "Death rune", -2L, 188, -376L, PriceSource.GRAND_EXCHANGE),
-                new Flow(562, "Chaos rune", -4L, 106, -424L, PriceSource.GRAND_EXCHANGE),
-                new Flow(555, "Water rune", -4L, 5, -20L, PriceSource.GRAND_EXCHANGE)),
+                new Flow(560, "Death rune", -2L, 188, -376L, Quote.GRAND_EXCHANGE),
+                new Flow(562, "Chaos rune", -4L, 106, -424L, Quote.GRAND_EXCHANGE),
+                new Flow(555, "Water rune", -4L, 5, -20L, Quote.GRAND_EXCHANGE)),
             Confidence.CONFIRMED, "Exact fixture", null);
-        transaction.setAction(ActionKind.CAST);
+        transaction.setAction(Verb.CAST);
         if (label != null)
         {
-            transaction.setActionLabel(ActionLabel.of(label));
+            transaction.setActionLabel(Label.of(label));
         }
         return transaction;
     }
@@ -287,36 +287,36 @@ public class Schema105ActionLabelPersistenceTest
     /** A Cast whose runes no spell pays (a Nature rune too), so it stays generic, never Ice Burst. */
     private static Transaction genericCast(long at)
     {
-        Transaction transaction = new Transaction(at, TransactionType.CONSUMPTION,
+        Transaction transaction = new Transaction(at, Kind.CONSUMPTION,
             Context.GENERIC, "", "Vorkath", true, Arrays.asList(
-                new Flow(560, "Death rune", -2L, 188, -376L, PriceSource.GRAND_EXCHANGE),
-                new Flow(561, "Nature rune", -1L, 100, -100L, PriceSource.GRAND_EXCHANGE)),
+                new Flow(560, "Death rune", -2L, 188, -376L, Quote.GRAND_EXCHANGE),
+                new Flow(561, "Nature rune", -1L, 100, -100L, Quote.GRAND_EXCHANGE)),
             Confidence.CONFIRMED, "Exact fixture", null);
-        transaction.setAction(ActionKind.CAST);
+        transaction.setAction(Verb.CAST);
         return transaction;
     }
 
     private static Transaction eat(String label)
     {
         Transaction transaction = new Transaction(T0 + 100L,
-            TransactionType.CONSUMPTION, Context.GENERIC, "", "Vorkath", true,
+            Kind.CONSUMPTION, Context.GENERIC, "", "Vorkath", true,
             Collections.singletonList(new Flow(385, "Shark", -1L, 950, -950L,
-                PriceSource.GRAND_EXCHANGE)),
+                Quote.GRAND_EXCHANGE)),
             Confidence.CONFIRMED, "Food", null);
-        transaction.setAction(ActionKind.EAT);
+        transaction.setAction(Verb.EAT);
         if (label != null)
         {
-            transaction.setActionLabel(ActionLabel.of(label));
+            transaction.setActionLabel(Label.of(label));
         }
         return transaction;
     }
 
     private static Transaction trade()
     {
-        Transaction transaction = new Transaction(T0 + 100L, TransactionType.TRADE,
+        Transaction transaction = new Transaction(T0 + 100L, Kind.TRADE,
             Context.GENERIC, "", "Vorkath", true,
             Collections.singletonList(new Flow(561, "Nature rune", -10L, 100, -1_000L,
-                PriceSource.GRAND_EXCHANGE)),
+                Quote.GRAND_EXCHANGE)),
             Confidence.CONFIRMED, "GE sale", null);
         return transaction;
     }

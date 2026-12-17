@@ -24,7 +24,7 @@ import static org.junit.Assert.assertTrue;
 /**
  * Charter section 16: an asynchronous save for account generation A that completes only after the
  * coordinator moved to generation B (or to the unbound state) lands in A's folder and nothing else.
- * B's engine state, revision, generation, disk lineage and {@link SaveStatus} are untouched. Uses
+ * B's engine state, revision, generation, disk lineage and {@link Status} are untouched. Uses
  * latches on the repository, never sleeps.
  */
 public class StaleGenerationCompletionTest
@@ -37,7 +37,7 @@ public class StaleGenerationCompletionTest
     public TemporaryFolder temporary = new TemporaryFolder();
 
     /** Blocks the first save whose intent carries {@code gate}'s generation until released. */
-    private static final class GatedRepository extends SessionRepository
+    private static final class GatedRepository extends Repository
     {
         final CountDownLatch entered = new CountDownLatch(1);
         final CountDownLatch release = new CountDownLatch(1);
@@ -105,7 +105,7 @@ public class StaleGenerationCompletionTest
         /** Alice books a note, then a save for her generation is started and parked inside the repository. */
         long startParkedAliceSave() throws Exception
         {
-            assertTrue(coordinator.switchIdentity(new TrackingIdentity(ALICE, TrackingIdentity.ACCOUNT_HASH_INVALID), true));
+            assertTrue(coordinator.switchIdentity(new Identity(ALICE, -1), true));
             engine.ensureSession(NOW - 10_000L);
             engine.freePlay().rename("Alice general");
             assertTrue(coordinator.saveNow());
@@ -134,13 +134,13 @@ public class StaleGenerationCompletionTest
         {
             long aliceGeneration = rig.startParkedAliceSave();
             Path alicePrimary = FilepathTestSupport.path(
-                rig.repository.scopeDir(new TrackingIdentity(ALICE, TrackingIdentity.ACCOUNT_HASH_INVALID)).joinSegment("sessions.json"));
+                rig.repository.scopeDir(new Identity(ALICE, -1)).joinSegment("sessions.json"));
             String aliceBefore = Files.readString(alicePrimary);
 
             // Logout, then Bob logs in while Alice's write is still parked. No flush is possible
             // (the write is in flight), so the switch goes through the unbound state.
             PersistenceProbe.unbindWithoutSave(rig.coordinator);
-            assertTrue(rig.coordinator.switchIdentity(new TrackingIdentity(BOB, TrackingIdentity.ACCOUNT_HASH_INVALID), true));
+            assertTrue(rig.coordinator.switchIdentity(new Identity(BOB, -1), true));
             rig.engine.ensureSession(NOW);
             rig.engine.freePlay().rename("Bob general");
             long bobGeneration = rig.repository.generation;
@@ -148,7 +148,7 @@ public class StaleGenerationCompletionTest
             String bobGeneralId = rig.engine.freePlay().id();
             long bobApplied = rig.writer.appliedRevision();
             long bobDisk = rig.repository.revision;
-            SaveStatus bobStatus = rig.writer.status();
+            Status bobStatus = rig.writer.status();
             Path bobPrimary = FilepathTestSupport.path(rig.repository.dataDir().joinSegment("sessions.json"));
             assertFalse(Files.exists(bobPrimary));
 
@@ -191,7 +191,7 @@ public class StaleGenerationCompletionTest
             PersistenceProbe.unbindWithoutSave(rig.coordinator);
             assertNull(rig.coordinator.getOwner());
             assertFalse(rig.repository.isBound());
-            SaveStatus unboundStatus = rig.writer.status();
+            Status unboundStatus = rig.writer.status();
             long unboundGeneration = rig.repository.generation;
 
             rig.repository.release.countDown();
@@ -206,7 +206,7 @@ public class StaleGenerationCompletionTest
             assertFalse(rig.coordinator.saveNow());
             rig.coordinator.scheduleSave();
             assertTrue(rig.writer.flush(Duration.ofSeconds(5)));
-            assertFalse(PersistenceProbe.replaceStateDetailed(rig.repository, new SavedState()).isCommitted());
+            assertFalse(PersistenceProbe.replaceStateDetailed(rig.repository, new Save()).isCommitted());
             assertFalse(rig.repository.dataDir().joinSegment("sessions.json").exists());
         }
         finally

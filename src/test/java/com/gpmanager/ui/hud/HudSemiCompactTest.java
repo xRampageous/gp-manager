@@ -22,9 +22,9 @@ public class HudSemiCompactTest
             for (int sign : new int[]{1, -1})
             {
                 var fixture = fixture(true, 225);
-                Transaction transaction = sign > 0 ? receipt(NOW, TransactionType.LOOT,
+                Transaction transaction = sign > 0 ? receipt(NOW, Kind.LOOT,
                     flow(1201, "Rune kiteshield", 1, (int) amounts[i]))
-                    : new Transaction(NOW, TransactionType.CONSUMPTION, Context.GENERIC, "Dropped", "General", true,
+                    : new Transaction(NOW, Kind.CONSUMPTION, Context.GENERIC, "Dropped", "General", true,
                         List.of(flow(1201, "Rune kiteshield", -1, (int) amounts[i])), Confidence.CONFIRMED, "fixture", null);
                 fixture.plugin.transactionBooked(transaction, NOW);
                 HudFrame.Row row = fixture.frame(NOW + 1000).rows.get(0);
@@ -41,8 +41,8 @@ public class HudSemiCompactTest
         unknown.book(41, NOW, 100, "Unpriced item", 2, 0);
         assertEquals("Pending ×2", unknown.frame(NOW + 1000).rows.get(0).value);
         var worthless = fixture(true, 225);
-        worthless.plugin.transactionBooked(receipt(NOW, TransactionType.LOOT,
-            new Flow(101, "Valueless ticket", 2, 0, 0, PriceSource.NO_VALUE)), NOW);
+        worthless.plugin.transactionBooked(receipt(NOW, Kind.LOOT,
+            new Flow(101, "Valueless ticket", 2, 0, 0, Quote.NO_VALUE)), NOW);
         assertEquals("×2", worthless.frame(NOW + 1000).rows.get(0).value);
     }
 
@@ -62,10 +62,10 @@ public class HudSemiCompactTest
         var image = new BufferedImage(640, 300, BufferedImage.TYPE_INT_ARGB);
         var graphics = image.createGraphics();
         try {
-            var overlay = new HudOverlay(fixture.builder, fixture.config);
+            var overlay = new Hud(fixture.builder, fixture.config);
             var size = overlay.render(graphics);
             int valueWidth = graphics.getFontMetrics(overlay.body).stringWidth(frame.rows.get(0).value);
-            assertTrue("pending value and count fit beside the icon", overlay.indent + valueWidth + HudOverlay.PAD * 2 <= size.width);
+            assertTrue("pending value and count fit beside the icon", overlay.indent + valueWidth + Hud.PAD * 2 <= size.width);
             assertEquals("Pending ×2", frame.rows.get(0).value);
         } finally { graphics.dispose(); }
     }
@@ -92,7 +92,7 @@ public class HudSemiCompactTest
         Graphics2D graphics = image.createGraphics();
         try
         {
-            Dimension size = new HudOverlay(fixture.builder, fixture.config).render(graphics);
+            Dimension size = new Hud(fixture.builder, fixture.config).render(graphics);
             assertTrue(size.width <= fixture.config.hudMaxWidth());
         }
         finally { graphics.dispose(); }

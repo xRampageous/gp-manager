@@ -12,16 +12,16 @@ public class ItemSplitAccountingTest
     @Test
     public void applyItemSplitKeepsPersonalShareAndRecordsUndoableCorrection()
     {
-        Session session = new Session("Split", 0L, SessionMode.GENERAL);
+        Session session = new Session("Split", 0L, Mode.GENERAL);
         long priceCapturedAt = 1_725_000_000_123L;
         Transaction loot = Tx.of(
             1_000L,
-            TransactionType.LOOT,
+            Kind.LOOT,
             Context.LOOT,
             "Loot from Corp",
             true,
             Collections.singletonList(new Flow(995, "Coins", 10, 1, 10,
-                PriceSource.FACE_VALUE, priceCapturedAt)));
+                Quote.FACE_VALUE, priceCapturedAt)));
         session.addTransaction(loot, 50, false);
 
         assertEquals(10L, session.metrics(2_000L).net);
@@ -44,10 +44,10 @@ public class ItemSplitAccountingTest
     @Test
     public void fullGiveawayIgnoresSingleItemGain()
     {
-        Session session = new Session("Split", 0L, SessionMode.GENERAL);
+        Session session = new Session("Split", 0L, Mode.GENERAL);
         Transaction loot = Tx.of(
             1_000L,
-            TransactionType.LOOT,
+            Kind.LOOT,
             Context.LOOT,
             "Loot",
             true,

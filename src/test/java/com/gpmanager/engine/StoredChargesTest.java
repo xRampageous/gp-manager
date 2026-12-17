@@ -40,7 +40,7 @@ public class StoredChargesTest
         assertEquals("five charged items, 7 plank types, 19 scrolls, the spool, the ring and nine CHARGES_ counters", 42, rows);
     }
 
-    /** RuneLite counters that are tracked another way, by the ChargedItem whose Check messages read them. */
+    /** RuneLite counters that are tracked another way, by the Charge whose Check messages read them. */
     private static final Map<String, String> CHECKED = Map.ofEntries(
         Map.entry("CHARGES_BLADE_OF_SAELDOR_QUANTITY", "SAELDOR"), Map.entry("CHARGES_BLOOD_FURY_QUANTITY", "BLOOD_FURY"),
         Map.entry("CHARGES_BOW_OF_FAERDHINEN_QUANTITY", "BOWFA"), Map.entry("CHARGES_BRACELET_OF_ETHEREUM_QUANTITY", "ETHEREUM"),
@@ -75,7 +75,7 @@ public class StoredChargesTest
     /**
      * Flags any charged item RuneLite adds that GP Manager does not track yet: every charge counter
      * ({@code CHARGES_*_QUANTITY} or {@code *_CHARGES}) must be a stored_charges.tsv row, a Check-tracked
-     * ChargedItem or a written exclusion. A RuneLite update that adds one fails here until it is decided.
+     * Charge or a written exclusion. A RuneLite update that adds one fails here until it is decided.
      */
     @Test
     public void everyChargesVarbitIsMappedOrExcluded() throws Exception
@@ -99,7 +99,7 @@ public class StoredChargesTest
             assertEquals(name + ": add it to stored_charges.tsv, CHECKED or EXCLUDED (exactly one)", 1, ways);
             if (CHECKED.containsKey(name))
             {
-                assertNotNull(name, ChargeCheck.ChargedItem.valueOf(CHECKED.get(name)));
+                assertNotNull(name, Charges.Charge.valueOf(CHECKED.get(name)));
             }
         }
         assertEquals("RuneLite 1.13.4's charge counters", 54, counters);
@@ -120,7 +120,7 @@ public class StoredChargesTest
         Transaction extraDoses = settle(engine, capture(worn, Map.of(VarbitID.CHARGES_ALCHEMISTS_AMULET_QUANTITY, 40)),
             now + 30_000);
         assertNotNull(extraDoses);
-        assertEquals(TransactionType.CONSUMPTION, extraDoses.type());
+        assertEquals(Kind.CONSUMPTION, extraDoses.type());
         assertEquals(1L, extraDoses.quantity(ItemID.AMULET_OF_CHEMISTRY, false));
         engine.markDirty();
         settle(engine, capture(Map.of(InventoryID.WORN, items(ItemID.AMULET_OF_CHEMISTRY_IMBUED_UNCHARGED, 1),
@@ -176,7 +176,7 @@ public class StoredChargesTest
         assertEquals(0L, uncharged.quantity(ItemID.STAR_DUST));
         for (int varbit : counters.keySet())
         {
-            assertTrue(String.valueOf(varbit), SnapshotFactory.storedCharges(varbit));
+            assertTrue(String.valueOf(varbit), Snapshots.storedCharges(varbit));
         }
     }
 
@@ -211,7 +211,7 @@ public class StoredChargesTest
             VarbitID.BOOKOFSCROLLS_NARDAH, VarbitID.BOOKOFSCROLLS_ARDEAGLAIS, VarbitID.BOWSTRING_SPOOL_CHARGES,
             VarbitID.RING_OF_THE_ELEMENTS_CHARGES})
         {
-            assertTrue(String.valueOf(varbit), SnapshotFactory.storedCharges(varbit));
+            assertTrue(String.valueOf(varbit), Snapshots.storedCharges(varbit));
         }
     }
 
@@ -242,7 +242,7 @@ public class StoredChargesTest
         engine.markDirty();
         Transaction teleport = settle(engine, capture(book, Map.of(VarbitID.BOOKOFSCROLLS_NARDAH, 4)), now);
         assertNotNull(teleport);
-        assertEquals(TransactionType.CONSUMPTION, teleport.type());
+        assertEquals(Kind.CONSUMPTION, teleport.type());
         assertEquals(1L, teleport.quantity(ItemID.TELEPORTSCROLL_NARDAH, false));
         assertEquals(-100L, engine.metrics(now + 20_000).net);
     }
@@ -321,7 +321,7 @@ public class StoredChargesTest
             VarbitID.CHARGES_ARCHIVISTS_FOLIO_QUANTITY, VarbitID.CHARGES_ZORYAS_TOME_QUANTITY,
             VarbitID.CHARGES_COWBELL_AMULET_QUANTITY})
         {
-            assertTrue(String.valueOf(varbit), SnapshotFactory.storedCharges(varbit));
+            assertTrue(String.valueOf(varbit), Snapshots.storedCharges(varbit));
         }
     }
 
@@ -346,7 +346,7 @@ public class StoredChargesTest
         Transaction spend = settle(engine, capture(charged, Map.of(VarbitID.CHARGES_OBLIGATOR_QUANTITY, 110)),
             now + 20_000);
         assertNotNull(spend);
-        assertEquals(TransactionType.CONSUMPTION, spend.type());
+        assertEquals(Kind.CONSUMPTION, spend.type());
         assertEquals("spent, counted as a cost", 1L, spend.quantity(ItemID.ASCENSION_SHARDS, false));
         assertEquals(20L, spend.quantity(ItemID.NATURERUNE, false));
         assertEquals(20L, spend.quantity(ItemID.DEATHRUNE, false));
@@ -410,6 +410,6 @@ public class StoredChargesTest
                         return null;
                 }
             });
-        return new SnapshotFactory(client, null).capture(true, false);
+        return new Snapshots(client, null).capture(true, false);
     }
 }

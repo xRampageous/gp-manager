@@ -14,22 +14,22 @@ public class GeLocalCollectRelogTest {
     static void login(GeDeviceCollectionTest.H h) {
         h.now += 5_000;
         h.engine.exchange.clear();
-        h.engine.seedGeSlots(Map.of(0, new OfferSlots.Slot(0, EMPTY, 0, 0, 0, 0, 0)), h.now, id -> "");
+        h.engine.seedGeSlots(Map.of(0, new Slots.Slot(0, EMPTY, 0, 0, 0, 0, 0)), h.now, id -> "");
     }
 
-    static SavedState roundTrip(SavedState state) {
+    static Save roundTrip(Save state) {
         var gson = new com.google.gson.Gson();
-        return gson.fromJson(gson.toJson(state), SavedState.class);
+        return gson.fromJson(gson.toJson(state), Save.class);
     }
 
     /** A client restart: the saved profile comes back paused until gameplay resumes it. */
     static void restart(GeDeviceCollectionTest.H h) {
         h.engine.restoreProfile(null, roundTrip(h.engine.savedState()), h.now);
-        h.engine.resume(h.now, PauseReason.IDLE, PauseReason.RECOVERY);
+        h.engine.resume(h.now, Pause.IDLE, Pause.RECOVERY);
     }
 
     static void later(GeDeviceCollectionTest.H h) {
-        h.now += GeCustodyLedger.UNOBSERVED_GRACE + GeCustodyLedger.LOGIN_REPLAY_MILLIS + 1000;
+        h.now += 10 * 60 * 1000 + 2 * 60 * 1000 + 1000;
         h.engine.tickGe(h.now);
     }
 
@@ -49,7 +49,7 @@ public class GeLocalCollectRelogTest {
     }
 
     @Test public void everyReleasedSlotRecordStillSettlingSurvivesARestart() {
-        var state = new SavedState();
+        var state = new Save();
         for (String id : new String[] {"first", "second"}) {
             var record = new GeOffer();
             record.offerId = id;
@@ -57,7 +57,7 @@ public class GeLocalCollectRelogTest {
             record.placedAtEpochMillis = state.geCustody().size() + 1;
             state.geCustody().add(record);
         }
-        var ledger = new GeCustodyLedger();
+        var ledger = new Custody();
         ledger.restore(state);
         assertEquals("one slot reused twice keeps both earlier offers", 2, ledger.records().size());
     }
@@ -88,8 +88,8 @@ public class GeLocalCollectRelogTest {
                 if (explicitNull) offer.add("collectedAway", com.google.gson.JsonNull.INSTANCE);
                 else offer.remove("collectedAway");
             }
-            h.engine.restoreProfile(null, gson.fromJson(wire, SavedState.class), h.now);
-            h.engine.resume(h.now, PauseReason.IDLE, PauseReason.RECOVERY);
+            h.engine.restoreProfile(null, gson.fromJson(wire, Save.class), h.now);
+            h.engine.resume(h.now, Pause.IDLE, Pause.RECOVERY);
             login(h);
             later(h);
             assertEquals("unknown legacy provenance, null=" + explicitNull, 0, h.trades());

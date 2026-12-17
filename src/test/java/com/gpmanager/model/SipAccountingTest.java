@@ -11,12 +11,12 @@ public class SipAccountingTest
 {
     private static Transaction sips(long quantity, Correction correction)
     {
-        Transaction sips = new Transaction(1_000L, TransactionType.CONSUMPTION,
+        Transaction sips = new Transaction(1_000L, Kind.CONSUMPTION,
             Context.GENERIC, "", "Vorkath", true, Arrays.asList(
                 new Flow(2434, "Prayer potion(4)", -quantity, 9_800, -quantity * 9_800L),
                 new Flow(139, "Prayer potion(3)", quantity, 7_350, quantity * 7_350L)),
             Confidence.LIKELY, "fixture", null);
-        sips.setAction(ActionKind.DRINK);
+        sips.setAction(Verb.DRINK);
         if (correction != null)
         {
             sips.applyCorrection(correction, "Manual correction");
@@ -27,7 +27,7 @@ public class SipAccountingTest
     @Test
     public void twelveSipsAreTwelveDosesNotTwelvePotionsAndTwelveGains()
     {
-        Session session = new Session("Vorkath", 0L, SessionMode.GENERAL);
+        Session session = new Session("Vorkath", 0L, Mode.GENERAL);
         session.addTransaction(sips(12L, null), 100, false);
         Metrics metrics = session.metrics(2_000L);
         assertEquals("the (3) left over is no gain", 0L, metrics.income);
@@ -41,7 +41,7 @@ public class SipAccountingTest
     @Test
     public void aCorrectedRowKeepsItsGrossAmounts()
     {
-        Session session = new Session("Vorkath", 0L, SessionMode.GENERAL);
+        Session session = new Session("Vorkath", 0L, Mode.GENERAL);
         session.addTransaction(sips(1L, Correction.COST), 100, false);
         assertEquals("a Cost correction still costs the gross, as before", 9_800L + 7_350L,
             session.metrics(2_000L).cost);

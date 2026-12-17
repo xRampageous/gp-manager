@@ -33,14 +33,14 @@ import static org.junit.Assert.assertTrue;
  */
 public class DurableSaveAckTest
 {
-    private static final TrackingIdentity ALICE = new TrackingIdentity("rsprofile.alice", -1L);
-    private static final TrackingIdentity BOB = new TrackingIdentity("rsprofile.bob", -1L);
+    private static final Identity ALICE = new Identity("rsprofile.alice", -1L);
+    private static final Identity BOB = new Identity("rsprofile.bob", -1L);
 
     @Rule
     public TemporaryFolder temporary = new TemporaryFolder();
 
     /** Fails the next {@code failures} ordinary saves without touching disk; counts every attempt. */
-    private static class FlakyRepository extends SessionRepository
+    private static class FlakyRepository extends Repository
     {
         final AtomicInteger failures = new AtomicInteger();
         final AtomicInteger calls = new AtomicInteger();
@@ -71,7 +71,7 @@ public class DurableSaveAckTest
         final PersistenceWriter writer;
         final Engine engine = new Engine(d -> Collections.emptyList(), new TransactionClassifier(),
             new GpManagerConfig() {});
-        volatile TrackingIdentity who = ALICE;
+        volatile Identity who = ALICE;
         final Persistence coordinator;
 
         Rig(Path root)
@@ -99,7 +99,7 @@ public class DurableSaveAckTest
             coordinator = new Persistence(null, null, repository, writer, engine)
             {
                 @Override
-                TrackingIdentity currentIdentity()
+                Identity currentIdentity()
                 {
                     return who;
                 }
@@ -115,17 +115,17 @@ public class DurableSaveAckTest
             assertTrue(coordinator.saveNow());
         }
 
-        String disk(TrackingIdentity owner)
+        String disk(Identity owner)
         {
             return DurableSaveAckTest.disk(root, owner);
         }
     }
 
-    static String disk(Path root, TrackingIdentity owner)
+    static String disk(Path root, Identity owner)
     {
-        SessionRepository reader = new SessionRepository(new Gson(), FilepathTestSupport.root(root), true);
+        Repository reader = new Repository(new Gson(), FilepathTestSupport.root(root), true);
         reader.bindIdentity(owner);
-        SavedState state = reader.load();
+        Save state = reader.load();
         return FixtureReads.currentSession(state) == null ? null : FixtureReads.currentSession(state).name();
     }
 
@@ -134,13 +134,13 @@ public class DurableSaveAckTest
     {
         final List<Long> pauses;
 
-        PausingWriter(SessionRepository repository, List<Long> pauses)
+        PausingWriter(Repository repository, List<Long> pauses)
         {
             super(repository);
             this.pauses = pauses;
         }
 
-        PausingWriter(SessionRepository repository, java.util.concurrent.ExecutorService executor, List<Long> pauses)
+        PausingWriter(Repository repository, java.util.concurrent.ExecutorService executor, List<Long> pauses)
         {
             super(repository, executor);
             this.pauses = pauses;
@@ -186,7 +186,7 @@ public class DurableSaveAckTest
             int before = rig.repository.calls.get();
 
             assertFalse("a failed write is not durable", rig.coordinator.saveNow());
-            assertNotEquals("one failed request stays quiet", SaveStatus.State.FAILED, rig.writer.status().state);
+            assertNotEquals("one failed request stays quiet", Status.State.FAILED, rig.writer.status().state);
             assertEquals("disk keeps the previous save", "Seed", rig.disk(ALICE));
             assertEquals("three attempts for the accepted snapshot", 3, rig.repository.calls.get() - before);
             assertEquals(java.util.Arrays.asList(50L, 200L), rig.pauses);
@@ -204,7 +204,7 @@ public class DurableSaveAckTest
         try
         {
             rig.seed("Seed");
-            rig.engine.session().addTransaction(new Transaction(2_000L, TransactionType.GAIN, Context.GENERIC,
+            rig.engine.session().addTransaction(new Transaction(2_000L, Kind.GAIN, Context.GENERIC,
                 "Coins", "", true, Collections.singletonList(new Flow(995, "Coins", 10L, 1, 10L)),
                 Confidence.CONFIRMED, "fixture", null), 2_000, false);
             rig.engine.session().rename("Recovered");
@@ -212,9 +212,9 @@ public class DurableSaveAckTest
 
             assertTrue(rig.coordinator.saveNow());
             assertEquals("Recovered", rig.disk(ALICE));
-            assertEquals(SaveStatus.State.OK, rig.writer.status().state);
+            assertEquals(Status.State.OK, rig.writer.status().state);
             assertEquals(0, rig.writer.failed);
-            SessionRepository reader = new SessionRepository(new Gson(), FilepathTestSupport.root(rig.root), true);
+            Repository reader = new Repository(new Gson(), FilepathTestSupport.root(rig.root), true);
             reader.bindIdentity(ALICE);
             assertEquals("the receipt is saved once", 1, FixtureReads.currentSession(reader.load()).transactions().size());
         }
@@ -263,7 +263,7 @@ public class DurableSaveAckTest
             assertTrue(rig.coordinator.saveNow());
             assertEquals("two delayed retries then the commit", 3, rig.repository.calls.get() - before);
             assertEquals("Scheduled", rig.disk(ALICE));
-            assertEquals(SaveStatus.State.OK, rig.writer.status().state);
+            assertEquals(Status.State.OK, rig.writer.status().state);
         }
         finally
         {
@@ -331,7 +331,7 @@ public class DurableSaveAckTest
         Persistence coordinator = new Persistence(null, null, gated, writer, engine)
         {
             @Override
-            TrackingIdentity currentIdentity()
+            Identity currentIdentity()
             {
                 return ALICE;
             }
@@ -528,7 +528,7 @@ public class DurableSaveAckTest
                 return false;
             }
         };
-        SavedState state = new SavedState();
+        Save state = new Save();
         state.setRevision(1);
         writer.submit(new WriteIntent(ALICE, repository.generation, repository.revision, state, null));
         if (alreadyClosing) writer.shutdown(Duration.ofSeconds(5));
@@ -550,7 +550,7 @@ public class DurableSaveAckTest
         Path root = temporary.newFolder().toPath();
         AtomicBoolean fault = new AtomicBoolean();
         AtomicInteger saves = new AtomicInteger();
-        SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(root), true)
+        Repository repository = new Repository(new Gson(), FilepathTestSupport.root(root), true)
         {
             @Override
             synchronized boolean save(WriteIntent intent)
@@ -575,7 +575,7 @@ public class DurableSaveAckTest
         Persistence coordinator = new Persistence(null, null, repository, writer, engine)
         {
             @Override
-            TrackingIdentity currentIdentity()
+            Identity currentIdentity()
             {
                 return ALICE;
             }
@@ -590,7 +590,7 @@ public class DurableSaveAckTest
             assertTrue("the primary holds this revision: acknowledged", coordinator.saveNow());
             assertEquals("never written twice", 1, saves.get());
             assertTrue(Files.exists(root.resolve("profiles").resolve(ALICE.folderName()).resolve("sessions.json")));
-            SessionRepository reader = new SessionRepository(new Gson(), FilepathTestSupport.root(root), true);
+            Repository reader = new Repository(new Gson(), FilepathTestSupport.root(root), true);
             reader.bindIdentity(ALICE);
             assertEquals("Committed", FixtureReads.currentSession(reader.load()).name());
             assertEquals(Collections.emptyList(), pauses);

@@ -1,6 +1,6 @@
 package com.gpmanager;
 
-import com.gpmanager.GpManagerConfig.Retention;
+import com.gpmanager.GpManagerConfig.Keep;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -69,7 +69,7 @@ public class PartialCollectReceiptTest
     {
         Fixture fixture = ambiguousBoltFixture();
         String settlementId = fixture.row(BOLT).settlementId;
-        LedgerData data = fixture.capture(settlementId, null);
+        Ledger data = fixture.capture(settlementId, null);
         assertEquals("the market group owns exactly its sale receipt", 1, data.detail.entries.size());
         Semantics.Receipt receipt = data.detail.entries.get(0);
         assertEquals("never the Coins leg", BOLT, receipt.item);
@@ -92,7 +92,7 @@ public class PartialCollectReceiptTest
         int reviewRows = 0;
         for (Transaction transaction : fixture.engine.session().transactions())
         {
-            if (transaction.original() == TransactionType.UNCERTAIN
+            if (transaction.original() == Kind.UNCERTAIN
                 && transaction.flows().size() == 1
                 && transaction.flows().get(0).item == COINS)
             {
@@ -169,7 +169,7 @@ public class PartialCollectReceiptTest
     private static final class Fixture
     {
         final Engine engine;
-        final OfferSlots ledger = new OfferSlots();
+        final Slots ledger = new Slots();
         final Map<Integer, Long> inventory = new HashMap<>();
         long now = T0;
 
@@ -184,15 +184,15 @@ public class PartialCollectReceiptTest
                     long unit = id == COINS ? 1L : reference(id);
                     flows.add(new Flow(id, id == COINS ? "Coins" : name(id), delta.getValue(),
                         (int) unit, delta.getValue() * unit,
-                        id == COINS ? PriceSource.FACE_VALUE : PriceSource.GRAND_EXCHANGE));
+                        id == COINS ? Quote.FACE_VALUE : Quote.GRAND_EXCHANGE));
                 }
                 return flows;
             }, new TransactionClassifier(), new GpManagerConfig()
             {
                 @Override
-                public Retention receiptRetentionDays()
+                public Keep receiptRetentionDays()
                 {
-                    return Retention.DAYS_365;
+                    return Keep.DAYS_365;
                 }
 
                 @Override
@@ -240,8 +240,8 @@ public class PartialCollectReceiptTest
         private void offer(int slot, GrandExchangeOfferState state, int item, int total, int traded,
             int price, int spent, long at)
         {
-            OfferSlots.Transition transition = ledger.observe(
-                new OfferSlots.Slot(slot, state, item, total, traded, price, spent))
+            Slots.Transition transition = ledger.observe(
+                new Slots.Slot(slot, state, item, total, traded, price, spent))
                 .orElse(null);
             if (transition != null)
             {
@@ -270,18 +270,18 @@ public class PartialCollectReceiptTest
         }
 
         /** Resolve the market detail by its settlement transaction (the ambiguous row's anchor). */
-        LedgerData capture(String transactionId, String contribId)
+        Ledger capture(String transactionId, String contribId)
         {
-            LedgerData data = LedgerData.capture(engine, now + 20_000L,
-                new LedgerData.Entry(LedgerData.Scope.CURRENT_GRIND, null, null,
-                    LedgerData.CostView.SUPPLIES, "", transactionId, contribId, null, null));
+            Ledger data = Ledger.capture(engine, now + 20_000L,
+                new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null,
+                    Ledger.CostView.SUPPLIES, "", transactionId, contribId, null, null));
             assertNotNull(data.detail);
             return data;
         }
 
         LedgerPage auy(String transactionId, String contribId) throws Exception
         {
-            LedgerData data = capture(transactionId, contribId);
+            Ledger data = capture(transactionId, contribId);
             assertNotNull(data.detail.exact);
             return onEdt(() ->
             {
@@ -317,9 +317,9 @@ public class PartialCollectReceiptTest
     private static final class LedgerNoop implements LedgerPage.Actions
     {
         @Override public void openScopeMenu(javax.swing.JComponent anchor) { }
-        @Override public void costViewChanged(LedgerData.CostView view) { }
+        @Override public void costViewChanged(Ledger.CostView view) { }
         @Override public void searchChanged(String text) { }
-        @Override public LedgerData.CorrectionPreview preview(String id,
+        @Override public Ledger.CorrectionPreview preview(String id,
             Correction correction)
         {
             return null;
@@ -329,7 +329,7 @@ public class PartialCollectReceiptTest
         {
             return LedgerPage.CorrectionOutcome.REFUSED;
         }
-        @Override public void split(String id, java.util.function.BiConsumer<long[], LedgerData.CorrectionPreview> previewed) { }
+        @Override public void split(String id, java.util.function.BiConsumer<long[], Ledger.CorrectionPreview> previewed) { }
         @Override public void undoEdit() { }
         @Override public void refresh() { }
     }

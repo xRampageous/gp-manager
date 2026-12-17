@@ -41,7 +41,7 @@ public class HardcoreWorldGeTaxTest
     @Test
     public void fullyTrackedHardcoreSaleCountsTheAcquisitionAndItsSettlementOnly()
     {
-        H h = new H(Valuation.Economy.HARDCORE);
+        H h = new H(Prices.Economy.HARDCORE);
         h.gain(RUNE, 1L, 100_000L);
         String acquisition = h.lastId();
         h.sell(0, RUNE, 1L, 160_000, 160_000L);
@@ -62,7 +62,7 @@ public class HardcoreWorldGeTaxTest
     @Test
     public void aLowerHardcoreSaleRealizesItsActualShortfall()
     {
-        H h = new H(Valuation.Economy.HARDCORE);
+        H h = new H(Prices.Economy.HARDCORE);
         h.gain(RUNE, 1L, 100_000L);
         h.sell(0, RUNE, 1L, 80_000, 80_000L);
         h.collect(80_000L);
@@ -75,7 +75,7 @@ public class HardcoreWorldGeTaxTest
     @Test
     public void partialHardcoreSalesReconcileOnlyTheirTrackedShareOnce()
     {
-        H h = new H(Valuation.Economy.HARDCORE);
+        H h = new H(Prices.Economy.HARDCORE);
         h.gain(RUNE, 10L, 100_000L);
         h.place(0, RUNE, 10L, 10_000);
         h.fill(0, RUNE, 10L, 4L, 10_000, 40_000L);
@@ -93,20 +93,20 @@ public class HardcoreWorldGeTaxTest
     @Test
     public void knownPartialAndUnknownHardcoreBasisFollowTheExistingPaths()
     {
-        H known = new H(Valuation.Economy.HARDCORE);
+        H known = new H(Prices.Economy.HARDCORE);
         known.gain(RUNE, 1L, 100_000L);
         known.sell(0, RUNE, 1L, 100_000, 100_000L);
         known.collect(100_000L);
         assertEquals(100_000L, known.net());
 
-        H partial = new H(Valuation.Economy.HARDCORE);
+        H partial = new H(Prices.Economy.HARDCORE);
         partial.gain(RUNE, 4L, 40_000L);
         partial.sell(0, RUNE, 10L, 100_000, 100_000L);
         partial.collect(100_000L);
         assertEquals("only the four tracked units realize", 40_000L, partial.net());
         assertEquals(0, partial.reviews());
 
-        H unknown = new H(Valuation.Economy.HARDCORE);
+        H unknown = new H(Prices.Economy.HARDCORE);
         unknown.sell(0, RUNE, 1L, 100_000, 100_000L);
         unknown.collect(100_000L);
         assertEquals("unknown basis is never invented profit or cost", 0L, unknown.net());
@@ -120,18 +120,18 @@ public class HardcoreWorldGeTaxTest
     @Test
     public void aThousandGrossPaysNoHardcoreTaxAndStillPaysNormalTax()
     {
-        for (Valuation.Economy economy : new Valuation.Economy[] {
-            Valuation.Economy.HARDCORE, Valuation.Economy.NORMAL})
+        for (Prices.Economy economy : new Prices.Economy[] {
+            Prices.Economy.HARDCORE, Prices.Economy.NORMAL})
         {
             H h = new H(economy);
             h.gain(RUNE, 1L, 1_000L);
             h.sell(0, RUNE, 1L, 1_000, 1_000L);
-            h.collect(economy == Valuation.Economy.HARDCORE ? 1_000L : 980L);
-            assertEquals(economy.name(), economy == Valuation.Economy.HARDCORE ? 1_000L : 980L,
+            h.collect(economy == Prices.Economy.HARDCORE ? 1_000L : 980L);
+            assertEquals(economy.name(), economy == Prices.Economy.HARDCORE ? 1_000L : 980L,
                 h.flowValue(h.settlement(0), COINS));
-            assertEquals(economy.name(), economy == Valuation.Economy.HARDCORE ? 0L : 20L,
+            assertEquals(economy.name(), economy == Prices.Economy.HARDCORE ? 0L : 20L,
                 h.record(0).settledTaxGp);
-            assertEquals(economy.name(), economy == Valuation.Economy.HARDCORE ? 0L : -20L,
+            assertEquals(economy.name(), economy == Prices.Economy.HARDCORE ? 0L : -20L,
                 h.sum(h.settlement(0)));
         }
     }
@@ -143,20 +143,20 @@ public class HardcoreWorldGeTaxTest
         for (long[] item : cases)
         {
             long gross = item[0], normalTax = item[1];
-            H hardcore = new H(Valuation.Economy.HARDCORE);
+            H hardcore = new H(Prices.Economy.HARDCORE);
             hardcore.sell(0, RUNE, 1L, (int) gross, gross);
             hardcore.collect(gross);
             assertEquals("Hardcore " + gross, gross, hardcore.flowValue(hardcore.settlement(0), COINS));
 
-            H normal = new H(Valuation.Economy.NORMAL);
+            H normal = new H(Prices.Economy.NORMAL);
             normal.sell(0, RUNE, 1L, (int) gross, gross);
             normal.collect(gross - normalTax);
             assertEquals("normal " + gross, gross - normalTax,
                 normal.flowValue(normal.settlement(0), COINS));
         }
 
-        for (Valuation.Economy economy : new Valuation.Economy[] {
-            Valuation.Economy.HARDCORE, Valuation.Economy.NORMAL})
+        for (Prices.Economy economy : new Prices.Economy[] {
+            Prices.Economy.HARDCORE, Prices.Economy.NORMAL})
         {
             H h = new H(economy);
             h.sell(0, CHICKEN, 1L, 1_000, 1_000L);
@@ -169,13 +169,13 @@ public class HardcoreWorldGeTaxTest
     @Test
     public void mixedPriceHardcoreFillsPayNoTaxWithoutAUniformPrice()
     {
-        H hardcore = new H(Valuation.Economy.HARDCORE);
+        H hardcore = new H(Prices.Economy.HARDCORE);
         hardcore.sell(0, RUNE, 25L, 140, 3_513L);
         hardcore.collect(3_513L);
         assertEquals(3_513L, hardcore.flowValue(hardcore.settlement(0), COINS));
         assertEquals(0L, hardcore.row(0).taxGp);
 
-        H normal = new H(Valuation.Economy.NORMAL);
+        H normal = new H(Prices.Economy.NORMAL);
         normal.sell(0, RUNE, 25L, 140, 3_513L);
         normal.collect(3_463L);
         assertEquals(3_463L, normal.flowValue(normal.settlement(0), COINS));
@@ -185,7 +185,7 @@ public class HardcoreWorldGeTaxTest
     @Test
     public void collectAllOfTwoHardcoreSalesSettlesBothExactly()
     {
-        H h = new H(Valuation.Economy.HARDCORE);
+        H h = new H(Prices.Economy.HARDCORE);
         h.sell(0, RUNE, 10L, 210, 2_100L);
         h.sell(1, RUNE, 10L, 210, 2_100L);
         h.clear(0);
@@ -202,7 +202,7 @@ public class HardcoreWorldGeTaxTest
     @Test
     public void hardcoreCollectionBoxCashMatchesItsExactProceeds()
     {
-        H h = new H(Valuation.Economy.HARDCORE);
+        H h = new H(Prices.Economy.HARDCORE);
         h.sell(0, RUNE, 10L, 210, 2_100L);
         h.sell(1, RUNE, 10L, 210, 2_100L);
         h.engine.noteGeCollect(h.now + 1L);
@@ -219,13 +219,13 @@ public class HardcoreWorldGeTaxTest
     @Test
     public void hardcoreSalesCollectedToTheBankKeepFullProceeds()
     {
-        for (Valuation.Economy economy : new Valuation.Economy[] {
-            Valuation.Economy.HARDCORE, Valuation.Economy.NORMAL})
+        for (Prices.Economy economy : new Prices.Economy[] {
+            Prices.Economy.HARDCORE, Prices.Economy.NORMAL})
         {
             H h = new H(economy);
             h.sell(0, RUNE, 1L, 1_000, 1_000L);
             h.bank(0);
-            boolean hardcore = economy == Valuation.Economy.HARDCORE;
+            boolean hardcore = economy == Prices.Economy.HARDCORE;
             assertEquals(economy.name(), hardcore ? 1_000L : 980L, h.record(0).settledCashGp);
             assertEquals(economy.name(), hardcore ? 0L : 20L, h.record(0).settledTaxGp);
             assertEquals(economy.name(), hardcore ? 0L : -20L, h.net());
@@ -236,7 +236,7 @@ public class HardcoreWorldGeTaxTest
     @Test
     public void aHardcoreCancellationReturnsUnsoldStockWithNoTax()
     {
-        H h = new H(Valuation.Economy.HARDCORE);
+        H h = new H(Prices.Economy.HARDCORE);
         h.place(0, RUNE, 40L, 140);
         h.fill(0, RUNE, 40L, 10L, 140, 1_400L);
         h.offer(0, GrandExchangeOfferState.CANCELLED_SELL, RUNE, 40, 10, 140, 1_400);
@@ -252,7 +252,7 @@ public class HardcoreWorldGeTaxTest
     @Test
     public void hardcoreBuyRefundsStayNeutralAndDuplicateCallbacksBookNothing()
     {
-        H h = new H(Valuation.Economy.HARDCORE);
+        H h = new H(Prices.Economy.HARDCORE);
         h.offer(0, GrandExchangeOfferState.BUYING, RUNE, 10, 0, 100, 0);
         h.inventory.merge(COINS, -1_000L, Long::sum);
         h.settle();
@@ -273,11 +273,11 @@ public class HardcoreWorldGeTaxTest
     @Test
     public void restartBeforeCollectionKeepsTheFrozenHardcoreIdentity()
     {
-        H h = new H(Valuation.Economy.HARDCORE);
+        H h = new H(Prices.Economy.HARDCORE);
         h.gain(RUNE, 1L, 100_000L);
         h.sell(0, RUNE, 1L, 160_000, 160_000L);
-        SavedState state = h.engine.savedState();
-        assertEquals(Valuation.Economy.HARDCORE, state.geCustody().get(0).economy);
+        Save state = h.engine.savedState();
+        assertEquals(Prices.Economy.HARDCORE, state.geCustody().get(0).economy);
 
         H restored = H.restored(state, h.now + 10_000L, Map.of(COINS, 1_000_000L));
         restored.seed(0, SOLD, RUNE, 1, 1, 160_000, 160_000);
@@ -291,19 +291,19 @@ public class HardcoreWorldGeTaxTest
     @Test
     public void aLegacyPendingSaleBindsOnlyFromAMatchingConfirmedOffer()
     {
-        H legacy = new H(Valuation.Economy.HARDCORE);
+        H legacy = new H(Prices.Economy.HARDCORE);
         legacy.legacySell(0, RUNE, 1L, 160_000, 160_000L);
-        SavedState state = legacy.engine.savedState();
+        Save state = legacy.engine.savedState();
         assertNull(state.geCustody().get(0).economy);
 
         H unmatched = H.restored(state, legacy.now + 10_000L, Map.of(COINS, 1_000_000L));
-        unmatched.seed(0, SOLD, RUNE, 1, 1, 160_000, 160_000, Valuation.Economy.UNKNOWN);
+        unmatched.seed(0, SOLD, RUNE, 1, 1, 160_000, 160_000, Prices.Economy.UNKNOWN);
         assertNull("an unknown world never binds the legacy lifecycle",
             unmatched.engine.exchange.records().get(0).economy);
 
         H bound = H.restored(state, legacy.now + 20_000L, Map.of(COINS, 1_000_000L));
         bound.seed(0, SOLD, RUNE, 1, 1, 160_000, 160_000);
-        assertEquals(Valuation.Economy.HARDCORE, bound.engine.exchange.records().get(0).economy);
+        assertEquals(Prices.Economy.HARDCORE, bound.engine.exchange.records().get(0).economy);
         bound.collect(160_000L);
         assertEquals("the remaining execution settles at zero tax", 160_000L,
             bound.flowValue(bound.settlement(0), COINS));
@@ -313,7 +313,7 @@ public class HardcoreWorldGeTaxTest
     @Test
     public void aLegacyPartiallySettledHardcoreSaleKeepsBookedTaxAndSettlesTheRestAtZero()
     {
-        H h = new H(Valuation.Economy.HARDCORE);
+        H h = new H(Prices.Economy.HARDCORE);
         h.legacyPlace(0, RUNE, 10L, 10_000);
         h.legacyFill(0, RUNE, 10L, 4L, 10_000, 40_000L);
         h.collect(39_200L);
@@ -336,23 +336,23 @@ public class HardcoreWorldGeTaxTest
     @Test
     public void aConflictingOrUnknownWorldNeverRewritesASavedIdentity()
     {
-        H hardcore = new H(Valuation.Economy.HARDCORE);
+        H hardcore = new H(Prices.Economy.HARDCORE);
         hardcore.sell(0, RUNE, 1L, 1_000, 1_000L);
-        SavedState hardcoreState = hardcore.engine.savedState();
+        Save hardcoreState = hardcore.engine.savedState();
 
         H onNormal = H.restored(hardcoreState, hardcore.now + 10_000L, Map.of(COINS, 1_000_000L));
-        onNormal.seed(0, SOLD, RUNE, 1, 1, 1_000, 1_000, Valuation.Economy.NORMAL);
-        assertEquals(Valuation.Economy.HARDCORE, onNormal.engine.exchange.records().get(0).economy);
+        onNormal.seed(0, SOLD, RUNE, 1, 1, 1_000, 1_000, Prices.Economy.NORMAL);
+        assertEquals(Prices.Economy.HARDCORE, onNormal.engine.exchange.records().get(0).economy);
         onNormal.collect(1_000L);
         assertEquals("a saved Hardcore sale keeps its zero tax", 1_000L,
             onNormal.flowValue(onNormal.settlement(0), COINS));
 
-        H normal = new H(Valuation.Economy.NORMAL);
+        H normal = new H(Prices.Economy.NORMAL);
         normal.sell(0, RUNE, 1L, 1_000, 1_000L);
-        SavedState normalState = normal.engine.savedState();
+        Save normalState = normal.engine.savedState();
         H onHardcore = H.restored(normalState, normal.now + 10_000L, Map.of(COINS, 1_000_000L));
-        onHardcore.seed(0, SOLD, RUNE, 1, 1, 1_000, 1_000, Valuation.Economy.HARDCORE);
-        assertEquals(Valuation.Economy.NORMAL, onHardcore.engine.exchange.records().get(0).economy);
+        onHardcore.seed(0, SOLD, RUNE, 1, 1, 1_000, 1_000, Prices.Economy.HARDCORE);
+        assertEquals(Prices.Economy.NORMAL, onHardcore.engine.exchange.records().get(0).economy);
         onHardcore.collect(980L);
         assertEquals("a saved normal sale keeps its tax", 980L,
             onHardcore.flowValue(onHardcore.settlement(0), COINS));
@@ -360,45 +360,45 @@ public class HardcoreWorldGeTaxTest
 
         H unknown = H.restored(H.aLegacyPending(), hardcore.now + 30_000L,
             Map.of(COINS, 1_000_000L));
-        unknown.seed(0, SOLD, RUNE, 1, 1, 1_000, 1_000, Valuation.Economy.UNKNOWN);
+        unknown.seed(0, SOLD, RUNE, 1, 1, 1_000, 1_000, Prices.Economy.UNKNOWN);
         assertNull(unknown.engine.exchange.records().get(0).economy);
     }
 
     @Test
     public void slotReuseTakesTheNewWorldEconomy()
     {
-        H h = new H(Valuation.Economy.HARDCORE);
+        H h = new H(Prices.Economy.HARDCORE);
         h.sell(0, RUNE, 1L, 1_000, 1_000L);
         h.collect(1_000L);
         assertEquals(GeOffer.Stage.CLOSED, h.record(0).stage);
         h.clear(0);
         h.settle();
 
-        h.economy = Valuation.Economy.NORMAL;
+        h.economy = Prices.Economy.NORMAL;
         h.sell(0, RUNE, 1L, 1_000, 1_000L);
         h.collect(980L);
         GeOffer reused = h.record(0);
-        assertEquals(Valuation.Economy.NORMAL, reused.economy);
+        assertEquals(Prices.Economy.NORMAL, reused.economy);
         assertEquals(20L, reused.settledTaxGp);
     }
 
     @Test
     public void copiesAdoptionAndJsonKeepOnlyConfirmedEconomies()
     {
-        H h = new H(Valuation.Economy.HARDCORE);
+        H h = new H(Prices.Economy.HARDCORE);
         h.sell(0, RUNE, 1L, 1_000, 1_000L);
-        SavedState state = h.engine.savedState();
+        Save state = h.engine.savedState();
         assertEquals(110, state.schemaVersion);
 
-        SavedState copy = Copy.copy(state);
-        assertEquals(Valuation.Economy.HARDCORE, copy.geCustody().get(0).economy);
-        GeCustodyLedger adopted = new GeCustodyLedger();
+        Save copy = Copy.copy(state);
+        assertEquals(Prices.Economy.HARDCORE, copy.geCustody().get(0).economy);
+        Custody adopted = new Custody();
         adopted.adoptFrom(h.engine.exchange);
-        assertEquals(Valuation.Economy.HARDCORE, adopted.records().get(0).economy);
+        assertEquals(Prices.Economy.HARDCORE, adopted.records().get(0).economy);
 
         String json = JsonCodec.gson().toJson(state.geCustody().get(0));
         assertTrue(json.contains("\"economy\":\"HARDCORE\""));
-        assertEquals(Valuation.Economy.HARDCORE,
+        assertEquals(Prices.Economy.HARDCORE,
             JsonCodec.gson().fromJson(json, GeOffer.class).economy);
         GeOffer unknown = JsonCodec.gson().fromJson(json.replace("HARDCORE", "UNKNOWN"), GeOffer.class);
         unknown.sanitize();
@@ -412,7 +412,7 @@ public class HardcoreWorldGeTaxTest
     @Test
     public void aNormalWorldBatchKeepsItsExistingTaxBehavior()
     {
-        H h = new H(Valuation.Economy.NORMAL);
+        H h = new H(Prices.Economy.NORMAL);
         h.gain(RUNE, 40L, 5_480L);
         h.sell(0, RUNE, 40L, 140, 5_600L);
         h.collect(5_520L);
@@ -426,7 +426,7 @@ public class HardcoreWorldGeTaxTest
     @Test
     public void aHardcoreSaleWithNoCollectClickSettlesOnlyAtItsExactExecution()
     {
-        H h = new H(Valuation.Economy.HARDCORE);
+        H h = new H(Prices.Economy.HARDCORE);
         h.gain(RUNE, 1L, 100_000L);
         h.sell(0, RUNE, 1L, 160_000, 160_000L);
         h.coins(160_000L);
@@ -440,9 +440,9 @@ public class HardcoreWorldGeTaxTest
     @Test
     public void aMixedEconomyBatchWithoutACollectClickFailsClosed()
     {
-        H h = new H(Valuation.Economy.HARDCORE);
+        H h = new H(Prices.Economy.HARDCORE);
         h.sell(0, RUNE, 1L, 1_000, 1_000L);
-        h.economy = Valuation.Economy.NORMAL;
+        h.economy = Prices.Economy.NORMAL;
         h.sell(1, RUNE, 1L, 1_000, 1_000L);
         // 1,960 would fit the old 2% window; a Hardcore candidate requires exact execution.
         h.coins(1_960L);
@@ -456,14 +456,14 @@ public class HardcoreWorldGeTaxTest
     @Test
     public void aLegacyPendingSaleNeverInheritsAReusedSlotsEconomy()
     {
-        H h = new H(Valuation.Economy.HARDCORE);
+        H h = new H(Prices.Economy.HARDCORE);
         h.legacySell(0, RUNE, 1L, 1_000, 1_000L);
         h.legacyClear(0);
         GeOffer pending = h.record(0);
         assertNull(pending.economy);
         assertTrue(pending.cleared && pending.isTerminal());
 
-        h.economy = Valuation.Economy.HARDCORE;
+        h.economy = Prices.Economy.HARDCORE;
         h.place(0, RUNE, 1L, 2_000);
         assertNull("a different offer never freezes its world on the legacy sale", pending.economy);
 
@@ -474,18 +474,18 @@ public class HardcoreWorldGeTaxTest
     @Test
     public void recentLedgerMarketAndHudAgreeWithTheCanonicalBooking()
     {
-        H h = new H(Valuation.Economy.HARDCORE);
+        H h = new H(Prices.Economy.HARDCORE);
         h.gain(RUNE, 1L, 100_000L);
         h.sell(0, RUNE, 1L, 160_000, 160_000L);
         h.collect(160_000L);
 
-        LiveSnapshot live = LiveSnapshot.capture(h.engine, h.now, LiveContext.NONE);
+        Live live = Live.capture(h.engine, h.now, LiveContext.NONE);
         assertEquals(160_000L, live.net);
-        assertEquals(160_000L, LedgerData.capture(h.engine, h.now, LedgerData.Entry.current()).net);
+        assertEquals(160_000L, Ledger.capture(h.engine, h.now, Ledger.Entry.current()).net);
         assertEquals(60_000L, h.row(0).realizedResultGp);
         assertTrue("the settlement appears once in Recent",
             live.recent.stream().anyMatch(row -> row.net() == 60_000L));
-        HudFrame frame = new HudBuilder(new GpManagerConfig() {}, null)
+        HudFrame frame = new Builder(new GpManagerConfig() {}, null)
             .update(live, flow -> true, h.now);
         assertEquals(Fmt.signed(live.net), frame.net);
     }
@@ -495,17 +495,17 @@ public class HardcoreWorldGeTaxTest
     private static final class H
     {
         final Engine engine;
-        final OfferSlots slots = new OfferSlots();
+        final Slots slots = new Slots();
         final Map<Integer, Long> inventory = new HashMap<>();
-        Valuation.Economy economy;
+        Prices.Economy economy;
         long now = T0;
 
-        H(Valuation.Economy economy)
+        H(Prices.Economy economy)
         {
             this(economy, true);
         }
 
-        H(Valuation.Economy economy, boolean start)
+        H(Prices.Economy economy, boolean start)
         {
             this.economy = economy;
             engine = new Engine(deltas ->
@@ -514,7 +514,7 @@ public class HardcoreWorldGeTaxTest
                 deltas.forEach((id, quantity) -> flows.add(new Flow(id,
                     id == COINS ? "Coins" : name(id), quantity, id == COINS ? 1 : 100,
                     quantity * (id == COINS ? 1 : 100),
-                    id == COINS ? PriceSource.FACE_VALUE : PriceSource.GRAND_EXCHANGE)));
+                    id == COINS ? Quote.FACE_VALUE : Quote.GRAND_EXCHANGE)));
                 return flows;
             }, new TransactionClassifier(), new GpManagerConfig()
             {
@@ -531,22 +531,22 @@ public class HardcoreWorldGeTaxTest
             }
         }
 
-        static H restored(SavedState state, long at, Map<Integer, Long> inventory)
+        static H restored(Save state, long at, Map<Integer, Long> inventory)
         {
-            H h = new H(Valuation.Economy.HARDCORE, false);
+            H h = new H(Prices.Economy.HARDCORE, false);
             h.inventory.putAll(inventory);
             h.now = at;
             h.engine.restore(state, at);
-            h.engine.resume(at, PauseReason.IDLE, PauseReason.RECOVERY);
+            h.engine.resume(at, Pause.IDLE, Pause.RECOVERY);
             h.engine.setBaseline(new Snapshot(h.inventory));
             for (int index = 0; index < 20 && EngineProbe.isBaselinePriming(h.engine); index++)
                 h.engine.processIfDirty(new Snapshot(h.inventory), at + index * 600L, null);
             return h;
         }
 
-        static SavedState aLegacyPending()
+        static Save aLegacyPending()
         {
-            H legacy = new H(Valuation.Economy.HARDCORE);
+            H legacy = new H(Prices.Economy.HARDCORE);
             legacy.legacySell(0, RUNE, 1L, 1_000, 1_000L);
             return legacy.engine.savedState();
         }
@@ -554,9 +554,9 @@ public class HardcoreWorldGeTaxTest
         void gain(int item, long quantity, long value)
         {
             engine.session().addTransaction(new Transaction(now - 10_000L,
-                TransactionType.GAIN, Context.GENERIC, "", "Loot", true,
+                Kind.GAIN, Context.GENERIC, "", "Loot", true,
                 Collections.singletonList(new Flow(item, name(item), quantity,
-                    (int) (value / quantity), value, PriceSource.GRAND_EXCHANGE)),
+                    (int) (value / quantity), value, Quote.GRAND_EXCHANGE)),
                 Confidence.CONFIRMED, "", null), 500, false);
         }
 
@@ -564,7 +564,7 @@ public class HardcoreWorldGeTaxTest
             int price, int spent)
         {
             now += 600L;
-            OfferSlots.Slot snapshot = new OfferSlots.Slot(slot, state, item, total, traded,
+            Slots.Slot snapshot = new Slots.Slot(slot, state, item, total, traded,
                 price, spent);
             snapshot.economy = economy;
             slots.observe(snapshot)
@@ -576,7 +576,7 @@ public class HardcoreWorldGeTaxTest
             int price, int spent)
         {
             now += 600L;
-            slots.observe(new OfferSlots.Slot(slot, state, item, total, traded, price, spent))
+            slots.observe(new Slots.Slot(slot, state, item, total, traded, price, spent))
                 .ifPresent(transition -> engine.noteGeOffer(transition, name(item), now));
         }
 
@@ -666,9 +666,9 @@ public class HardcoreWorldGeTaxTest
         }
 
         void seed(int slot, GrandExchangeOfferState state, int item, int total, int traded,
-            int price, int spent, Valuation.Economy world)
+            int price, int spent, Prices.Economy world)
         {
-            OfferSlots.Slot snapshot = new OfferSlots.Slot(slot, state, item, total, traded,
+            Slots.Slot snapshot = new Slots.Slot(slot, state, item, total, traded,
                 price, spent);
             snapshot.economy = world;
             slots.beginSeed();

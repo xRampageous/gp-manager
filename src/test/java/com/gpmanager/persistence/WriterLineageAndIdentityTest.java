@@ -25,9 +25,9 @@ public class WriterLineageAndIdentityTest
     @Rule
     public TemporaryFolder temporary = new TemporaryFolder();
 
-    private SavedState named(String name, long revision)
+    private Save named(String name, long revision)
     {
-        SavedState state = new SavedState(new Session(name, 1_000L, SessionMode.GENERAL), null, Collections.emptyList());
+        Save state = new Save(new Session(name, 1_000L, Mode.GENERAL), null, Collections.emptyList());
         state.setRevision(revision);
         return state;
     }
@@ -38,7 +38,7 @@ public class WriterLineageAndIdentityTest
         Path directory = temporary.newFolder().toPath();
         CountDownLatch entered = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
-        SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), false)
+        Repository repository = new Repository(new Gson(), FilepathTestSupport.root(directory), false)
         {
             @Override
             public boolean save(WriteIntent intent)
@@ -64,14 +64,14 @@ public class WriterLineageAndIdentityTest
         PersistenceWriter writer = new PersistenceWriter(repository);
         try
         {
-            SavedState first = named("First", 1L);
+            Save first = named("First", 1L);
             writer.submit(new WriteIntent(null,
                 repository.generation,
                 repository.revision,
                 first, null));
             assertTrue(entered.await(5, TimeUnit.SECONDS));
 
-            SavedState latest = named("Latest", 2L);
+            Save latest = named("Latest", 2L);
             writer.submit(new WriteIntent(null,
                 repository.generation,
                 repository.revision,
@@ -91,7 +91,7 @@ public class WriterLineageAndIdentityTest
     public void intermediateSnapshotsCoalesceToNewest() throws Exception
     {
         Path directory = temporary.newFolder().toPath();
-        SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), false);
+        Repository repository = new Repository(new Gson(), FilepathTestSupport.root(directory), false);
         PersistenceWriter writer = new PersistenceWriter(repository);
         try
         {
@@ -113,10 +113,10 @@ public class WriterLineageAndIdentityTest
     public void externalConflictIsNotSilentlyRebased() throws Exception
     {
         Path directory = temporary.newFolder().toPath();
-        SessionRepository shared = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), false);
+        Repository shared = new Repository(new Gson(), FilepathTestSupport.root(directory), false);
         assertTrue(PersistenceProbe.save(shared, named("Seed", 1L)));
 
-        SessionRepository external = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), false);
+        Repository external = new Repository(new Gson(), FilepathTestSupport.root(directory), false);
         external.load();
         assertTrue(external.save(new WriteIntent(null,
             external.generation,
@@ -134,8 +134,8 @@ public class WriterLineageAndIdentityTest
                 named("Local stale", 2L), null));
             assertFalse("1.7.0: a refused write is never acknowledged", writer.flush(Duration.ofSeconds(5)));
             assertTrue(writer.status().isFailure()
-                || writer.status().state == SaveStatus.State.CONFLICT);
-            assertEquals("External", FixtureReads.currentSession(new SessionRepository(new Gson(), FilepathTestSupport.root(directory), false).load()).name());
+                || writer.status().state == Status.State.CONFLICT);
+            assertEquals("External", FixtureReads.currentSession(new Repository(new Gson(), FilepathTestSupport.root(directory), false).load()).name());
         }
         finally
         {
@@ -147,7 +147,7 @@ public class WriterLineageAndIdentityTest
     public void refusedIdentitySwitchPreservesPreviousState() throws Exception
     {
         Path root = temporary.newFolder().toPath();
-        SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(root), true);
+        Repository repository = new Repository(new Gson(), FilepathTestSupport.root(root), true);
         PersistenceWriter writer = new PersistenceWriter(repository)
         {
             @Override
@@ -163,8 +163,8 @@ public class WriterLineageAndIdentityTest
         Persistence coordinator = new Persistence(
             null, null, repository, writer, engine);
 
-        TrackingIdentity alice = new TrackingIdentity("rsprofile.alice", TrackingIdentity.ACCOUNT_HASH_INVALID);
-        TrackingIdentity bob = new TrackingIdentity("rsprofile.bob", TrackingIdentity.ACCOUNT_HASH_INVALID);
+        Identity alice = new Identity("rsprofile.alice", -1);
+        Identity bob = new Identity("rsprofile.bob", -1);
         assertTrue(coordinator.switchIdentity(alice, true));
         engine.ensureSession(1_000L);
         engine.session().rename("Alice live");
@@ -186,7 +186,7 @@ public class WriterLineageAndIdentityTest
         java.util.List<Boolean> copiedLocked = new java.util.concurrent.CopyOnWriteArrayList<>();
         Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), new GpManagerConfig() {})
         {
-            @Override SavedState savedState()
+            @Override Save savedState()
             {
                 copiedLocked.add(Thread.holdsLock(this));
                 return super.savedState();
@@ -200,7 +200,7 @@ public class WriterLineageAndIdentityTest
             @SuppressWarnings("unchecked")
             public <T> com.google.gson.TypeAdapter<T> create(Gson gson, com.google.gson.reflect.TypeToken<T> type)
             {
-                if (type.getRawType() != SavedState.class)
+                if (type.getRawType() != Save.class)
                 {
                     return null;
                 }
@@ -223,13 +223,13 @@ public class WriterLineageAndIdentityTest
                 };
             }
         }).create();
-        SessionRepository repository = new SessionRepository(recording, FilepathTestSupport.root(root), true);
+        Repository repository = new Repository(recording, FilepathTestSupport.root(root), true);
         PersistenceWriter writer = new PersistenceWriter(repository);
         Persistence coordinator = new Persistence(
             null, null, repository, writer, engine);
         try
         {
-            assertTrue(coordinator.switchIdentity(new TrackingIdentity("rsprofile.alice", TrackingIdentity.ACCOUNT_HASH_INVALID), true));
+            assertTrue(coordinator.switchIdentity(new Identity("rsprofile.alice", -1), true));
             engine.ensureSession(1_000L);
             locked.clear();
             copiedLocked.clear();
@@ -242,7 +242,7 @@ public class WriterLineageAndIdentityTest
             assertEquals(1, encodingThreads.size());
             assertFalse("encoding is off the capture thread", caller == encodingThreads.get(0));
             String disk = java.nio.file.Files.readString(FilepathTestSupport.path(repository.bound.state));
-            SavedState reread = new Gson().fromJson(disk, SavedState.class);
+            Save reread = new Gson().fromJson(disk, Save.class);
             assertEquals("the file retains the captured schema and values", new Gson().toJson(reread), disk);
         }
         finally
@@ -255,7 +255,7 @@ public class WriterLineageAndIdentityTest
     public void successfulIdentitySwitchPrimesFreshBaseline() throws Exception
     {
         Path root = temporary.newFolder().toPath();
-        SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(root), true);
+        Repository repository = new Repository(new Gson(), FilepathTestSupport.root(root), true);
         PersistenceWriter writer = new PersistenceWriter(repository);
         Engine engine = new Engine(
             deltas -> Collections.emptyList(),
@@ -265,8 +265,8 @@ public class WriterLineageAndIdentityTest
             null, null, repository, writer, engine);
         try
         {
-            TrackingIdentity alice = new TrackingIdentity("rsprofile.alice", TrackingIdentity.ACCOUNT_HASH_INVALID);
-            TrackingIdentity bob = new TrackingIdentity("rsprofile.bob", TrackingIdentity.ACCOUNT_HASH_INVALID);
+            Identity alice = new Identity("rsprofile.alice", -1);
+            Identity bob = new Identity("rsprofile.bob", -1);
             assertTrue(coordinator.switchIdentity(alice, true));
             engine.ensureSession(1_000L);
             assertTrue(coordinator.switchIdentity(bob, true));
@@ -283,7 +283,7 @@ public class WriterLineageAndIdentityTest
     public void identityIsolationWorksWithoutPersistenceEnabled() throws Exception
     {
         Path root = temporary.newFolder().toPath();
-        SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(root), true);
+        Repository repository = new Repository(new Gson(), FilepathTestSupport.root(root), true);
         PersistenceWriter writer = new PersistenceWriter(repository);
         Engine engine = new Engine(
             deltas -> Collections.emptyList(),
@@ -293,8 +293,8 @@ public class WriterLineageAndIdentityTest
             null, null, repository, writer, engine);
         try
         {
-            TrackingIdentity alice = new TrackingIdentity("rsprofile.alice", TrackingIdentity.ACCOUNT_HASH_INVALID);
-            TrackingIdentity bob = new TrackingIdentity("rsprofile.bob", TrackingIdentity.ACCOUNT_HASH_INVALID);
+            Identity alice = new Identity("rsprofile.alice", -1);
+            Identity bob = new Identity("rsprofile.bob", -1);
             assertTrue(coordinator.switchIdentity(alice, true));
             engine.ensureSession(1_000L);
             engine.session().rename("Alice ephemeral");

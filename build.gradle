@@ -22,7 +22,7 @@ def pluginMainClass = devTools ? 'com.gpmanager.DevLauncher' : 'com.gpmanager.Gp
 
 group = 'com.gpmanager'
 // Plugin metadata and build version must agree; development identity is generated below.
-version = '1.9.0'
+version = '1.9.1'
 
 
 
@@ -80,6 +80,8 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 test {
+    def testJava = providers.gradleProperty('testJavaExecutable').orNull
+    if (testJava != null) executable = testJava
     useJUnit {
         // Timing probes only measure; they assert no budget. Run them explicitly with perfTest.
         excludeCategories 'com.gpmanager.PerformanceBudget'
@@ -325,6 +327,9 @@ tasks.register('publicCopyCheck') {
     description = 'Keeps internal validation and development markings out of public release copy.'
     doLast {
         checkPlayerCopy('README.md', file('README.md').getText('UTF-8'))
+        fileTree('docs/release-notes') { include '*.md' }.each { notes ->
+            checkPlayerCopy('Release notes ' + notes.name, notes.getText('UTF-8'))
+        }
         def sections = file('CHANGELOG.md').getText('UTF-8').split(/(?m)^## /, 3)
         if (sections.length < 2) throw new GradleException('CHANGELOG.md has no release section.')
         checkPlayerCopy('Current changelog section', sections[1])

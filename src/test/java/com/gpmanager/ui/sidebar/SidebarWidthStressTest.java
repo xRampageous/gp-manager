@@ -26,9 +26,9 @@ public class SidebarWidthStressTest
         Engine engine = PresentationLifecycleTest.engine();
         String name = "Fishing trawler veteran of the north with a very long custom expedition name";
         engine.startCustom(name, NOW);
-        SidebarPanel panel = onEdt(() ->
+        Sidebar panel = onEdt(() ->
         {
-            SidebarPanel created = new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null);
+            Sidebar created = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             SidebarPanelProbe.refresh(created);
             return created;
         });
@@ -49,9 +49,9 @@ public class SidebarWidthStressTest
         engine.session().addTransaction(booked(NOW + 1_000L, "Twisted bow", 20997, 1L,
             2_147_483_647, 2_147_483_647L), 2_000, false);
         engine.setTargets(2_147_483_647L, null, NOW + 2_000L);
-        SidebarPanel panel = onEdt(() ->
+        Sidebar panel = onEdt(() ->
         {
-            SidebarPanel created = new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null);
+            Sidebar created = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             created.shell.show(Shell.LEDGER);
             SidebarPanelProbe.refresh(created);
             return created;
@@ -88,14 +88,14 @@ public class SidebarWidthStressTest
     @Test
     public void theLossesPickerOffersEveryViewWithItsCount() throws Exception
     {
-        SidebarPanel panel = onEdt(() -> new SidebarPanel(PresentationLifecycleTest.engine(),
+        Sidebar panel = onEdt(() -> new Sidebar(PresentationLifecycleTest.engine(),
             PresentationLifecycleTest.config(), null, null, null));
-        javax.swing.JPopupMenu menu = onEdt(() -> panel.ledger.menu(LedgerData.CostView.SUPPLIES,
+        javax.swing.JPopupMenu menu = onEdt(() -> panel.ledger.menu(Ledger.CostView.SUPPLIES,
             new int[] {2_000, 2_000, 2_000, 2_000}));
         assertTrue("every choice stays present", onEdt(() -> menu.getComponentCount()) == 4);
         assertTrue(onEdt(() -> ((javax.swing.JMenuItem) menu.getComponent(1)).getText())
             .equals("\u2713 Supplies 2,000"));
-        javax.swing.JButton pick = onEdt(() -> panel.ledger.costPicker(LedgerData.CostView.SUPPLIES, new int[4]));
+        javax.swing.JButton pick = onEdt(() -> panel.ledger.costPicker(Ledger.CostView.SUPPLIES, new int[4]));
         assertTrue("the picker stays short: " + onEdt(() -> pick.getPreferredSize()),
             onEdt(() -> pick.getPreferredSize().width) <= 80);
     }
@@ -122,9 +122,9 @@ public class SidebarWidthStressTest
     public void theActivityHeaderFitsStart() throws Exception
     {
         Engine engine = PresentationLifecycleTest.engine();
-        SidebarPanel panel = onEdt(() ->
+        Sidebar panel = onEdt(() ->
         {
-            SidebarPanel created = new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null);
+            Sidebar created = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             created.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(created);
             return created;
@@ -139,13 +139,13 @@ public class SidebarWidthStressTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         String name = "Fishing trawler veteran of the north with a very long expedition name";
-        SavedState.SavedGrind plan = engine.saveGrind(name, 5_000_000L, 3_600_000L, true);
+        Save.SavedGrind plan = engine.saveGrind(name, 5_000_000L, 3_600_000L, true);
         engine.startGrind(name, plan.id(), null, null, NOW);
         engine.session().addTransaction(booked(NOW + 1_000L, "Twisted bow", 20997, 1L,
             2_147_483_647, 2_147_483_647L), 2_000, false);
-        SidebarPanel panel = onEdt(() ->
+        Sidebar panel = onEdt(() ->
         {
-            SidebarPanel created = new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null);
+            Sidebar created = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             created.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(created);
             return created;
@@ -191,16 +191,16 @@ public class SidebarWidthStressTest
         Engine engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis() - 2L * 60_000L;
         String name = "RunLongName Alpha Beta Gamma Delta Epsilon";
-        SavedState.SavedGrind plan = engine.saveGrind(name, null, null, false);
+        Save.SavedGrind plan = engine.saveGrind(name, null, null, false);
         engine.startGrind(name, plan.id(), null, null, now - 3L * 3_600_000L);
         engine.session().addTransaction(booked(now - 3L * 3_600_000L + 1_000L, "Twisted bow", 20997, 1L, 500, 500L), 2_000, false);
         String firstId = engine.session().id();
         engine.finishCustom(now - 2L * 3_600_000L);
         engine.startGrind(name, plan.id(), null, null, now);
         engine.session().addTransaction(booked(now + 1_000L, "Twisted bow", 20997, 1L, 500, 500L), 2_000, false);
-        SidebarPanel panel = onEdt(() ->
+        Sidebar panel = onEdt(() ->
         {
-            SidebarPanel created = new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null);
+            Sidebar created = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             created.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(created);
             return created;
@@ -225,9 +225,9 @@ public class SidebarWidthStressTest
         TargetFreshStartTest.coins(engine, NOW + 1_000L, 500L);
         engine.startFreePlayOver(NOW + 2L * 60_000L);
         TargetFreshStartTest.coins(engine, NOW + 3L * 60_000L, 700L);
-        SidebarPanel panel = onEdt(() ->
+        Sidebar panel = onEdt(() ->
         {
-            SidebarPanel created = new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null);
+            Sidebar created = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             created.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(created);
             return created;
@@ -257,9 +257,9 @@ public class SidebarWidthStressTest
         engine.startCustom("Zulrah", now + 3L * 3_600_000L);
         engine.session().addTransaction(booked(now + 3L * 3_600_000L + 1_000L, "Snake hide", 538, 1, 1_300_000, 1_300_000L), 2_000, false);
         engine.finishCustom(now + 3L * 3_600_000L + 1_800_000L);
-        SidebarPanel panel = onEdt(() ->
+        Sidebar panel = onEdt(() ->
         {
-            SidebarPanel created = new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null);
+            Sidebar created = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             created.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(created);
             return created;
@@ -288,8 +288,8 @@ public class SidebarWidthStressTest
     @Test
     public void theResetNoticeFitsItsShortenedActionAtEveryWidth() throws Exception
     {
-        SidebarPanel panel = onEdt(() ->
-            new SidebarPanel(PresentationLifecycleTest.engine(), PresentationLifecycleTest.config(),
+        Sidebar panel = onEdt(() ->
+            new Sidebar(PresentationLifecycleTest.engine(), PresentationLifecycleTest.config(),
                 null, null, null));
         for (int width : new int[]{209, 221})
         {
@@ -415,7 +415,7 @@ public class SidebarWidthStressTest
 
     private static Transaction booked(long at, String name, int itemId, long quantity, int unitPrice, long value)
     {
-        return new Transaction(at, TransactionType.GAIN, Context.GENERIC, "", "Vorkath", true,
+        return new Transaction(at, Kind.GAIN, Context.GENERIC, "", "Vorkath", true,
             Collections.singletonList(new Flow(itemId, name, quantity, unitPrice, value)),
             Confidence.LIKELY, "Test sample.", null);
     }

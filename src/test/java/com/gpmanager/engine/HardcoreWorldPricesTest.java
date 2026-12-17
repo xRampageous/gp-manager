@@ -45,23 +45,23 @@ public class HardcoreWorldPricesTest
             });
     }
 
-    static Valuation valuation(Valuation.Economy economy)
+    static Prices valuation(Prices.Economy economy)
     {
         return valuation(economy, (id, active) -> MAIN_QUOTE);
     }
 
-    static Valuation valuation(Valuation.Economy economy, long quote)
+    static Prices valuation(Prices.Economy economy, long quote)
     {
         return valuation(economy, (id, active) -> quote);
     }
 
-    static Valuation valuation(Valuation.Economy economy, Valuation.MarketQuote quotes)
+    static Prices valuation(Prices.Economy economy, Prices.MarketQuote quotes)
     {
-        return new Valuation(new GpManagerConfig() {}, HardcoreWorldPricesTest::definition,
+        return new Prices(new GpManagerConfig() {}, HardcoreWorldPricesTest::definition,
             quotes, id -> false, economy);
     }
 
-    static Flow value(Valuation valuation, int id)
+    static Flow value(Prices valuation, int id)
     {
         return valuation.value(Map.of(id, 1L), 1_000L).get(0);
     }
@@ -69,66 +69,66 @@ public class HardcoreWorldPricesTest
     @Test
     public void hardcoreWorldsAreTheirOwnEconomyWhileOtherModesStayPaused()
     {
-        assertEquals(Valuation.Economy.HARDCORE,
-            Valuation.economyFor(EnumSet.of(WorldType.MEMBERS, WorldType.HARDCORE_MAIN)));
+        assertEquals(Prices.Economy.HARDCORE,
+            Prices.economyFor(EnumSet.of(WorldType.MEMBERS, WorldType.HARDCORE_MAIN)));
         for (WorldType paused : new WorldType[] {WorldType.DEADMAN, WorldType.SEASONAL, WorldType.QUEST_SPEEDRUNNING,
             WorldType.BETA_WORLD, WorldType.TOURNAMENT_WORLD, WorldType.NOSAVE_MODE})
         {
-            assertEquals(paused.name(), Valuation.Economy.UNSUPPORTED_SPECIAL,
-                Valuation.economyFor(EnumSet.of(WorldType.MEMBERS, paused)));
+            assertEquals(paused.name(), Prices.Economy.UNSUPPORTED_SPECIAL,
+                Prices.economyFor(EnumSet.of(WorldType.MEMBERS, paused)));
         }
-        assertEquals(Valuation.Economy.NORMAL, Valuation.economyFor(EnumSet.of(WorldType.MEMBERS)));
+        assertEquals(Prices.Economy.NORMAL, Prices.economyFor(EnumSet.of(WorldType.MEMBERS)));
     }
 
     @Test
     public void anUntradedHardcoreItemUsesTheEstimateWithTheExistingFallback()
     {
-        Valuation estimated = valuation(Valuation.Economy.HARDCORE);
+        Prices estimated = valuation(Prices.Economy.HARDCORE);
         Flow whip = value(estimated, WHIP);
         assertEquals("a positive RuneLite quote estimates the acquisition", MAIN_QUOTE, whip.unitPrice);
-        assertEquals(PriceSource.GRAND_EXCHANGE, whip.source());
+        assertEquals(Quote.GRAND_EXCHANGE, whip.source());
         Flow trinket = value(estimated, TRINKET);
         assertEquals(MAIN_QUOTE, trinket.unitPrice);
-        assertEquals(PriceSource.GRAND_EXCHANGE, trinket.source());
+        assertEquals(Quote.GRAND_EXCHANGE, trinket.source());
 
-        Valuation unquoted = valuation(Valuation.Economy.HARDCORE, 0L);
+        Prices unquoted = valuation(Prices.Economy.HARDCORE, 0L);
         Flow alchWhip = value(unquoted, WHIP);
         assertEquals("no estimate keeps the alch value", 72_000L, alchWhip.unitPrice);
-        assertEquals(PriceSource.HIGH_ALCHEMY, alchWhip.source());
+        assertEquals(Quote.HIGH_ALCHEMY, alchWhip.source());
         Flow nothing = value(unquoted, TRINKET);
         assertEquals("no alch value and no estimate: worth nothing", 0L, nothing.unitPrice);
-        assertEquals(PriceSource.NO_VALUE, nothing.source());
+        assertEquals(Quote.NO_VALUE, nothing.source());
 
-        Valuation failing = valuation(Valuation.Economy.HARDCORE, (id, active) ->
+        Prices failing = valuation(Prices.Economy.HARDCORE, (id, active) ->
         {
             throw new IllegalStateException("quote unavailable");
         });
         assertEquals("a failing quote also keeps the existing fallback",
             72_000L, value(failing, WHIP).unitPrice);
-        assertEquals(PriceSource.HIGH_ALCHEMY, value(failing, WHIP).source());
+        assertEquals(Quote.HIGH_ALCHEMY, value(failing, WHIP).source());
     }
 
     @Test
     public void aHardcoreGeFillTeachesThatItemsPriceForLaterDrops()
     {
-        Valuation valuation = valuation(Valuation.Economy.HARDCORE);
+        Prices valuation = valuation(Prices.Economy.HARDCORE);
         assertTrue(valuation.learn(WHIP, 5_000_000L, 2));
         Flow whip = value(valuation, WHIP);
         assertEquals("the wiki quote wins over a learned fill (owner 2026-12-10)", MAIN_QUOTE, whip.unitPrice);
-        assertEquals(PriceSource.GRAND_EXCHANGE, whip.source());
+        assertEquals(Quote.GRAND_EXCHANGE, whip.source());
         assertTrue(valuation.learn(WHIP, 2_400_000L, 1));
         assertEquals("the wiki quote still wins over the latest learned fill", MAIN_QUOTE,
             value(valuation, WHIP).unitPrice);
 
-        Valuation unquoted = valuation(Valuation.Economy.HARDCORE, 0L);
+        Prices unquoted = valuation(Prices.Economy.HARDCORE, 0L);
         assertTrue(unquoted.learn(WHIP, 5_000_000L, 2));
         assertEquals("with no wiki quote the learned fill is the fallback", 2_500_000L,
             value(unquoted, WHIP).unitPrice);
-        assertEquals(PriceSource.GRAND_EXCHANGE, value(unquoted, WHIP).source());
+        assertEquals(Quote.GRAND_EXCHANGE, value(unquoted, WHIP).source());
         assertTrue(unquoted.learn(WHIP, 2_400_000L, 1));
         assertEquals("the latest fill wins as the fallback", 2_400_000L, value(unquoted, WHIP).unitPrice);
 
-        Valuation failing = valuation(Valuation.Economy.HARDCORE, (id, active) ->
+        Prices failing = valuation(Prices.Economy.HARDCORE, (id, active) ->
         {
             throw new IllegalStateException("quote unavailable");
         });
@@ -140,10 +140,10 @@ public class HardcoreWorldPricesTest
     @Test
     public void aMissingOrZeroLearnedPriceFallsBackToTheEstimate()
     {
-        Valuation valuation = valuation(Valuation.Economy.HARDCORE);
+        Prices valuation = valuation(Prices.Economy.HARDCORE);
         valuation.learned.put(WHIP, 0L);
         assertEquals("a zero learned price is no evidence", MAIN_QUOTE, value(valuation, WHIP).unitPrice);
-        assertEquals(PriceSource.GRAND_EXCHANGE, value(valuation, WHIP).source());
+        assertEquals(Quote.GRAND_EXCHANGE, value(valuation, WHIP).source());
         valuation.learned.remove(WHIP);
         assertTrue("a fill with no spend stores no usable price", valuation.learn(WHIP, 0L, 3));
         assertEquals(0L, (long) valuation.learned.get(WHIP));
@@ -153,21 +153,21 @@ public class HardcoreWorldPricesTest
     @Test
     public void mainWorldsNeverReadHardcorePricesAndOnlyHardcoreFillsTeach()
     {
-        Valuation valuation = valuation(Valuation.Economy.HARDCORE);
+        Prices valuation = valuation(Prices.Economy.HARDCORE);
         valuation.learn(WHIP, 5_000_000L, 2);
-        valuation.setEconomy(Valuation.Economy.NORMAL);
+        valuation.setEconomy(Prices.Economy.NORMAL);
         assertEquals((long) MAIN_QUOTE, value(valuation, WHIP).unitPrice);
         assertFalse("a main-world fill teaches nothing", valuation.learn(TRINKET, 900L, 1));
-        valuation.setEconomy(Valuation.Economy.UNSUPPORTED_SPECIAL);
+        valuation.setEconomy(Prices.Economy.UNSUPPORTED_SPECIAL);
         assertFalse("a Deadman fill teaches nothing", valuation.learn(TRINKET, 900L, 1));
-        valuation.setEconomy(Valuation.Economy.HARDCORE);
+        valuation.setEconomy(Prices.Economy.HARDCORE);
         assertFalse("an empty slot teaches nothing", valuation.learn(TRINKET, 0L, 0));
         assertEquals(Map.of(WHIP, 2_500_000L), valuation.learned);
 
-        Valuation normalUnquoted = valuation(Valuation.Economy.NORMAL, 0L);
+        Prices normalUnquoted = valuation(Prices.Economy.NORMAL, 0L);
         normalUnquoted.learned.put(WHIP, 2_500_000L);
         assertEquals("main worlds never consult a learned price, even with no quote",
-            PriceSource.UNPRICED, value(normalUnquoted, WHIP).source());
+            Quote.UNPRICED, value(normalUnquoted, WHIP).source());
         assertEquals(0L, value(normalUnquoted, WHIP).value);
     }
 
@@ -181,27 +181,27 @@ public class HardcoreWorldPricesTest
                 return "4151=5000000";
             }
         };
-        Valuation manual = new Valuation(override, HardcoreWorldPricesTest::definition,
-            (id, active) -> MAIN_QUOTE, id -> false, Valuation.Economy.HARDCORE);
+        Prices manual = new Prices(override, HardcoreWorldPricesTest::definition,
+            (id, active) -> MAIN_QUOTE, id -> false, Prices.Economy.HARDCORE);
         Flow whip = value(manual, WHIP);
         assertEquals(5_000_000L, whip.unitPrice);
-        assertEquals(PriceSource.MANUAL_OVERRIDE, whip.source());
+        assertEquals(Quote.MANUAL_OVERRIDE, whip.source());
 
-        Valuation coins = valuation(Valuation.Economy.HARDCORE, (id, active) ->
+        Prices coins = valuation(Prices.Economy.HARDCORE, (id, active) ->
         {
             throw new AssertionError("face value must not ask for a quote");
         });
         Flow cash = value(coins, ItemID.COINS);
         assertEquals(1L, cash.unitPrice);
-        assertEquals(PriceSource.FACE_VALUE, cash.source());
+        assertEquals(Quote.FACE_VALUE, cash.source());
         assertEquals(0L, value(coins, ItemID.KONAR_KEY).value);
-        assertEquals(PriceSource.DEFERRED_CLAIM, value(coins, ItemID.KONAR_KEY).source());
+        assertEquals(Quote.DEFERRED_CLAIM, value(coins, ItemID.KONAR_KEY).source());
 
-        Valuation blocked = new Valuation(new GpManagerConfig() {}, HardcoreWorldPricesTest::definition,
-            (id, active) -> MAIN_QUOTE, id -> true, Valuation.Economy.HARDCORE);
+        Prices blocked = new Prices(new GpManagerConfig() {}, HardcoreWorldPricesTest::definition,
+            (id, active) -> MAIN_QUOTE, id -> true, Prices.Economy.HARDCORE);
         Flow mapped = value(blocked, TRINKET);
         assertEquals("an unsupported mapping never inherits the estimate", 0L, mapped.value);
-        assertEquals(PriceSource.NO_VALUE, mapped.source());
+        assertEquals(Quote.NO_VALUE, mapped.source());
     }
 
     @Test
@@ -209,7 +209,7 @@ public class HardcoreWorldPricesTest
     {
         List<Boolean> active = new ArrayList<>();
         List<Integer> asked = new ArrayList<>();
-        Valuation valuation = valuation(Valuation.Economy.HARDCORE, (id, flag) ->
+        Prices valuation = valuation(Prices.Economy.HARDCORE, (id, flag) ->
         {
             active.add(flag);
             asked.add(id);
@@ -223,18 +223,18 @@ public class HardcoreWorldPricesTest
     @Test
     public void unknownAndSpecialWorldsNeverUseTheEstimate()
     {
-        for (Valuation.Economy economy : new Valuation.Economy[] {
-            Valuation.Economy.UNKNOWN, Valuation.Economy.UNSUPPORTED_SPECIAL})
+        for (Prices.Economy economy : new Prices.Economy[] {
+            Prices.Economy.UNKNOWN, Prices.Economy.UNSUPPORTED_SPECIAL})
         {
             List<Integer> asked = new ArrayList<>();
-            Valuation valuation = valuation(economy, (id, active) ->
+            Prices valuation = valuation(economy, (id, active) ->
             {
                 asked.add(id);
                 return MAIN_QUOTE;
             });
             valuation.learned.put(WHIP, 2_500_000L);
             Flow flow = value(valuation, WHIP);
-            assertEquals(economy.name(), PriceSource.UNPRICED, flow.source());
+            assertEquals(economy.name(), Quote.UNPRICED, flow.source());
             assertEquals(0L, flow.value);
             assertTrue(economy + " never asks for a quote", asked.isEmpty());
         }
@@ -243,7 +243,7 @@ public class HardcoreWorldPricesTest
     @Test
     public void learningLaterOrChangingWorldNeverRepricesACapturedValue()
     {
-        Valuation valuation = valuation(Valuation.Economy.HARDCORE);
+        Prices valuation = valuation(Prices.Economy.HARDCORE);
         Flow captured = value(valuation, WHIP);
         assertEquals(MAIN_QUOTE, captured.unitPrice);
 
@@ -253,16 +253,16 @@ public class HardcoreWorldPricesTest
         assertEquals("the wiki quote wins over a later learned fill", MAIN_QUOTE,
             value(valuation, WHIP).unitPrice);
 
-        Valuation restarted = valuation(Valuation.Economy.HARDCORE);
+        Prices restarted = valuation(Prices.Economy.HARDCORE);
         restarted.learned.putAll(ItemRuleParser.parsePriceOverrides(valuation.learned()));
         assertEquals("the wiki quote still wins after a restart", MAIN_QUOTE,
             value(restarted, WHIP).unitPrice);
-        Valuation restartedUnquoted = valuation(Valuation.Economy.HARDCORE, 0L);
+        Prices restartedUnquoted = valuation(Prices.Economy.HARDCORE, 0L);
         restartedUnquoted.learned.putAll(ItemRuleParser.parsePriceOverrides(valuation.learned()));
         assertEquals("the learned price survives a restart as the fallback", 5_000_000L,
             value(restartedUnquoted, WHIP).unitPrice);
 
-        valuation.setEconomy(Valuation.Economy.NORMAL);
+        valuation.setEconomy(Prices.Economy.NORMAL);
         assertEquals("a world change never rewrites history", MAIN_QUOTE, captured.unitPrice);
         assertEquals("normal worlds use their own quote", MAIN_QUOTE, value(valuation, WHIP).unitPrice);
         assertEquals(Map.of(WHIP, 5_000_000L), valuation.learned);
@@ -272,15 +272,15 @@ public class HardcoreWorldPricesTest
     @Test
     public void aHardcoreDeathBooksWhatTheGravestoneDeletedAsALoss()
     {
-        for (Valuation.Economy economy : new Valuation.Economy[] {Valuation.Economy.HARDCORE, Valuation.Economy.NORMAL})
+        for (Prices.Economy economy : new Prices.Economy[] {Prices.Economy.HARDCORE, Prices.Economy.NORMAL})
         {
-            Valuation valuation = valuation(economy, 0L);
+            Prices valuation = valuation(economy, 0L);
             Engine engine = new Engine(valuation, new TransactionClassifier(), new GpManagerConfig() {});
             engine.ensureSession(1_000L);
             Flow whip = valuation.value(Map.of(WHIP, -1L), 1_000L).get(0);
             engine.death.onPvmDeath(Map.of(WHIP, 1L), valuation.hardcore());
             Transaction row = engine.deathWipeTransfer(new java.util.ArrayList<>(java.util.List.of(whip)), Map.of(WHIP, 1L), 2_000L);
-            boolean hardcore = economy == Valuation.Economy.HARDCORE;
+            boolean hardcore = economy == Prices.Economy.HARDCORE;
             assertEquals(economy.name(), hardcore, row.counts());
             if (hardcore)
             {
@@ -298,7 +298,7 @@ public class HardcoreWorldPricesTest
     @Test
     public void aHardcoreDeathUsesAKnownEstimateForTheDeletedItems()
     {
-        Valuation valuation = valuation(Valuation.Economy.HARDCORE);
+        Prices valuation = valuation(Prices.Economy.HARDCORE);
         Engine engine = new Engine(valuation, new TransactionClassifier(), new GpManagerConfig() {});
         engine.ensureSession(1_000L);
         Flow whip = valuation.value(Map.of(WHIP, -1L), 1_000L).get(0);
@@ -312,7 +312,7 @@ public class HardcoreWorldPricesTest
     @Test
     public void learnedPricesRoundTripThroughTheHiddenSetting() throws Exception
     {
-        Valuation valuation = valuation(Valuation.Economy.HARDCORE);
+        Prices valuation = valuation(Prices.Economy.HARDCORE);
         valuation.learn(WHIP, 5_000_000L, 2);
         valuation.learn(TRINKET, 900L, 3);
         assertEquals(valuation.learned, ItemRuleParser.parsePriceOverrides(valuation.learned()));

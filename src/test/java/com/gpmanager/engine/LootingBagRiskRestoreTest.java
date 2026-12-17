@@ -16,7 +16,7 @@ public class LootingBagRiskRestoreTest {
         engine.contents.put(562,100L); engine.bag.put(562,20L);
         long net=engine.metrics(20L).net;
         Gson gson=new Gson();
-        SavedState saved=gson.fromJson(gson.toJson(engine.savedState()),SavedState.class);
+        Save saved=gson.fromJson(gson.toJson(engine.savedState()),Save.class);
         engine.restoreProfile("same",saved,30L);
         assertEquals(Map.of(562,120L),bag(engine,true,null));
         assertEquals("bag stocks never create an income receipt",net,engine.metrics(40L).net);
@@ -27,8 +27,8 @@ public class LootingBagRiskRestoreTest {
     @Test public void anotherAccountAndAResetCannotInheritTheBag() throws Exception {
         Engine engine=TargetFreshStartTest.engine();
         engine.contents.put(562,100L);
-        SavedState saved=engine.savedState();
-        engine.restoreProfile("other",new SavedState(),30L);
+        Save saved=engine.savedState();
+        engine.restoreProfile("other",new Save(),30L);
         assertTrue(bag(engine,true,null).isEmpty());
         engine.restoreProfile("same",saved,40L);
         assertEquals(Map.of(562,100L),bag(engine,true,null));

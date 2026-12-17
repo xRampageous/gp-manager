@@ -48,7 +48,7 @@ public class PouchIdleResumeTest {
         Harness h = new Harness();
         h.click(InterfaceID.RUNE_POUCH, "Fill", false);
         h.pouch(10); h.inventory(RUNE, 0); h.settle();
-        h.engine.noteConsume(FOOD, 10, false, ActionKind.EAT, null);
+        h.engine.noteConsume(FOOD, 10, false, Verb.EAT, null);
         h.inventory(FOOD, 0); h.pouch(9); h.settle();
         assertEquals("one rune and one food at fixture prices", -200, h.net());
     }
@@ -59,7 +59,7 @@ public class PouchIdleResumeTest {
         h.click(InterfaceID.RUNE_POUCH, "Fill", false);
         h.pouch(10); h.inventory(RUNE, 0); h.settle();
         assertTrue(h.engine.session().paused);
-        assertEquals(PauseReason.MANUAL, h.engine.session().pauseReason());
+        assertEquals(Pause.MANUAL, h.engine.session().pauseReason());
         assertEquals(0, h.net());
     }
 
@@ -97,7 +97,7 @@ public class PouchIdleResumeTest {
                     }
                 });
             plugin.engine = engine; plugin.config = ReviewFixesTest.CONFIG; plugin.client = client;
-            plugin.containers = new SnapshotFactory(client, null);
+            plugin.containers = new Snapshots(client, null);
             plugin.targets = GpManagerPluginProbe.tracker(client, engine, plugin.config);
             plugin.charges = new ChargeIntake(client, null, plugin.config, engine, null);
             plugin.activity = new ActivityDetector(plugin.config, engine);

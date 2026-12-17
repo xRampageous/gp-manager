@@ -27,9 +27,9 @@ public class TickRefreshStabilityTest
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now);
         engine.session().addTransaction(gain(now + 1_000L, "Dragon bones", 536, 3_200L), 2_000, false);
-        SidebarPanel panel = onEdt(() ->
+        Sidebar panel = onEdt(() ->
         {
-            SidebarPanel created = new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null);
+            Sidebar created = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             SidebarPanelProbe.refresh(created);
             return created;
         });
@@ -61,11 +61,11 @@ public class TickRefreshStabilityTest
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now);
         engine.session().addTransaction(gain(now + 1_000L, "Dragon bones", 536, 3_200L), 2_000, false);
-        SidebarPanel panel = onEdt(() ->
+        Sidebar panel = onEdt(() ->
         {
-            SidebarPanel created = new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null);
+            Sidebar created = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             SidebarPanelProbe.refresh(created);
-            SidebarPanelProbe.openLedger(created, LedgerData.Entry.current());
+            SidebarPanelProbe.openLedger(created, Ledger.Entry.current());
             return created;
         });
         flushEdt();
@@ -87,7 +87,7 @@ public class TickRefreshStabilityTest
 
     private static Transaction gain(long at, String name, int itemId, long value)
     {
-        return new Transaction(at, TransactionType.GAIN, Context.GENERIC, "", "Vorkath", true,
+        return new Transaction(at, Kind.GAIN, Context.GENERIC, "", "Vorkath", true,
             Collections.singletonList(new Flow(itemId, name, 1L, (int) value, value)),
             Confidence.LIKELY, "Test sample.", null);
     }

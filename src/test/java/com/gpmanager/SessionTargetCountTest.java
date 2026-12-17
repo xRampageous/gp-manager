@@ -14,7 +14,7 @@ public class SessionTargetCountTest
     @Test
     public void settingAChangedTargetRestartsItsCountAndTheSameValueKeepsIt()
     {
-        Session session = new Session("Vorkath", T0 - 60_000L, SessionMode.GENERAL);
+        Session session = new Session("Vorkath", T0 - 60_000L, Mode.GENERAL);
         assertEquals("no target, no count baseline", 0L,
             session.timeSetMillis());
 
@@ -38,7 +38,7 @@ public class SessionTargetCountTest
             session.timeSetMillis());
 
         // A completed window re-saves as a fresh start (owner live 2026-10-13: Edit > Save).
-        Session done = new Session("Vorkath", T0 - 60_000L, SessionMode.GENERAL);
+        Session done = new Session("Vorkath", T0 - 60_000L, Mode.GENERAL);
         done.setTimeTarget(120_000L, T0);
         done.activeTimeTargetSetMillis = 0L;
         done.sessionStartAt = null;
@@ -48,7 +48,7 @@ public class SessionTargetCountTest
             done.elapsed(T0 + 180_000L), done.timeSetMillis());
 
         // The timer pauses without the run (owner live 2026-10-14).
-        Session timed = new Session("Vorkath", T0 - 60_000L, SessionMode.GENERAL);
+        Session timed = new Session("Vorkath", T0 - 60_000L, Mode.GENERAL);
         timed.setTimeTarget(120_000L, T0);
         timed.activeTimeTargetSetMillis = 0L;
         timed.sessionStartAt = null;
@@ -70,7 +70,7 @@ public class SessionTargetCountTest
     @Test
     public void aNetAimCountsFromTheMomentItIsSet()
     {
-        Session session = new Session("Vorkath", T0, SessionMode.GENERAL);
+        Session session = new Session("Vorkath", T0, Mode.GENERAL);
         assertTrue(session.setNetTarget(200_000L, 10_000_000L, 0L));
         assertEquals("a set aim starts at zero", 0L, session.progress(10_000_000L));
 
@@ -94,12 +94,13 @@ public class SessionTargetCountTest
     @Test
     public void aNetAimPacesFromWhenItWasSet()
     {
-        Session session = new Session("General", 0L, SessionMode.GENERAL);
+        Session session = new Session("General", 0L, Mode.GENERAL);
         long hour = 3_600_000L;
         assertTrue(session.setNetTarget(200_000L, 0L, hour));
         long elapsed = hour + 10L * 60_000L;
-        LiveSnapshot.Goal goal = LiveSnapshot.goal(session,
-            new Metrics("General", false, elapsed, 100_000L, 0L, 100_000L, 85_714L, 0, 0, false), elapsed);
+        Live.Goal goal = Live.goal(session,
+            new Metrics("General", false, elapsed, 100_000L, 0L, 100_000L, 85_714L, 0, 0, false), elapsed,
+            session.progress(100_000L));
         assertEquals("100k in 10 minutes is 600k/h: 10 more minutes, not the run's 1h 10m",
             "~10m" + GameData.msg("playLeft"), goal.eta);
         assertEquals("the aim's own clock", 10L * 60_000L, session.profitTargetActiveMillis(elapsed));

@@ -1,6 +1,6 @@
 package com.gpmanager;
 
-import com.gpmanager.GpManagerConfig.Retention;
+import com.gpmanager.GpManagerConfig.Keep;
 
 import com.google.gson.Gson;
 import java.util.Arrays;
@@ -33,9 +33,9 @@ public class ReceiptRetentionTest
         }
 
         @Override
-        public Retention receiptRetentionDays()
+        public Keep receiptRetentionDays()
         {
-            return Retention.DAYS_90;
+            return Keep.DAYS_90;
         }
     };
 
@@ -45,18 +45,18 @@ public class ReceiptRetentionTest
         // Section L: the cutoff is transaction time, whether the owner is closed or still active.
         long now = 100L * DAY + 12L * 60L * 60L * 1_000L;
         long cutoff = now - 30L * DAY;
-        Session boundary = new Session("Boundary", cutoff - 10_000L, SessionMode.GENERAL);
+        Session boundary = new Session("Boundary", cutoff - 10_000L, Mode.GENERAL);
         boundary.addTransaction(receipt(cutoff, 100L), 10, false);
         boundary.close(cutoff + 1_000L);
-        Session old = new Session("Old", cutoff - 10_000L, SessionMode.GENERAL);
+        Session old = new Session("Old", cutoff - 10_000L, Mode.GENERAL);
         old.addTransaction(receipt(cutoff - 1L, 200L), 10, false);
         old.close(cutoff + 2_000L);
-        Session active = new Session("Active", cutoff - 2L * DAY, SessionMode.GENERAL);
+        Session active = new Session("Active", cutoff - 2L * DAY, Mode.GENERAL);
         active.addTransaction(receipt(cutoff - DAY, 300L), 10, false);
         active.addTransaction(receipt(cutoff + DAY, 50L), 10, false);
 
         Engine engine = engine();
-        engine.restore(new SavedState(null, null, Arrays.asList(boundary, old, old, active)), now);
+        engine.restore(new Save(null, null, Arrays.asList(boundary, old, old, active)), now);
 
         assertEquals(2, FixtureReads.compactOlderThan(engine, 30, now));
         assertEquals("a row exactly at the cutoff is retained", 1, boundary.transactions().size());
@@ -73,13 +73,13 @@ public class ReceiptRetentionTest
     public void derivedPendingClaimIdKeepsItsOriginAuditRowRetained()
     {
         long now = 400L * DAY;
-        Session session = new Session("Loot origin", now - 200L * DAY, SessionMode.GENERAL);
+        Session session = new Session("Loot origin", now - 200L * DAY, Mode.GENERAL);
         Transaction audit = receipt(now - 200L * DAY + 1_000L, 0L);
         session.addTransaction(audit, 10, false);
         session.close(now - 200L * DAY + 2_000L);
 
-        SavedState state = new SavedState(null, null, Collections.singletonList(session));
-        state.setPendingClaims(Collections.singletonList(new SavedState.PendingClaim(
+        Save state = new Save(null, null, Collections.singletonList(session));
+        state.setPendingClaims(Collections.singletonList(new Save.PendingClaim(
             audit.id() + "#2", net.runelite.api.gameval.ItemID.WILDY_LOOT_KEY1, 1L,
             audit.timestamp)));
 
@@ -96,7 +96,7 @@ public class ReceiptRetentionTest
     public void compactionKeepsTheNameEncountersAndExactTotals()
     {
         long now = 400L * DAY;
-        Session session = new Session("Favourite trip", now - 200L * DAY, SessionMode.AUTO);
+        Session session = new Session("Favourite trip", now - 200L * DAY, Mode.AUTO);
 
         session.addTransaction(receipt(now - 200L * DAY + 1_000L, 100L), 10, false);
         session.addTransaction(receipt(now - 200L * DAY + 61_000L, 250L), 10, false);
@@ -108,7 +108,7 @@ public class ReceiptRetentionTest
         Metrics before = session.metrics(now);
         long bestKillBefore = session.bestKill();
         Engine engine = engine();
-        engine.restore(new SavedState(null, null, Collections.singletonList(session)), now);
+        engine.restore(new Save(null, null, Collections.singletonList(session)), now);
 
         assertEquals("current-schema restore already compacted the overdue rows", 0,
             FixtureReads.compactOlderThan(engine, 90, now));
@@ -133,7 +133,7 @@ public class ReceiptRetentionTest
     {
         long now = 120L * DAY + 12L * 60L * 60L * 1_000L;
         Session overdue = closedWithReceipt("Overdue", now - 120L * DAY - 1L, 750L);
-        SavedState current = new SavedState(null, null, Collections.singletonList(overdue));
+        Save current = new Save(null, null, Collections.singletonList(overdue));
 
         Engine engine = engine();
         engine.restore(current, now);
@@ -148,11 +148,11 @@ public class ReceiptRetentionTest
     public void shippingRetentionWindowsAreBoundedAndTheDefaultIs365Days()
     {
         assertEquals(Arrays.asList(30, 90, 180, 365), Arrays.asList(
-            Retention.DAYS_30.getDays(), Retention.DAYS_90.getDays(),
-            Retention.DAYS_180.getDays(), Retention.DAYS_365.getDays()));
-        assertEquals(Retention.DAYS_365, new GpManagerConfig() { }.receiptRetentionDays());
-        assertEquals(4, Retention.values().length);
-        for (Retention period : Retention.values())
+            Keep.DAYS_30.getDays(), Keep.DAYS_90.getDays(),
+            Keep.DAYS_180.getDays(), Keep.DAYS_365.getDays()));
+        assertEquals(Keep.DAYS_365, new GpManagerConfig() { }.receiptRetentionDays());
+        assertEquals(4, Keep.values().length);
+        for (Keep period : Keep.values())
         {
             assertFalse("no shipping window means retain forever", period.getDays() <= 0);
         }
@@ -161,7 +161,7 @@ public class ReceiptRetentionTest
     private static Session closedWithReceipt(String name, long endedAt, long value)
     {
         long start = Math.max(0L, endedAt - 10_000L);
-        Session session = new Session(name, start, SessionMode.GENERAL);
+        Session session = new Session(name, start, Mode.GENERAL);
         session.addTransaction(receipt(start + 1_000L, value), 10, false);
         session.close(endedAt);
         return session;
@@ -169,7 +169,7 @@ public class ReceiptRetentionTest
 
     private static Transaction receipt(long timestamp, long value)
     {
-        return Tx.of(timestamp, value < 0L ? TransactionType.CONSUMPTION : TransactionType.LOOT,
+        return Tx.of(timestamp, value < 0L ? Kind.CONSUMPTION : Kind.LOOT,
             Context.LOOT, "receipt", true, Collections.singletonList(new Flow(995, "Coins",
                 value < 0L ? -1L : 1L, (int) Math.min(Integer.MAX_VALUE, Math.abs(value)), value)));
     }

@@ -18,7 +18,7 @@ public class SameSecondBackupTest
     @Test
     public void aSameSecondCopyIsTheNewestKept() throws Exception
     {
-        SessionRepository repository = new SessionRepository(JsonCodec.gson(),
+        Repository repository = new Repository(JsonCodec.gson(),
             FilepathTestSupport.root(Files.createTempDirectory("gp-same-second")), false);
         Persistence persistence = new Persistence(null, null, repository, new PersistenceWriter(repository, null),
             PresentationLifecycleTest.engine());

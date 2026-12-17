@@ -72,8 +72,8 @@ public class ReviewFollowupTest {
     @Test public void anIdentityBoundaryMustClearPendingBagEvidenceImmediately() {
         Engine e = ReviewFixesTest.engine();
         ReviewFixesTest.Plugin p = ReviewFixesTest.plugin(e, new int[] {11});
-        p.offers = new OfferSlots();
-        p.targets = new InteractionContextTracker(p.client, e, ReviewFixesTest.CONFIG);
+        p.offers = new Slots();
+        p.targets = new Interactions(p.client, e, ReviewFixesTest.CONFIG);
         ReviewFixesTest.take(p).item = ReviewFixesTest.BONES;
         ReviewFixesTest.take(p).at = 10;
         ReviewFixesTest.bag(p).at = 10;
@@ -91,16 +91,16 @@ public class ReviewFollowupTest {
     @Test public void resetAndItsSafetyCopyMustStayWithTheAccountThatWasConfirmed() throws Exception {
         JsonCodec.bind(new Gson());
         Engine e = ReviewFixesTest.engine();
-        SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(temporary.newFolder().toPath()), false);
+        Repository repository = new Repository(new Gson(), FilepathTestSupport.root(temporary.newFolder().toPath()), false);
         PersistenceWriter writer = new PersistenceWriter(repository);
-        TrackingIdentity alice = new TrackingIdentity("rsprofile.alice", TrackingIdentity.ACCOUNT_HASH_INVALID);
-        TrackingIdentity bob = new TrackingIdentity("rsprofile.bob", TrackingIdentity.ACCOUNT_HASH_INVALID);
-        AtomicReference<TrackingIdentity> current = new AtomicReference<>(alice);
+        Identity alice = new Identity("rsprofile.alice", -1);
+        Identity bob = new Identity("rsprofile.bob", -1);
+        AtomicReference<Identity> current = new AtomicReference<>(alice);
         AtomicReference<String> backedUpOwner = new AtomicReference<>();
         AtomicReference<String> resetOwner = new AtomicReference<>();
         CountDownLatch backupFinished = new CountDownLatch(1);
         Persistence c = new Persistence(null, null, repository, writer, e) {
-            @Override TrackingIdentity currentIdentity() { return current.get(); }
+            @Override Identity currentIdentity() { return current.get(); }
             @Override Filepath writeBackup(long now) throws java.io.IOException {
                 backedUpOwner.set(account());
                 Filepath result = super.writeBackup(now);
@@ -117,7 +117,7 @@ public class ReviewFollowupTest {
             assertTrue(c.switchIdentity(alice, true));
             e.ensureSession(System.currentTimeMillis());
             SwingUtilities.invokeAndWait(() -> {
-                SidebarPanel p = new SidebarPanel(e, ReviewFixesTest.CONFIG, null, repository, c);
+                Sidebar p = new Sidebar(e, ReviewFixesTest.CONFIG, null, repository, c);
                 new GrindsController(p).factoryReset();
                 ShellProbe.pressSheet(p.shell, "Back up & delete");
                 try {
@@ -127,7 +127,7 @@ public class ReviewFollowupTest {
                     assertTrue(c.switchIdentity(bob, true));
                     long now = System.currentTimeMillis();
                     e.ensureSession(now);
-                    e.session().addTransaction(new Transaction(now, TransactionType.GAIN, Context.GENERIC, "", "", true,
+                    e.session().addTransaction(new Transaction(now, Kind.GAIN, Context.GENERIC, "", "", true,
                         Collections.singletonList(new Flow(526, "Bones", 2L, 100, 200L)),
                         Confidence.CONFIRMED, "fixture", null), 2_000, false);
                     assertEquals("Bob has unrelated history before the callback", 200L, e.metrics(now).net);

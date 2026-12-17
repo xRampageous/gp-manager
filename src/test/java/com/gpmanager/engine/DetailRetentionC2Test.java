@@ -1,6 +1,6 @@
 package com.gpmanager;
 
-import com.gpmanager.GpManagerConfig.Retention;
+import com.gpmanager.GpManagerConfig.Keep;
 import com.google.gson.Gson;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -34,7 +34,7 @@ public class DetailRetentionC2Test
         JsonCodec.bind(new Gson());
     }
 
-    private static Engine engine(Retention retention)
+    private static Engine engine(Keep retention)
     {
         return new Engine(changes ->
         {
@@ -43,7 +43,7 @@ public class DetailRetentionC2Test
             return flows;
         }, new TransactionClassifier(), new GpManagerConfig()
         {
-            @Override public Retention receiptRetentionDays()
+            @Override public Keep receiptRetentionDays()
             {
                 return retention;
             }
@@ -52,10 +52,10 @@ public class DetailRetentionC2Test
 
     private static Session history()
     {
-        Session session = new Session("Old run", NOW - 500L * DAY, SessionMode.GENERAL);
-        session.addTransaction(Tx.of(NOW - 400L * DAY, TransactionType.LOOT, Context.LOOT, "Old run", true,
+        Session session = new Session("Old run", NOW - 500L * DAY, Mode.GENERAL);
+        session.addTransaction(Tx.of(NOW - 400L * DAY, Kind.LOOT, Context.LOOT, "Old run", true,
             Collections.singletonList(new Flow(BONES, "Dragon bones", 3L, 1_000, 3_000L))), 2_000, false);
-        session.addTransaction(Tx.of(NOW - 400L * DAY, TransactionType.CONSUMPTION, Context.GENERIC, "Old run", true,
+        session.addTransaction(Tx.of(NOW - 400L * DAY, Kind.CONSUMPTION, Context.GENERIC, "Old run", true,
             Collections.singletonList(new Flow(SHARK, "Shark", -2L, 385, -770L))), 2_000, false);
         session.close(NOW - 399L * DAY);
         return session;
@@ -64,10 +64,10 @@ public class DetailRetentionC2Test
     @Test
     public void theYearIsTheHardCapAndOnlyTheFourShippingWindowsRemain()
     {
-        assertEquals(4, Retention.values().length);
-        assertTrue("no Forever option exists", Arrays.stream(Retention.values())
+        assertEquals(4, Keep.values().length);
+        assertTrue("no Forever option exists", Arrays.stream(Keep.values())
             .noneMatch(period -> period.name().contains("FOREVER") || period.getDays() <= 0));
-        assertEquals(Retention.DAYS_365, new GpManagerConfig() { }.receiptRetentionDays());
+        assertEquals(Keep.DAYS_365, new GpManagerConfig() { }.receiptRetentionDays());
     }
 
     @Test
@@ -75,20 +75,20 @@ public class DetailRetentionC2Test
     {
         ConfigManager manager = IsolatedConfigManager.create(null);
         manager.setConfiguration(GpManagerConfig.GROUP, "receiptRetentionDays", "FOREVER");
-        Retention choice = manager.getConfig(GpManagerConfig.class).receiptRetentionDays();
+        Keep choice = manager.getConfig(GpManagerConfig.class).receiptRetentionDays();
         assertTrue("an unknown saved enum loads the 365-day default, never forever",
-            choice == null || choice == Retention.DAYS_365);
+            choice == null || choice == Keep.DAYS_365);
     }
 
     @Test
     public void anOlderDetailSummaryStillShowsEveryItemForTheWholeRetainedYear() throws Exception
     {
-        Engine engine = engine(Retention.DAYS_365);
-        engine.restore(new SavedState(null, null, Collections.singletonList(history())), NOW);
+        Engine engine = engine(Keep.DAYS_365);
+        engine.restore(new Save(null, null, Collections.singletonList(history())), NOW);
 
         String id = engine.history().get(0).id();
         FixtureReads.LedgerView data = FixtureReads.ledger(engine, NOW,
-            new LedgerData.Entry(LedgerData.Scope.HISTORY, id, "Old run"));
+            new Ledger.Entry(Ledger.Scope.HISTORY, id, "Old run"));
         assertTrue("every retained receipt is summarized", data.compacted && !data.detailed);
         Semantics.Group bones = null;
         for (Semantics.Group group : data.income.groups)
@@ -111,10 +111,10 @@ public class DetailRetentionC2Test
     @Test
     public void retentionWritesNoArchiveFile() throws Exception
     {
-        Engine engine = engine(Retention.DAYS_365);
-        engine.restore(new SavedState(null, null, Collections.singletonList(history())), NOW);
+        Engine engine = engine(Keep.DAYS_365);
+        engine.restore(new Save(null, null, Collections.singletonList(history())), NOW);
         Path directory = temporary.newFolder().toPath();
-        SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(directory),
+        Repository repository = new Repository(new Gson(), FilepathTestSupport.root(directory),
             false);
         assertTrue(repository.save(new WriteIntent(null, repository.generation, repository.revision,
             engine.savedState(), null)));

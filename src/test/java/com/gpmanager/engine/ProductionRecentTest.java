@@ -41,7 +41,7 @@ public class ProductionRecentTest
             engine = new Engine(deltas -> {
                 List<Flow> flows = new ArrayList<>();
                 deltas.forEach((id, qty) -> flows.add(new Flow(id, NAMES.getOrDefault(id, "Other"),
-                    qty, price(id), qty * price(id), PriceSource.GRAND_EXCHANGE)));
+                    qty, price(id), qty * price(id), Quote.GRAND_EXCHANGE)));
                 return flows;
             }, new TransactionClassifier(), new GpManagerConfig() {
                 @Override public int stabilizationTicks() { return 0; }
@@ -55,7 +55,7 @@ public class ProductionRecentTest
             });
             plugin.engine = engine;
             plugin.config = new GpManagerConfig() {};
-            plugin.containers = new SnapshotFactory(plugin.client, null);
+            plugin.containers = new Snapshots(plugin.client, null);
             plugin.targets = GpManagerPluginProbe.tracker(plugin.client, engine, plugin.config);
             plugin.charges = new ChargeIntake(plugin.client, null, plugin.config, engine, null);
             plugin.activity = new ActivityDetector(plugin.config, engine);
@@ -78,7 +78,7 @@ public class ProductionRecentTest
             }
             return result;
         }
-        LiveSnapshot live() { return LiveSnapshot.capture(engine, at + 1, LiveContext.NONE); }
+        Live live() { return Live.capture(engine, at + 1, LiveContext.NONE); }
     }
 
     static int price(int id) { return id % 97 + 1; }
@@ -95,18 +95,18 @@ public class ProductionRecentTest
         Fixture f = new Fixture(before);
         f.use(false);
         Transaction made = f.become(after);
-        assertEquals(TransactionType.PROCESSING, made.type());
+        assertEquals(Kind.PROCESSING, made.type());
         assertFalse(ReviewRules.needsReview(made));
         assertEquals("Cooking", made.activityName());
-        LiveSnapshot live = f.live();
+        Live live = f.live();
         assertEquals(1, live.recent.size());
-        LiveSnapshot.Recent row = live.recent.get(0);
+        Live.Recent row = live.recent.get(0);
         assertEquals("Bread dough", row.name);
         assertEquals(ItemID.BREAD_DOUGH, row.item);
         assertEquals(net(before, after), row.value);
         assertEquals(row.value, live.net);
         assertEquals(1, row.receipts.size());
-        LedgerData data = LedgerData.capture(f.engine, f.at + 1, LivePage.entryFor(row));
+        Ledger data = Ledger.capture(f.engine, f.at + 1, LivePage.entryFor(row));
         Semantics.Group group = data.detail.group;
         assertNotNull(group);
         assertEquals(5, group.entries.size());
@@ -123,7 +123,7 @@ public class ProductionRecentTest
             Fixture f = new Fixture(Map.of(recipe[0], 1L, recipe[1], 1L));
             f.use(false);
             Transaction made = f.become(Map.of(recipe[2], 1L));
-            assertEquals(NAMES.get(recipe[2]), TransactionType.PROCESSING, made.type());
+            assertEquals(NAMES.get(recipe[2]), Kind.PROCESSING, made.type());
             assertEquals(1, f.live().recent.size());
             assertEquals(NAMES.get(recipe[2]), f.live().recent.get(0).name);
             assertEquals(net(Map.of(recipe[0], 1L, recipe[1], 1L), Map.of(recipe[2], 1L)),
@@ -153,7 +153,7 @@ public class ProductionRecentTest
             Fixture f = new Fixture(Map.of(recipe[0], 2L));
             f.engine.markContext(Context.PRODUCTION, 6, "Cooking");
             Transaction made = f.become(Map.of(recipe[1], 2L));
-            assertEquals(ActionReader.resolve(null, made.flows(), made.type(), made.activityName()), made.action());
+            assertEquals(Verbs.resolve(null, made.flows(), made.type(), made.activityName()), made.action());
             assertEquals(1, f.live().recent.size());
             assertEquals(NAMES.get(recipe[1]), f.live().recent.get(0).name);
             assertEquals(2, f.live().recent.get(0).quantity);
@@ -166,7 +166,7 @@ public class ProductionRecentTest
         f.use(false);
         f.become(Map.of(1933, 1L, 1937, 1L, 2307, 1L, 1931, 1L, 1935, 1L));
         f.become(Map.of(2307, 2L, 1931, 2L, 1935, 2L));
-        LiveSnapshot live = f.live();
+        Live live = f.live();
         assertEquals(1, live.recent.size());
         assertEquals(2, live.recent.get(0).entries);
         assertEquals(2, live.recent.get(0).quantity);
@@ -183,7 +183,7 @@ public class ProductionRecentTest
         Fixture f = new Fixture(Map.of(436, 1L, 438, 1L));
         f.use(true);
         Transaction made = f.become(Map.of(2349, 1L));
-        assertEquals(TransactionType.PROCESSING, made.type());
+        assertEquals(Kind.PROCESSING, made.type());
         assertEquals("Smithing", made.activityName());
         assertFalse(ReviewRules.needsReview(made));
         assertEquals(net(Map.of(436, 1L, 438, 1L), Map.of(2349, 1L)), f.live().net);
@@ -195,7 +195,7 @@ public class ProductionRecentTest
         {
             Fixture f = new Fixture(Map.of(1933, 1L, 1937, 1L));
             if (expired) { f.use(false); f.engine.events.tick(200); }
-            assertEquals(TransactionType.UNCERTAIN,
+            assertEquals(Kind.UNCERTAIN,
                 f.become(Map.of(2307, 1L, 1931, 1L, 1935, 1L)).type());
         }
     }
@@ -206,10 +206,10 @@ public class ProductionRecentTest
             Map.of(2307,2L,1931,1L,1935,1L), Map.of(2307,1L,1931,1L,1935,1L,560,1L)))
         {
             Fixture f = new Fixture(Map.of(1933,1L,1937,1L)); f.use(false);
-            assertEquals(TransactionType.UNCERTAIN, f.become(after).type());
+            assertEquals(Kind.UNCERTAIN, f.become(after).type());
         }
         Fixture reverse = new Fixture(Map.of(2307,1L,1931,1L,1935,1L)); reverse.use(false);
-        assertEquals(TransactionType.UNCERTAIN, reverse.become(Map.of(1933,1L,1937,1L)).type());
+        assertEquals(Kind.UNCERTAIN, reverse.become(Map.of(1933,1L,1937,1L)).type());
     }
 
     @Test public void strongerTransferAndLootEvidenceKeepsOwnership()
@@ -219,7 +219,7 @@ public class ProductionRecentTest
             Fixture f = new Fixture(Map.of(1933,1L,1937,1L)); f.use(false);
             f.engine.markContext(context, 6, context == Context.MARKET ? "Grand Exchange" : "fixture");
             Transaction result = f.become(Map.of(2307,1L,1931,1L,1935,1L));
-            assertNotEquals(context.name(), TransactionType.PROCESSING, result.type());
+            assertNotEquals(context.name(), Kind.PROCESSING, result.type());
         }
     }
 
@@ -236,7 +236,7 @@ public class ProductionRecentTest
             }
             f.use(false);
             Transaction result=f.become(after);
-            assertEquals(TransactionType.PROCESSING,result.type());
+            assertEquals(Kind.PROCESSING,result.type());
             assertEquals(1,f.live().recent.size());
             assertTrue("retained knife is no ingredient",result.flows().stream().noneMatch(flow->flow.item==946));
         }
@@ -246,9 +246,9 @@ public class ProductionRecentTest
     {
         Fixture f = new Fixture(Map.of(2289,1L,319,1L));
         f.use(false);
-        f.engine.noteConsume(2289,6,false,ActionKind.EAT,null);
+        f.engine.noteConsume(2289,6,false,Verb.EAT,null);
         Transaction result=f.become(Map.of(2297,1L));
-        assertEquals(TransactionType.CONSUMPTION,result.type());
+        assertEquals(Kind.CONSUMPTION,result.type());
         assertTrue(f.live().recent.size()>1);
     }
 
@@ -267,7 +267,7 @@ public class ProductionRecentTest
                 default: f.engine.events.owner(1);
             }
             f.engine.setBaseline(new Snapshot(before));
-            assertEquals(boundary,TransactionType.UNCERTAIN,
+            assertEquals(boundary,Kind.UNCERTAIN,
                 f.become(Map.of(2307,1L,1931,1L,1935,1L)).type());
         }
     }

@@ -64,12 +64,12 @@ public class SingleReviewDecisionTest
         boolean bulkCalled;
 
         @Override public void openScopeMenu(javax.swing.JComponent anchor) { }
-        @Override public void costViewChanged(LedgerData.CostView view) { }
+        @Override public void costViewChanged(Ledger.CostView view) { }
         @Override public void searchChanged(String text) { }
-        @Override public LedgerData.CorrectionPreview preview(String id, Correction correction) { return null; }
+        @Override public Ledger.CorrectionPreview preview(String id, Correction correction) { return null; }
         @Override public LedgerPage.CorrectionOutcome correct(String id, Correction correction, long revision)
         { return LedgerPage.CorrectionOutcome.REFUSED; }
-        @Override public void split(String id, java.util.function.BiConsumer<long[], LedgerData.CorrectionPreview> previewed) { }
+        @Override public void split(String id, java.util.function.BiConsumer<long[], Ledger.CorrectionPreview> previewed) { }
         @Override public void undoEdit() { }
         @Override public void decide(String id, Decision decision)
         {

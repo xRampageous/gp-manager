@@ -19,7 +19,7 @@ action.SCATTER	Scattered
 loadConfirmed	A same-target measured Check confirmed these component quantities were loaded; unconfirmed quantities remain in Review.
 untradeableChest	Untradeable chest key held as a non-counted claim token; contents are valued only after a settled INV gain.
 vyreWell	Vyre well
-headButlerCustody	Head Butler item custody
+butlerCustody	Head Butler item custody
 detailedEntries	Detailed entries unavailable for older compacted history. Retained totals still reconcile.
 correct-to.COST	Loss
 correct-to.IGNORE	Remove entry
@@ -33,7 +33,7 @@ counted-as.REVENUE	Counted as Revenue
 counted-as.TRANSFER	Transfer
 counted-as.BOND	Bond conversion repair
 deathItems	Death: items held by gravestone / retrieval service
-ownershipNeutralTransfer	Ownership-neutral transfer: Death: items held by gravestone / retrieval service. Measured inventory/equipment stacks moved while ownership stayed with the player.
+neutralTransfer	Ownership-neutral transfer: Death: items held by gravestone / retrieval service. Measured inventory/equipment stacks moved while ownership stayed with the player.
 reclaimFee	Death reclaim fee — observed carried-coin loss with returned death items
 geBatch	Grand Exchange batch settlement adjustment: exact observed cash differs from attributed gross execution; per-offer allocation is not provable.
 gePurchase	Grand Exchange purchase settled: actual spend becomes tracked value; acquisition is Net-neutral.
@@ -47,8 +47,8 @@ gameCounted	The game counted these charges out when you uncharged
 reviewReport	https://github.com/xRampageous/gp-manager/issues/new?template=review_report.yml
 changelog	https://github.com/xRampageous/gp-manager/blob/main/CHANGELOG.md
 discord	https://discord.gg/sRV2AdBD9U
-discordInviteTitle	Join the GP Manager Discord
-discordInviteBody	Get help, share your runs and follow releases with other GP Manager players.
+inviteTitle	Join GP Manager Discord!
+discordInviteBody	For Patchnotes, Suggestions & Discussions
 servantBank	Servant bank trip
 houseServant	A house servant fetched, banked or un-noted these items: moved, not gained or spent.
 gbank	 Collected to the bank after filling at several prices: it counts the highest tax it could have paid, so its result is never overstated.
@@ -66,7 +66,7 @@ realizedMarket	Realized trade result versus basis · pending trades never count 
 settlementResult	 · cash movement is in details; Result unavailable because prior basis is unknown
 itemsRestored	Items restored after leaving the neutral zone; ownership never changed.
 entriesChanged	Entries changed while the preview was open · check again
-anotherClientChanged	another client changed this account after the flush; nothing was overwritten.
+clientChanged	another client changed this account after the flush; nothing was overwritten.
 resetsGp	Deletes this account's runs, Ledger and totals; saved Grinds are kept for reuse. Back up & delete saves a safety copy first; without a backup it cannot be undone. Only want fresh numbers? Click the ACTIVE clock for a new session, or Fresh start in this menu.
 review.COST	Loss
 review.GAIN	Gain
@@ -125,16 +125,16 @@ knownFacts	); only known facts are recorded for review. No Market result is inve
 savedstateOwner	SavedState owner does not match the requested profile
 excluded-because	Excluded because a bank or deposit interface was active.
 ignoringLate	Ignoring late save success for abandoned scope gen {} (live gen {})
-trackingPausedBack	 Tracking is paused. Back up your current history, then restart RuneLite to load the saved history.
+pausedBack	 Tracking is paused. Back up your current history, then restart RuneLite to load the saved history.
 refusingAccountSwitch	Refusing account switch: previous scope flush did not complete
 switchSavePaused	Tracking for this account is paused because GP Manager could not save the previous account or load this account. Close other RuneLite clients, if any, then log out and back in to retry.
-switchProfileConflict	Refusing account switch: profile restore could not be prepared
+profileConflict	Refusing account switch: profile restore could not be prepared
 accountClear	Account clear held: the previous account's latest save did not complete
 currentRunescape	The current RuneScape profile is not safely bound
 unableCapture	Unable to capture final GP Manager shutdown snapshot
 localData	Local data was written by another GP Manager version (schema 
 newerFormat	Local data was written by a newer GP Manager version (format
-gpManagerRepository	GP Manager repository already initialized for another directory
+repository	GP Manager repository already initialized for another directory
 unableLoad	Unable to load GP Manager state; preserving corrupt file
 refusingGp	Refusing GP Manager save while no account identity is on the write intent
 anotherGp	Another GP Manager client holds the write lock; refusing save
@@ -170,10 +170,10 @@ collected-settlement	No collected settlement yet; nothing is realized.
 startupFailed	Unable to initialize GP Manager plugin directory
 primaryReset	Your history was reset, but its recovery copy could not be updated.
 stableChange	Stable inventory/equipment change was observed.
-lifecycleScheduleError	Unable to schedule GP Manager persistence drain
+scheduleError	Unable to schedule GP Manager persistence drain
 logsKindling	.*(logs|kindling|pyre|blisterwood|juniper).*
 startupError	Unable to initialize GP Manager persistence
-anotherClientHolds	Another RuneLite client is using this account’s history. Close it, then retry.
+clientHolds	Another RuneLite client is using this account’s history. Close it, then retry.
 unablePreserve	Unable to preserve corrupt GP Manager state
 olderSave	A GP Manager save from schema {} was set aside; this profile starts fresh
 currentProfile	Current profile data could not be flushed
@@ -181,9 +181,9 @@ gods-very	gods are very pleased with your offering
 offerIdentity	offer identity replaced without evidence
 repositoryReady	GP Manager repository is not initialized
 unableReplace	Unable to replace GP Manager reset state
-accountIdentityWrite	No account identity on the write intent
+identityWrite	No account identity on the write intent
 unableRelease	Unable to release GP Manager write lock
-ownershipNeutralMove	Ownership-neutral move; nothing books.
+neutralMove	Ownership-neutral move; nothing books.
 resetCommitted	Reset committed to primary and backup
 pizza-pie	.*(pizza| pie|cake|slice|1/2|half).*
 geSettlement	Grand Exchange settlement adjustment
@@ -191,19 +191,19 @@ sidebarButton	GP Manager sidebar button registered
 resultAdjusted	Result includes a manual correction.
 gods-pleased	gods are pleased with your offering
 itemLoss	. No item loss or fee was inferred.
-gpManagerPresentation	GP Manager presentation unavailable
+presentation	GP Manager presentation unavailable
 plankSack	Plank sack delta ambiguous — Review
 unableRead	Unable to read GP Manager backup {}
-persistenceExecutor	Saving is temporarily unavailable. Please retry.
-gpManagerBackground	GP Manager background save crashed
+persistExecutor	Saving is temporarily unavailable. Please retry.
+managerBackground	GP Manager background save crashed
 versionModify	); this version will not modify it
 recoveredGp	Recovered GP Manager state from {}
 graveRetrieval	a gravestone or retrieval service
-trackingPausedClick	Tracking paused · click to resume
+pausedClick	Tracking paused · click to resume
 reviewRow	No review row matches the search
 unableSave	Unable to save GP Manager state
 nothingCorrected	Nothing corrected in this scope
-deathReclaimItems	Death reclaim: items recovered
+reclaimItems	Death reclaim: items recovered
 deathView	PvP deaths. Death losses and reclaim fees are included in LOSS. Gravestone storage and recovery remain 0 GP.
 pvmLoss	Death: PvE
 hardcoreDeleted	Hardcore Worlds delete gravestone items: this death lost them for good.
@@ -220,7 +220,7 @@ slotReused	slot reused by a new offer
 paceOnce	Pace once the rate settles
 itemNeeds	1 item needs your decision
 neutralZoneExit	Neutral zone exit restore
-accountIdentityBound	No account identity bound
+identityBound	No account identity bound
 exportBackups	GP Manager actions
 collectedEntries	No collected entries yet
 unreadableSession	Unreadable session state
@@ -229,14 +229,14 @@ divStyle	<html><div style='width:
 nothingNeeds	Nothing needs a decision
 profitManager	/profit_manager_icon.png
 light-tend	light|tend-to|tend to
-chargeLoadTransfer	Charge load transfer
+chargeTransfer	Charge load transfer
 geCustody	Grand Exchange custody
-settlementObserved	settlement not observed
+settlementSeen	settlement not observed
 unclassifiedLocal	__unclassified-local-death__
-neutralZoneInstance	Neutral zone instance
+zoneInstance	Neutral zone instance
 zoneExpired	Neutral zone instance
 uncertainTransaction	Uncertain transaction
-reclaimExpired	Death reclaim expired
+reclaimDone	Death reclaim expired
 zoneRestored	Neutral zone instance
 lootKey	Loot key received - value deferred
 lms-invent-wipe	LMS invent wipe (enter) — baseline refresh
@@ -263,13 +263,13 @@ poh-costume	PoH costume room transfer
 deposit-box-transfer	Deposit box transfer
 geOffer	Grand Exchange offer
 geCollect	Grand Exchange collect
-depositBoxTransfer2	Deposit box transfer
+depositTransfer2	Deposit box transfer
 deposit-pool	Deposit pool transfer
 bankDeposit	Bank/deposit transfer
 zoneLeft	Neutral zone instance
 zoneStored	Neutral zone instance
 bulkReview	Bulk review decision
-gpManagerLifecycle	gp-manager-lifecycle
+lifecycle	gp-manager-lifecycle
 lifecycleThread	gp-manager-lifecycle
 backupSuffix	sessions.backup.json
 configEdit	config_edit_icon.png
@@ -339,7 +339,7 @@ gpH	GP/h over active time
 previouslyCounted	Basis|
 basisUnknown	Not tracked (bank or pre-tracking)
 receivedProven	Received|not proven
-correctionApplied	This change was refused to protect related entries. Nothing changed.
+correctionSet	This change was refused to protect related entries. Nothing changed.
 correctionBlocked	This entry cannot be changed safely because its item value is tied to later entries or older tracking data. Nothing changed.
 confirmCorrection	Confirm correction
 resultCorrected	 · Result includes a manual correction.
@@ -362,7 +362,7 @@ clickSet	 · no target set
 splitUnavailable	 (split unavailable)
 detail-unavailable	Detail unavailable
 partially-realized	Partially realized
-automaticCount	Counted automatically.
+autoCount	Counted automatically.
 recoveredBackup	Recovered from backup
 splitApplied	that split was not applied
 entryLonger	that entry is no longer here
@@ -388,7 +388,7 @@ runTotalTarget	Everything since Free play or this Grind began; a target never re
 restoreFreePlay	It becomes your Free play again, and the current one moves under PREVIOUS so you can swap back. Nothing is deleted.
 sessionEndTip	Save this non-empty window in Grinds, then fold it into the live run; the run keeps its whole total.
 sessionClosed	Session closed
-sessionClosedDetail	A non-empty window is saved in Grinds; the session totals are folded into the live run.
+sessionDetail	A non-empty window is saved in Grinds; the session totals are folded into the live run.
 ku	Unknown key contents
 kt	Recorded PK loot this Grind.
 bankedReward	Banked reward

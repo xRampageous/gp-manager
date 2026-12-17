@@ -27,38 +27,38 @@ public class PvpContextTest
     @Test
     public void knownDangerousContextsAreConfident()
     {
-        assertEquals(PvpContext.DANGEROUS_PVP, PvpContext.classify(true, false, false, false, 0));
-        assertEquals("attackable on a PvP world", PvpContext.DANGEROUS_PVP,
-            PvpContext.classify(false, true, true, false, LUMBRIDGE_REGION));
-        assertTrue(PvpContext.DANGEROUS_PVP.isDangerous());
+        assertEquals(Pvp.DANGEROUS_PVP, Pvp.classify(true, false, false, false, 0));
+        assertEquals("attackable on a PvP world", Pvp.DANGEROUS_PVP,
+            Pvp.classify(false, true, true, false, LUMBRIDGE_REGION));
+        assertTrue(Pvp.DANGEROUS_PVP.isDangerous());
     }
 
     @Test
     public void positivelyIdentifiedSafeArenasWinOverEverything()
     {
-        assertEquals(PvpContext.SAFE_PVP_OR_MINIGAME, PvpContext.classify(false, true, false, false, LMS_REGION));
-        assertEquals(PvpContext.SAFE_PVP_OR_MINIGAME, PvpContext.classify(false, false, false, false, CASTLE_WARS_REGION));
-        assertEquals("PvP Arena worlds are safe PvP", PvpContext.SAFE_PVP_OR_MINIGAME,
-            PvpContext.classify(false, true, true, true, LUMBRIDGE_REGION));
-        assertEquals("a safe arena inside conflicting dangerous signals stays safe", PvpContext.SAFE_PVP_OR_MINIGAME,
-            PvpContext.classify(true, true, true, false, LMS_REGION));
+        assertEquals(Pvp.SAFE_PVP_OR_MINIGAME, Pvp.classify(false, true, false, false, LMS_REGION));
+        assertEquals(Pvp.SAFE_PVP_OR_MINIGAME, Pvp.classify(false, false, false, false, CASTLE_WARS_REGION));
+        assertEquals("PvP Arena worlds are safe PvP", Pvp.SAFE_PVP_OR_MINIGAME,
+            Pvp.classify(false, true, true, true, LUMBRIDGE_REGION));
+        assertEquals("a safe arena inside conflicting dangerous signals stays safe", Pvp.SAFE_PVP_OR_MINIGAME,
+            Pvp.classify(true, true, true, false, LMS_REGION));
     }
 
     @Test
     public void noSignalsIsNone()
     {
-        assertEquals(PvpContext.NONE, PvpContext.classify(false, false, false, false, LUMBRIDGE_REGION));
-        assertEquals("unknown region with no signals", PvpContext.NONE, PvpContext.classify(false, false, false, false, 0));
+        assertEquals(Pvp.NONE, Pvp.classify(false, false, false, false, LUMBRIDGE_REGION));
+        assertEquals("unknown region with no signals", Pvp.NONE, Pvp.classify(false, false, false, false, 0));
     }
 
     @Test
     public void conflictingOrInsufficientSignalsNeverBecomeDangerous()
     {
-        assertEquals("PvP world bank safe zone (no attackable orb)", PvpContext.NONE,
-            PvpContext.classify(false, false, true, false, LUMBRIDGE_REGION));
-        assertEquals("attackable orb without a world/Wilderness fact is ambiguous", PvpContext.NONE,
-            PvpContext.classify(false, true, false, false, LUMBRIDGE_REGION));
-        assertEquals("orb alone with an unknown region", PvpContext.NONE, PvpContext.classify(false, true, false, false, 0));
+        assertEquals("PvP world bank safe zone (no attackable orb)", Pvp.NONE,
+            Pvp.classify(false, false, true, false, LUMBRIDGE_REGION));
+        assertEquals("attackable orb without a world/Wilderness fact is ambiguous", Pvp.NONE,
+            Pvp.classify(false, true, false, false, LUMBRIDGE_REGION));
+        assertEquals("orb alone with an unknown region", Pvp.NONE, Pvp.classify(false, true, false, false, 0));
     }
 
     @Test
@@ -75,7 +75,7 @@ public class PvpContextTest
 
         assertEquals(tripId, engine.session().id());
         assertEquals("PK Trip", engine.session().name());
-        assertEquals(SessionMode.AUTO, engine.session().mode());
+        assertEquals(Mode.AUTO, engine.session().mode());
         assertEquals(2, engine.session().pk().encounters());
         assertEquals("no automatic session was spawned", 0, engine.history().size());
     }
@@ -102,7 +102,7 @@ public class PvpContextTest
         engine.markPkLoot(Collections.singletonMap(4151, 1L), 10, 2_000L);
         Transaction loot = settle(engine, Collections.singletonMap(4151, 1L), 2_600L);
         assertNotNull(loot);
-        assertEquals(TransactionType.PK_LOOT, loot.type());
+        assertEquals(Kind.PK_LOOT, loot.type());
         assertEquals(1_000_000L, engine.bestKill());
 
         assertTrue(FixtureReads.correct(engine, loot.id(), Correction.IGNORE, "not mine"));
@@ -125,7 +125,7 @@ public class PvpContextTest
         engine.ensureSession(1_000L);
         engine.markPkLoot(Collections.emptyMap(), 10, 2_000L);
         engine.pauseForLifecycle(3_000L);
-        engine.resume(4_000L, PauseReason.LIFECYCLE);
+        engine.resume(4_000L, Pause.LIFECYCLE);
         engine.markPkDeath(5_000L, java.util.Collections.emptyMap(), null, engine.events.owner);
         assertEquals(1, engine.session().pk().kills);
         assertEquals(1, engine.session().pk().deaths);

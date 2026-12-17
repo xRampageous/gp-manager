@@ -23,14 +23,14 @@ public class ChargeLoadAnyItemTest
     @Test
     public void everyItemsOwnChargeMaterialIsALoad()
     {
-        assertTrue(ChargeCheck.isLoadComponent(ChargeCheck.ChargedItem.CRYSTAL_BOW, ItemID.PRIF_CRYSTAL_SHARD, "Crystal shard"));
-        assertTrue(ChargeCheck.isLoadComponent(ChargeCheck.ChargedItem.SANGUINESTI, ItemID.BLOODRUNE, "Blood rune"));
-        assertTrue(ChargeCheck.isLoadComponent(ChargeCheck.ChargedItem.SHADOW, ItemID.SOULRUNE, "Soul rune"));
-        assertTrue(ChargeCheck.isLoadComponent(ChargeCheck.ChargedItem.ATES, ItemID.FROZEN_TEAR, "Frozen tear"));
-        assertTrue(ChargeCheck.isLoadComponent(ChargeCheck.ChargedItem.VENATOR, ItemID.ANCIENT_ESSENCE, "Ancient essence"));
-        assertTrue(ChargeCheck.isLoadComponent(ChargeCheck.ChargedItem.CRAW, ItemID.WILD_CAVE_SHARD, "Revenant ether"));
-        assertTrue("the scythe's vials too", ChargeCheck.isLoadComponent(ChargeCheck.ChargedItem.SCYTHE, ItemID.VIAL_BLOOD, "Vial of blood"));
-        assertFalse("another item is not its charge", ChargeCheck.isLoadComponent(ChargeCheck.ChargedItem.SANGUINESTI, ItemID.FIRERUNE, "Fire rune"));
+        assertTrue(Charges.isLoadComponent(Charges.Charge.CRYSTAL_BOW, ItemID.PRIF_CRYSTAL_SHARD, "Crystal shard"));
+        assertTrue(Charges.isLoadComponent(Charges.Charge.SANGUINESTI, ItemID.BLOODRUNE, "Blood rune"));
+        assertTrue(Charges.isLoadComponent(Charges.Charge.SHADOW, ItemID.SOULRUNE, "Soul rune"));
+        assertTrue(Charges.isLoadComponent(Charges.Charge.ATES, ItemID.FROZEN_TEAR, "Frozen tear"));
+        assertTrue(Charges.isLoadComponent(Charges.Charge.VENATOR, ItemID.ANCIENT_ESSENCE, "Ancient essence"));
+        assertTrue(Charges.isLoadComponent(Charges.Charge.CRAW, ItemID.WILD_CAVE_SHARD, "Revenant ether"));
+        assertTrue("the scythe's vials too", Charges.isLoadComponent(Charges.Charge.SCYTHE, ItemID.VIAL_BLOOD, "Vial of blood"));
+        assertFalse("another item is not its charge", Charges.isLoadComponent(Charges.Charge.SANGUINESTI, ItemID.FIRERUNE, "Fire rune"));
     }
 
     @Test
@@ -46,11 +46,11 @@ public class ChargeLoadAnyItemTest
     {
         // Owner 2026-10-09 (recorded): 1,000 nature runes into the staff turned the uncharged staff into the
         // charged one and went to Review; the runes are now its charges.
-        assertTrue(ChargeCheck.isLoadComponent(ChargeCheck.ChargedItem.BRYOPHYTA, ItemID.NATURERUNE, "Nature rune"));
+        assertTrue(Charges.isLoadComponent(Charges.Charge.BRYOPHYTA, ItemID.NATURERUNE, "Nature rune"));
         Engine engine = HudBuilderTest.engine();
         engine.ensureSession(T0);
         engine.setBaseline(new Snapshot(new HashMap<>(Map.of(ItemID.NATURERUNE, 6_766L, ItemID.NATURE_STAFF_UNCHARGED, 1L))));
-        engine.markChargeLoad(ChargeCheck.ChargedItem.BRYOPHYTA, ItemID.NATURERUNE, "Nature rune", "149:1:22368:BRYOPHYTA", ChargeIntake.LOAD_TICKS);
+        engine.markChargeLoad(Charges.Charge.BRYOPHYTA, ItemID.NATURERUNE, "Nature rune", "149:1:22368:BRYOPHYTA", 25);
         engine.markDirty();
         for (int tick = 1; tick <= 5; tick++)
         {
@@ -94,8 +94,8 @@ public class ChargeLoadAnyItemTest
         engine.setBaseline(new Snapshot(new HashMap<>(Map.of(ItemID.PRIF_CRYSTAL_SHARD, 500L))));
         if (loaded)
         {
-            engine.markChargeLoad(ChargeCheck.ChargedItem.CRYSTAL_BOW, ItemID.PRIF_CRYSTAL_SHARD, "Crystal shard", "149:0:23983:CRYSTAL_BOW",
-                ChargeIntake.LOAD_TICKS);
+            engine.markChargeLoad(Charges.Charge.CRYSTAL_BOW, ItemID.PRIF_CRYSTAL_SHARD, "Crystal shard", "149:0:23983:CRYSTAL_BOW",
+                25);
         }
         engine.markDirty();
         for (int tick = 1; tick <= 5; tick++)

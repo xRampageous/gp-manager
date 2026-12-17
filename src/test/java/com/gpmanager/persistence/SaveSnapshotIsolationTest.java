@@ -60,15 +60,15 @@ public class SaveSnapshotIsolationTest {
             else if(f.getType()==boolean.class)f.setBoolean(o,!f.getBoolean(o));
         }
     }
-    static SavedState capture(SavedState source) throws Exception {
+    static Save capture(Save source) throws Exception {
         Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), new GpManagerConfig() {}) {
-            @Override SavedState savedState() {
+            @Override Save savedState() {
                 assertTrue("capture reads under the engine monitor", Thread.holdsLock(this));
                 return source;
             }
         };
         Gson gson = new Gson();
-        SessionRepository repository = new SessionRepository(gson,
+        Repository repository = new Repository(gson,
                 FilepathTestSupport.root(Files.createTempDirectory("gp-detached-contract")), false);
         Persistence disk = new Persistence(null, null, repository, new PersistenceWriter(repository, null), engine);
         WriteIntent intent = disk.currentIntent();
@@ -76,7 +76,7 @@ public class SaveSnapshotIsolationTest {
         return intent.state;
     }
 
-    static JsonElement payload(Gson gson, SavedState state) {
+    static JsonElement payload(Gson gson, Save state) {
         JsonObject json = gson.toJsonTree(state).getAsJsonObject();
         json.remove("savedAtEpochMillis");
         json.remove("revision");
@@ -85,9 +85,9 @@ public class SaveSnapshotIsolationTest {
 
     @Test public void everyPersistedFieldSurvivesCaptureWithoutMutableAliases() throws Exception {
         Gson gson = new Gson();
-        SavedState source = gson.fromJson(seed(SavedState.class, "root"), SavedState.class);
+        Save source = gson.fromJson(seed(Save.class, "root"), Save.class);
         JsonElement before = payload(gson, source);
-        SavedState copy = capture(source);
+        Save copy = capture(source);
         assertEquals(before, payload(gson, copy));
         inspected.clear();
         aliases(source, copy);
@@ -100,21 +100,21 @@ public class SaveSnapshotIsolationTest {
         Gson gson = new GsonBuilder().serializeNulls().create();
         for (String json : new String[]{"{}", "{\"history\":null,\"savedGrinds\":null,\"savedSessions\":null}",
                 "{\"history\":[null],\"pendingClaims\":[null],\"lootingBag\":null}"}) {
-            SavedState source = gson.fromJson(json, SavedState.class);
+            Save source = gson.fromJson(json, Save.class);
             assertEquals(payload(gson, source), payload(gson, capture(source)));
         }
     }
 
     @Test public void capturedSessionsHaveNoRuntimeListenersObserversOrMemo() throws Exception {
         Gson gson = new Gson();
-        SavedState source = gson.fromJson(seed(SavedState.class, "root"), SavedState.class);
+        Save source = gson.fromJson(seed(Save.class, "root"), Save.class);
         source.generalSession.listener = () -> { throw new AssertionError("live listener escaped"); };
         source.generalSession.basis = new BasisLedger();
         source.generalSession.stamp = 17;
         Transaction receipt = source.generalSession.transactions.get(0);
         receipt.memo = new Object[]{"old"};
         receipt.cast = 123;
-        SavedState copy = capture(source);
+        Save copy = capture(source);
         assertNull(copy.generalSession.listener);
         assertNull(copy.generalSession.basis);
         assertEquals(0, copy.generalSession.stamp);

@@ -44,7 +44,7 @@ public class GeReconciliationEngineTest
     private static final class Harness
     {
         final Engine engine = engine();
-        final OfferSlots ledger = new OfferSlots();
+        final Slots ledger = new Slots();
         long now = T0;
         Map<Integer, Long> inventory = new HashMap<>();
 
@@ -56,14 +56,14 @@ public class GeReconciliationEngineTest
         }
 
         /** Observe, arm MARKET as confirmed-ownership scaffolding, remember any fill as evidence. */
-        OfferSlots.Transition offer(int slot, GrandExchangeOfferState state, int item, int total, int traded, int price, int spent)
+        Slots.Transition offer(int slot, GrandExchangeOfferState state, int item, int total, int traded, int price, int spent)
         {
             now += 600L;
-            OfferSlots.Transition t = ledger.observe(new OfferSlots.Slot(slot, state, item, total, traded, price, spent)).orElse(null);
+            Slots.Transition t = ledger.observe(new Slots.Slot(slot, state, item, total, traded, price, spent)).orElse(null);
             return handle(t);
         }
 
-        OfferSlots.Transition handle(OfferSlots.Transition t)
+        Slots.Transition handle(Slots.Transition t)
         {
             if (t == null) return null;
             engine.noteGeOffer(t, name(t.current.item), now);
@@ -119,14 +119,14 @@ public class GeReconciliationEngineTest
         }
 
         /** The plugin's login replay: seed the offer ledger, then the custody baseline. */
-        void relog(OfferSlots.Slot... restored)
+        void relog(Slots.Slot... restored)
         {
             ledger.beginSeed();
             for (int slot = 0; slot < 8; slot++)
             {
-                assertFalse(ledger.observe(new OfferSlots.Slot(slot, EMPTY, 0, 0, 0, 0, 0)).isPresent());
+                assertFalse(ledger.observe(new Slots.Slot(slot, EMPTY, 0, 0, 0, 0, 0)).isPresent());
             }
-            for (OfferSlots.Slot snapshot : restored)
+            for (Slots.Slot snapshot : restored)
             {
                 assertFalse("replay seeds the baseline only", ledger.observe(snapshot).isPresent());
             }
@@ -187,7 +187,7 @@ public class GeReconciliationEngineTest
 
         Transaction collect = h.geInventory(with(h.inventory, LOGS, 10L));
         assertNotNull(collect);
-        assertEquals(TransactionType.TRADE, collect.type());
+        assertEquals(Kind.TRADE, collect.type());
         assertTrue(collect.counts());
         assertEquals(480L, flow(collect, LOGS));
         assertFalse(new com.google.gson.Gson().toJson(collect).contains("geOfferProvenance"));
@@ -215,7 +215,7 @@ public class GeReconciliationEngineTest
         h.inventory = with(h.inventory, SHARK, 10L);
         h.engine.setBaseline(new Snapshot(h.inventory));
         Transaction placed = h.geInventory(with(h.inventory, SHARK, 0L));
-        assertEquals(TransactionType.TRADE, placed.type());
+        assertEquals(Kind.TRADE, placed.type());
         assertEquals(-8_000L, flow(placed, SHARK));
         h.offer(2, SELLING, SHARK, 10, 0, 800, 0);
         h.offer(2, SOLD, SHARK, 10, 10, 800, 7_840);
@@ -272,7 +272,7 @@ public class GeReconciliationEngineTest
         Transaction placed = h.geInventory(with(h.inventory, COINS, 99_520L));
         assertTrue("coins into a buy offer are a counted trade until refunded", placed.counts());
         h.offer(4, BUYING, LOGS, 10, 0, 48, 0);
-        OfferSlots.Transition cancel = h.offer(4, CANCELLED_BUY, LOGS, 10, 0, 48, 0);
+        Slots.Transition cancel = h.offer(4, CANCELLED_BUY, LOGS, 10, 0, 48, 0);
         assertNotNull(cancel);
         assertEquals(0L, h.filled());
         Transaction refund = h.geInventory(with(h.inventory, COINS, 100_000L));
@@ -323,7 +323,7 @@ public class GeReconciliationEngineTest
         h.offer(0, BUYING, LOGS, 10, 0, 48, 0);
         h.offer(0, BUYING, LOGS, 10, 4, 48, 192);
         assertEquals(4L, h.filled());
-        h.relog(new OfferSlots.Slot(0, BUYING, LOGS, 10, 7, 48, 336));
+        h.relog(new Slots.Slot(0, BUYING, LOGS, 10, 7, 48, 336));
         assertEquals("the lifecycle resumes with what filled while away, once", 7L, h.filled());
         h.offer(0, BOUGHT, LOGS, 10, 10, 48, 480);
         assertEquals("3 more after the seed, not 7", 10L, h.filled());
@@ -335,7 +335,7 @@ public class GeReconciliationEngineTest
     {
         Harness h = new Harness();
         h.offer(0, SELLING, LOGS, 10, 0, 48, 0);
-        h.relog(new OfferSlots.Slot(0, SOLD, LOGS, 10, 10, 48, 480));
+        h.relog(new Slots.Slot(0, SOLD, LOGS, 10, 10, 48, 480));
         assertEquals(10L, h.filled());
         assertEquals("SOLD", h.record(LOGS).getOfferState());
         assertNull("nothing new happens on the slot after the seed", h.offer(0, SOLD, LOGS, 10, 10, 48, 480));
@@ -347,7 +347,7 @@ public class GeReconciliationEngineTest
     public void aSlotThisProcessNeverSawIsOnlyABaseline()
     {
         Harness h = new Harness();
-        h.relog(new OfferSlots.Slot(1, BOUGHT, LOGS, 10, 10, 48, 480));
+        h.relog(new Slots.Slot(1, BOUGHT, LOGS, 10, 10, 48, 480));
         assertEquals("no pre-logout snapshot: the completed offer cannot be dated",
             GeOffer.Trust.LEGACY_UNBASED, h.record(LOGS).getConfidence());
         assertTrue(h.counted().isEmpty());
@@ -466,7 +466,7 @@ public class GeReconciliationEngineTest
             {
                 int id = delta.getKey();
                 flows.add(new Flow(id, name(id), delta.getValue(), price(id), delta.getValue() * price(id),
-                    id == COINS ? PriceSource.FACE_VALUE : PriceSource.GRAND_EXCHANGE));
+                    id == COINS ? Quote.FACE_VALUE : Quote.GRAND_EXCHANGE));
             }
             return flows;
         }, new TransactionClassifier(), config);

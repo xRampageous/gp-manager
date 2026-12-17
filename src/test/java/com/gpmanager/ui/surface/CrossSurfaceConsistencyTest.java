@@ -1,6 +1,6 @@
 package com.gpmanager;
 
-import com.gpmanager.GpManagerConfig.Retention;
+import com.gpmanager.GpManagerConfig.Keep;
 
 import java.awt.Component;
 import java.awt.Container;
@@ -46,9 +46,9 @@ public class CrossSurfaceConsistencyTest
         market.pendingSell(0, 561, 10);
         long later = market.now + 1_000L;
         assertTrue("the offer is open first",
-            LiveSnapshot.capture(market.engine, later, null).recent.stream().anyMatch(row -> row.open));
+            Live.capture(market.engine, later, null).recent.stream().anyMatch(row -> row.open));
         market.engine.newLive(later);
-        LiveSnapshot fresh = LiveSnapshot.capture(market.engine, later + 1L, null);
+        Live fresh = Live.capture(market.engine, later + 1L, null);
         assertTrue("it stays under Offers", fresh.recent.stream().anyMatch(row -> row.open));
         assertTrue("while Recent itself starts empty", fresh.recent.stream().allMatch(row -> row.open));
     }
@@ -60,9 +60,9 @@ public class CrossSurfaceConsistencyTest
         MarketFixture market = new MarketFixture();
         market.sell(0, 561, 10);
         long later = market.now + 1_000L;
-        assertFalse("the sale shows first", LiveSnapshot.capture(market.engine, later, null).recent.isEmpty());
+        assertFalse("the sale shows first", Live.capture(market.engine, later, null).recent.isEmpty());
         market.engine.setTargets(5_000_000L, null, later);
-        LiveSnapshot fresh = LiveSnapshot.capture(market.engine, later + 1L, null);
+        Live fresh = Live.capture(market.engine, later + 1L, null);
         assertFalse("a Grind target no longer starts a new session",
             fresh.recent.isEmpty());
         assertEquals(30L, fresh.market);
@@ -74,7 +74,7 @@ public class CrossSurfaceConsistencyTest
         MarketFixture market = new MarketFixture();
         market.sell(0, 561, 10);
 
-        LiveSnapshot snapshot = LiveSnapshot.capture(market.engine, market.now + 1_000L, null);
+        Live snapshot = Live.capture(market.engine, market.now + 1_000L, null);
         assertTrue("a realized Market result is separated", snapshot.market > 0L);
         assertEquals(0, snapshot.pendingMarket);
         assertEquals("the canonical Net is unchanged by the separation",
@@ -108,7 +108,7 @@ public class CrossSurfaceConsistencyTest
         MarketFixture market = new MarketFixture();
         market.pendingSell(0, 561, 10);
 
-        LiveSnapshot snapshot = LiveSnapshot.capture(market.engine, market.now + 1_000L, null);
+        Live snapshot = Live.capture(market.engine, market.now + 1_000L, null);
         assertEquals("pending Market is not a realized result", 0L, snapshot.market);
         assertEquals("pending Market context is counted separately", 1, snapshot.pendingMarket);
         assertEquals("pending Market never alters Net",
@@ -128,15 +128,15 @@ public class CrossSurfaceConsistencyTest
     {
         Engine engine = engine();
         engine.startCustom("Vorkath", T0);
-        Transaction uncertain = new Transaction(T0 + 1_000L, TransactionType.UNCERTAIN,
+        Transaction uncertain = new Transaction(T0 + 1_000L, Kind.UNCERTAIN,
             Context.GENERIC, "", "Vorkath", true,
             Collections.singletonList(new Flow(777, "Unknown rune", -1L, 0, 0L)),
             Confidence.UNCERTAIN, "Awaiting a decision", null);
         engine.session().addTransaction(uncertain, 100, false);
         engine.session().addTransaction(unpriced(T0 + 2_000L), 100, false);
 
-        LiveSnapshot live = LiveSnapshot.capture(engine, T0 + 3_000L, null);
-        LedgerData ledger = captureLedger(engine, T0 + 3_000L);
+        Live live = Live.capture(engine, T0 + 3_000L, null);
+        Ledger ledger = captureLedger(engine, T0 + 3_000L);
         assertEquals("Live and Ledger share one owner-decision truth",
             ledger.review.total, live.reviews);
         assertEquals(1, live.reviews);
@@ -144,8 +144,8 @@ public class CrossSurfaceConsistencyTest
         Engine quiet = engine();
         quiet.startCustom("Vorkath", T0);
         quiet.session().addTransaction(unpriced(T0 + 1_000L), 100, false);
-        LiveSnapshot quietLive = LiveSnapshot.capture(quiet, T0 + 2_000L, null);
-        LedgerData quietLedger = captureLedger(quiet, T0 + 2_000L);
+        Live quietLive = Live.capture(quiet, T0 + 2_000L, null);
+        Ledger quietLedger = captureLedger(quiet, T0 + 2_000L);
         assertEquals("unpriced alone is never Review", 0, quietLive.reviews);
         assertEquals(quietLedger.review.total, quietLive.reviews);
     }
@@ -158,8 +158,8 @@ public class CrossSurfaceConsistencyTest
         engine.session().addTransaction(gain(T0 + 1_000L, "Dragon bones", 536, 3_200L), 100, false);
         engine.session().addTransaction(food(T0 + 2_000L, "Shark", 950L), 100, false);
 
-        LiveSnapshot live = LiveSnapshot.capture(engine, T0 + 3_000L, null);
-        LedgerData ledger = captureLedger(engine, T0 + 3_000L);
+        Live live = Live.capture(engine, T0 + 3_000L, null);
+        Ledger ledger = captureLedger(engine, T0 + 3_000L);
         assertEquals("same canonical current-Grind Net", ledger.net, live.net);
     }
 
@@ -179,7 +179,7 @@ public class CrossSurfaceConsistencyTest
         Engine engine = engine();
         engine.startCustom("Vorkath", T0);
         engine.session().addTransaction(gain(T0 + 1_000L, "Dragon bones", 536, 3_200L), 100, false);
-        LedgerData data = captureLedger(engine, T0 + 2_000L);
+        Ledger data = captureLedger(engine, T0 + 2_000L);
 
         LedgerPage page = onEdt(() ->
         {
@@ -203,9 +203,9 @@ public class CrossSurfaceConsistencyTest
 
     // ── fixtures ───────────────────────────────────────────────────────────────────────────────
 
-    private static LedgerData captureLedger(Engine engine, long now)
+    private static Ledger captureLedger(Engine engine, long now)
     {
-        return LedgerData.capture(engine, now, LedgerData.Entry.current());
+        return Ledger.capture(engine, now, Ledger.Entry.current());
     }
 
     private static Engine engine()
@@ -217,8 +217,8 @@ public class CrossSurfaceConsistencyTest
             {
                 int id = delta.getKey();
                 int unit = id == COINS ? 1 : 7;
-                PriceSource source = id == COINS ? PriceSource.FACE_VALUE
-                    : PriceSource.GRAND_EXCHANGE;
+                Quote source = id == COINS ? Quote.FACE_VALUE
+                    : Quote.GRAND_EXCHANGE;
                 flows.add(new Flow(id, id == COINS ? "Coins" : "Rune " + id, delta.getValue(),
                     unit, delta.getValue() * unit, source));
             }
@@ -226,37 +226,37 @@ public class CrossSurfaceConsistencyTest
         }, new TransactionClassifier(), new GpManagerConfig()
         {
             @Override
-            public Retention receiptRetentionDays()
+            public Keep receiptRetentionDays()
             {
-                return Retention.DAYS_365;
+                return Keep.DAYS_365;
             }
         });
     }
 
     private static Transaction gain(long at, String name, int itemId, long value)
     {
-        return new Transaction(at, TransactionType.GAIN, Context.GENERIC, "", "Vorkath",
+        return new Transaction(at, Kind.GAIN, Context.GENERIC, "", "Vorkath",
             true, Collections.singletonList(new Flow(itemId, name, 1L, (int) value, value,
-                PriceSource.GRAND_EXCHANGE)), Confidence.LIKELY, "Loot", null);
+                Quote.GRAND_EXCHANGE)), Confidence.LIKELY, "Loot", null);
     }
 
     private static Transaction food(long at, String name, long value)
     {
-        Transaction transaction = new Transaction(at, TransactionType.CONSUMPTION,
+        Transaction transaction = new Transaction(at, Kind.CONSUMPTION,
             Context.GENERIC, "", "Vorkath", true,
             Collections.singletonList(new Flow(SHARK, name, -1L, (int) value, -value,
-                PriceSource.GRAND_EXCHANGE)), Confidence.CONFIRMED, "Food", null);
-        transaction.setAction(ActionKind.EAT);
+                Quote.GRAND_EXCHANGE)), Confidence.CONFIRMED, "Food", null);
+        transaction.setAction(Verb.EAT);
         return transaction;
     }
 
     private static Transaction unpriced(long at)
     {
-        Transaction transaction = new Transaction(at, TransactionType.CONSUMPTION,
+        Transaction transaction = new Transaction(at, Kind.CONSUMPTION,
             Context.GENERIC, "", "Vorkath", true,
             Collections.singletonList(new Flow(SHARK, "Shark", -1L, 0, 0L,
-                PriceSource.UNPRICED)), Confidence.CONFIRMED, "Unpriced food", null);
-        transaction.setAction(ActionKind.EAT);
+                Quote.UNPRICED)), Confidence.CONFIRMED, "Unpriced food", null);
+        transaction.setAction(Verb.EAT);
         return transaction;
     }
 
@@ -264,7 +264,7 @@ public class CrossSurfaceConsistencyTest
     private static final class MarketFixture
     {
         final Engine engine;
-        final OfferSlots ledger = new OfferSlots();
+        final Slots ledger = new Slots();
         final Map<Integer, Long> inventory = new HashMap<>();
         long now = T0;
 
@@ -282,9 +282,9 @@ public class CrossSurfaceConsistencyTest
             // Known coverage for the sold quantity at the observed quote, so the sale realizes a
             // proven result.
             engine.session().addTransaction(new Transaction(now - 1_000L,
-                TransactionType.GAIN, Context.GENERIC, "", "Vorkath", true,
+                Kind.GAIN, Context.GENERIC, "", "Vorkath", true,
                 Collections.singletonList(new Flow(item, "Rune " + item, 10L, 7, 70L,
-                    PriceSource.GRAND_EXCHANGE)),
+                    Quote.GRAND_EXCHANGE)),
                 Confidence.CONFIRMED, "Loot", null), 500, false);
             offer(slot, GrandExchangeOfferState.SELLING, item, 10, 0, price, 0);
             inventory.remove(item);
@@ -317,8 +317,8 @@ public class CrossSurfaceConsistencyTest
             int price, int spent)
         {
             now += 600L;
-            OfferSlots.Transition transition = ledger.observe(
-                new OfferSlots.Slot(slot, state, item, total, traded, price, spent)).orElse(null);
+            Slots.Transition transition = ledger.observe(
+                new Slots.Slot(slot, state, item, total, traded, price, spent)).orElse(null);
             if (transition != null)
             {
                 engine.noteGeOffer(transition, "Rune " + item, now);
@@ -330,20 +330,20 @@ public class CrossSurfaceConsistencyTest
     {
         @Override public void togglePause() { }
 
-        @Override public void openLedger(LedgerData.Entry entry) { }
+        @Override public void openLedger(Ledger.Entry entry) { }
     }
 
     private static final class LedgerNoop implements LedgerPage.Actions
     {
         @Override public void openScopeMenu(JComponent anchor) { }
-        @Override public void costViewChanged(LedgerData.CostView view) { }
+        @Override public void costViewChanged(Ledger.CostView view) { }
         @Override public void searchChanged(String text) { }
-        @Override public LedgerData.CorrectionPreview preview(String id,
+        @Override public Ledger.CorrectionPreview preview(String id,
             Correction correction) { return null; }
         @Override public LedgerPage.CorrectionOutcome correct(String id,
             Correction correction, long previewRevision)
         { return LedgerPage.CorrectionOutcome.REFUSED; }
-        @Override public void split(String id, java.util.function.BiConsumer<long[], LedgerData.CorrectionPreview> previewed) { }
+        @Override public void split(String id, java.util.function.BiConsumer<long[], Ledger.CorrectionPreview> previewed) { }
         @Override public void undoEdit() { }
         @Override public void refresh() { }
     }

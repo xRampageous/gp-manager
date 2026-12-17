@@ -147,11 +147,11 @@ public class TfaLootButtonsTest {
     }
     @Test public void discardStopsFutureProofWithoutRemovingEarlierPartialRaidLoot() {
         var f=nativeClaim(true);deplete(f,20);
-        var banked=f.row(565,30,100,TransactionType.LOOT);
+        var banked=f.row(565,30,100,Kind.LOOT);
         f.nativeRaids.booked(banked,true,InventoryID.TFA_CHESTS);
         assertNotNull(banked.flows().get(0).raid);assertEquals(3000,f.net(f.id()));
         f.nativeRaids.menu(discard(),f.now());assertNull(f.nativeRaids.request);
-        deplete(f,0);var unrelated=f.row(565,20,100,TransactionType.LOOT);
+        deplete(f,0);var unrelated=f.row(565,20,100,Kind.LOOT);
         f.nativeRaids.booked(unrelated,true,InventoryID.TFA_CHESTS);
         assertNull(unrelated.flows().get(0).raid);assertEquals(3000,f.net(f.id()));
     }

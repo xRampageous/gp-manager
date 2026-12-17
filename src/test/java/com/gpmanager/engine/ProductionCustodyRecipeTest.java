@@ -20,19 +20,19 @@ public class ProductionCustodyRecipeTest {
             deltas.forEach((id,q)->{
                 long price=id==995?1:ProductionRecentTest.price(id);
                 flows.add(new Flow(id,id==995?"Coins":ProductionRecentTest.NAMES.getOrDefault(id,"Other"),q,
-                    price,SafeMath.multiply(q,price),id==995?PriceSource.FACE_VALUE:PriceSource.GRAND_EXCHANGE));
+                    price,SafeMath.multiply(q,price),id==995?Quote.FACE_VALUE:Quote.GRAND_EXCHANGE));
             });return flows;
         };
-        var slots=new OfferSlots();
-        f.engine.noteGeOffer(slots.observe(new OfferSlots.Slot(0,BUYING,561,1,0,100,0)).get(),"Nature rune",f.at);
+        var slots=new Slots();
+        f.engine.noteGeOffer(slots.observe(new Slots.Slot(0,BUYING,561,1,0,100,0)).get(),"Nature rune",f.at);
         f.become(coins(before,900));
         assertEquals(0,f.live().net);
-        f.engine.noteGeOffer(slots.observe(new OfferSlots.Slot(0,CANCELLED_BUY,561,1,0,100,0)).get(),"Nature rune",f.at);
+        f.engine.noteGeOffer(slots.observe(new Slots.Slot(0,CANCELLED_BUY,561,1,0,100,0)).get(),"Nature rune",f.at);
         f.engine.noteGeCollect(f.at);
         return f;
     }
     static void recipe(ProductionRecentTest.Fixture f,Transaction made,Map<Integer,Long> before,Map<Integer,Long> after) {
-        assertEquals(TransactionType.PROCESSING,made.type());
+        assertEquals(Kind.PROCESSING,made.type());
         assertEquals("Cooking",made.activityName());
         assertFalse(ReviewRules.needsReview(made));
         assertTrue(made.flows().stream().noneMatch(flow->flow.item==995));
@@ -42,7 +42,7 @@ public class ProductionCustodyRecipeTest {
         assertEquals(1,f.live().recent.size());
         var row=f.live().recent.get(0);
         assertEquals(f.live().net,row.net());
-        var detail=LedgerData.capture(f.engine,f.at,LivePage.entryFor(row));
+        var detail=Ledger.capture(f.engine,f.at,LivePage.entryFor(row));
         // The canceled offer can retain incomplete Market coverage; its neutral refund is no profit.
         assertEquals(f.live().net,detail.net);
         assertEquals(f.live().net,detail.detail.group.value);
@@ -84,30 +84,30 @@ public class ProductionCustodyRecipeTest {
             if(boundary.equals("tracking")) {
                 f.engine.resetSignals(false);f.engine.setBaseline(new Snapshot(coins(DOUGH_BEFORE,900)));
             }
-            assertNotEquals(boundary,TransactionType.PROCESSING,f.become(coins(DOUGH_AFTER,1000)).type());
+            assertNotEquals(boundary,Kind.PROCESSING,f.become(coins(DOUGH_AFTER,1000)).type());
         }
     }
     @Test public void incompleteWrongRatioAndUnrelatedResidualsStayUnmerged() {
         for(Map<Integer,Long> after:List.of(Map.of(2307,1L,1931,1L),Map.of(2307,2L,1931,1L,1935,1L),
             Map.of(2307,1L,1931,1L,1935,1L,560,1L))) {
             var f=refund(DOUGH_BEFORE);f.use(false);
-            assertNotEquals(TransactionType.PROCESSING,f.become(coins(after,1000)).type());
+            assertNotEquals(Kind.PROCESSING,f.become(coins(after,1000)).type());
         }
     }
     @Test public void explicitConsumeAndDropKeepTheirOwnership() {
         for(boolean drop:new boolean[]{false,true}) {
             var f=refund(Map.of(2289,1L,319,1L));f.use(false);
             if(drop)f.engine.noteDrop(2289,6);
-            else f.engine.noteConsume(2289,6,false,ActionKind.EAT,null);
+            else f.engine.noteConsume(2289,6,false,Verb.EAT,null);
             Transaction made=f.become(coins(Map.of(2297,1L),1000));
-            assertNotEquals("drop="+drop,TransactionType.PROCESSING,made.type());
+            assertNotEquals("drop="+drop,Kind.PROCESSING,made.type());
         }
     }
     @Test public void transferMarketAndLootContextsDoNotGainRecipeAuthority() {
         for(Context context:new Context[]{Context.TRANSFER,Context.MARKET,Context.LOOT}) {
             var f=refund(DOUGH_BEFORE);f.use(false);
             f.engine.markContext(context,6,context==Context.MARKET?"Grand Exchange":"fixture");
-            assertNotEquals(context.name(),TransactionType.PROCESSING,f.become(coins(DOUGH_AFTER,1000)).type());
+            assertNotEquals(context.name(),Kind.PROCESSING,f.become(coins(DOUGH_AFTER,1000)).type());
         }
     }
     @Test public void residualGroupRemovalUndoAndReloadKeepOriginalPrices() {

@@ -26,7 +26,7 @@ public class DirectHeaderControlsTest {
             for (int state = 0; state < 4; state++) {
                 if (state == 1) engine.startCustom("Zulrah", NOW);
                 if (state == 2) engine.togglePause(NOW + 1L);
-                LiveSnapshot snapshot = TargetFreshStartTest.live(engine, NOW + 2L);
+                Live snapshot = TargetFreshStartTest.live(engine, NOW + 2L);
                 snapshot.offline = state == 3;
                 page.apply(snapshot);
                 assertNull("Live needs no permanent action toolbar", page.pageBar());
@@ -40,14 +40,14 @@ public class DirectHeaderControlsTest {
 
     @Test public void liveBadgesStillNavigateAndCollapseWhenCleared() throws Exception {
         onEdt(() -> {
-            AtomicReference<LedgerData.Entry> opened = new AtomicReference<>();
+            AtomicReference<Ledger.Entry> opened = new AtomicReference<>();
             LivePage.Actions actions = (LivePage.Actions) java.lang.reflect.Proxy.newProxyInstance(
                     LivePage.Actions.class.getClassLoader(), new Class<?>[]{LivePage.Actions.class}, (p,m,a) -> {
-                        if (m.getName().equals("openLedger")) opened.set((LedgerData.Entry) a[0]);
+                        if (m.getName().equals("openLedger")) opened.set((Ledger.Entry) a[0]);
                         return m.getReturnType() == boolean.class ? false : null;
                     });
             LivePage page = new LivePage(actions, id -> null);
-            LiveSnapshot snapshot = TargetFreshStartTest.live(TargetFreshStartTest.engine(), NOW);
+            Live snapshot = TargetFreshStartTest.live(TargetFreshStartTest.engine(), NOW);
             snapshot.reviews = 2;
             snapshot.keys = 1;
             page.apply(snapshot);
@@ -70,9 +70,9 @@ public class DirectHeaderControlsTest {
 
     @Test public void aLongHistoryScopeCannotCrowdSearchOrActions() throws Exception {
         onEdt(() -> {
-            SidebarPanel panel = panel();
+            Sidebar panel = panel();
             String name = "Wilderness Agility Course expedition with a very long saved history name";
-            panel.scope = new LedgerData.Entry(LedgerData.Scope.HISTORY, "history", name);
+            panel.scope = new Ledger.Entry(Ledger.Scope.HISTORY, "history", name);
             panel.shell.show(Shell.LEDGER);
             SidebarPanelProbe.refresh(panel);
             LedgerPage page = panel.ledger;
@@ -98,7 +98,7 @@ public class DirectHeaderControlsTest {
 
     @Test public void ledgerSearchAndCorrectionMenuSurviveResize() throws Exception {
         onEdt(() -> {
-            SidebarPanel panel = panel();
+            Sidebar panel = panel();
             panel.shell.show(Shell.LEDGER);
             SidebarPanelProbe.refresh(panel);
             LedgerPage page = panel.ledger;
@@ -119,7 +119,7 @@ public class DirectHeaderControlsTest {
 
     @Test public void longRunningNamesKeepNetAndEndReadable() throws Exception {
         onEdt(() -> {
-            SidebarPanel panel = panel();
+            Sidebar panel = panel();
             String name = "Wilderness Agility Course & a long northern expedition";
             panel.engine.startCustom(name, NOW);
             TargetFreshStartTest.coins(panel.engine, NOW + 1L, 500L);
@@ -147,8 +147,8 @@ public class DirectHeaderControlsTest {
 
     @Test public void aCurrentHeaderKeepsItsActionsAtEveryWidth() throws Exception {
         onEdt(() -> {
-            SidebarPanel panel = panel();
-            SavedState.SavedGrind saved = panel.engine.saveGrind("TEST", null, null, false);
+            Sidebar panel = panel();
+            Save.SavedGrind saved = panel.engine.saveGrind("TEST", null, null, false);
             panel.engine.startGrind("TEST", saved.id(), null, null, NOW);
             panel.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(panel);
@@ -180,7 +180,7 @@ public class DirectHeaderControlsTest {
 
     @Test public void currentHeadersOpenTheSessionSheetForCustomAndFreePlay() throws Exception {
         onEdt(() -> {
-            SidebarPanel panel = panel();
+            Sidebar panel = panel();
             panel.engine.ensureSession(NOW - 60_000L);
             TargetFreshStartTest.coins(panel.engine, NOW - 30_000L, 200L);
             panel.engine.startCustom("TEST", NOW);
@@ -224,7 +224,7 @@ public class DirectHeaderControlsTest {
 
     @Test public void grindsRetainStartOpenLiveAndEndWhilePaused() throws Exception {
         onEdt(() -> {
-            SidebarPanel panel = panel();
+            Sidebar panel = panel();
             panel.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(panel);
             find(panel.plans.runLists, "Start").doClick();
@@ -285,8 +285,8 @@ public class DirectHeaderControlsTest {
         return false;
     }
 
-    static SidebarPanel panel() {
-        return new SidebarPanel(TargetFreshStartTest.engine(), PresentationLifecycleTest.config(), null, null, null);
+    static Sidebar panel() {
+        return new Sidebar(TargetFreshStartTest.engine(), PresentationLifecycleTest.config(), null, null, null);
     }
 
     static Component firstVisible(JComponent root) { for (Component c : root.getComponents()) if (c.isVisible()) return c; return null; }

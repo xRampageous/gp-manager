@@ -17,7 +17,7 @@ public class DelayedPriceReviewTest {
   var h=new DelayedPriceFixture();var row=h.sip();String id=row.id();long time=row.timestamp;
   h.ready();retry(h);
   assertFalse(ReviewRules.needsReview(row));assertEquals(-1000,h.engine.metrics(AT).net);
-  assertEquals(id,row.id());assertEquals(time,row.timestamp);assertEquals(ActionKind.DRINK,row.action());assertEquals(Correction.AUTO,row.correction());
+  assertEquals(id,row.id());assertEquals(time,row.timestamp);assertEquals(Verb.DRINK,row.action());assertEquals(Correction.AUTO,row.correction());
   assertEquals(1,h.engine.session().transactions().size());
   assertTrue(row.flows().stream().allMatch(f->f.pricedAt()==AT));
   long revision=h.engine.revision();String first=snapshot(row);retry(h);assertEquals(first,snapshot(row));assertEquals(revision,h.engine.revision());
@@ -75,8 +75,8 @@ public class DelayedPriceReviewTest {
  }
  @Test public void closedFactsAndSavedCopiesKeepTheirScopes(){
   var h=new DelayedPriceFixture();h.engine.startCustom("Potion run",START);var row=h.sip();var run=h.engine.session();String saved=EngineProbe.saveLiveSession(h.engine, run,run.sessionStartAt,START+5000);assertNotNull(saved);
-  h.engine.finishCustom(START+6000);var closed=h.engine.history().get(0);assertEquals(0,MoneySnapshot.of(h.engine).metrics(closed,AT).net);
-  h.ready();retry(h);assertEquals(-1000,closed.metrics(AT).net);assertEquals(-1000,MoneySnapshot.of(h.engine).metrics(closed,AT).net);
+  h.engine.finishCustom(START+6000);var closed=h.engine.history().get(0);assertEquals(0,Money.of(h.engine).metrics(closed,AT).net);
+  h.ready();retry(h);assertEquals(-1000,closed.metrics(AT).net);assertEquals(-1000,Money.of(h.engine).metrics(closed,AT).net);
   assertTrue(ReviewRules.needsReview(h.engine.savedSession(saved).session.transactions().get(0)));
  }
  @Test public void malformedOverflowingAndAmbiguousPairsStayUntouched(){

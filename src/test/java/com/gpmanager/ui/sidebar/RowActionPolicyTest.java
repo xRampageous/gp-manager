@@ -12,7 +12,7 @@ import static org.junit.Assert.assertTrue;
 
 /**
  * The row menus both surfaces draw: Live's Recent rows and the Ledger's grouped rows name the
- * same row kinds with the same Settings action, and neither offers an action a row cannot keep.
+ * same row kinds with the same GpManagerConfig action, and neither offers an action a row cannot keep.
  */
 public class RowActionPolicyTest
 {
@@ -21,13 +21,13 @@ public class RowActionPolicyTest
     @Test
     public void itemSupplyAndChargeRowsAgreeOnBothSurfaces() throws Exception
     {
-        SidebarPanel panel = onEdt(() ->
+        Sidebar panel = onEdt(() ->
         {
             Engine engine = LiveCategoryLayoutTest.engine();
             engine.session().addTransaction(item(T0 + 1_000L, 536, "Dragon bones", 2L, 3_000), 2_000, false);
             engine.session().addTransaction(supply(T0 + 2_000L, 24592, "Blighted anglerfish"), 2_000, false);
             engine.session().addTransaction(charge(T0 + 3_000L), 2_000, false);
-            SidebarPanel created = SavedSessionTest.panel(engine);
+            Sidebar created = SavedSessionTest.panel(engine);
             created.shell.show(Shell.LEDGER);
             SidebarPanelProbe.refresh(created);
             return created;
@@ -45,7 +45,7 @@ public class RowActionPolicyTest
     @Test
     public void aCoinOrMarketRowOffersNoIgnoreOnEitherSurface() throws Exception
     {
-        SidebarPanel panel = onEdt(() ->
+        Sidebar panel = onEdt(() ->
         {
             var markets = new java.util.ArrayList<MarketRows.Row>();
             Engine engine = new Engine(deltas -> List.of(), new TransactionClassifier(), new GpManagerConfig() {})
@@ -54,13 +54,13 @@ public class RowActionPolicyTest
             };
             engine.ensureSession(0);
             engine.session().addTransaction(fee(T0 + 1_000L), 2_000, false);
-            Transaction trade = Tx.of(T0 + 2_000L, TransactionType.GAIN, Context.MARKET, "", true,
+            Transaction trade = Tx.of(T0 + 2_000L, Kind.GAIN, Context.MARKET, "", true,
                 List.of(new Flow(537, "Market test item", 2L, 200, 400)));
             engine.session().addTransaction(trade, 2_000, false);
             MarketRows.Row offer = LiveCategoryLayoutTest.marketRow(engine);
             offer.itemId = 537; offer.itemName = "Market test item"; offer.settlementId = trade.id();
             markets.add(offer);
-            SidebarPanel created = SavedSessionTest.panel(engine);
+            Sidebar created = SavedSessionTest.panel(engine);
             created.shell.show(Shell.LEDGER);
             SidebarPanelProbe.refresh(created);
             return created;
@@ -75,12 +75,12 @@ public class RowActionPolicyTest
     @Test
     public void liveStillHidesAnItemButNotACoin() throws Exception
     {
-        SidebarPanel panel = onEdt(() ->
+        Sidebar panel = onEdt(() ->
         {
             Engine engine = LiveCategoryLayoutTest.engine();
             engine.session().addTransaction(item(T0 + 1_000L, 536, "Dragon bones", 1L, 3_000), 2_000, false);
             engine.session().addTransaction(fee(T0 + 2_000L), 2_000, false);
-            SidebarPanel created = SavedSessionTest.panel(engine);
+            Sidebar created = SavedSessionTest.panel(engine);
             created.shell.show(Shell.LEDGER);
             SidebarPanelProbe.refresh(created);
             return created;
@@ -93,7 +93,7 @@ public class RowActionPolicyTest
             liveLabels(panel, "Coins").contains("Hide from Recent & HUD"));
     }
 
-    private static String ledgerIgnore(SidebarPanel panel, String name, boolean charge) throws Exception
+    private static String ledgerIgnore(Sidebar panel, String name, boolean charge) throws Exception
     {
         return onEdt(() ->
         {
@@ -111,7 +111,7 @@ public class RowActionPolicyTest
         });
     }
 
-    private static String liveIgnore(SidebarPanel panel, String name) throws Exception
+    private static String liveIgnore(Sidebar panel, String name) throws Exception
     {
         return onEdt(() ->
         {
@@ -123,7 +123,7 @@ public class RowActionPolicyTest
         });
     }
 
-    private static List<String> liveLabels(SidebarPanel panel, String name) throws Exception
+    private static List<String> liveLabels(Sidebar panel, String name) throws Exception
     {
         return onEdt(() -> panel.live.recent.rows.stream().filter(row -> name.equals(stripped(row.name)))
             .findFirst().orElseThrow().menu.stream().map(menu -> menu.label).collect(Collectors.toList()));
@@ -143,32 +143,32 @@ public class RowActionPolicyTest
 
     private static Transaction item(long at, int itemId, String name, long quantity, int price)
     {
-        return Tx.of(at, TransactionType.LOOT, Context.LOOT, "Vorkath", true,
+        return Tx.of(at, Kind.LOOT, Context.LOOT, "Vorkath", true,
             List.of(new Flow(itemId, name, quantity, price, quantity * price)));
     }
 
     private static Transaction supply(long at, int itemId, String name)
     {
-        Transaction spend = Tx.of(at, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
+        Transaction spend = Tx.of(at, Kind.CONSUMPTION, Context.GENERIC, "", true,
             List.of(new Flow(itemId, name, -1L, 55, -55L)));
-        spend.setAction(ActionKind.SUPPLIES);
+        spend.setAction(Verb.SUPPLIES);
         return spend;
     }
 
     /** A measured charge spend groups under its weapon, as the live capture passes it. */
     private static Transaction charge(long at)
     {
-        Transaction charge = new Transaction(at, TransactionType.CONSUMPTION, Context.GENERIC,
+        Transaction charge = new Transaction(at, Kind.CONSUMPTION, Context.GENERIC,
             "Measured charge spend · Toxic blowpipe", "Test", true,
-            List.of(new Flow(12934, "Zulrah's scales", -1, 110, -110, PriceSource.GRAND_EXCHANGE)),
+            List.of(new Flow(12934, "Zulrah's scales", -1, 110, -110, Quote.GRAND_EXCHANGE)),
             Confidence.CONFIRMED, "Measured Check difference for Toxic blowpipe.", null);
-        charge.setAction(ActionKind.FIRE);
+        charge.setAction(Verb.FIRE);
         return charge;
     }
 
     private static Transaction fee(long at)
     {
-        return Tx.of(at, TransactionType.CONSUMPTION, Context.GENERIC, "Instance fee (bank)", true,
+        return Tx.of(at, Kind.CONSUMPTION, Context.GENERIC, "Instance fee (bank)", true,
             List.of(new Flow(995, "Coins", -12_500L, 1, -12_500L)));
     }
 }

@@ -47,13 +47,13 @@ public class DropBankBoundaryTest
         {
             List<Flow> flows = new ArrayList<>();
             deltas.forEach((id, quantity) -> flows.add(new Flow(id, id == LOGS ? "Logs" : "Air rune", quantity,
-                10, quantity * 10, PriceSource.GRAND_EXCHANGE)));
+                10, quantity * 10, Quote.GRAND_EXCHANGE)));
             return flows;
         }, new TransactionClassifier(), CONFIG);
         engine.ensureSession(1_000);
         engine.setBaseline(held(logs, air));
-        engine.session().addTransaction(Tx.of(1_000, TransactionType.GAIN, Context.GENERIC, "Initial loot", true,
-            List.of(new Flow(LOGS, "Logs", logs, 10, logs * 10, PriceSource.GRAND_EXCHANGE))), 2_000, false);
+        engine.session().addTransaction(Tx.of(1_000, Kind.GAIN, Context.GENERIC, "Initial loot", true,
+            List.of(new Flow(LOGS, "Logs", logs, 10, logs * 10, Quote.GRAND_EXCHANGE))), 2_000, false);
         assertEquals(logs * 10, engine.metrics(now).net);
         assertEquals(logs, EngineProbe.availableQty(engine, LOGS));
         return engine;
@@ -372,7 +372,7 @@ public class DropBankBoundaryTest
         plugin.onMenuOptionClicked(new MenuOptionClicked(drop));
         plugin.onItemContainerChanged(new ItemContainerChanged(InventoryID.INV, null));
         tick(e, held(0, 0));
-        GpManagerPluginProbe.set(plugin, "containers", new SnapshotFactory(client, null));
+        GpManagerPluginProbe.set(plugin, "containers", new Snapshots(client, null));
         ItemContainer emptyBank = (ItemContainer) Proxy.newProxyInstance(ItemContainer.class.getClassLoader(),
             new Class<?>[] {ItemContainer.class}, (proxy, method, args) -> "getItems".equals(method.getName())
                 ? new net.runelite.api.Item[0] : zero(method.getReturnType()));

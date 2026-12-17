@@ -15,7 +15,7 @@ public class EpochUndoProjectionTest {
         var engine = new Engine(changes -> {
             var flows = new ArrayList<Flow>();
             changes.forEach((id, qty) -> flows.add(new Flow(id, "Iron dagger", qty, 100, qty * 100,
-                    PriceSource.GRAND_EXCHANGE)));
+                    Quote.GRAND_EXCHANGE)));
             return flows;
         }, new TransactionClassifier(), ReviewFixesTest.CONFIG);
         engine.startCustom("Batch capacity audit", NOW - 2000);
@@ -23,9 +23,9 @@ public class EpochUndoProjectionTest {
     }
 
     private static Transaction row(Engine engine, long at, long qty, long value, boolean counted) {
-        var tx = new Transaction(at, counted ? TransactionType.GAIN : TransactionType.UNCERTAIN,
+        var tx = new Transaction(at, counted ? Kind.GAIN : Kind.UNCERTAIN,
                 Context.GENERIC, "", "Audit", counted,
-                List.of(new Flow(ITEM, "Iron dagger", qty, Math.abs(value / qty), value, PriceSource.MANUAL_OVERRIDE)),
+                List.of(new Flow(ITEM, "Iron dagger", qty, Math.abs(value / qty), value, Quote.MANUAL_OVERRIDE)),
                 counted ? Confidence.CONFIRMED : Confidence.UNCERTAIN, "Audit", null);
         engine.session().addTransaction(tx, 2000, false);
         return tx;
@@ -138,8 +138,8 @@ public class EpochUndoProjectionTest {
 
     @Test public void preEpochUsedUpCannotConsumeNewCoverage() {
         var engine = migrationReview();
-        var old = new Transaction(NOW - 1, TransactionType.CONSUMPTION, Context.GENERIC, "", "Old drop", true,
-                List.of(new Flow(ITEM, "Iron dagger", -1, 100, -100, PriceSource.GRAND_EXCHANGE)),
+        var old = new Transaction(NOW - 1, Kind.CONSUMPTION, Context.GENERIC, "", "Old drop", true,
+                List.of(new Flow(ITEM, "Iron dagger", -1, 100, -100, Quote.GRAND_EXCHANGE)),
                 Confidence.CONFIRMED, "", null);
         engine.basis.onUsedUp(old);
         assertEquals(1, engine.basis.known(ITEM).availableQty);
@@ -170,8 +170,8 @@ public class EpochUndoProjectionTest {
     private static Engine groupedSplits() {
         var engine = engine();
         var first = row(engine, NOW + 1, 2, 200, true);
-        var second = Tx.of(NOW + 2, TransactionType.GAIN, Context.GENERIC, "", true,
-                List.of(new Flow(882, "Bronze arrow", 2, 200, 400, PriceSource.MANUAL_OVERRIDE)));
+        var second = Tx.of(NOW + 2, Kind.GAIN, Context.GENERIC, "", true,
+                List.of(new Flow(882, "Bronze arrow", 2, 200, 400, Quote.MANUAL_OVERRIDE)));
         engine.session().addTransaction(second, 2000, false);
         assertTrue(engine.session().splitItem(first.id(), ITEM, 1, "First split"));
         assertTrue(engine.session().splitItem(second.id(), 882, 1, "Second split"));

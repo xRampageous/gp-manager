@@ -8,10 +8,10 @@ public class DeathBagDetailTest {
     @Test public void aSingleIncompleteBagStillShowsItsContentsAndBackNavigation() throws Exception {
         SwingTestSupport.onEdt(() -> {
             var bag=DeathRowGroupingTest.loss("death:unknown",true,
-                    new Flow(999999,"Unknown",-1,0,0,PriceSource.UNPRICED));
+                    new Flow(999999,"Unknown",-1,0,0,Quote.UNPRICED));
             var engine=ReviewFixesTest.engine(); engine.session().addTransaction(bag,2000,false);
             var group=DeathRowGroupingTest.capture(bag).groups.get(0);
-            var data=LedgerData.capture(engine,10000,LedgerData.Entry.current(null,null).withSelection(null,null,group.id));
+            var data=Ledger.capture(engine,10000,Ledger.Entry.current(null,null).withSelection(null,null,group.id));
             var page=new LedgerPage(ReviewFixesTest.proxy(LedgerPage.Actions.class,Map.of()),id->null);
             page.apply(data);
             assertTrue(Arrays.asList(page.detail.getComponents()).contains(page.detailItems));
@@ -38,8 +38,8 @@ public class DeathBagDetailTest {
             engine.session().addTransaction(bag, 2000, false);
             engine.session().addTransaction(gear, 2000, false);
             var group = DeathRowGroupingTest.capture(bag, gear).groups.get(0);
-            var data = LedgerData.capture(engine, 10000,
-                    LedgerData.Entry.current(null, null).withSelection(null, null, group.id));
+            var data = Ledger.capture(engine, 10000,
+                    Ledger.Entry.current(null, null).withSelection(null, null, group.id));
             assertNotNull(data.detail);
             var page = new LedgerPage(ReviewFixesTest.proxy(LedgerPage.Actions.class, Map.of()), id -> null);
             page.apply(data);

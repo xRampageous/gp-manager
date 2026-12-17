@@ -49,27 +49,27 @@ public class HudBuilderTest
         }, new TransactionClassifier(), config(true));
     }
 
-    static LiveSnapshot grind(long net, Long target)
+    static Live grind(long net, Long target)
     {
         Engine engine = engine();
         engine.startCustom("Vorkath", NOW);
         engine.session().id = "hud-test-grind";
-        engine.session().addTransaction(receipt(NOW + 1_000L, TransactionType.LOOT,
+        engine.session().addTransaction(receipt(NOW + 1_000L, Kind.LOOT,
             flow(536, "Dragon bones", 1L, (int) net)), 2_000, false);
         if (target != null)
         {
             engine.session().setNetTarget(target, 0, 0);
         }
-        return LiveSnapshot.capture(engine, NOW + 2_000L, null);
+        return Live.capture(engine, NOW + 2_000L, null);
     }
 
     @Test
     public void nothingTrackingHidesHudPlusUnlessTheOwnerTurnedThatOff()
     {
-        LiveSnapshot idle = LiveSnapshot.capture(engine(), NOW, null);
-        assertFalse(new HudBuilder(config(true), null).update(idle, f -> true, NOW).visible);
+        Live idle = Live.capture(engine(), NOW, null);
+        assertFalse(new Builder(config(true), null).update(idle, f -> true, NOW).visible);
 
-        HudFrame shown = new HudBuilder(config(false), null).update(idle, f -> true, NOW);
+        HudFrame shown = new Builder(config(false), null).update(idle, f -> true, NOW);
         assertTrue(shown.visible);
         assertEquals("unknown is a dash, never zero", "—", shown.net);
         assertEquals(HudFrame.Gem.OFF, shown.gem);
@@ -82,27 +82,27 @@ public class HudBuilderTest
         engine.startCustom("Vorkath", NOW);
         engine.togglePause(NOW + 1_000L);
         assertTrue(engine.session().paused);
-        assertFalse("a paused Grind is not tracking", new HudBuilder(config(true), null)
-            .update(LiveSnapshot.capture(engine, NOW + 2_000L, null), f -> true, NOW + 2_000L).visible);
-        assertTrue("the option off keeps it", new HudBuilder(config(false), null)
-            .update(LiveSnapshot.capture(engine, NOW + 2_000L, null), f -> true, NOW + 2_000L).visible);
+        assertFalse("a paused Grind is not tracking", new Builder(config(true), null)
+            .update(Live.capture(engine, NOW + 2_000L, null), f -> true, NOW + 2_000L).visible);
+        assertTrue("the option off keeps it", new Builder(config(false), null)
+            .update(Live.capture(engine, NOW + 2_000L, null), f -> true, NOW + 2_000L).visible);
 
         Engine free = engine();
         free.ensureSession(NOW);
-        HudBuilder builder = new HudBuilder(config(true), null);
+        Builder builder = new Builder(config(true), null);
         builder.tray.observed(11286, "Draconic visage", 1L, 2_500_000L, NOW);
         assertFalse("held reward-window loot is not booked yet", builder
-            .update(LiveSnapshot.capture(free, NOW + 10L, null), f -> true, NOW + 10L).visible);
-        free.session().addTransaction(receipt(NOW + 20L, TransactionType.LOOT,
+            .update(Live.capture(free, NOW + 10L, null), f -> true, NOW + 10L).visible);
+        free.session().addTransaction(receipt(NOW + 20L, Kind.LOOT,
             flow(536, "Dragon bones", 1L, 2_000)), 2_000, false);
         assertTrue("Free play shows once something is booked", builder
-            .update(LiveSnapshot.capture(free, NOW + 30L, null), f -> true, NOW + 30L).visible);
+            .update(Live.capture(free, NOW + 30L, null), f -> true, NOW + 30L).visible);
     }
 
     @Test
     public void aGrindShowsNetWithItsTargetOnTheBar()
     {
-        HudFrame s = new HudBuilder(config(true), null).update(grind(6_400L, 100_000L), f -> true, NOW);
+        HudFrame s = new Builder(config(true), null).update(grind(6_400L, 100_000L), f -> true, NOW);
         assertTrue("a running Grind always shows", s.visible);
         assertEquals("the run's name lives on the sidebar only", "", s.title);
         assertEquals("+6.4k", s.net);
@@ -114,11 +114,11 @@ public class HudBuilderTest
         // A reached aim reads zero with a full bar and the done signal (owner live 2026-10-14).
         Engine done = engine();
         done.startCustom("Vorkath", NOW);
-        done.session().addTransaction(receipt(NOW + 1_000L, TransactionType.LOOT,
+        done.session().addTransaction(receipt(NOW + 1_000L, Kind.LOOT,
             flow(536, "Dragon bones", 1L, 300_000)), 2_000, false);
         done.session().setNetTarget(200_000L, 0, 0);
-        HudFrame reached = new HudBuilder(config(true), null)
-            .update(LiveSnapshot.capture(done, NOW + 2_000L, null), f -> true, NOW + 2_000L);
+        HudFrame reached = new Builder(config(true), null)
+            .update(Live.capture(done, NOW + 2_000L, null), f -> true, NOW + 2_000L);
         assertEquals("a reached aim reads zero left", "0", reached.target);
         assertEquals("with a full bar", 1d, reached.progress, 0d);
         assertTrue("and the bar's done signal", reached.targetDone);
@@ -133,15 +133,15 @@ public class HudBuilderTest
         engine.startCustom("Vorkath", NOW - 60_000L);
         engine.session().setTimeTarget(2L * 60_000L, NOW);
         engine.session().activeTimeTargetSetMillis = 0L;
-        HudFrame mid = new HudBuilder(config(true), null)
-            .update(LiveSnapshot.capture(engine, NOW + 1_000L, null), f -> true, NOW + 1_000L);
+        HudFrame mid = new Builder(config(true), null)
+            .update(Live.capture(engine, NOW + 1_000L, null), f -> true, NOW + 1_000L);
         assertEquals("the label is the live countdown", "59s", mid.target);
         assertFalse("no warning before the final seconds", mid.warning);
 
         engine.session().setTimeTarget(60_000L, NOW + 1_000L);
         engine.session().activeTimeTargetSetMillis = 9_000L;
-        HudFrame late = new HudBuilder(config(true), null)
-            .update(LiveSnapshot.capture(engine, NOW + 1_000L, null), f -> true, NOW + 1_000L);
+        HudFrame late = new Builder(config(true), null)
+            .update(Live.capture(engine, NOW + 1_000L, null), f -> true, NOW + 1_000L);
         assertEquals("seconds remain in the countdown", "8s", late.target);
         assertTrue("the final seconds warn (default 10)", late.warning);
         assertEquals("the bar tracks the window, not the Net", 52d / 60d, late.progress, 0.01d);
@@ -152,8 +152,8 @@ public class HudBuilderTest
             @Override public int hudTargetWarningSeconds() { return 0; }
             @Override public int stabilizationTicks() { return 1; }
         };
-        HudFrame off = new HudBuilder(noWarning, null)
-            .update(LiveSnapshot.capture(engine, NOW + 1_000L, null), f -> true, NOW + 1_000L);
+        HudFrame off = new Builder(noWarning, null)
+            .update(Live.capture(engine, NOW + 1_000L, null), f -> true, NOW + 1_000L);
         assertEquals("the countdown stays", "8s", off.target);
         assertFalse("0 turns the warning off", off.warning);
 
@@ -164,28 +164,28 @@ public class HudBuilderTest
         both.session().setNetTarget(200_000L, 0, 0);
         both.session().setTimeTarget(60_000L, NOW);
         both.session().activeTimeTargetSetMillis = 20_000L;
-        HudFrame running = new HudBuilder(config(true), null)
-            .update(LiveSnapshot.capture(both, NOW, null), f -> true, NOW);
+        HudFrame running = new Builder(config(true), null)
+            .update(Live.capture(both, NOW, null), f -> true, NOW);
         assertEquals("the both-run drains from its aim", "200k", running.target);
         assertFalse("no warning outside the final seconds", running.warning);
 
         both.session().activeTimeTargetSetMillis = 9_000L;
-        HudFrame flip = new HudBuilder(config(true), null)
-            .update(LiveSnapshot.capture(both, NOW, null), f -> true, NOW);
+        HudFrame flip = new Builder(config(true), null)
+            .update(Live.capture(both, NOW, null), f -> true, NOW);
         assertEquals("the label flips to the countdown", "8s", flip.target);
         assertTrue("the both-target run warns too", flip.warning);
 
         // A frozen countdown never warns (owner live 2026-10-14): a both-run returns to its Net
         // label, a time-only run keeps its frozen seconds.
         ModelProbe.pauseTimeTarget(both.session(), NOW + 1_000L);
-        HudFrame frozen = new HudBuilder(config(true), null)
-            .update(LiveSnapshot.capture(both, NOW + 1_000L, null), f -> true, NOW + 1_000L);
+        HudFrame frozen = new Builder(config(true), null)
+            .update(Live.capture(both, NOW + 1_000L, null), f -> true, NOW + 1_000L);
         assertEquals("the frozen both-run keeps its drain value", "200k", frozen.target);
         assertFalse("a frozen countdown never warns", frozen.warning);
 
         ModelProbe.pauseTimeTarget(engine.session(), NOW + 1_000L);
-        HudFrame frozenOnly = new HudBuilder(config(true), null)
-            .update(LiveSnapshot.capture(engine, NOW + 1_000L, null), f -> true, NOW + 1_000L);
+        HudFrame frozenOnly = new Builder(config(true), null)
+            .update(Live.capture(engine, NOW + 1_000L, null), f -> true, NOW + 1_000L);
         assertEquals("the frozen time-only countdown keeps its value", "8s", frozenOnly.target);
         assertFalse("and still never warns", frozenOnly.warning);
 
@@ -198,8 +198,8 @@ public class HudBuilderTest
             @Override public int hudTargetWarningSeconds() { return 0; }
             @Override public int stabilizationTicks() { return 1; }
         };
-        HudFrame silent = new HudBuilder(noWarn, null)
-            .update(LiveSnapshot.capture(both, NOW + 1_000L, null), f -> true, NOW + 1_000L);
+        HudFrame silent = new Builder(noWarn, null)
+            .update(Live.capture(both, NOW + 1_000L, null), f -> true, NOW + 1_000L);
         assertEquals("no countdown without a warning window", "200k", silent.target);
         assertFalse("and no warning", silent.warning);
 
@@ -212,12 +212,12 @@ public class HudBuilderTest
             @Override public int stabilizationTicks() { return 1; }
         };
         engine.session().activeTimeTargetSetMillis = 35_000L;
-        HudFrame wideQuiet = new HudBuilder(wide, null)
-            .update(LiveSnapshot.capture(engine, NOW + 1_000L, null), f -> true, NOW + 1_000L);
+        HudFrame wideQuiet = new Builder(wide, null)
+            .update(Live.capture(engine, NOW + 1_000L, null), f -> true, NOW + 1_000L);
         assertFalse("30s window does not warn at 34s left", wideQuiet.warning);
         engine.session().activeTimeTargetSetMillis = 26_000L;
-        HudFrame wideWarn = new HudBuilder(wide, null)
-            .update(LiveSnapshot.capture(engine, NOW + 1_000L, null), f -> true, NOW + 1_000L);
+        HudFrame wideWarn = new Builder(wide, null)
+            .update(Live.capture(engine, NOW + 1_000L, null), f -> true, NOW + 1_000L);
         assertTrue("but warns at 25s left", wideWarn.warning);
         assertEquals("25s", wideWarn.target);
     }
@@ -227,11 +227,11 @@ public class HudBuilderTest
     {
         Engine engine = engine();
         engine.startCustom("Zulrah", NOW);
-        engine.session().addTransaction(receipt(NOW + 1_000L, TransactionType.CONSUMPTION,
+        engine.session().addTransaction(receipt(NOW + 1_000L, Kind.CONSUMPTION,
             flow(385, "Shark", -10L, 900)), 2_000, false);
         engine.session().setNetTarget(1_000_000L, 0, 0);
-        HudFrame s = new HudBuilder(config(true), null)
-            .update(LiveSnapshot.capture(engine, NOW + 2_000L, null), f -> true, NOW);
+        HudFrame s = new Builder(config(true), null)
+            .update(Live.capture(engine, NOW + 2_000L, null), f -> true, NOW);
         assertEquals(Kit.Tone.LOSS.color, s.netColor);
         assertEquals("the bar waits empty while nothing is earned", 0d, s.progress, 0d);
         assertEquals("and reads everything still to earn", "1.00M", s.target);
@@ -240,10 +240,10 @@ public class HudBuilderTest
     @Test
     public void theTrayShowsItsRowsThenMoreAndTheFooterCountsHiddenLoot()
     {
-        HudBuilder builder = new HudBuilder(config(true), null);
+        Builder builder = new Builder(config(true), null);
         for (int i = 0; i < 6; i++)
         {
-            builder.tray.booked(receipt(NOW + i, TransactionType.LOOT, flow(100 + i, "Item " + i, 1L, 1_000)), NOW + i, NOW + i);
+            builder.tray.booked(receipt(NOW + i, Kind.LOOT, flow(100 + i, "Item " + i, 1L, 1_000)), NOW + i, NOW + i);
         }
         HudFrame s = builder.update(grind(1_000L, null), flow -> flow.item != 100, NOW + 10L);
         assertEquals("the fixed cap shows four rows", 4, s.rows.size());
@@ -264,8 +264,8 @@ public class HudBuilderTest
             @Override public boolean hudCompactItems() { return false; }
             @Override public int stabilizationTicks() { return 1; }
         };
-        HudBuilder builder = new HudBuilder(config, null);
-        builder.tray.booked(receipt(NOW, TransactionType.LOOT,
+        Builder builder = new Builder(config, null);
+        builder.tray.booked(receipt(NOW, Kind.LOOT,
             flow(1201, "Rune kiteshield", 1L, 31_799)), NOW, NOW);
         var frame = builder.update(grind(1_000L, null), f -> true, NOW + 10L);
         assertTrue(frame.rows.get(0).name.contains("Rune kiteshield"));
@@ -274,10 +274,10 @@ public class HudBuilderTest
     @Test
     public void hiddenLootNeverReopensAFoldedTray()
     {
-        HudBuilder builder = new HudBuilder(config(true), null);
-        builder.tray.booked(receipt(NOW, TransactionType.LOOT, flow(536, "Dragon bones", 1L, 2_000)), NOW, NOW);
-        long later = NOW + builder.stayMillis() + HudBuilder.FADE_MILLIS + 1_000L;
-        builder.tray.booked(receipt(later, TransactionType.LOOT, flow(526, "Bones", 1L, 100)), later, later);
+        Builder builder = new Builder(config(true), null);
+        builder.tray.booked(receipt(NOW, Kind.LOOT, flow(536, "Dragon bones", 1L, 2_000)), NOW, NOW);
+        long later = NOW + builder.stayMillis() + 300 + 1_000L;
+        builder.tray.booked(receipt(later, Kind.LOOT, flow(526, "Bones", 1L, 100)), later, later);
         HudFrame s = builder.update(grind(1_000L, null), flow -> flow.item != 526, later + 10L);
         assertTrue("the visible row stays folded", s.rows.isEmpty());
         assertEquals("a folded tray shows no footer", "", s.more);
@@ -290,8 +290,8 @@ public class HudBuilderTest
     @Test
     public void anAllHiddenTrayStaysShut()
     {
-        HudBuilder builder = new HudBuilder(config(true), null);
-        builder.tray.booked(receipt(NOW, TransactionType.LOOT, flow(526, "Bones", 3L, 100)), NOW, NOW);
+        Builder builder = new Builder(config(true), null);
+        builder.tray.booked(receipt(NOW, Kind.LOOT, flow(526, "Bones", 3L, 100)), NOW, NOW);
         HudFrame s = builder.update(grind(1_000L, null), f -> false, NOW + 10L);
         assertTrue(s.rows.isEmpty());
         assertEquals("", s.more);
@@ -300,10 +300,10 @@ public class HudBuilderTest
     @Test
     public void theHiddenFooterSkipsMarketCash()
     {
-        HudBuilder builder = new HudBuilder(config(true), null);
-        builder.tray.booked(receipt(NOW, TransactionType.LOOT, flow(536, "Dragon bones", 1L, 2_000)), NOW, NOW);
-        builder.tray.booked(receipt(NOW + 1L, TransactionType.LOOT, flow(526, "Bones", 2L, 100)), NOW + 1L, NOW + 1L);
-        builder.tray.booked(Tx.of(NOW + 2L, null, TransactionType.TRADE, Context.MARKET, "GE trade", "Trading", true,
+        Builder builder = new Builder(config(true), null);
+        builder.tray.booked(receipt(NOW, Kind.LOOT, flow(536, "Dragon bones", 1L, 2_000)), NOW, NOW);
+        builder.tray.booked(receipt(NOW + 1L, Kind.LOOT, flow(526, "Bones", 2L, 100)), NOW + 1L, NOW + 1L);
+        builder.tray.booked(Tx.of(NOW + 2L, null, Kind.TRADE, Context.MARKET, "GE trade", "Trading", true,
             List.of(flow(995, "Coins", 5_000L, 1))), NOW + 2L, NOW + 2L);
         HudFrame s = builder.update(grind(1_000L, null), flow -> flow.item == 536, NOW + 10L);
         assertEquals(1, s.rows.size());
@@ -315,13 +315,13 @@ public class HudBuilderTest
     {
         for (long quantity : new long[] {23_600L, -24_000L})
         {
-            HudBuilder builder = new HudBuilder(config(true), null);
-            builder.tray.booked(Tx.of(NOW, null, TransactionType.TRADE, Context.MARKET,
+            Builder builder = new Builder(config(true), null);
+            builder.tray.booked(Tx.of(NOW, null, Kind.TRADE, Context.MARKET,
                 "GE trade", "Trading", true, List.of(flow(995, "Coins", quantity, 1))), NOW, NOW);
             HudFrame snapshot = builder.update(grind(-400L, null), f -> false, NOW + 10L);
             assertTrue(snapshot.rows.isEmpty());
             assertEquals("market cash cannot open a filtered tray", 0f,
-                HudOverlay.trayOpen(snapshot, NOW + HudBuilder.FADE_MILLIS, true), 0f);
+                Hud.trayOpen(snapshot, NOW + 300, true), 0f);
             assertEquals("presentation leaves the canonical Net alone", "−400", snapshot.net);
         }
     }
@@ -330,19 +330,19 @@ public class HudBuilderTest
     public void paintingFitsTheContentAndNeverShrinksWithinATrip()
     {
         GpManagerConfig config = config(true);
-        HudBuilder builder = new HudBuilder(config, null);
-        HudOverlay overlay = new HudOverlay(builder, config);
+        Builder builder = new Builder(config, null);
+        Hud overlay = new Hud(builder, config);
         BufferedImage canvas = new BufferedImage(600, 400, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = canvas.createGraphics();
         assertNull("hidden paints nothing", overlay.render(g));
 
-        builder.tray.booked(receipt(NOW, TransactionType.LOOT, flow(4151, "Abyssal whip with a long name", 1L, 1_500_000)), NOW, NOW);
+        builder.tray.booked(receipt(NOW, Kind.LOOT, flow(4151, "Abyssal whip with a long name", 1L, 1_500_000)), NOW, NOW);
         builder.update(grind(1_500_000L, 100_000_000L), f -> true, NOW + 10L);
         Dimension wide = overlay.render(g);
         assertNotNull(wide);
         assertTrue(wide.width >= 130);
 
-        builder.tray.booked(receipt(NOW + 20L, TransactionType.LOOT, flow(1, "Ash", 1L, 10)), NOW + 20L, NOW + 20L);
+        builder.tray.booked(receipt(NOW + 20L, Kind.LOOT, flow(1, "Ash", 1L, 10)), NOW + 20L, NOW + 20L);
         builder.update(grind(1_500_000L, null), f -> true, NOW + 30L);
         assertTrue(overlay.render(g).width >= wide.width);
 
@@ -354,7 +354,7 @@ public class HudBuilderTest
     @Test
     public void theHeaderNeverNamesTheGrindOrTheTarget()
     {
-        HudBuilder builder = new HudBuilder(config(true), null);
+        Builder builder = new Builder(config(true), null);
         builder.interaction("Goblin", true);
         assertEquals("the run's name stays on the sidebar", "",
             builder.update(grind(1_000L, null), f -> true, NOW).title);
@@ -366,21 +366,21 @@ public class HudBuilderTest
     @Test
     public void freePlayHasNoTitleOutsideAKillStreak()
     {
-        HudBuilder builder = new HudBuilder(config(false), null);
+        Builder builder = new Builder(config(false), null);
         Engine engine = engine();
         engine.ensureSession(NOW);
         builder.interaction("Goblin", true);
-        assertEquals("", builder.update(LiveSnapshot.capture(engine, NOW, null), f -> true, NOW).title);
+        assertEquals("", builder.update(Live.capture(engine, NOW, null), f -> true, NOW).title);
         builder.interaction("Fishing spot", false);
-        assertEquals("", builder.update(LiveSnapshot.capture(engine, NOW, null), f -> true, NOW).title);
+        assertEquals("", builder.update(Live.capture(engine, NOW, null), f -> true, NOW).title);
     }
 
     @Test
     public void aRaidNameStaysOnTheSidebar()
     {
-        HudBuilder builder = new HudBuilder(config(false), null);
+        Builder builder = new Builder(config(false), null);
         builder.interaction("Goblin", true);
-        LiveSnapshot curated = LiveSnapshot.capture(engine(), NOW,
+        Live curated = Live.capture(engine(), NOW,
             new LiveContext(false, null, 0L, PvpState.NONE, "Theatre of Blood (Hard Mode)", false, "", false));
         assertEquals("", builder.update(curated, f -> true, NOW).title);
     }
@@ -389,13 +389,13 @@ public class HudBuilderTest
     @Test
     public void theTrayFadesOutJustBeforeItFoldsAndABigDropWearsGold()
     {
-        HudBuilder builder = new HudBuilder(config(true), null);
-        builder.tray.booked(receipt(NOW, TransactionType.LOOT, flow(20997, "Twisted bow", 1L, 1_200_000_000)), NOW, NOW);
+        Builder builder = new Builder(config(true), null);
+        builder.tray.booked(receipt(NOW, Kind.LOOT, flow(20997, "Twisted bow", 1L, 1_200_000_000)), NOW, NOW);
         HudFrame fresh = builder.update(grind(1_000L, null), f -> true, NOW + 10L);
         assertEquals(NOW + builder.stayMillis(), fresh.foldAt);
-        HudFrame fading = builder.update(grind(1_000L, null), f -> true, NOW + builder.stayMillis() + HudBuilder.FADE_MILLIS / 2);
+        HudFrame fading = builder.update(grind(1_000L, null), f -> true, NOW + builder.stayMillis() + 300 / 2);
         assertEquals("rows stay while they fade", 1, fading.rows.size());
-        HudFrame folded = builder.update(grind(1_000L, null), f -> true, NOW + builder.stayMillis() + HudBuilder.FADE_MILLIS);
+        HudFrame folded = builder.update(grind(1_000L, null), f -> true, NOW + builder.stayMillis() + 300);
         assertTrue(folded.rows.isEmpty());
     }
 
@@ -403,10 +403,10 @@ public class HudBuilderTest
     @Test
     public void theRowThatLastGrewLeadsTheTray()
     {
-        HudBuilder builder = new HudBuilder(config(true), null);
-        builder.tray.booked(receipt(NOW, TransactionType.LOOT, flow(1, "Bones", 1L, 100)), NOW, NOW);
-        builder.tray.booked(receipt(NOW + 1L, TransactionType.LOOT, flow(2, "Coins", 50L, 50)), NOW + 1L, NOW + 1L);
-        builder.tray.booked(receipt(NOW + 2L, TransactionType.LOOT, flow(1, "Bones", 1L, 100)), NOW + 2L, NOW + 2L);
+        Builder builder = new Builder(config(true), null);
+        builder.tray.booked(receipt(NOW, Kind.LOOT, flow(1, "Bones", 1L, 100)), NOW, NOW);
+        builder.tray.booked(receipt(NOW + 1L, Kind.LOOT, flow(2, "Coins", 50L, 50)), NOW + 1L, NOW + 1L);
+        builder.tray.booked(receipt(NOW + 2L, Kind.LOOT, flow(1, "Bones", 1L, 100)), NOW + 2L, NOW + 2L);
         HudFrame s = builder.update(grind(1_000L, null), f -> true, NOW + 10L);
         assertEquals("Bones ×2", s.rows.get(0).name);
         assertEquals("Coins ×50", s.rows.get(1).name);
@@ -416,11 +416,11 @@ public class HudBuilderTest
     @Test
     public void aBigDropKeepsItsRowWhenCheaperLootOverflowsTheTray()
     {
-        HudBuilder builder = new HudBuilder(config(true), null);
-        builder.tray.booked(receipt(NOW, TransactionType.LOOT, flow(20997, "Twisted bow", 1L, 1_200_000_000)), NOW, NOW);
+        Builder builder = new Builder(config(true), null);
+        builder.tray.booked(receipt(NOW, Kind.LOOT, flow(20997, "Twisted bow", 1L, 1_200_000_000)), NOW, NOW);
         for (int i = 1; i <= 5; i++)
         {
-            builder.tray.booked(receipt(NOW + i, TransactionType.LOOT, flow(i, "Junk " + i, 1L, 100)), NOW + i, NOW + i);
+            builder.tray.booked(receipt(NOW + i, Kind.LOOT, flow(i, "Junk " + i, 1L, 100)), NOW + i, NOW + i);
         }
         HudFrame s = builder.update(grind(1_000L, null), f -> true, NOW + 10L);
         assertEquals(4, s.rows.size());
@@ -432,8 +432,8 @@ public class HudBuilderTest
     @Test
     public void theChipKeepsItsOwnSecondsWhateverTheTrayDoes()
     {
-        HudBuilder builder = new HudBuilder(config(true), null);
-        builder.tray.booked(receipt(NOW, TransactionType.LOOT, flow(1, "Bones", 1L, 300)), NOW, NOW);
+        Builder builder = new Builder(config(true), null);
+        builder.tray.booked(receipt(NOW, Kind.LOOT, flow(1, "Bones", 1L, 300)), NOW, NOW);
         HudFrame fresh = builder.update(grind(300L, null), f -> true, NOW + 10L);
         assertEquals("+300", fresh.trip);
         assertEquals(NOW + 4000L, fresh.chipUntil);
@@ -445,25 +445,25 @@ public class HudBuilderTest
     @Test
     public void theTraySlidesOpenAndShutOnTheSnapshotClock()
     {
-        HudBuilder builder = new HudBuilder(config(true), null);
-        builder.tray.booked(receipt(NOW, TransactionType.LOOT, flow(1, "Bones", 1L, 300)), NOW, NOW);
+        Builder builder = new Builder(config(true), null);
+        builder.tray.booked(receipt(NOW, Kind.LOOT, flow(1, "Bones", 1L, 300)), NOW, NOW);
         HudFrame s = builder.update(grind(300L, null), f -> true, NOW + 10L);
         assertEquals(NOW + 10L, s.openedAt);
-        assertEquals(0f, HudOverlay.trayOpen(s, s.openedAt, true), 0f);
-        assertEquals(1f, HudOverlay.trayOpen(s, s.openedAt + HudBuilder.FADE_MILLIS, true), 0f);
-        float half = HudOverlay.trayOpen(s, s.foldAt + HudBuilder.FADE_MILLIS / 2, true);
+        assertEquals(0f, Hud.trayOpen(s, s.openedAt, true), 0f);
+        assertEquals(1f, Hud.trayOpen(s, s.openedAt + 300, true), 0f);
+        float half = Hud.trayOpen(s, s.foldAt + 300 / 2, true);
         assertTrue(half > 0f && half < 1f);
-        assertEquals(0f, HudOverlay.trayOpen(s, s.foldAt + HudBuilder.FADE_MILLIS, true), 0f);
-        assertEquals("reduced motion never slides", 1f, HudOverlay.trayOpen(s, s.openedAt, false), 0f);
+        assertEquals(0f, Hud.trayOpen(s, s.foldAt + 300, true), 0f);
+        assertEquals("reduced motion never slides", 1f, Hud.trayOpen(s, s.openedAt, false), 0f);
     }
 
     @Test
     public void stackSpritesPickTheCoinPileBuckets()
     {
-        assertEquals(1, HudBuilder.stack(1L));
-        assertEquals(4, HudBuilder.stack(4L));
-        assertEquals(5, HudBuilder.stack(24L));
-        assertEquals(250, HudBuilder.stack(999L));
-        assertEquals(10_000, HudBuilder.stack(5_000_000L));
+        assertEquals(1, Builder.stack(1L));
+        assertEquals(4, Builder.stack(4L));
+        assertEquals(5, Builder.stack(24L));
+        assertEquals(250, Builder.stack(999L));
+        assertEquals(10_000, Builder.stack(5_000_000L));
     }
 }

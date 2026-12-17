@@ -11,8 +11,8 @@ public class CorrectionPreviewSaturationTest {
     private static final long FOUR_E18 = 4_000_000_000_000_000_000L;
 
     private static Transaction book(Engine engine, int item, long quantity, long value, boolean review) {
-        var row = Tx.of(NOW, review ? TransactionType.UNCERTAIN
-                        : quantity < 0 ? TransactionType.CONSUMPTION : TransactionType.GAIN,
+        var row = Tx.of(NOW, review ? Kind.UNCERTAIN
+                        : quantity < 0 ? Kind.CONSUMPTION : Kind.GAIN,
                 Context.GENERIC, "", !review, List.of(new Flow(item, "Item " + item, quantity, 100, value)));
         row.confidence = review ? Confidence.UNCERTAIN : Confidence.CONFIRMED;
         engine.session().addTransaction(row, 2000, false);
@@ -30,7 +30,7 @@ public class CorrectionPreviewSaturationTest {
     }
 
     private static void remove(Engine engine, Transaction target, long after, long change) {
-        var preview = readOnly(engine, () -> LedgerData.preview(engine, target.id(), Correction.IGNORE, NOW));
+        var preview = readOnly(engine, () -> Ledger.preview(engine, target.id(), Correction.IGNORE, NOW));
         assertNotNull(preview);
         assertEquals(after, preview.afterNet);
         assertEquals(change, preview.change);
@@ -78,7 +78,7 @@ public class CorrectionPreviewSaturationTest {
         book(engine, 536, 1, Long.MAX_VALUE - 100, false);
         if (compacted) engine.session().compactBefore(NOW + 1, null);
         var target = book(engine, 537, 3, 300, false);
-        var preview = readOnly(engine, () -> LedgerData.splitPreview(engine, target.id(), 537, 1, NOW));
+        var preview = readOnly(engine, () -> Ledger.splitPreview(engine, target.id(), 537, 1, NOW));
         assertEquals(Long.MAX_VALUE, preview.afterNet);
         assertEquals("reducing one receipt need not reduce saturated Net", 0, preview.change);
         assertTrue(engine.splitItem(target.id(), 537, 1, "Saturation regression"));
@@ -117,17 +117,17 @@ public class CorrectionPreviewSaturationTest {
     @Test public void decideAllIncludesCompactedContributions() { decide(true, false); }
 
     @Test public void aPreviewChangeAcrossTheSignedRangeSaturatesInsteadOfWrapping() {
-        assertEquals(Long.MAX_VALUE, new LedgerData.CorrectionPreview(-Long.MAX_VALUE, Long.MAX_VALUE, 0).change);
-        assertEquals(Long.MIN_VALUE, new LedgerData.CorrectionPreview(Long.MAX_VALUE, -Long.MAX_VALUE, 0).change);
+        assertEquals(Long.MAX_VALUE, new Ledger.CorrectionPreview(-Long.MAX_VALUE, Long.MAX_VALUE, 0).change);
+        assertEquals(Long.MIN_VALUE, new Ledger.CorrectionPreview(Long.MAX_VALUE, -Long.MAX_VALUE, 0).change);
     }
 
     @Test public void missingRowsAndEmptyDecisionScopesKeepNetAndRevision() {
         var engine = ReviewFixesTest.engine();
         book(engine, 536, 1, 300, false);
-        var missing = readOnly(engine, () -> LedgerData.preview(engine, "missing", Correction.IGNORE, NOW));
+        var missing = readOnly(engine, () -> Ledger.preview(engine, "missing", Correction.IGNORE, NOW));
         assertEquals(300, missing.afterNet);
         assertEquals(0, missing.change);
-        var split = readOnly(engine, () -> LedgerData.splitPreview(engine, "missing", 536, 1, NOW));
+        var split = readOnly(engine, () -> Ledger.splitPreview(engine, "missing", 536, 1, NOW));
         assertEquals(300, split.afterNet);
         var empty = readOnly(engine, () -> engine.previewDecision(Decision.GAIN, row -> false, NOW));
         assertEquals(0, empty.rowCount());

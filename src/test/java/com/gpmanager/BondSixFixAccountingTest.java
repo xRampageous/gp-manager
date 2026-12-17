@@ -27,8 +27,8 @@ public class BondSixFixAccountingTest {
     }
 
     static Transaction gain(int id,long at) {
-        return new Transaction(at,TransactionType.GAIN,Context.GENERIC,"","",true,
-            List.of(new Flow(id,"Whip",1,2_000_000,2_000_000,PriceSource.GRAND_EXCHANGE)),
+        return new Transaction(at,Kind.GAIN,Context.GENERIC,"","",true,
+            List.of(new Flow(id,"Whip",1,2_000_000,2_000_000,Quote.GRAND_EXCHANGE)),
             Confidence.CONFIRMED,"",null);
     }
 

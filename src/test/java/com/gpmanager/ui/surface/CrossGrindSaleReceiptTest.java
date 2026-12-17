@@ -1,6 +1,6 @@
 package com.gpmanager;
 
-import com.gpmanager.GpManagerConfig.Retention;
+import com.gpmanager.GpManagerConfig.Keep;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -67,9 +67,9 @@ public class CrossGrindSaleReceiptTest
         assertTrue("labelled with the listing Grind: " + lines, lines.contains("Listed during|Grind A"));
         assertTrue(lines.contains("Received|" + Fmt.exact(RECEIVED) + " gp"));
 
-        LedgerData current = fixture.capture(LedgerData.Scope.CURRENT_GRIND, null, null);
+        Ledger current = fixture.capture(Ledger.Scope.CURRENT_GRIND, null, null);
         assertEquals("the collecting Grind shows the sale once", 1, FixtureReads.receiptCount(current.market.groups));
-        LedgerData origin = fixture.capture(LedgerData.Scope.HISTORY, grindA, "Grind A");
+        Ledger origin = fixture.capture(Ledger.Scope.HISTORY, grindA, "Grind A");
         assertEquals("the closed origin Grind is not rewritten", 0, FixtureReads.receiptCount(origin.market.groups));
         assertEquals(0L, origin.net);
     }
@@ -109,7 +109,7 @@ public class CrossGrindSaleReceiptTest
     private static final class Fixture
     {
         final Engine engine;
-        final OfferSlots ledger = new OfferSlots();
+        final Slots ledger = new Slots();
         final Map<Integer, Long> inventory = new HashMap<>();
 
         Fixture()
@@ -123,15 +123,15 @@ public class CrossGrindSaleReceiptTest
                     long unit = id == COINS ? 1L : 978L;
                     flows.add(new Flow(id, id == COINS ? "Coins" : "Shark", delta.getValue(),
                         (int) unit, delta.getValue() * unit,
-                        id == COINS ? PriceSource.FACE_VALUE : PriceSource.GRAND_EXCHANGE));
+                        id == COINS ? Quote.FACE_VALUE : Quote.GRAND_EXCHANGE));
                 }
                 return flows;
             }, new TransactionClassifier(), new GpManagerConfig()
             {
                 @Override
-                public Retention receiptRetentionDays()
+                public Keep receiptRetentionDays()
                 {
-                    return Retention.DAYS_365;
+                    return Keep.DAYS_365;
                 }
 
                 @Override
@@ -186,18 +186,18 @@ public class CrossGrindSaleReceiptTest
             throw new AssertionError("no market row for " + itemId);
         }
 
-        LedgerData capture(LedgerData.Scope scope, String historyId, String historyName)
+        Ledger capture(Ledger.Scope scope, String historyId, String historyName)
         {
-            return LedgerData.capture(engine, T0 + 20_000L,
-                new LedgerData.Entry(scope, historyId, historyName,
-                    LedgerData.CostView.SUPPLIES, "", null, null, null, null));
+            return Ledger.capture(engine, T0 + 20_000L,
+                new Ledger.Entry(scope, historyId, historyName,
+                    Ledger.CostView.SUPPLIES, "", null, null, null, null));
         }
 
         private void offer(int slot, GrandExchangeOfferState state, int item, int total, int traded,
             int price, int spent, long at)
         {
-            OfferSlots.Transition transition = ledger.observe(
-                new OfferSlots.Slot(slot, state, item, total, traded, price, spent)).orElse(null);
+            Slots.Transition transition = ledger.observe(
+                new Slots.Slot(slot, state, item, total, traded, price, spent)).orElse(null);
             if (transition != null)
             {
                 engine.noteGeOffer(transition, "Shark", at);

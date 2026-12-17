@@ -49,7 +49,7 @@ public class ResetStateLifecycleTest
         Engine engine = engine(autoStart);
         engine.ensureSession(1_000L);
         engine.setBaseline(new Snapshot(new HashMap<>()));
-        engine.session().addTransaction(Tx.of(1_500L, TransactionType.GAIN,
+        engine.session().addTransaction(Tx.of(1_500L, Kind.GAIN,
             Context.GENERIC, "Old", true,
             Collections.singletonList(new Flow(OAK_LOGS, "Oak logs", 5L, 40, 200L))), 100, false);
         engine.resetData(2_000L);
@@ -109,15 +109,15 @@ public class ResetStateLifecycleTest
         {
             assertNull(engine.processIfDirty(unchanged, 2_200L + tick * 600L, null));
         }
-        engine.resume(15_000L, PauseReason.LIFECYCLE);
-        engine.resume(15_000L, PauseReason.IDLE, PauseReason.RECOVERY);
-        engine.resume(15_000L, PauseReason.IDLE);
+        engine.resume(15_000L, Pause.LIFECYCLE);
+        engine.resume(15_000L, Pause.IDLE, Pause.RECOVERY);
+        engine.resume(15_000L, Pause.IDLE);
         assertNull("resumes have nothing to resume", engine.session());
 
-        SavedState committed = engine.savedState();
+        Save committed = engine.savedState();
         assertTrue(committed.history().isEmpty());
         Engine reloaded = engine(new AtomicBoolean(true));
-        reloaded.restore(new Gson().fromJson(new Gson().toJson(committed), SavedState.class), 16_000L);
+        reloaded.restore(new Gson().fromJson(new Gson().toJson(committed), Save.class), 16_000L);
         assertNull("a reload of the reset profile is still a new install", reloaded.session());
         assertEquals(0L, reloaded.metrics(3_600_000L).net);
     }

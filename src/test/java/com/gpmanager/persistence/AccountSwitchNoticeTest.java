@@ -13,15 +13,15 @@ import static org.junit.Assert.*;
 
 /** Refusal must explain why the new account is fenced, without changing writer truth. */
 public class AccountSwitchNoticeTest {
-    private static final TrackingIdentity ALICE = new TrackingIdentity("rsprofile.notice-a", 11);
-    private static final TrackingIdentity BOB = new TrackingIdentity("rsprofile.notice-b", 22);
+    private static final Identity ALICE = new Identity("rsprofile.notice-a", 11);
+    private static final Identity BOB = new Identity("rsprofile.notice-b", 22);
     private static final long NOW = 1_700_000_000_000L;
     @Rule public TemporaryFolder temporary = new TemporaryFolder();
 
     @Test public void refusedSwitchExplainsThePauseAndPreservesTheOldAccount() throws Exception {
         try (Harness h = new Harness(temporary.newFolder().toPath())) {
             h.refuse();
-            SaveStatus status = h.disk.saveStatus();
+            Status status = h.disk.saveStatus();
             assertTrue(status.isFailure());
             assertFalse("save Retry cannot repeat an owner switch", status.retry);
             assertTrue(status.detail, status.detail.contains("previous account"));
@@ -60,7 +60,7 @@ public class AccountSwitchNoticeTest {
 
     @Test public void warningStaysVisibleWhileThePanelIsSuspended() throws Exception {
         try (Harness h = new Harness(temporary.newFolder().toPath())) {
-            SidebarPanel panel = onEdt(() -> new SidebarPanel(h.engine, new GpManagerConfig() {}, null, h.repository, h.disk));
+            Sidebar panel = onEdt(() -> new Sidebar(h.engine, new GpManagerConfig() {}, null, h.repository, h.disk));
             h.refuse();
             onEdt(() -> {
                 panel.active = true;
@@ -80,7 +80,7 @@ public class AccountSwitchNoticeTest {
 
     @Test public void theSwitchNoticeNeverReplacesTheWritersConflictGuard() throws Exception {
         try (Harness h = new Harness(temporary.newFolder().toPath())) {
-            SaveStatus conflict = new SaveStatus(SaveStatus.State.CONFLICT, "writer-conflict", false, "");
+            Status conflict = new Status(Status.State.CONFLICT, "writer-conflict", false, "");
             h.writer.status.set(conflict);
             h.writer.conflict.set(h.repository.generation);
             h.refuse();
@@ -123,13 +123,13 @@ public class AccountSwitchNoticeTest {
 
     private static class Harness implements AutoCloseable {
         final Engine engine = TargetFreshStartTest.engine();
-        final AtomicReference<TrackingIdentity> current = new AtomicReference<>(ALICE);
-        final SessionRepository repository;
+        final AtomicReference<Identity> current = new AtomicReference<>(ALICE);
+        final Repository repository;
         final PersistenceWriter writer;
         final SwitchPersistence disk;
         Harness(Path root) {
             Gson gson = new Gson(); JsonCodec.bind(gson);
-            repository = new SessionRepository(gson, FilepathTestSupport.root(root), true);
+            repository = new Repository(gson, FilepathTestSupport.root(root), true);
             writer = new PersistenceWriter(repository);
             disk = new SwitchPersistence();
             assertTrue(disk.switchIdentity(ALICE, true));
@@ -145,7 +145,7 @@ public class AccountSwitchNoticeTest {
         class SwitchPersistence extends Persistence {
             boolean allow = true;
             SwitchPersistence() { super(null, null, Harness.this.repository, Harness.this.writer, Harness.this.engine); }
-            @Override TrackingIdentity currentIdentity() { return current.get(); }
+            @Override Identity currentIdentity() { return current.get(); }
             @Override synchronized boolean flush(Duration timeout) { return allow && super.flush(timeout); }
         }
         public void close() {

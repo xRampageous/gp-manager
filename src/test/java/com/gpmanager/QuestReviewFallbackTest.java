@@ -9,9 +9,9 @@ import org.junit.Test;
 import static com.gpmanager.Context.GENERIC;
 import static com.gpmanager.Context.MARKET;
 import static com.gpmanager.Context.PRODUCTION;
-import static com.gpmanager.TransactionType.LOOT;
-import static com.gpmanager.TransactionType.PROCESSING;
-import static com.gpmanager.TransactionType.TRADE;
+import static com.gpmanager.Kind.LOOT;
+import static com.gpmanager.Kind.PROCESSING;
+import static com.gpmanager.Kind.TRADE;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -31,6 +31,9 @@ public class QuestReviewFallbackTest
     private static final int ZULRAHS_SCALES = 12934;
     private static final int SOGGY_NOTE = 35074;
     private static final int SALT_CRUSTED_LAMP = 35071;
+    private static final int ANL_LAMP = 34812;
+    private static final int PERFECT_STEW = 34831;
+    private static final int SEED_OF_GROWTH = 34813;
     private static final int RUBY = 1603;
     private static final long START = 1_000_000L;
 
@@ -153,6 +156,62 @@ public class QuestReviewFallbackTest
     }
 
     @Test
+    public void aNewLeafAntiqueLampPureGainAndLossNeverBook()
+    {
+        Engine gain = engine();
+        gain.setBaseline(new Snapshot(Map.of(COINS, 1L)));
+        settle(gain, Map.of(COINS, 1L, ANL_LAMP, 1L));
+        assertTrue(gain.getReviewRows().isEmpty());
+        assertEquals(0L, gain.metrics(now + 1_000).net);
+
+        Engine loss = engine();
+        loss.setBaseline(new Snapshot(Map.of(COINS, 1L, ANL_LAMP, 1L)));
+        settle(loss, Map.of(COINS, 1L));
+        assertTrue(loss.getReviewRows().isEmpty());
+        assertEquals(0L, loss.metrics(now + 1_000).net);
+    }
+
+    @Test
+    public void aNewLeafMixedStewBatchStaysNeutral()
+    {
+        Engine engine = engine();
+        engine.setBaseline(new Snapshot(Map.of(COINS, 199L)));
+        settle(engine, Map.of(PERFECT_STEW, 1L));
+
+        assertTrue("no Review", engine.getReviewRows().isEmpty());
+        assertEquals("a batch containing quest junk is neutral", 0L,
+                engine.metrics(now + 1_000).net);
+    }
+
+    @Test
+    public void seedOfGrowthMixedChangeStaysNeutralViaQuestFallback()
+    {
+        Engine engine = engine();
+        engine.setBaseline(new Snapshot(Map.of(COINS, 199L)));
+        settle(engine, Map.of(SEED_OF_GROWTH, 1L));
+
+        assertTrue("no Review", engine.getReviewRows().isEmpty());
+        assertEquals("the quest-item fallback makes the ambiguous change neutral", 0L,
+                engine.metrics(now + 1_000).net);
+    }
+
+    @Test
+    public void christmasEventItemsNeverBook()
+    {
+        Engine gain = engine();
+        gain.setBaseline(new Snapshot(Map.of(COINS, 1L)));
+        settle(gain, Map.of(COINS, 1L, 35078, 1L, 35081, 1L));
+        assertTrue("no Review", gain.getReviewRows().isEmpty());
+        assertEquals(0L, gain.metrics(now + 1_000).net);
+
+        Engine loss = engine();
+        loss.setBaseline(new Snapshot(Map.of(COINS, 1L, 35080, 1L)));
+        settle(loss, Map.of(COINS, 1L));
+        assertTrue(loss.getReviewRows().isEmpty());
+        assertEquals(0L, loss.metrics(now + 1_000).net);
+    }
+
+    @Test
     public void deathOnTheIslePropsAndIdesBookNeverBook()
     {
         Engine engine = engine();
@@ -202,8 +261,8 @@ public class QuestReviewFallbackTest
         {
             @Override public int stabilizationTicks() { return 0; }
         };
-        var values = new Valuation(config, this::definition, (id, active) -> price(id),
-                id -> false, Valuation.Economy.NORMAL);
+        var values = new Prices(config, this::definition, (id, active) -> price(id),
+                id -> false, Prices.Economy.NORMAL);
         var engine = new Engine(values, classifier, config);
         engine.startCustom("Quest", START);
         return engine;
@@ -232,6 +291,9 @@ public class QuestReviewFallbackTest
         if (id == ZULRAHS_SCALES) return "Zulrah's scales";
         if (id == RUBY) return "Ruby";
         if (id == SALT_CRUSTED_LAMP) return "Salt-crusted lamp";
+        if (id == ANL_LAMP) return "Antique lamp (A New Leaf)";
+        if (id == PERFECT_STEW) return "Perfect cabbage stew";
+        if (id == SEED_OF_GROWTH) return "Seed of growth";
         if (id == SOGGY_NOTE) return "Soggy ownership note";
         return "Item " + id;
     }
@@ -242,6 +304,9 @@ public class QuestReviewFallbackTest
         if (id == SHELL_COLLECTION) return 0;
         if (id == COINS) return 1;
         if (id == SALT_CRUSTED_LAMP) return 60; // priced proxy: an unstripped lamp gain/loss would book
+        if (id == ANL_LAMP) return 60; // priced proxy: an unstripped lamp gain/loss would book
+        if (id == PERFECT_STEW) return 60; // priced proxy: an unstripped stew gain would book
+        if (id == SEED_OF_GROWTH) return 250;
         if (id == ZULRAHS_SCALES) return 119;
         if (id == RUBY) return 300;
         return 0;

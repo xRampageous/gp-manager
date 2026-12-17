@@ -13,13 +13,13 @@ public class FirstUseCopyTest
     @Test
     public void theEmptyCardNamesWhatStartsTracking() throws Exception
     {
-        SidebarPanel automatic = panel(new GpManagerConfig() {});
+        Sidebar automatic = panel(new GpManagerConfig() {});
         onEdt(() -> { automatic.shell.show(Shell.GRINDS); return null; });
         refresh(automatic);
         assertEquals("Tracking starts with your first gameplay", automatic.live.recent.emptyText);
         assertNotNull("starting remains available on Grinds", DirectHeaderControlsTest.find(automatic.plans.runLists, "Start"));
 
-        SidebarPanel manual = panel(new GpManagerConfig()
+        Sidebar manual = panel(new GpManagerConfig()
         {
             @Override public boolean autoStartSession() { return false; }
         });
@@ -30,23 +30,23 @@ public class FirstUseCopyTest
         Engine namedEngine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(),
             namedConfig);
         namedEngine.startCustom("Vorkath", 1_700_000_000_000L);
-        SidebarPanel named = onEdt(() -> new SidebarPanel(namedEngine, namedConfig, null, null, null));
+        Sidebar named = onEdt(() -> new Sidebar(namedEngine, namedConfig, null, null, null));
         refresh(named);
         assertEquals("Nothing booked yet", named.live.recent.emptyText);
 
-        SidebarPanel out = panel(new GpManagerConfig() {});
+        Sidebar out = panel(new GpManagerConfig() {});
         out.bindLoggedIn(() -> false);
         refresh(out);
         assertEquals("Tracking waits until you log back in", out.live.recent.emptyText);
     }
 
-    private static SidebarPanel panel(GpManagerConfig config) throws Exception
+    private static Sidebar panel(GpManagerConfig config) throws Exception
     {
         Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), config);
-        return onEdt(() -> new SidebarPanel(engine, config, null, null, null));
+        return onEdt(() -> new Sidebar(engine, config, null, null, null));
     }
 
-    private static void refresh(SidebarPanel panel) throws Exception
+    private static void refresh(Sidebar panel) throws Exception
     {
         onEdt(() ->
         {

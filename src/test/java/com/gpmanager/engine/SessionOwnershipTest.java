@@ -61,14 +61,14 @@ public class SessionOwnershipTest
         String generalId = engine.freePlay().id();
 
         engine.pauseForLifecycle(2_000L);
-        SavedState saved = engine.savedState();
+        Save saved = engine.savedState();
 
         assertEquals(generalId, saved.generalSession.id());
         assertEquals(0, saved.history().size());
         Engine restored = engine(10);
         restored.restore(saved, SafeMath.now());
         assertEquals(generalId, restored.session().id());
-        assertEquals(PauseReason.RECOVERY, restored.session().pauseReason());
+        assertEquals(Pause.RECOVERY, restored.session().pauseReason());
     }
 
     @Test
@@ -82,10 +82,10 @@ public class SessionOwnershipTest
         Engine restored = engine(10);
         restored.restore(engine.savedState(), SafeMath.now());
 
-        assertEquals("a restart keeps who paused the run", PauseReason.MANUAL,
+        assertEquals("a restart keeps who paused the run", Pause.MANUAL,
             restored.session().pauseReason());
         assertFalse("the gameplay resume policy never lifts a manual pause",
-            restored.resume(3_000L, PauseReason.LIFECYCLE, PauseReason.IDLE, PauseReason.RECOVERY));
+            restored.resume(3_000L, Pause.LIFECYCLE, Pause.IDLE, Pause.RECOVERY));
         assertTrue(restored.session().paused);
     }
 
@@ -104,25 +104,25 @@ public class SessionOwnershipTest
     @Test
     public void customTransitionPreservesEveryGeneralPauseOwner()
     {
-        for (PauseReason reason : new PauseReason[] {PauseReason.IDLE, PauseReason.MANUAL, PauseReason.RECOVERY})
+        for (Pause reason : new Pause[] {Pause.IDLE, Pause.MANUAL, Pause.RECOVERY})
         {
             Engine engine = engine(10);
             engine.ensureSession(1_000L);
             Session general = engine.freePlay();
-            if (reason == PauseReason.IDLE) engine.session().pause(1_100L, PauseReason.IDLE);
-            if (reason == PauseReason.MANUAL) engine.togglePause(1_100L);
-            if (reason == PauseReason.RECOVERY) general.pause(1_100L, PauseReason.RECOVERY);
+            if (reason == Pause.IDLE) engine.session().pause(1_100L, Pause.IDLE);
+            if (reason == Pause.MANUAL) engine.togglePause(1_100L);
+            if (reason == Pause.RECOVERY) general.pause(1_100L, Pause.RECOVERY);
             engine.startCustom("Custom", 1_200L);
             engine.finishCustom(1_300L);
             assertEquals(reason, general.pauseReason());
-            if (reason == PauseReason.IDLE || reason == PauseReason.RECOVERY)
+            if (reason == Pause.IDLE || reason == Pause.RECOVERY)
             {
-                engine.resume(1_400L, PauseReason.IDLE, PauseReason.RECOVERY);
+                engine.resume(1_400L, Pause.IDLE, Pause.RECOVERY);
                 assertFalse(general.paused);
             }
             else
             {
-                engine.resume(1_400L, PauseReason.IDLE, PauseReason.RECOVERY);
+                engine.resume(1_400L, Pause.IDLE, Pause.RECOVERY);
                 assertTrue(general.paused);
             }
         }
@@ -145,16 +145,16 @@ public class SessionOwnershipTest
     {
         Engine engine = engine(10);
         engine.ensureSession(1_000L);
-        engine.session().pause(1_100L, PauseReason.IDLE);
+        engine.session().pause(1_100L, Pause.IDLE);
         engine.startCustom("Raid", 1_200L);
-        SavedState saved = new Gson().fromJson(new Gson().toJson(engine.savedState()), SavedState.class);
+        Save saved = new Gson().fromJson(new Gson().toJson(engine.savedState()), Save.class);
 
         Engine restored = engine(10);
         restored.restore(saved, SafeMath.now());
         restored.finishCustom(1_300L);
 
-        assertEquals(PauseReason.IDLE, restored.freePlay().pauseReason());
-        restored.resume(1_400L, PauseReason.IDLE, PauseReason.RECOVERY);
+        assertEquals(Pause.IDLE, restored.freePlay().pauseReason());
+        restored.resume(1_400L, Pause.IDLE, Pause.RECOVERY);
         assertFalse(restored.freePlay().paused);
     }
 
@@ -167,14 +167,14 @@ public class SessionOwnershipTest
         engine.startCustom("Raid", 2_000L);
         String customId = engine.session().id();
 
-        SavedState saved = new Gson().fromJson(new Gson().toJson(engine.savedState()), SavedState.class);
+        Save saved = new Gson().fromJson(new Gson().toJson(engine.savedState()), Save.class);
         Engine restored = engine(10);
         restored.restore(saved, SafeMath.now());
 
         assertEquals(generalId, restored.freePlay().id());
         assertEquals(customId, restored.session().id());
         assertTrue(restored.customActive());
-        assertEquals(PauseReason.RECOVERY, restored.session().pauseReason());
+        assertEquals(Pause.RECOVERY, restored.session().pauseReason());
         assertTrue(restored.freePlay().paused);
     }
 
@@ -186,9 +186,9 @@ public class SessionOwnershipTest
         String generalId = engine.freePlay().id();
         engine.togglePause(2_000L);
         engine.pauseForLifecycle(3_000L);
-        engine.resume(4_000L, PauseReason.LIFECYCLE);
+        engine.resume(4_000L, Pause.LIFECYCLE);
         assertTrue(engine.session().paused);
-        engine.resume(6_000L, PauseReason.IDLE, PauseReason.RECOVERY);
+        engine.resume(6_000L, Pause.IDLE, Pause.RECOVERY);
         assertTrue("a manual pause waits for Resume", engine.session().paused);
 
         engine.startCustom("First", 7_000L);
@@ -201,7 +201,7 @@ public class SessionOwnershipTest
         assertEquals(generalId, engine.freePlay().id());
         assertEquals(generalId, engine.session().id());
         assertEquals("all three finished trips stay owned beyond the old cap", 3, engine.history().size());
-        assertEquals(PauseReason.MANUAL, engine.freePlay().pauseReason());
+        assertEquals(Pause.MANUAL, engine.freePlay().pauseReason());
     }
 
     private static Snapshot snapshot(long coins)

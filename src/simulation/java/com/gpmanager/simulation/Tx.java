@@ -9,19 +9,19 @@ public final class Tx
     {
     }
 
-    public static Transaction of(long at, TransactionType type, Context context, String note,
+    public static Transaction of(long at, Kind type, Context context, String note,
         boolean counted, List<Flow> flows)
     {
         return of(at, null, type, context, note, "General", counted, flows);
     }
 
-    public static Transaction of(long at, Long activeElapsedMillis, TransactionType type,
+    public static Transaction of(long at, Long activeElapsedMillis, Kind type,
         Context context, String note, boolean counted, List<Flow> flows)
     {
         return of(at, activeElapsedMillis, type, context, note, "General", counted, flows);
     }
 
-    public static Transaction of(long at, Long activeElapsedMillis, TransactionType type,
+    public static Transaction of(long at, Long activeElapsedMillis, Kind type,
         Context context, String note, String activityName, boolean counted, List<Flow> flows)
     {
         return new Transaction(at, type, context, note, activityName, counted, flows,

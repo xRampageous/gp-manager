@@ -61,7 +61,7 @@ public class GpManagerEngineTest
         Transaction transfer = settle(engine, snapshot(995, 2_000L), now + 600L);
 
         assertNotNull(transfer);
-        assertEquals(TransactionType.TRANSFER, transfer.type());
+        assertEquals(Kind.TRANSFER, transfer.type());
         assertFalse(transfer.counts());
         assertEquals(0L, engine.metrics(now + 2_400L).net);
 
@@ -70,7 +70,7 @@ public class GpManagerEngineTest
             engine,
             snapshot(995, 1_900L),
             now + 3_000L);
-        assertEquals(TransactionType.CONSUMPTION, consumption.type());
+        assertEquals(Kind.CONSUMPTION, consumption.type());
         assertEquals(-100L, consumption.net());
 
         engine.markLoot(
@@ -88,7 +88,7 @@ public class GpManagerEngineTest
             new Snapshot(lootValues),
             now + 5_400L);
 
-        assertEquals(TransactionType.LOOT, loot.type());
+        assertEquals(Kind.LOOT, loot.type());
         assertEquals(200L, loot.net());
         assertEquals("Loot from Goblin", loot.note());
 
@@ -117,7 +117,7 @@ public class GpManagerEngineTest
 
         engine.markDirty();
         Transaction cost = settle(engine, FixtureReads.empty(), now + 3_000L);
-        assertEquals(TransactionType.CONSUMPTION, cost.type());
+        assertEquals(Kind.CONSUMPTION, cost.type());
         assertEquals(-100L, cost.net());
     }
 
@@ -127,7 +127,7 @@ public class GpManagerEngineTest
         GpManagerConfig config = new GpManagerConfig() {
             @Override public int stabilizationTicks() { return 1; }
         };
-        Valuation service = ModelProbe.valuation(config, id -> null, id -> 75);
+        Prices service = ModelProbe.valuation(config, id -> null, id -> 75);
         Engine engine = new Engine(service, new TransactionClassifier(), config);
         long settleAt = 20_600L;
         engine.ensureSession(20_000L);
@@ -139,7 +139,7 @@ public class GpManagerEngineTest
 
         assertNotNull(transaction);
         assertEquals(150L, transaction.flows().get(0).value);
-        assertEquals(PriceSource.GRAND_EXCHANGE, transaction.flows().get(0).source());
+        assertEquals(Quote.GRAND_EXCHANGE, transaction.flows().get(0).source());
         assertEquals(settleAt, transaction.flows().get(0).pricedAt());
     }
 
@@ -171,7 +171,7 @@ public class GpManagerEngineTest
             now + 1_800L);
 
         assertNotNull(transaction);
-        assertEquals(TransactionType.LOOT, transaction.type());
+        assertEquals(Kind.LOOT, transaction.type());
         assertEquals(31L, transaction.net());
         assertEquals(1, transaction.flows().size());
         assertEquals(526, transaction.flows().get(0).item);
@@ -220,7 +220,7 @@ public class GpManagerEngineTest
         engine.ensureSession(now);
         engine.setBaseline(snapshot(12934, 100L));
         assertTrue(engine.markChargeLoad(
-            ChargeCheck.ChargedItem.BLOWPIPE, 12934, "Zulrah's scales", null, 8));
+            Charges.Charge.BLOWPIPE, 12934, "Zulrah's scales", null, 8));
 
         // The bank's hard evidence is stronger than the narrow Use-on-item intent.
         engine.markContext(Context.TRANSFER, 8, "Bank transfer");
@@ -228,7 +228,7 @@ public class GpManagerEngineTest
         Transaction transfer = settle(engine, snapshot(12934, 50L), now + 600L);
 
         assertNotNull(transfer);
-        assertEquals(TransactionType.TRANSFER, transfer.type());
+        assertEquals(Kind.TRANSFER, transfer.type());
         assertEquals("Bank transfer", transfer.note());
         assertEquals(1, engine.session().transactions().size());
         assertEquals(-5_000L, engine.session().transactions().get(0).net());
@@ -258,13 +258,13 @@ public class GpManagerEngineTest
         engine.ensureSession(now);
         engine.setBaseline(snapshot(12934, 100L));
         assertTrue(engine.markChargeLoad(
-            ChargeCheck.ChargedItem.BLOWPIPE, 12934, "Zulrah's scales",
+            Charges.Charge.BLOWPIPE, 12934, "Zulrah's scales",
             "149:0:9764864:12934:BLOWPIPE", 8));
 
         engine.markDirty();
         Transaction load = settle(engine, snapshot(12934, 50L), now + 600L);
 
-        assertEquals("a validated load moves value, never a cost", TransactionType.TRANSFER, load.type());
+        assertEquals("a validated load moves value, never a cost", Kind.TRANSFER, load.type());
         assertFalse(load.counts());
         assertEquals("Charge load transfer", load.note());
         assertEquals(-5_000L, load.autoNet());
@@ -272,7 +272,7 @@ public class GpManagerEngineTest
         assertEquals(0L, engine.metrics(now + 3_000L).net);
         assertEquals(1, load.flows().size());
         assertFalse(new com.google.gson.Gson().toJson(load).contains("chargeLoadReviewProvenance"));
-        assertEquals(ActionKind.CHARGE_LOAD_AMBIGUOUS, load.action());
+        assertEquals(Verb.CHARGE_LOAD_AMBIGUOUS, load.action());
     }
 
     @Test
@@ -287,7 +287,7 @@ public class GpManagerEngineTest
         engine.markDirty();
         Transaction transaction = settle(engine, snapshot(995, 200L), now + 600L);
 
-        assertEquals(TransactionType.GAIN, transaction.type());
+        assertEquals(Kind.GAIN, transaction.type());
         assertEquals(Context.GENERIC, transaction.context());
         assertEquals("", transaction.note());
     }
@@ -304,7 +304,7 @@ public class GpManagerEngineTest
         engine.markDirty();
         Transaction transaction = settle(engine, snapshot(526, 5L), now + 600L);
 
-        assertEquals(TransactionType.GAIN, transaction.type());
+        assertEquals(Kind.GAIN, transaction.type());
         assertEquals(Context.GENERIC, transaction.context());
         assertEquals("", transaction.note());
     }
@@ -317,7 +317,7 @@ public class GpManagerEngineTest
             @Override public int stabilizationTicks() { return 2; }
         };
         FlowValuator unpricedValuator = deltas -> Collections.singletonList(
-            new Flow(1942, "Potato", deltas.get(1942), 0, 0, PriceSource.UNPRICED));
+            new Flow(1942, "Potato", deltas.get(1942), 0, 0, Quote.UNPRICED));
         Engine engine = new Engine(
             unpricedValuator, new TransactionClassifier(), config);
         long now = 48_000L;
@@ -328,9 +328,9 @@ public class GpManagerEngineTest
         Transaction transaction = settle(engine, snapshot(1942, 1L), now + 600L);
 
         assertNotNull(transaction);
-        assertEquals(TransactionType.GAIN, transaction.type());
+        assertEquals(Kind.GAIN, transaction.type());
         assertEquals(1L, transaction.flows().get(0).quantity);
-        assertEquals(PriceSource.UNPRICED, transaction.flows().get(0).source());
+        assertEquals(Quote.UNPRICED, transaction.flows().get(0).source());
     }
 
     @Test
@@ -340,12 +340,12 @@ public class GpManagerEngineTest
         engine.ensureSession(1_000L);
 
         engine.pauseForLifecycle(2_000L);
-        engine.resume(12_000L, PauseReason.LIFECYCLE);
+        engine.resume(12_000L, Pause.LIFECYCLE);
         assertEquals(2_000L, engine.metrics(13_000L).elapsed);
 
         engine.togglePause(14_000L);
         engine.pauseForLifecycle(15_000L);
-        engine.resume(25_000L, PauseReason.LIFECYCLE);
+        engine.resume(25_000L, Pause.LIFECYCLE);
         assertTrue(engine.metrics(26_000L).paused);
     }
 
@@ -358,12 +358,12 @@ public class GpManagerEngineTest
         engine.setBaseline(FixtureReads.empty());
 
         // Normal gameplay calls this check even when there was no lifecycle pause.
-        engine.resume(now + 100L, PauseReason.LIFECYCLE);
+        engine.resume(now + 100L, Pause.LIFECYCLE);
         engine.markDirty();
         Transaction gain = settle(engine, snapshot(1942, 1L), now + 600L);
 
         assertNotNull(gain);
-        assertEquals(TransactionType.GAIN, gain.type());
+        assertEquals(Kind.GAIN, gain.type());
     }
 
     @Test
@@ -372,17 +372,17 @@ public class GpManagerEngineTest
         Engine engine = engine();
         engine.ensureSession(1_000L);
 
-        engine.session().pause(2_000L, PauseReason.IDLE);
+        engine.session().pause(2_000L, Pause.IDLE);
         assertTrue(engine.isIdlePaused());
         assertTrue(engine.metrics(3_000L).paused);
 
         engine.pauseForLifecycle(4_000L);
-        engine.resume(14_000L, PauseReason.LIFECYCLE);
+        engine.resume(14_000L, Pause.LIFECYCLE);
 
         assertTrue(engine.isIdlePaused());
         assertTrue(engine.metrics(15_000L).paused);
 
-        engine.resume(16_000L, PauseReason.IDLE);
+        engine.resume(16_000L, Pause.IDLE);
         assertFalse(engine.isIdlePaused());
         assertFalse(engine.metrics(17_000L).paused);
     }
@@ -408,7 +408,7 @@ public class GpManagerEngineTest
 
         engine.markDirty();
         Transaction bones = settle(engine, snapshot(526, 1L), now + 7_000L);
-        assertEquals(TransactionType.LOOT, bones.type());
+        assertEquals(Kind.LOOT, bones.type());
         assertEquals("Goblin", bones.activityName());
 
         Map<Integer, Long> allLoot = new HashMap<>();
@@ -416,7 +416,7 @@ public class GpManagerEngineTest
         allLoot.put(555, 6L);
         engine.markDirty();
         Transaction runes = settle(engine, new Snapshot(allLoot), now + 10_000L);
-        assertEquals(TransactionType.LOOT, runes.type());
+        assertEquals(Kind.LOOT, runes.type());
         assertEquals("Goblin", runes.activityName());
 
     }
@@ -466,7 +466,7 @@ public class GpManagerEngineTest
         engine.markDirty();
         Transaction loot = settle(engine, snapshot(526, 1L), now + 1_200L);
 
-        assertEquals(TransactionType.PK_LOOT, loot.type());
+        assertEquals(Kind.PK_LOOT, loot.type());
         assertEquals(Confidence.CONFIRMED, loot.confidence());
         assertFalse(loot.encounterId().isEmpty());
         assertEquals(1, engine.session().pk().kills);
@@ -504,7 +504,7 @@ public class GpManagerEngineTest
         engine.markDirty();
         Transaction transaction = settle(engine, new Snapshot(after), now + 600L);
 
-        assertEquals(TransactionType.UNCERTAIN, transaction.type());
+        assertEquals(Kind.UNCERTAIN, transaction.type());
         assertEquals(Confidence.UNCERTAIN, transaction.confidence());
         assertFalse(transaction.counts());
         assertEquals(0L, engine.metrics(now + 3_000L).net);
@@ -523,7 +523,7 @@ public class GpManagerEngineTest
         engine.markDirty();
         Transaction loss = settle(engine, FixtureReads.empty(), now + 1_200L);
 
-        assertEquals(TransactionType.PK_DEATH_LOSS, loss.type());
+        assertEquals(Kind.PK_DEATH_LOSS, loss.type());
         assertEquals(Confidence.CONFIRMED, loss.confidence());
         assertEquals(-100L, loss.net());
         assertEquals(1, engine.session().pk().deaths);

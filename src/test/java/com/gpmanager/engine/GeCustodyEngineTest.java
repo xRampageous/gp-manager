@@ -44,7 +44,7 @@ public class GeCustodyEngineTest
     {
         final int[] quote;
         final Engine engine;
-        final OfferSlots ledger = new OfferSlots();
+        final Slots ledger = new Slots();
         long now = T0;
         Map<Integer, Long> inventory = new HashMap<>();
 
@@ -57,12 +57,12 @@ public class GeCustodyEngineTest
             engine.setBaseline(new Snapshot(inventory));
         }
 
-        OfferSlots.Transition offer(int slot, GrandExchangeOfferState state, int item, int total,
+        Slots.Transition offer(int slot, GrandExchangeOfferState state, int item, int total,
             int traded, int price, int spent)
         {
             now += 600L;
-            OfferSlots.Transition transition = ledger.observe(
-                new OfferSlots.Slot(slot, state, item, total, traded, price, spent)).orElse(null);
+            Slots.Transition transition = ledger.observe(
+                new Slots.Slot(slot, state, item, total, traded, price, spent)).orElse(null);
             if (transition != null)
             {
                 engine.noteGeOffer(transition, name(transition.current.item), now);
@@ -93,10 +93,10 @@ public class GeCustodyEngineTest
         void gain(int item, long quantity, long value, long at)
         {
             engine.session().addTransaction(new Transaction(at,
-                TransactionType.GAIN, Context.GENERIC, "", "Loot", true,
+                Kind.GAIN, Context.GENERIC, "", "Loot", true,
                 Collections.singletonList(new Flow(item, name(item), quantity,
                     (int) (quantity > 0L ? value / quantity : 0L), value,
-                    PriceSource.GRAND_EXCHANGE)),
+                    Quote.GRAND_EXCHANGE)),
                 Confidence.CONFIRMED, "", null), 500, false);
         }
 
@@ -137,7 +137,7 @@ public class GeCustodyEngineTest
             for (Transaction transaction : transactions())
             {
                 if (!transaction.counts()
-                    && transaction.original() == TransactionType.UNCERTAIN)
+                    && transaction.original() == Kind.UNCERTAIN)
                 {
                     out.add(transaction);
                 }
@@ -253,7 +253,7 @@ public class GeCustodyEngineTest
             assertEquals("only genuine earlier law basis supports the owner's -1.2k total",
                 earlierAcquisition ? -1_200L : -800L, h.net());
             assertEquals("sale proceeds never become ordinary Gains", 0L,
-                LiveSnapshot.capture(h.engine, h.now, null).income);
+                Live.capture(h.engine, h.now, null).income);
         }
     }
 
@@ -268,7 +268,7 @@ public class GeCustodyEngineTest
         Transaction placement = h.settle(with(h.inventory, RUNE, 0L));
         assertNotNull(placement);
         assertEquals("placement principal is a custody transfer",
-            TransactionType.TRANSFER, placement.type());
+            Kind.TRANSFER, placement.type());
         assertFalse(placement.counts());
         assertEquals("pending SELL must not change canonical Net", 0L, h.net());
         assertEquals(1, h.engine.exchange.records().size());
@@ -281,7 +281,7 @@ public class GeCustodyEngineTest
         h.offer(1, BUYING, LOGS, 100, 0, 7, 0);
         Transaction reserve = h.settle(with(h.inventory, COINS, 100_000L - 700L));
         assertNotNull(reserve);
-        assertEquals(TransactionType.TRANSFER, reserve.type());
+        assertEquals(Kind.TRANSFER, reserve.type());
         assertFalse(reserve.counts());
         assertEquals("pending BUY reserve must not change canonical Net", 0L, h.net());
     }
@@ -317,7 +317,7 @@ public class GeCustodyEngineTest
 
         assertNotNull(pickup);
         assertFalse("another item's gain is not this offer's cancellation return",
-            pickup.type() == TransactionType.TRANSFER);
+            pickup.type() == Kind.TRANSFER);
     }
 
     // ---- SELL realization ----------------------------------------------------------------
@@ -336,7 +336,7 @@ public class GeCustodyEngineTest
         Transaction settlement = h.settle(with(h.inventory, COINS, 100_070L));
 
         assertNotNull(settlement);
-        assertEquals(TransactionType.TRADE, settlement.type());
+        assertEquals(Kind.TRADE, settlement.type());
         assertTrue(settlement.counts());
         assertEquals("known basis consumed at the pooled value", -60L, flow(settlement, RUNE));
         assertEquals("observed cash settlement", 70L, flow(settlement, COINS));
@@ -516,7 +516,7 @@ public class GeCustodyEngineTest
         h.quote[0] = 60;
         Transaction settlement = h.settle(with(h.inventory, LOGS, 10L));
         assertNotNull(settlement);
-        assertEquals(TransactionType.TRADE, settlement.type());
+        assertEquals(Kind.TRADE, settlement.type());
         assertEquals("the asset value is the exact spend", 480L, flow(settlement, LOGS));
         assertEquals("exact execution spend", -480L, flow(settlement, COINS));
         assertEquals("a NEW BUY is Net-neutral", 0L, h.net());
@@ -618,12 +618,12 @@ public class GeCustodyEngineTest
         h.engine.setBaseline(new Snapshot(h.inventory));
 
         h.offer(0, SELLING, RUNE, 100, 0, 7, 0);
-        h.engine.noteConsume(ItemID.SHARK, 18, false, ActionKind.EAT, null);
+        h.engine.noteConsume(ItemID.SHARK, 18, false, Verb.EAT, null);
         Transaction settle = h.settle(with(h.inventory, RUNE, 0L, ItemID.SHARK, 0L));
 
         assertNotNull(settle);
         assertEquals("the shark keeps its own supply classification",
-            TransactionType.CONSUMPTION, settle.type());
+            Kind.CONSUMPTION, settle.type());
         assertEquals(-6L, flow(settle, ItemID.SHARK));
         assertEquals("the rune loss never appears as a supply",
             0L, flow(settle, RUNE));
@@ -673,11 +673,11 @@ public class GeCustodyEngineTest
         h.engine.setBaseline(new Snapshot(h.inventory));
 
         h.offer(0, SELLING, RUNE, 5, 0, 7, 0);
-        h.engine.noteConsume(RUNE, 18, false, ActionKind.CAST, null);
+        h.engine.noteConsume(RUNE, 18, false, Verb.CAST, null);
         Transaction cast = h.settle(with(h.inventory, RUNE, 9L));
 
         assertNotNull(cast);
-        assertEquals(TransactionType.CONSUMPTION, cast.type());
+        assertEquals(Kind.CONSUMPTION, cast.type());
         assertEquals("Cast", Semantics.verbOf(cast));
         assertEquals(-6L, h.net());
     }
@@ -697,7 +697,7 @@ public class GeCustodyEngineTest
         h.offer(0, SOLD, RUNE, 10, 10, 7, 70);
         h.offer(0, EMPTY, 0, 0, 0, 0, 0);
 
-        h.now += GeCustodyLedger.UNOBSERVED_GRACE + 60_000L;
+        h.now += 10 * 60 * 1000 + 60_000L;
         // An unrelated bank transfer still runs custody maintenance.
         h.engine.markContext(Context.TRANSFER, 6, "Bank transfer");
         h.settle(with(h.inventory, COINS, 99_000L));
@@ -727,7 +727,7 @@ public class GeCustodyEngineTest
         assertEquals("nothing is handed to Review yet", 0, h.reviews().size());
         assertEquals("the new offer is a fresh identity beside the waiting sale", 2,
             h.engine.exchange.records().size());
-        h.engine.tickGe(h.now + GeCustodyLedger.UNOBSERVED_GRACE + 1_000L);
+        h.engine.tickGe(h.now + 10 * 60 * 1000 + 1_000L);
         assertEquals("coins never seen: they went to the bank and the sale settles from its offer",
             0, h.reviews().size());
         assertEquals("the waiting sale settled; the new offer stays open", 1, h.engine.exchange.records().stream()
@@ -772,10 +772,10 @@ public class GeCustodyEngineTest
         h.offer(0, SELLING, RUNE, 5, 0, 7, 0);
         h.settle(with(h.inventory, RUNE, 5L));
         // Spent placement evidence cannot own a later unrelated same-item loss.
-        h.now += GeCustodyLedger.PLACEMENT_WINDOW_MILLIS + 1_000L;
+        h.now += 90000 + 1_000L;
         Transaction later = h.settle(with(h.inventory, RUNE, 4L));
         assertNotNull(later);
-        assertEquals(TransactionType.CONSUMPTION, later.type());
+        assertEquals(Kind.CONSUMPTION, later.type());
         assertEquals(-6L, h.net());
     }
 
@@ -837,7 +837,7 @@ public class GeCustodyEngineTest
         assertEquals(0, h.reviews().size());
         assertEquals(0L, h.net());
         assertTrue("the settled purchase is in Recent",
-            LiveSnapshot.capture(h.engine, h.now, null).recent.stream().anyMatch(row -> row.item == LOGS));
+            Live.capture(h.engine, h.now, null).recent.stream().anyMatch(row -> row.item == LOGS));
     }
 
     @Test
@@ -851,10 +851,10 @@ public class GeCustodyEngineTest
 
         h.engine.noteGeBanked(LOGS, name(LOGS), h.now);
         assertTrue("the first banked purchase is in Recent",
-            LiveSnapshot.capture(h.engine, h.now, null).recent.stream().anyMatch(row -> row.item == LOGS));
+            Live.capture(h.engine, h.now, null).recent.stream().anyMatch(row -> row.item == LOGS));
         h.engine.noteGeBanked(RUNE, name(RUNE), h.now);
         assertTrue("the second banked purchase is in Recent",
-            LiveSnapshot.capture(h.engine, h.now, null).recent.stream().anyMatch(row -> row.item == RUNE));
+            Live.capture(h.engine, h.now, null).recent.stream().anyMatch(row -> row.item == RUNE));
     }
 
     @Test
@@ -888,11 +888,11 @@ public class GeCustodyEngineTest
         h.offer(0, BOUGHT, ItemID.SHARK, 10, 10, 48, 480);
         h.engine.noteGeBanked(ItemID.SHARK, name(ItemID.SHARK), h.now);
 
-        var recent = LiveSnapshot.capture(h.engine, h.now, null).recent.stream()
+        var recent = Live.capture(h.engine, h.now, null).recent.stream()
             .filter(row -> row.market && row.item == ItemID.SHARK).collect(Collectors.toList());
         assertEquals(1, recent.size());
         assertEquals(20L, recent.get(0).quantity);
-        var ledger = LedgerData.capture(h.engine, h.now, LedgerData.Entry.current());
+        var ledger = Ledger.capture(h.engine, h.now, Ledger.Entry.current());
         assertEquals(1, ledger.market.groups.stream()
             .filter(group -> group.market && group.item == ItemID.SHARK).count());
     }
@@ -915,13 +915,13 @@ public class GeCustodyEngineTest
         h.offer(0, SOLD, RUNE, 10, 10, 7, 70);
         h.settle(with(h.inventory, COINS, 100_140L));
 
-        var recent = LiveSnapshot.capture(h.engine, h.now, null).recent.stream()
+        var recent = Live.capture(h.engine, h.now, null).recent.stream()
             .filter(row -> row.market && row.item == RUNE).collect(Collectors.toList());
         assertEquals(1, recent.size());
         assertEquals(20L, recent.get(0).quantity);
         assertEquals(140L, recent.get(0).value);
         assertEquals(0L, recent.get(0).marketResult);
-        var ledger = LedgerData.capture(h.engine, h.now, LedgerData.Entry.current());
+        var ledger = Ledger.capture(h.engine, h.now, Ledger.Entry.current());
         assertEquals(1, ledger.market.groups.stream()
             .filter(group -> group.market && group.item == RUNE).count());
     }
@@ -941,7 +941,7 @@ public class GeCustodyEngineTest
 
         assertEquals(2, h.counted().size());
         assertTrue("the new purchase is in Recent",
-            LiveSnapshot.capture(h.engine, h.now, null).recent.stream().anyMatch(row -> row.item == LOGS));
+            Live.capture(h.engine, h.now, null).recent.stream().anyMatch(row -> row.item == LOGS));
     }
 
     @Test
@@ -958,7 +958,7 @@ public class GeCustodyEngineTest
         assertEquals(1, h.counted().size());
         assertEquals(0, h.reviews().size());
         assertTrue("the banked purchase is in Recent",
-            LiveSnapshot.capture(h.engine, h.now, null).recent.stream().anyMatch(row -> row.item == LOGS));
+            Live.capture(h.engine, h.now, null).recent.stream().anyMatch(row -> row.item == LOGS));
     }
 
     @Test
@@ -1033,8 +1033,8 @@ public class GeCustodyEngineTest
             {
                 int id = delta.getKey();
                 int unit = id == COINS ? 1 : quote[0];
-                PriceSource source = id == COINS ? PriceSource.FACE_VALUE
-                    : unit > 0 ? PriceSource.GRAND_EXCHANGE : PriceSource.UNPRICED;
+                Quote source = id == COINS ? Quote.FACE_VALUE
+                    : unit > 0 ? Quote.GRAND_EXCHANGE : Quote.UNPRICED;
                 flows.add(new Flow(id, name(id), delta.getValue(), unit, delta.getValue() * unit,
                     source));
             }
@@ -1081,11 +1081,11 @@ public class GeCustodyEngineTest
         Harness h=new Harness(1016);h.offer(3,BUYING,LOGS,200,0,1054,0);
         h.offer(3,BUYING,LOGS,200,156,1054,158496);h.engine.noteGeCollect(h.now);h.engine.markContext(Context.MARKET,10,GameData.msg("geCollect"));
         var purchase=h.settle(with(h.inventory,LOGS,156L));
-        Transaction old=new Transaction(purchase.timestamp+600,TransactionType.UNCERTAIN,Context.MARKET,
-            GameData.msg("geCollect"),"Trading",false,List.of(new Flow(COINS,"Coins",5928,1,5928,PriceSource.FACE_VALUE)),
+        Transaction old=new Transaction(purchase.timestamp+600,Kind.UNCERTAIN,Context.MARKET,
+            GameData.msg("geCollect"),"Trading",false,List.of(new Flow(COINS,"Coins",5928,1,5928,Quote.FACE_VALUE)),
             Confidence.UNCERTAIN,GameData.msg("geMovement"),null);
         h.engine.session().addTransaction(old,2000,false);
-        h.engine.recheck();assertEquals(TransactionType.UNCERTAIN,old.type());
+        h.engine.recheck();assertEquals(Kind.UNCERTAIN,old.type());
     }
 
     @Test public void bankPaidFinishedBuyClaimsChangeWhenTheItemWentToTheBank() {
@@ -1136,7 +1136,7 @@ public class GeCustodyEngineTest
         // id, so the confirmed lifecycle was recorded with no name; a later fill knew the item.
         h.now += 600L;
         var placed = h.ledger.observe(
-            new OfferSlots.Slot(0, BUYING, NARDAH, 10, 0, 9_720, 0)).orElseThrow();
+            new Slots.Slot(0, BUYING, NARDAH, 10, 0, 9_720, 0)).orElseThrow();
         h.engine.noteGeOffer(placed, "", h.now);
         h.offer(0, BOUGHT, NARDAH, 10, 10, 9_720, 97_200);
 
@@ -1154,7 +1154,7 @@ public class GeCustodyEngineTest
     public void aLoginSeedNamesItsRecordsFromTheResolver()
     {
         Harness h = new Harness(9_720);
-        h.engine.seedGeSlots(Map.of(0, new OfferSlots.Slot(0, BUYING, NARDAH, 10, 0, 9_720, 0)),
+        h.engine.seedGeSlots(Map.of(0, new Slots.Slot(0, BUYING, NARDAH, 10, 0, 9_720, 0)),
             h.now, GeCustodyEngineTest::name);
 
         assertEquals("a seeded lifecycle carries its resolved name", name(NARDAH),
@@ -1165,11 +1165,11 @@ public class GeCustodyEngineTest
     public void aRelogSeedHealsAPersistedBlankRecordedName()
     {
         Harness h = new Harness(9_720);
-        h.engine.seedGeSlots(Map.of(0, new OfferSlots.Slot(0, BUYING, NARDAH, 10, 0, 9_720, 0)),
+        h.engine.seedGeSlots(Map.of(0, new Slots.Slot(0, BUYING, NARDAH, 10, 0, 9_720, 0)),
             h.now, id -> "");
         assertEquals("", h.engine.exchange.records().get(0).itemName);
 
-        h.engine.seedGeSlots(Map.of(0, new OfferSlots.Slot(0, BUYING, NARDAH, 10, 0, 9_720, 0)),
+        h.engine.seedGeSlots(Map.of(0, new Slots.Slot(0, BUYING, NARDAH, 10, 0, 9_720, 0)),
             h.now + 5_000L, GeCustodyEngineTest::name);
 
         assertEquals("a relog seed heals the persisted blank name", name(NARDAH),
@@ -1180,13 +1180,13 @@ public class GeCustodyEngineTest
     public void aRelogSeedHealsABlankRecordWhoseSlotCameBackEmpty()
     {
         Harness h = new Harness(9_720);
-        h.engine.seedGeSlots(Map.of(0, new OfferSlots.Slot(0, BUYING, NARDAH, 10, 0, 9_720, 0)),
+        h.engine.seedGeSlots(Map.of(0, new Slots.Slot(0, BUYING, NARDAH, 10, 0, 9_720, 0)),
             h.now, id -> "");
         assertEquals("", h.engine.exchange.records().get(0).itemName);
 
         // The offer completed while logged out: the relog seed sees the slot EMPTY, and the
         // resolver still names the lifecycle it clears.
-        h.engine.seedGeSlots(Map.of(0, new OfferSlots.Slot(0, EMPTY, 0, 0, 0, 0, 0)),
+        h.engine.seedGeSlots(Map.of(0, new Slots.Slot(0, EMPTY, 0, 0, 0, 0, 0)),
             h.now + 5_000L, GeCustodyEngineTest::name);
 
         assertEquals("the clearing relog seed heals the blank name", name(NARDAH),
@@ -1200,7 +1200,7 @@ public class GeCustodyEngineTest
         h.offer(0, BUYING, LOGS, 10, 0, 48, 0);
         h.now += 600L;
         var transition = h.ledger.observe(
-            new OfferSlots.Slot(0, BOUGHT, LOGS, 10, 10, 48, 480)).orElseThrow();
+            new Slots.Slot(0, BOUGHT, LOGS, 10, 10, 48, 480)).orElseThrow();
         h.engine.noteGeOffer(transition, "Wrong name", h.now);
 
         h.engine.noteGeBanked(LOGS, name(LOGS), h.now);
@@ -1215,15 +1215,15 @@ public class GeCustodyEngineTest
         Harness h = new Harness(48);
         h.now += 600L;
         var placed = h.ledger.observe(
-            new OfferSlots.Slot(0, BUYING, LOGS, 10, 0, 48, 0)).orElseThrow();
+            new Slots.Slot(0, BUYING, LOGS, 10, 0, 48, 0)).orElseThrow();
         h.engine.noteGeOffer(placed, "", h.now);
         h.now += 600L;
         var filled = h.ledger.observe(
-            new OfferSlots.Slot(0, BOUGHT, LOGS, 10, 10, 48, 480)).orElseThrow();
+            new Slots.Slot(0, BOUGHT, LOGS, 10, 10, 48, 480)).orElseThrow();
         h.engine.noteGeOffer(filled, "", h.now);
         h.now += 600L;
         var cleared = h.ledger.observe(
-            new OfferSlots.Slot(0, EMPTY, 0, 0, 0, 0, 0)).orElseThrow();
+            new Slots.Slot(0, EMPTY, 0, 0, 0, 0, 0)).orElseThrow();
         h.engine.noteGeOffer(cleared, name(LOGS), h.now);
 
         h.engine.noteGeBanked(LOGS, name(LOGS), h.now);
@@ -1242,11 +1242,11 @@ public class GeCustodyEngineTest
         // itself.
         h.now += 600L;
         var placed = h.ledger.observe(
-            new OfferSlots.Slot(0, BUYING, LOGS, 10, 0, 48, 0)).orElseThrow();
+            new Slots.Slot(0, BUYING, LOGS, 10, 0, 48, 0)).orElseThrow();
         h.engine.noteGeOffer(placed, "", h.now);
         h.now += 600L;
         var filled = h.ledger.observe(
-            new OfferSlots.Slot(0, BOUGHT, LOGS, 10, 10, 48, 480)).orElseThrow();
+            new Slots.Slot(0, BOUGHT, LOGS, 10, 10, 48, 480)).orElseThrow();
         h.engine.noteGeOffer(filled, "", h.now);
 
         h.engine.noteGeBanked(LOGS, name(LOGS), h.now);

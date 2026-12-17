@@ -14,7 +14,7 @@ public class ChargeReconciliationWindowTest
     @Test
     public void clearingATargetKeepsTheReceiptBoundHonest()
     {
-        ChargeEstimateJournal journal = new ChargeEstimateJournal();
+        ChargeJournal journal = new ChargeJournal();
         for (int i = 0; i < 512; i++)
         {
             journal.record("s1", "slot", "tx" + i, 1, 1L);
@@ -31,7 +31,7 @@ public class ChargeReconciliationWindowTest
     @Test
     public void evictedReceiptsKeepTheirWindowOverlapUntilCleared()
     {
-        ChargeEstimateJournal journal = new ChargeEstimateJournal();
+        ChargeJournal journal = new ChargeJournal();
         for (int i = 0; i < 512 + 3; i++)
         {
             journal.record("s1", "slot", "tx" + i, 1, 2L);
@@ -51,8 +51,8 @@ public class ChargeReconciliationWindowTest
         Transaction second = estimate(engine, T0 + 2L);
         Transaction third = estimate(engine, T0 + 3L);
 
-        ChargeDelta delta = new ChargeDelta(ChargeCheck.ChargedItem.TRIDENT_SEAS,
-            Collections.singletonList(new ChargeDelta.ComponentDelta(ItemID.DEATHRUNE, -1L)), ChargeDelta.CheckResult.SPEND);
+        Delta delta = new Delta(Charges.Charge.TRIDENT_SEAS,
+            Collections.singletonList(new Delta.ComponentDelta(ItemID.DEATHRUNE, -1L)), Delta.Check.SPEND);
         Transaction measured = engine.bookChargeSpend(delta, "Trident of the seas",
             Collections.singletonList(flow(ItemID.DEATHRUNE, "Death rune", -1L, 100)), T0 + 4L, "slot-a");
 
@@ -86,13 +86,13 @@ public class ChargeReconciliationWindowTest
 
     private static Transaction estimate(Engine engine, long at)
     {
-        return engine.bookEstimatedCharge("slot-a", "seas", ActionKind.CAST,
+        return engine.bookEstimatedCharge("slot-a", "seas", Verb.CAST,
             Collections.singletonList(flow(ItemID.DEATHRUNE, "Death rune", -1L, 100)), at);
     }
 
     private static Flow flow(int id, String name, long quantity, int unit)
     {
-        return new Flow(id, name, quantity, unit, quantity * unit, PriceSource.GRAND_EXCHANGE);
+        return new Flow(id, name, quantity, unit, quantity * unit, Quote.GRAND_EXCHANGE);
     }
 
     private static Engine engine()

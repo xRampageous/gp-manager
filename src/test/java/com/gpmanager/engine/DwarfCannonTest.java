@@ -72,7 +72,7 @@ public class DwarfCannonTest
         Transaction load = settle(engine, snapshot(false, 70L), 6_000L);
         assertEquals("Loaded into the cannon", load.note());
         assertEquals(-6_000L, engine.metrics(10_000L).net);
-        assertEquals("the balls are a supply, not an item loss", ActionKind.SUPPLIES,
+        assertEquals("the balls are a supply, not an item loss", Verb.SUPPLIES,
             load.action());
         assertEquals(CostKind.SUPPLIES, CostKind.of(load, load.flows().get(0)));
 
@@ -93,7 +93,7 @@ public class DwarfCannonTest
 
         Transaction loss = settle(engine, snapshot(true, 55L), 2_000L);
         assertEquals("", loss.note());
-        assertEquals(ActionKind.SUPPLIES, loss.action());
+        assertEquals(Verb.SUPPLIES, loss.action());
         assertEquals(CostKind.SUPPLIES, CostKind.of(loss, loss.flows().get(0)));
     }
 
@@ -105,7 +105,7 @@ public class DwarfCannonTest
         engine.setBaseline(held(ItemID.GRANITE_CANNONBALL, 30L));
 
         Transaction loss = settle(engine, held(ItemID.GRANITE_CANNONBALL, 10L), 2_000L);
-        assertEquals(ActionKind.SUPPLIES, loss.action());
+        assertEquals(Verb.SUPPLIES, loss.action());
         assertEquals(CostKind.SUPPLIES, CostKind.of(loss, loss.flows().get(0)));
     }
 
@@ -118,7 +118,7 @@ public class DwarfCannonTest
 
         Transaction mixed = settle(
             engine, held(ItemID.MCANNONBALL, 95L, ItemID.COINS, 20L), 2_000L);
-        assertEquals(TransactionType.UNCERTAIN, mixed.type());
+        assertEquals(Kind.UNCERTAIN, mixed.type());
         assertNull(mixed.action());
         assertEquals(1, engine.getReviewRows().size());
     }
@@ -150,7 +150,7 @@ public class DwarfCannonTest
         settle(engine, held(ItemID.MCANNONBALL, 60L), 100_000L);
         assertEquals("the 35 returned shrink the loads; no gain books", 1L,
             engine.session().transactions().stream()
-                .filter(row -> row.counts() && row.type() == TransactionType.GAIN)
+                .filter(row -> row.counts() && row.type() == Kind.GAIN)
                 .count());
         assertEquals("30 balls stayed out: 65 loaded, 35 back", 18_000L - 30L * 200L,
             engine.metrics(150_000L).net);
@@ -161,7 +161,7 @@ public class DwarfCannonTest
             engine.metrics(10_000_000L).net);
         assertEquals(1L,
             engine.session().transactions().stream()
-                .filter(row -> row.counts() && row.type() == TransactionType.GAIN)
+                .filter(row -> row.counts() && row.type() == Kind.GAIN)
                 .count());
     }
 
@@ -213,7 +213,7 @@ public class DwarfCannonTest
         assertEquals("the return shrinks the load, never a gain", -(10L * 200L),
             engine.metrics(90_000L).net);
         assertEquals(0L, engine.session().transactions().stream()
-            .filter(row -> row.counts() && row.type() == TransactionType.GAIN).count());
+            .filter(row -> row.counts() && row.type() == Kind.GAIN).count());
     }
 
     @Test
@@ -228,7 +228,7 @@ public class DwarfCannonTest
 
         Transaction loss = settle(engine,
             held(ItemID.BRONZE_CANNONBALL, 25L, ItemID.DRAGON_CHAINSHOT_CANNONBALL, 2L), 2_000L);
-        assertEquals(ActionKind.SUPPLIES, loss.action());
+        assertEquals(Verb.SUPPLIES, loss.action());
         assertEquals(CostKind.SUPPLIES, CostKind.of(loss, loss.flows().get(0)));
         assertEquals(-(15L * 30L) - (3L * 300L), engine.metrics(5_000L).net);
     }

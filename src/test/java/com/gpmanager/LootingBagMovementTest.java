@@ -39,7 +39,7 @@ public class LootingBagMovementTest {
                 return null;
             });
             plugin.engine=engine; plugin.config=ReviewFixesTest.CONFIG;
-            plugin.containers=new SnapshotFactory(plugin.client,null);
+            plugin.containers=new Snapshots(plugin.client,null);
             plugin.targets=GpManagerPluginProbe.tracker(plugin.client,engine,plugin.config);
             plugin.charges=new ChargeIntake(plugin.client,null,plugin.config,engine,null);
             plugin.activity=new ActivityDetector(plugin.config,engine);
@@ -69,8 +69,8 @@ public class LootingBagMovementTest {
             tick++; plugin.bagSettle(); settle();
         }
         long risk() {
-            plugin.pvp=new PvpContextReader(plugin.client);plugin.pvp.context=PvpContext.DANGEROUS_PVP;
-            plugin.valuation=new Valuation(plugin.config,id->null,(id,active)->0, id -> false, Valuation.Economy.NORMAL) {
+            plugin.pvp=new PvpReader(plugin.client);plugin.pvp.context=Pvp.DANGEROUS_PVP;
+            plugin.valuation=new Prices(plugin.config,id->null,(id,active)->0, id -> false, Prices.Economy.NORMAL) {
                 @Override public List<Flow> value(Map<Integer,Long> items) {
                     Map<Integer,Long> priced=new HashMap<>(items);priced.remove(ItemID.LOOTING_BAG);
                     return engine.valuation.value(priced);
@@ -184,7 +184,7 @@ public class LootingBagMovementTest {
         Fixture f=new Fixture();f.pickup(FOOD,3,0);long net=f.engine.metrics(T0+100_000).net;
         f.engine.restoreProfile("same",f.engine.savedState(),T0+101_000);
         assertEquals(Map.of(FOOD,3L),f.engine.bagStock());assertEquals(net,f.engine.metrics(T0+102_000).net);
-        assertTrue(f.engine.resume(T0+102_000,PauseReason.RECOVERY));
+        assertTrue(f.engine.resume(T0+102_000,Pause.RECOVERY));
         Transaction loss=f.engine.markPkDeath(T0+103_000,f.plugin.lootingBag(),null,f.engine.events.owner);
         assertNotNull(loss);assertEquals(-300,loss.net());assertEquals(0,f.engine.metrics(T0+104_000).net);
     }

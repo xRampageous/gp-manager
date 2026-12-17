@@ -1,12 +1,13 @@
 package com.gpmanager;
+import static net.runelite.api.EquipmentInventorySlot.*;
 
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import net.runelite.api.Client;
 import net.runelite.api.EquipmentInventorySlot;
+import net.runelite.api.Client;
 import net.runelite.api.Item;
 import net.runelite.api.ItemComposition;
 import net.runelite.api.ItemContainer;
@@ -64,14 +65,14 @@ public class SailorsAmuletChargeTest
     @Test
     public void bothCheckWordingsResolveToTheAmulet()
     {
-        ChargeCheck exact = ChargeCheck.parse("The amulet has 106 charges.");
+        Charges exact = Charges.parse("The amulet has 106 charges.");
         assertNotNull(exact);
-        assertEquals(ChargeCheck.ChargedItem.SAILORS_AMULET, exact.variant);
-        ChargeCheck left = ChargeCheck.parse("Your amulet has 105 charges left.");
+        assertEquals(Charges.Charge.SAILORS_AMULET, exact.variant);
+        Charges left = Charges.parse("Your amulet has 105 charges left.");
         assertNotNull(left);
-        assertEquals(ChargeCheck.ChargedItem.SAILORS_AMULET, left.variant);
-        assertNotNull(ChargeCheck.parse("The amulet has one charge."));
-        assertNotNull(ChargeCheck.parse("The amulet has no charges."));
+        assertEquals(Charges.Charge.SAILORS_AMULET, left.variant);
+        assertNotNull(Charges.parse("The amulet has one charge."));
+        assertNotNull(Charges.parse("The amulet has no charges."));
     }
 
     @Test
@@ -79,12 +80,12 @@ public class SailorsAmuletChargeTest
     {
         Engine engine = engine();
         ChargeOutcomeTest.none(observe(engine, "The amulet has 100 charges.", 1_000L));
-        ChargeDelta delta = observe(engine, "The amulet has 90 charges.", 2_000L);
+        Delta delta = observe(engine, "The amulet has 90 charges.", 2_000L);
         assertNotNull(delta);
         // Ten charges spent; the stock is the count times one use's recipe.
         assertEquals(-10L, quantityDelta(delta, LAW));
         assertEquals(-100L, quantityDelta(delta, WATER));
-        assertEquals(10, ChargeCheck.ChargedItem.SAILORS_AMULET.units);
+        assertEquals(10, Charges.Charge.SAILORS_AMULET.units);
     }
 
     @Test
@@ -100,7 +101,7 @@ public class SailorsAmuletChargeTest
         assertEquals(rows.toString(), 1, rows.size());
         assertEquals(1L, rows.get(0).quantity(LAW, false));
         assertEquals(10L, rows.get(0).quantity(WATER, false));
-        assertEquals(ActionKind.SUPPLIES, rows.get(0).action());
+        assertEquals(Verb.SUPPLIES, rows.get(0).action());
         assertEquals("one charge: a tenth of a law plus a water", 14L,
             h.engine.metrics(T0 + 1_000L).cost);
     }
@@ -186,31 +187,31 @@ public class SailorsAmuletChargeTest
         engine.setBaseline(new Snapshot(mapOf(LAW, 500L, WATER, 500L)));
         String identity = identity();
 
-        ChargeCheck read = ChargeCheck.parse("The amulet has 100 charges.");
+        Charges read = Charges.parse("The amulet has 100 charges.");
         assertNotNull(read);
         ChargeOutcomeTest.none(engine.observeCheck(read, identity, start));
 
         // Two law runes load twenty charges; the next Check must read them back as loaded, never
         // as twenty charges of spend (the other rune's stock rises with them, so the read is a
         // LOAD).
-        assertTrue(engine.markChargeLoad(ChargeCheck.ChargedItem.SAILORS_AMULET, LAW, "Law rune",
-            identity, ChargeIntake.LOAD_TICKS));
+        assertTrue(engine.markChargeLoad(Charges.Charge.SAILORS_AMULET, LAW, "Law rune",
+            identity, 25));
         engine.markDirty();
         Transaction lawLoad = settle(engine, new Snapshot(mapOf(LAW, 498L, WATER, 500L)), start + 600L);
-        assertEquals(TransactionType.TRANSFER, lawLoad.type());
-        ChargeDelta loadedLaw = observe(engine, "The amulet has 120 charges.", start + 3_000L);
+        assertEquals(Kind.TRANSFER, lawLoad.type());
+        Delta loadedLaw = observe(engine, "The amulet has 120 charges.", start + 3_000L);
         assertNotNull(loadedLaw);
-        ChargeOutcomeTest.outcome(ChargeDelta.CheckResult.LOAD, loadedLaw);
+        ChargeOutcomeTest.outcome(Delta.Check.LOAD, loadedLaw);
 
         // Twenty water runes load twenty charges the same way.
-        assertTrue(engine.markChargeLoad(ChargeCheck.ChargedItem.SAILORS_AMULET, WATER, "Water rune",
-            identity, ChargeIntake.LOAD_TICKS));
+        assertTrue(engine.markChargeLoad(Charges.Charge.SAILORS_AMULET, WATER, "Water rune",
+            identity, 25));
         engine.markDirty();
         Transaction waterLoad = settle(engine, new Snapshot(mapOf(LAW, 498L, WATER, 480L)), start + 6_600L);
-        assertEquals(TransactionType.TRANSFER, waterLoad.type());
-        ChargeDelta loadedWater = observe(engine, "The amulet has 140 charges.", start + 9_000L);
+        assertEquals(Kind.TRANSFER, waterLoad.type());
+        Delta loadedWater = observe(engine, "The amulet has 140 charges.", start + 9_000L);
         assertNotNull(loadedWater);
-        ChargeOutcomeTest.outcome(ChargeDelta.CheckResult.LOAD, loadedWater);
+        ChargeOutcomeTest.outcome(Delta.Check.LOAD, loadedWater);
     }
 
     @Test
@@ -273,19 +274,19 @@ public class SailorsAmuletChargeTest
         intake.armLoad(
             ChargeLoadAnyItemTest.click(MenuAction.WIDGET_TARGET_ON_WIDGET, "use", item(AMULET, 3)),
             "use");
-        assertEquals(ChargeCheck.ChargedItem.SAILORS_AMULET, engine.events.peek(Inbox.LOAD_TARGET).variant);
+        assertEquals(Charges.Charge.SAILORS_AMULET, engine.events.peek(Inbox.LOAD_TARGET).variant);
         assertEquals(LAW, engine.events.item(Inbox.LOAD_TARGET));
 
         engine.markDirty();
         Transaction load = settle(engine, snapshot(LAW, 400L), start + 600L);
-        assertEquals("a load is a neutral transfer", TransactionType.TRANSFER, load.type());
+        assertEquals("a load is a neutral transfer", Kind.TRANSFER, load.type());
         assertFalse(load.counts());
         assertEquals(0L, engine.metrics(start + 2_400L).net);
     }
 
-    private static ChargeDelta observe(Engine engine, String chat, long now)
+    private static Delta observe(Engine engine, String chat, long now)
     {
-        ChargeCheck read = ChargeCheck.parse(chat);
+        Charges read = Charges.parse(chat);
         assertNotNull(chat, read);
         return engine.observeCheck(read, identity(), now);
     }
@@ -294,12 +295,12 @@ public class SailorsAmuletChargeTest
     private static String identity()
     {
         return ChargeIntake.weaponKey(InterfaceID.Inventory.ITEMS, 5, AMULET,
-            ChargeCheck.ChargedItem.SAILORS_AMULET);
+            Charges.Charge.SAILORS_AMULET);
     }
 
-    private static long quantityDelta(ChargeDelta delta, int itemId)
+    private static long quantityDelta(Delta delta, int itemId)
     {
-        for (ChargeDelta.ComponentDelta component : delta.getComponentDeltas())
+        for (Delta.ComponentDelta component : delta.getComponentDeltas())
         {
             if (component.getItemId() == itemId) return component.getQuantityDelta();
         }
@@ -341,7 +342,7 @@ public class SailorsAmuletChargeTest
 
         Harness(ItemContainer worn, ItemContainer inventory)
         {
-            Valuation valuation = ModelProbe.valuation(CONFIG, SailorsAmuletChargeTest::compositionOf,
+            Prices valuation = ModelProbe.valuation(CONFIG, SailorsAmuletChargeTest::compositionOf,
                 id -> id == LAW ? 100 : id == WATER ? 4 : 0);
             engine = new Engine(SailorsAmuletChargeTest::flows, new TransactionClassifier(), CONFIG);
             engine.startCustom("Sailors", T0);

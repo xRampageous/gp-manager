@@ -48,7 +48,7 @@ public class LmsBorrowedItemsTest {
         var full = new LinkedHashMap<Integer,Long>();
         manifest("lms-loans-20261024.tsv").keySet().forEach(id -> full.put(id, 2L));
         settle(engine, full, 2000);
-        engine.noteConsume(ItemID.BR_4DOSE2RESTORE, 6, false, ActionKind.DRINK, null);
+        engine.noteConsume(ItemID.BR_4DOSE2RESTORE, 6, false, Verb.DRINK, null);
         var used = new LinkedHashMap<>(full);
         used.remove(ItemID.BR_4DOSE2RESTORE);
         used.put(ItemID.BR_3DOSE2RESTORE, 3L);

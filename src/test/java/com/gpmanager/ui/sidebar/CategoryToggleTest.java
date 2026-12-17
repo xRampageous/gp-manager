@@ -23,7 +23,7 @@ public class CategoryToggleTest {
     @Before public void clock() { clock=SafeMath.clock; SafeMath.clock=()->NOW; }
     @After public void restore() { SafeMath.clock=clock; }
     static final Semantics.Table[] CATEGORIES={Semantics.Table.GAINS,Semantics.Table.COSTS_SUPPLIES,Semantics.Table.COSTS_LOSS,Semantics.Table.MARKET,Semantics.Table.valueOf("DEATH")};
-    static SidebarPanel panel() {
+    static Sidebar panel() {
         var engine=engine();for(int i=0;i<40;i++)gain(engine,i,1000+i);
         engine.session().addTransaction(SavedSessionTest.trade(5000),2000,false);
         var panel=SavedSessionTest.panel(engine);
@@ -129,7 +129,7 @@ public class CategoryToggleTest {
             var items=itemManager(Map.of(
                 10136,composition("Rainbow fish","Eat","Drop"),
                 13441,composition("Sacred eel","Eat","Drop")));
-            var panel=new SidebarPanel(engine,new GpManagerConfig(){},items,null,null);
+            var panel=new Sidebar(engine,new GpManagerConfig(){},items,null,null);
             SidebarPanelProbe.refresh(panel);open(panel,"GAINS");var page=focused(panel);
             assertNotNull("the live category page follows the live Eat action",page.eatsItem);
             assertTrue("Rainbow fish offers Eat",page.eatsItem.test(10136));

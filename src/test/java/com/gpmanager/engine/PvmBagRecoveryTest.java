@@ -50,8 +50,8 @@ public class PvmBagRecoveryTest {
         mark(e,Map.of(1079,1L),BAG);PvpGravestoneTest.settle(e,Map.of(),3000);
         PvpGravestoneTest.settle(e,Map.of(1079,2L),4000);
         assertEquals(696,FixtureReads.deathStatus(e).items);
-        var gson=new Gson();var state=gson.fromJson(gson.toJson(e.savedState()),SavedState.class);
-        var next=engine();next.restore(state,5000);next.resume(5100,PauseReason.IDLE,PauseReason.RECOVERY);
+        var gson=new Gson();var state=gson.fromJson(gson.toJson(e.savedState()),Save.class);
+        var next=engine();next.restore(state,5000);next.resume(5100,Pause.IDLE,Pause.RECOVERY);
         next.setBaseline(new Snapshot(Map.of(1079,2L)));
         assertTrue(next.death.noteReclaimIntent(BossRetrievalCatalogue.serviceFor("Loot","Grave"),20));
         var all=new HashMap<>(BAG);all.put(1079,3L);PvpGravestoneTest.settle(next,all,6000);
@@ -85,9 +85,9 @@ public class PvmBagRecoveryTest {
         assertEquals(-6,e.metrics(4000).net);
         assertFalse(e.death.items.containsKey(11941));
         assertEquals(697,FixtureReads.deathStatus(e).items);
-        assertTrue(LedgerData.capture(e,4000,LiveCategoryLayoutTest.category(DeathViewTest.death()))
+        assertTrue(Ledger.capture(e,4000,LiveCategoryLayoutTest.category(DeathViewTest.death()))
                 .cost.groups.isEmpty());
-        var view=LedgerData.capture(e,4000,LedgerData.Entry.current().withCostView(LedgerData.CostView.LOSS));
+        var view=Ledger.capture(e,4000,Ledger.Entry.current().withCostView(Ledger.CostView.LOSS));
         assertEquals(-6,view.cost.total);
         assertEquals("Death: PvE",view.cost.groups.get(0).name);
         PvpGravestoneTest.settle(e,BAG,5000);
@@ -95,7 +95,7 @@ public class PvmBagRecoveryTest {
     }
     @Test public void aNewPvmDeathCannotDiscardOwnedItemsAlreadyAtDeathsOffice() {
         var e=engine();mark(e,Map.of(),Map.of(1079,2L));
-        for(int i=0;i<DeathReclaimLifecycle.AWAIT_TICKS;i++)e.death.tick(false);
+        for(int i=0;i<1500;i++)e.death.tick(false);
         assertFalse(FixtureReads.deathStatus(e).pending);
         mark(e,Map.of(),Map.of(24595,2L));
         assertEquals(4,FixtureReads.deathStatus(e).items);
@@ -120,7 +120,7 @@ public class PvmBagRecoveryTest {
     }
     @Test public void aPkDeathCannotDiscardItemsAlreadyAtDeathsOffice() {
         var e=engine();mark(e,Map.of(),Map.of(1079,2L));
-        for(int i=0;i<DeathReclaimLifecycle.AWAIT_TICKS;i++)e.death.tick(false);
+        for(int i=0;i<1500;i++)e.death.tick(false);
         e.markPkDeath(3000,Map.of(),Map.of(),e.events.owner);
         assertEquals(2,FixtureReads.deathStatus(e).items);
         assertTrue(e.death.noteReclaimIntent(BossRetrievalCatalogue.serviceFor("Loot","Grave"),20));

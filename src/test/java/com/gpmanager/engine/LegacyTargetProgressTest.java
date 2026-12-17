@@ -54,8 +54,8 @@ public class LegacyTargetProgressTest {
 
     private static void hugeReceipt(Engine engine, long at, boolean gain) {
         var flow = new Flow(1203, "Iron dagger", gain ? 1 : -1, UNIT, gain ? UNIT : -UNIT,
-                PriceSource.MANUAL_OVERRIDE);
-        engine.session().addTransaction(Tx.of(at, gain ? TransactionType.GAIN : TransactionType.CONSUMPTION,
+                Quote.MANUAL_OVERRIDE);
+        engine.session().addTransaction(Tx.of(at, gain ? Kind.GAIN : Kind.CONSUMPTION,
                 Context.GENERIC, "", true, List.of(flow)), 2000, false);
     }
 
@@ -89,7 +89,7 @@ public class LegacyTargetProgressTest {
     }
 
     @Test public void positiveAndMissingLegacyBaselinesKeepTheirOrdinaryMeaning() {
-        var session = new Session("Audit", 0, SessionMode.GENERAL);
+        var session = new Session("Audit", 0, Mode.GENERAL);
         session.setNetTarget(100L, 100, 0);
         assertEquals(50, session.progress(150));
         session.profitTargetSetNet = null;

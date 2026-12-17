@@ -46,7 +46,7 @@ public class TentacleWornOutTest
         Transaction row = settle(engine, snapshot(ItemID.KRAKEN_TENTACLE), 1_600L);
         assertNotNull(row);
         assertTrue(row.counts());
-        assertEquals(TransactionType.CONSUMPTION, row.type());
+        assertEquals(Kind.CONSUMPTION, row.type());
         assertEquals("the whip is the loss", -1_300_000L, engine.metrics(10_000L).net);
         Flow tentacle = row.flows().stream().filter(Flow::cost).findFirst().get();
         assertEquals(CostKind.LOSS, CostKind.of(row, tentacle));

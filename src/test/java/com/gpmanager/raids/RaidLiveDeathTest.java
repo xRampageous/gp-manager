@@ -13,7 +13,7 @@ public class RaidLiveDeathTest {
         var f=new RaidHistoryTest();f.nativeRaids.pulse(f.now());
         f.instance=true;f.bits.put(14345,1);f.bits.put(14354,1);f.bits.put(14380,200);
         f.names.put(1099,"Player");f.widgets.add(481<<16);f.tick++;f.nativeRaids.pulse(f.now());
-        assertNotNull(f.engine.raids.active);assertEquals(2,RaidHistory.kind(f.engine.raids.activeId()));
+        assertNotNull(f.engine.raids.active);assertEquals(2,Raids.kind(f.engine.raids.activeId()));
         assertEquals("Level 200",f.engine.raids.active.mode);assertFalse(f.engine.raids.active.partial);
     }
     @Test public void retryDeathKeepsGearWithoutArmingAGraveOrInventingLoss() {
@@ -29,7 +29,7 @@ public class RaidLiveDeathTest {
         var e=LmsBorrowedItemsTest.engine();
         var held=Map.of(27297,100L,27315,2L,20996,1L,25730,3L);
         LmsBorrowedItemsTest.settle(e,held,2000);
-        e.noteConsume(27315,6,false,ActionKind.DRINK,null);
+        e.noteConsume(27315,6,false,Verb.DRINK,null);
         LmsBorrowedItemsTest.settle(e,Map.of(27297,99L,27317,1L,25730,2L),3000);
         LmsBorrowedItemsTest.settle(e,Map.of(),4000);
         assertTrue(e.session().transactions().isEmpty());assertTrue(e.getReviewRows().isEmpty());
@@ -65,16 +65,16 @@ public class RaidLiveDeathTest {
     }
     @Test public void actualOutsideSampleCannotHideANewPveDeathDuringTheRaidExitGrace() {
         for(int kind:new int[]{0,2}){
-            var f=new RaidHistoryTest();f.engine.raids.observe(new RaidHistory.Sample(kind,true,"Test",new int[]{0}),f.now(),1);
+            var f=new RaidHistoryTest();f.engine.raids.observe(new Raids.Sample(kind,true,"Test",new int[]{0}),f.now(),1);
             var old=f.engine.raids.active;
-            f.engine.raids.observe(new RaidHistory.Sample(kind,false,"Test",new int[]{0}),f.now()+600,2);
+            f.engine.raids.observe(new Raids.Sample(kind,false,"Test",new int[]{0}),f.now()+600,2);
             f.engine.markPvmDeath(10,Map.of(4151,1L),Map.of(),f.engine.events.owner);
             assertTrue(f.engine.death.wipePending());assertNull(f.engine.raids.state.death);assertFalse(old.died);
             assertNull(f.engine.bookDeathFee(1000,null,f.now()).flows().get(0).raid);
         }
     }
     @Test public void coxDeathIsSafeButOrdinaryPveStillCreatesItsNeutralGrave() {
-        var f=new RaidHistoryTest();f.engine.raids.observe(new RaidHistory.Sample(0,true,"Normal",new int[]{0}),f.now(),1);
+        var f=new RaidHistoryTest();f.engine.raids.observe(new Raids.Sample(0,true,"Normal",new int[]{0}),f.now(),1);
         f.engine.markPvmDeath(10,HELD,Map.of(),f.engine.events.owner);
         assertFalse(f.engine.death.wipePending());assertTrue(f.engine.raids.active.died);
         f.engine.raids.end(f.now());f.engine.markPvmDeath(10,Map.of(4151,1L),Map.of(),f.engine.events.owner);
@@ -86,13 +86,13 @@ public class RaidLiveDeathTest {
         f.engine.setBaseline(new Snapshot(gear));
         f.engine.markPvmDeath(10,gear,Map.of(),f.engine.events.owner);
         assertTrue(f.engine.raids.active.died);
-        assertEquals("the ToB death hint stays on the raid",1,RaidHistory.kind(f.engine.raids.state.death));
+        assertEquals("the ToB death hint stays on the raid",1,Raids.kind(f.engine.raids.state.death));
         assertTrue("a ToB full-team wipe is the ver Sinhaza chest case: held stacks arm",f.engine.death.wipePending());
         f.engine.markDirty();
         assertNull(f.engine.processIfDirty(FixtureReads.empty(),f.now()+1000,null));
         var wipe=f.engine.processIfDirty(FixtureReads.empty(),f.now()+1600,null);
         assertNotNull("the measured wipe books as an ownership-neutral transfer",wipe);
-        assertEquals(TransactionType.TRANSFER,wipe.type());
+        assertEquals(Kind.TRANSFER,wipe.type());
         assertEquals(GameData.msg("deathItems"),wipe.note());
         assertFalse(wipe.counts());
         assertTrue("the raid death row stays out of the ordinary session",f.engine.session().transactions().isEmpty());
@@ -103,8 +103,8 @@ public class RaidLiveDeathTest {
         assertNull(f.engine.processIfDirty(new Snapshot(gear),f.now()+2000,null));
         var returned=f.engine.processIfDirty(new Snapshot(gear),f.now()+2600,null);
         assertNotNull("the chest return is classified, not left as ordinary income",returned);
-        assertEquals(TransactionType.TRANSFER,returned.type());
-        assertEquals(GameData.msg("deathReclaimItems"),returned.note());
+        assertEquals(Kind.TRANSFER,returned.type());
+        assertEquals(GameData.msg("reclaimItems"),returned.note());
         assertFalse(returned.counts());
         assertTrue("the chest reclaim stays out of the ordinary session",f.engine.session().transactions().isEmpty());
         assertEquals("the chest reclaim is not a gain",0,f.engine.metrics(f.now()).income);
@@ -120,7 +120,7 @@ public class RaidLiveDeathTest {
         assertTrue("the death waits for measured evidence",f.engine.death.wipePending());
         RaidSupplyLoanTest.settle(f,gear);
         assertTrue("an individual death keeps every item: no booking",f.engine.session().transactions().isEmpty());
-        for(int i=0;i<DeathReclaimLifecycle.DEATH_WIPE_TICKS;i++)
+        for(int i=0;i<100;i++)
             f.engine.processIfDirty(new Snapshot(gear),f.now()+2000+i*600L,null);
         assertFalse("the bounded wipe window closes without inventing a loss",f.engine.death.wipePending());
         assertTrue(f.engine.session().transactions().isEmpty());
@@ -143,7 +143,7 @@ public class RaidLiveDeathTest {
             var gear=Map.of(4151,1L,RaidSupplyLoanTest.FOOD,2L);f.engine.setBaseline(new Snapshot(gear));
             f.engine.markPvmDeath(10,gear,Map.of(),f.engine.events.owner);RaidSupplyLoanTest.settle(f,gear);
             assertTrue(f.engine.session().transactions().isEmpty());assertEquals(0,f.engine.death.outstanding());
-            f.engine.noteConsume(RaidSupplyLoanTest.FOOD,6,false,ActionKind.EAT,null);
+            f.engine.noteConsume(RaidSupplyLoanTest.FOOD,6,false,Verb.EAT,null);
             RaidSupplyLoanTest.settle(f,Map.of(4151,1L,RaidSupplyLoanTest.FOOD,1L));
             assertEquals(100,f.engine.metrics(f.now()).cost);assertEquals(0,f.net(f.id()));
             assertTrue(f.engine.getReviewRows().isEmpty());

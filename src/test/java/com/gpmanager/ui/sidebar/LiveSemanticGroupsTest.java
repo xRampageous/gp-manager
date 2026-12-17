@@ -28,17 +28,17 @@ public class LiveSemanticGroupsTest
         engine.session().addTransaction(exactCast(T0 + 2_000L, "Ice Barrage", 1, 1, 1), 2_000, false);
         engine.session().addTransaction(exactCast(T0 + 3_000L, "Ice Barrage", 1, 1, 1), 2_000, false);
 
-        LiveSnapshot snapshot = LiveSnapshot.capture(engine, T0 + 4_000L, LiveContext.NONE);
+        Live snapshot = Live.capture(engine, T0 + 4_000L, LiveContext.NONE);
 
         assertEquals("repeated exact spells are one updating row", 1, snapshot.recent.size());
-        LiveSnapshot.Recent row = snapshot.recent.get(0);
+        Live.Recent row = snapshot.recent.get(0);
         assertEquals("Ice Barrage", row.name);
         assertEquals("the row counts the receipts it speaks for", 3, row.entries);
         assertEquals(-540L, row.value);
         assertEquals("Cast \u00b7 \u00d73", LivePage.metaOf(row));
 
         engine.session().addTransaction(exactCast(T0 + 5_000L, "Blood Barrage", 1, 1, 1), 2_000, false);
-        LiveSnapshot bubbled = LiveSnapshot.capture(engine, T0 + 6_000L, LiveContext.NONE);
+        Live bubbled = Live.capture(engine, T0 + 6_000L, LiveContext.NONE);
         assertEquals(2, bubbled.recent.size());
         assertEquals("the newest group bubbles to the top", "Blood Barrage", bubbled.recent.get(0).name);
         assertEquals("Ice Barrage", bubbled.recent.get(1).name);
@@ -54,13 +54,13 @@ public class LiveSemanticGroupsTest
         engine.session().addTransaction(genericCast(T0 + 2_000L, 3, 3, 3), 2_000, false);
         engine.session().addTransaction(bloodGenericCast(T0 + 3_000L), 2_000, false);
 
-        LiveSnapshot snapshot = LiveSnapshot.capture(engine, T0 + 4_000L, LiveContext.NONE);
+        Live snapshot = Live.capture(engine, T0 + 4_000L, LiveContext.NONE);
         assertEquals("same normalised composition groups, a different one splits", 2, snapshot.recent.size());
-        for (LiveSnapshot.Recent row : snapshot.recent)
+        for (Live.Recent row : snapshot.recent)
         {
             assertEquals("generic casts never receive an inferred spell name", "Cast", row.name);
         }
-        LiveSnapshot.Recent grouped = snapshot.recent.stream()
+        Live.Recent grouped = snapshot.recent.stream()
             .filter(row -> row.entries == 2).findFirst().orElseThrow(AssertionError::new);
         assertEquals(-720L, grouped.value);
         assertEquals("3 rune types \u00b7 \u00d72", LivePage.metaOf(grouped));
@@ -70,16 +70,16 @@ public class LiveSemanticGroupsTest
     public void liveRecentStaysBoundedToOnePageOfSemanticRows()
     {
         Engine engine = session("Vorkath");
-        for (int i = 0; i < LiveSnapshot.RECENT_ROWS + 2; i++)
+        for (int i = 0; i < 15 + 2; i++)
         {
             engine.session().addTransaction(
                 gain(T0 + 1_000L + i * 1_000L, "Item " + i, 2_000 + i, 1L, 100, 100L), 2_000, false);
         }
-        LiveSnapshot snapshot = LiveSnapshot.capture(engine, T0 + 20_000L, LiveContext.NONE);
+        Live snapshot = Live.capture(engine, T0 + 20_000L, LiveContext.NONE);
 
-        assertEquals("the Live preview is bounded", LiveSnapshot.RECENT_ROWS, snapshot.recent.size());
+        assertEquals("the Live preview is bounded", 15, snapshot.recent.size());
         assertEquals("the newest rows are kept", "Item 16", snapshot.recent.get(0).name);
-        assertEquals("Item 2", snapshot.recent.get(LiveSnapshot.RECENT_ROWS - 1).name);
+        assertEquals("Item 2", snapshot.recent.get(15 - 1).name);
     }
 
     @Test
@@ -89,12 +89,12 @@ public class LiveSemanticGroupsTest
         engine.session().addTransaction(unpricedGain(T0 + 1_000L, "Unidentified mineral", 8), 2_000, false);
         engine.session().addTransaction(review(T0 + 2_000L, "Unknown rune", 777), 2_000, false);
 
-        LiveSnapshot snapshot = LiveSnapshot.capture(engine, T0 + 3_000L, LiveContext.NONE);
+        Live snapshot = Live.capture(engine, T0 + 3_000L, LiveContext.NONE);
 
         assertEquals("only the canonical review transaction needs a decision", 1, snapshot.reviews);
         assertNull("unpriced acquisitions wait outside Recent", rowNamed(snapshot.recent, "Unidentified mineral"));
         assertNull("unpriced decisions also wait outside Recent", rowNamed(snapshot.recent, "Unknown rune"));
-        var ledger = LedgerData.capture(engine, T0 + 3_000L, LedgerData.Entry.current());
+        var ledger = Ledger.capture(engine, T0 + 3_000L, Ledger.Entry.current());
         var unpriced = ledger.income.groups.stream().filter(group -> group.name.equals("Unidentified mineral"))
                 .findFirst().orElseThrow();
         assertTrue(unpriced.incomplete());
@@ -111,23 +111,23 @@ public class LiveSemanticGroupsTest
         engine.session().addTransaction(blowpipeSpend(T0 + 1_000L), 2_000, false);
         engine.session().addTransaction(blowpipeSpend(T0 + 2_000L), 2_000, false);
 
-        LiveSnapshot snapshot = LiveSnapshot.capture(engine, T0 + 3_000L, LiveContext.NONE);
+        Live snapshot = Live.capture(engine, T0 + 3_000L, LiveContext.NONE);
 
         // Owner 1.3.4: charge use shows in Recent like any row; the Ledger's Charges chip still
         // holds it.
-        LiveSnapshot.Recent scales = rowNamed(snapshot.recent, "Zulrah's scales");
+        Live.Recent scales = rowNamed(snapshot.recent, "Zulrah's scales");
         assertNotNull("the scales charge row is listed now", scales);
-        assertEquals(LedgerData.CostView.CHARGES, scales.cost);
+        assertEquals(Ledger.CostView.CHARGES, scales.cost);
         assertNotNull("owner 1.1: darts are Supplies like arrows", rowNamed(snapshot.recent, "Dragon dart"));
         assertEquals("the darts, the scales and the gain are in Recent", 3, snapshot.recent.size());
         assertNotNull(rowNamed(snapshot.recent, "Older gain"));
 
-        LedgerData ledger = LedgerData.capture(engine, T0 + 3_000L,
-            new LedgerData.Entry(LedgerData.Scope.CURRENT_GRIND, null, null,
-                LedgerData.CostView.CHARGES, "", null, null, null, null));
+        Ledger ledger = Ledger.capture(engine, T0 + 3_000L,
+            new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null,
+                Ledger.CostView.CHARGES, "", null, null, null, null));
         assertEquals("only the scales live in Charges",
-            1, ledger.costCounts[LedgerData.CostView.CHARGES.ordinal()]);
-        assertEquals("the darts are Supplies", 1, ledger.costCounts[LedgerData.CostView.SUPPLIES.ordinal()]);
+            1, ledger.costCounts[Ledger.CostView.CHARGES.ordinal()]);
+        assertEquals("the darts are Supplies", 1, ledger.costCounts[Ledger.CostView.SUPPLIES.ordinal()]);
     }
 
     @Test
@@ -138,15 +138,15 @@ public class LiveSemanticGroupsTest
         engine.session().addTransaction(exactCast(T0 + 1_000L, "Ice Barrage", 1, 1, 1), 2_000, false);
         engine.session().addTransaction(newest, 2_000, false);
 
-        LiveSnapshot snapshot = LiveSnapshot.capture(engine, T0 + 3_000L, LiveContext.NONE);
-        LiveSnapshot.Recent row = snapshot.recent.get(0);
+        Live snapshot = Live.capture(engine, T0 + 3_000L, LiveContext.NONE);
+        Live.Recent row = snapshot.recent.get(0);
 
         assertEquals("the representative receipt is the newest one", newest.id(), row.receiptId);
         assertNotNull(row.id);
-        LedgerData.Entry entry = LivePage.entryFor(row);
+        Ledger.Entry entry = LivePage.entryFor(row);
         assertEquals("deep links never smuggle a search string", "", entry.search);
         assertEquals(newest.id(), entry.transaction);
-        LedgerData linked = LedgerData.capture(engine, T0 + 3_000L, entry);
+        Ledger linked = Ledger.capture(engine, T0 + 3_000L, entry);
         assertNotNull("the stable identity resolves to its group detail", linked.detail);
         assertTrue(linked.detail.group.containsTransaction(newest.id()));
     }
@@ -160,9 +160,9 @@ public class LiveSemanticGroupsTest
         return engine;
     }
 
-    private static LiveSnapshot.Recent rowNamed(List<LiveSnapshot.Recent> rows, String name)
+    private static Live.Recent rowNamed(List<Live.Recent> rows, String name)
     {
-        for (LiveSnapshot.Recent row : rows)
+        for (Live.Recent row : rows)
         {
             if (name.equals(row.name))
             {
@@ -175,69 +175,69 @@ public class LiveSemanticGroupsTest
     private static Transaction exactCast(long at, String name, int deathQty, int chaosQty, int waterQty)
     {
         Transaction transaction = genericCast(at, deathQty, chaosQty, waterQty);
-        transaction.setActionLabel(ActionLabel.of(name));
+        transaction.setActionLabel(Label.of(name));
         return transaction;
     }
 
     private static Transaction genericCast(long at, int deathQty, int chaosQty, int waterQty)
     {
-        Transaction transaction = new Transaction(at, TransactionType.CONSUMPTION,
+        Transaction transaction = new Transaction(at, Kind.CONSUMPTION,
             Context.GENERIC, "", "Vorkath", true, Arrays.asList(
                 rune(DEATH, "Death rune", -deathQty, 100),
                 rune(CHAOS, "Chaos rune", -chaosQty, 50),
                 rune(WATER, "Water rune", -waterQty, 30)),
             Confidence.CONFIRMED, "Exact fixture", null);
-        transaction.setAction(ActionKind.CAST);
+        transaction.setAction(Verb.CAST);
         return transaction;
     }
 
     private static Transaction bloodGenericCast(long at)
     {
-        Transaction transaction = new Transaction(at, TransactionType.CONSUMPTION,
+        Transaction transaction = new Transaction(at, Kind.CONSUMPTION,
             Context.GENERIC, "", "Vorkath", true, Arrays.asList(
                 rune(DEATH, "Death rune", -1L, 100),
                 rune(BLOOD, "Blood rune", -1L, 200),
                 rune(WATER, "Water rune", -1L, 30)),
             Confidence.CONFIRMED, "Exact fixture", null);
-        transaction.setAction(ActionKind.CAST);
+        transaction.setAction(Verb.CAST);
         return transaction;
     }
 
     private static Flow rune(int id, String name, long quantity, int unit)
     {
-        return new Flow(id, name, quantity, unit, quantity * unit, PriceSource.GRAND_EXCHANGE);
+        return new Flow(id, name, quantity, unit, quantity * unit, Quote.GRAND_EXCHANGE);
     }
 
     private static Transaction blowpipeSpend(long at)
     {
-        Transaction transaction = new Transaction(at, TransactionType.CONSUMPTION,
+        Transaction transaction = new Transaction(at, Kind.CONSUMPTION,
             Context.GENERIC, "Measured charge spend \u00b7 Toxic blowpipe", "Vorkath", true,
             Arrays.asList(
-                new Flow(11230, "Dragon dart", -2L, 100, -200L, PriceSource.GRAND_EXCHANGE),
-                new Flow(12934, "Zulrah's scales", -1L, 110, -110L, PriceSource.GRAND_EXCHANGE)),
+                new Flow(11230, "Dragon dart", -2L, 100, -200L, Quote.GRAND_EXCHANGE),
+                new Flow(12934, "Zulrah's scales", -1L, 110, -110L, Quote.GRAND_EXCHANGE)),
             Confidence.CONFIRMED, "Measured Check difference for Toxic blowpipe.", null);
-        transaction.setAction(ActionKind.FIRE);
+        transaction.setAction(Verb.FIRE);
         return transaction;
     }
 
     private static Transaction gain(long at, String name, int itemId, long quantity, int unitPrice, long value)
     {
-        return new Transaction(at, TransactionType.GAIN, Context.GENERIC, "", "Vorkath", true,
+        return new Transaction(at, Kind.GAIN, Context.GENERIC, "", "Vorkath", true,
             Collections.singletonList(new Flow(itemId, name, quantity, unitPrice, value,
-                PriceSource.GRAND_EXCHANGE)),
+                Quote.GRAND_EXCHANGE)),
             Confidence.LIKELY, "Test gain", null);
     }
 
     private static Transaction unpricedGain(long at, String name, int itemId)
     {
-        return new Transaction(at, TransactionType.GAIN, Context.GENERIC, "", "Vorkath", true,
-            Collections.singletonList(new Flow(itemId, name, 8L, 0, 0L, PriceSource.UNPRICED)),
+        return new Transaction(at, Kind.GAIN, Context.GENERIC, "", "Vorkath", true,
+            Collections.singletonList(new Flow(itemId, name, 8L, 0, 0L, Quote.UNPRICED)),
             Confidence.LIKELY, "Unpriced test gain", null);
     }
 
     private static Transaction review(long at, String name, int itemId)
     {
-        return new Transaction(at, TransactionType.UNCERTAIN, Context.GENERIC, "", "Vorkath",
+        return new Transaction(at, Kind.UNCERTAIN, Context.GENERIC, "", "Vorkath",
             true, Collections.singletonList(new Flow(itemId, name, -1L, 0, 0L)),
             Confidence.UNCERTAIN, "Awaiting a decision", null);
     }

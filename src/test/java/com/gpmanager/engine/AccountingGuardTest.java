@@ -37,13 +37,13 @@ public class AccountingGuardTest {
 
     @Test public void terminalReplacementCannotInheritAnotherItemsProgress() {
         for(var terminal:new net.runelite.api.GrandExchangeOfferState[]{SOLD,CANCELLED_SELL,BOUGHT,CANCELLED_BUY}) for(int item:new int[]{10,11}) {
-            if(item==10 && OfferSlots.sideOf(terminal)==GeOffer.Side.SELL)continue;
-            var custody=new GeCustodyLedger();var empty=new OfferSlots.Slot(0,EMPTY,0,0,0,0,0);
-            var first=new OfferSlots.Slot(0,SELLING,10,5,0,7,0);
-            custody.observeTransition(new OfferSlots.Transition(empty,first),"Old item",1000,"s1");
+            if(item==10 && Slots.sideOf(terminal)==GeOffer.Side.SELL)continue;
+            var custody=new Custody();var empty=new Slots.Slot(0,EMPTY,0,0,0,0,0);
+            var first=new Slots.Slot(0,SELLING,10,5,0,7,0);
+            custody.observeTransition(new Slots.Transition(empty,first),"Old item",1000,"s1");
             var old=custody.records().get(0);
-            var replacement=new OfferSlots.Slot(0,terminal,item,5,3,7,21);
-            custody.observeTransition(new OfferSlots.Transition(first,replacement),"New item",1600,"s1");
+            var replacement=new Slots.Slot(0,terminal,item,5,3,7,21);
+            custody.observeTransition(new Slots.Transition(first,replacement),"New item",1600,"s1");
             assertFalse("terminal replacement "+terminal,custody.records().contains(old));
             var current=custody.records().get(custody.records().size()-1);
             assertEquals(item,current.itemId);assertEquals(3,current.getFilledQty());

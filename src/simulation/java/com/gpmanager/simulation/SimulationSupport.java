@@ -28,7 +28,7 @@ final class SimulationSupport
         return engine != null && correct(engine.session(), id, decision, reason);
     }
 
-    static Session currentSession(SavedState state) {
+    static Session currentSession(Save state) {
         return state.customSession != null ? state.customSession : state.generalSession;
     }
 
@@ -66,7 +66,7 @@ final class SimulationSupport
         NAMES.put(itemId, name);
     }
 
-    static Engine newEngine(SessionMode mode)
+    static Engine newEngine(Mode mode)
     {
         FlowValuator valuator = quantityDeltas ->
         {

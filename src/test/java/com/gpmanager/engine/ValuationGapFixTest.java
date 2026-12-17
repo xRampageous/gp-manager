@@ -27,29 +27,29 @@ public class ValuationGapFixTest {
                 });
     }
 
-    private static Valuation service(Map<Integer, ItemComposition> definitions, Map<Integer, Long> quotes) {
-        return new Valuation(new GpManagerConfig() {}, definitions::get,
+    private static Prices service(Map<Integer, ItemComposition> definitions, Map<Integer, Long> quotes) {
+        return new Prices(new GpManagerConfig() {}, definitions::get,
                 (id, active) -> quotes.getOrDefault(id, 0L),
-                id -> Valuation.hasUnsupportedMapping(ItemMapping.map(id)), Valuation.Economy.NORMAL);
+                id -> Prices.hasUnsupportedMapping(ItemMapping.map(id)), Prices.Economy.NORMAL);
     }
 
-    private static Flow value(Valuation service, int id) {
+    private static Flow value(Prices service, int id) {
         return service.value(Map.of(id, 2L), NOW).get(0);
     }
 
     private static void guardedOwnValue(int ha) {
         int checked = 0;
         for (int id = 1; id < 65_536; id++) {
-            if (!Valuation.hasUnsupportedMapping(ItemMapping.map(id))
+            if (!Prices.hasUnsupportedMapping(ItemMapping.map(id))
                     || CurrencyProxyCatalogue.CURRENCIES.contains(id)) continue;
             int item = id;
-            var service = new Valuation(new GpManagerConfig() {},
+            var service = new Prices(new GpManagerConfig() {},
                     candidate -> candidate == item ? definition(item, "Known own value", ha, false) : null,
                     (candidate, active) -> { fail("upstream mapping must not price " + item); return 0; },
-                    candidate -> Valuation.hasUnsupportedMapping(ItemMapping.map(candidate)), Valuation.Economy.NORMAL);
+                    candidate -> Prices.hasUnsupportedMapping(ItemMapping.map(candidate)), Prices.Economy.NORMAL);
             var flow = value(service, item);
             assertEquals("own definition " + item, ha, flow.unitPrice);
-            assertEquals(ha == 0 ? PriceSource.NO_VALUE : PriceSource.HIGH_ALCHEMY, flow.source());
+            assertEquals(ha == 0 ? Quote.NO_VALUE : Quote.HIGH_ALCHEMY, flow.source());
             assertEquals(2L * ha, flow.value);
             checked++;
         }
@@ -62,7 +62,7 @@ public class ValuationGapFixTest {
     @Test public void anUndefinedGuardedItemRemainsUnknown() {
         var service = service(Map.of(), Map.of(ItemID.NATURERUNE, 100L));
         var row = value(service, ItemID.DORGESH_CONSTRUCTION_BONE);
-        assertEquals(PriceSource.UNPRICED, row.source());
+        assertEquals(Quote.UNPRICED, row.source());
         assertEquals(2, row.quantity);
         assertEquals("Item " + ItemID.DORGESH_CONSTRUCTION_BONE, row.name);
     }
@@ -70,10 +70,10 @@ public class ValuationGapFixTest {
     @Test public void aTradeableGuardedItemWaitsForLoadedPricesBeforeOwnHaFallback() {
         int id = ItemID.BATTLE_TORTOISE_SHELL;
         var definitions = Map.of(id, definition(id, "Tortoise shell", 9, true));
-        assertEquals(PriceSource.UNPRICED, value(service(definitions, Map.of()), id).source());
+        assertEquals(Quote.UNPRICED, value(service(definitions, Map.of()), id).source());
         var flow = value(service(definitions, Map.of(ItemID.NATURERUNE, 100L)), id);
         assertEquals(9, flow.unitPrice);
-        assertEquals(PriceSource.HIGH_ALCHEMY, flow.source());
+        assertEquals(Quote.HIGH_ALCHEMY, flow.source());
     }
 
     @Test public void salveIdentityKeepsItsParentsKnownZero() {
@@ -82,7 +82,7 @@ public class ValuationGapFixTest {
                     4081, definition(4081, "Salve amulet", 0, false)), Map.of());
             var flow = value(service, id);
             assertEquals(0, flow.unitPrice);
-            assertEquals(PriceSource.NO_VALUE, flow.source());
+            assertEquals(Quote.NO_VALUE, flow.source());
         }
     }
 
@@ -93,13 +93,13 @@ public class ValuationGapFixTest {
         var flow = value(service, id);
         assertEquals(210, flow.unitPrice);
         assertEquals(420, flow.value);
-        assertEquals(PriceSource.CURRENCY_PROXY, flow.source());
+        assertEquals(Quote.CURRENCY_PROXY, flow.source());
     }
 
     @Test public void aMissingIdentityParentDoesNotBecomeZero() {
         int id = ItemID.SAILORS_AMULET_EMPTY;
         var flow = value(service(Map.of(id, definition(id, "Sailors' amulet (inert)", 210, false)), Map.of()), id);
-        assertEquals(PriceSource.UNPRICED, flow.source());
+        assertEquals(Quote.UNPRICED, flow.source());
     }
 
     @Test public void identityFallbackCannotRecurseThroughAnotherProxy() {
@@ -107,7 +107,7 @@ public class ValuationGapFixTest {
         int[] original = CurrencyProxyCatalogue.PROXIES.put(id, new int[] {id, 1});
         try {
             var flow = value(service(Map.of(id, definition(id, "Sailors' amulet", 210, false)), Map.of()), id);
-            assertEquals(PriceSource.UNPRICED, flow.source());
+            assertEquals(Quote.UNPRICED, flow.source());
         } finally {
             CurrencyProxyCatalogue.PROXIES.put(id, original);
         }
@@ -117,12 +117,12 @@ public class ValuationGapFixTest {
         int id = ItemID.SAILORS_AMULET_EMPTY, parent = ItemID.SAILORS_AMULET;
         var definitions = Map.of(id, definition(id, "Inert amulet", 210, false),
                 parent, definition(parent, "Charged amulet", 17, false));
-        var manual = new Valuation(new GpManagerConfig() {
+        var manual = new Prices(new GpManagerConfig() {
             @Override public String manualPriceOverrides() { return id + "=999"; }
         }, definitions::get, (candidate, active) -> { fail("manual override must bypass quotes"); return 0; },
-                candidate -> false, Valuation.Economy.NORMAL);
+                candidate -> false, Prices.Economy.NORMAL);
         assertEquals(999, value(manual, id).unitPrice);
-        assertEquals(PriceSource.MANUAL_OVERRIDE, value(manual, id).source());
+        assertEquals(Quote.MANUAL_OVERRIDE, value(manual, id).source());
     }
 
     @Test public void verifiedCurrencyFallbacksUseOwnHaOrKnownZero() {
@@ -130,7 +130,7 @@ public class ValuationGapFixTest {
             int id = entry.getKey(), ha = entry.getValue();
             var flow = value(service(Map.of(id, definition(id, "Known currency", ha, false)), Map.of()), id);
             assertEquals("own fallback " + id, ha, flow.unitPrice);
-            assertEquals(ha > 0 ? PriceSource.HIGH_ALCHEMY : PriceSource.NO_VALUE, flow.source());
+            assertEquals(ha > 0 ? Quote.HIGH_ALCHEMY : Quote.NO_VALUE, flow.source());
         }
     }
 
@@ -140,12 +140,12 @@ public class ValuationGapFixTest {
         for (var entry : Map.of(26792, 30, 25527, 30, 21341, 30, 12012, 60, 24711, 2880).entrySet()) {
             int id = entry.getKey();
             var flow = value(service(Map.of(id, definition(id, "Existing currency", entry.getValue(), false)), Map.of()), id);
-            assertEquals(PriceSource.UNPRICED, flow.source());
+            assertEquals(Quote.UNPRICED, flow.source());
             assertEquals(0, flow.unitPrice);
         }
-        for (int id : Valuation.WORTHLESS) {
+        for (int id : Prices.WORTHLESS) {
             var flow = value(service(Map.of(id, definition(id, "Existing zero exception", 60_000, false)), Map.of()), id);
-            assertEquals(PriceSource.NO_VALUE, flow.source());
+            assertEquals(Quote.NO_VALUE, flow.source());
             assertEquals(0, flow.value);
         }
     }
@@ -154,7 +154,7 @@ public class ValuationGapFixTest {
         var service = service(Map.of(ItemID.SPIRIT_FLAKES,
                 definition(ItemID.SPIRIT_FLAKES, "Spirit flakes", 1, false)), Map.of(ItemID.SOAKED_PAGE, 239L));
         var flow = value(service, ItemID.SPIRIT_FLAKES);
-        assertEquals(PriceSource.NO_VALUE, flow.source());
+        assertEquals(Quote.NO_VALUE, flow.source());
         assertEquals("keep the current whole-gp unit rounding", 0, flow.unitPrice);
         assertEquals(0, flow.value);
         assertEquals(2, flow.quantity);
@@ -164,7 +164,7 @@ public class ValuationGapFixTest {
     @Test public void aGenuinelyMissingProxyQuoteStaysUnknown() {
         var service = service(Map.of(ItemID.SPIRIT_FLAKES,
                 definition(ItemID.SPIRIT_FLAKES, "Spirit flakes", 1, false)), Map.of());
-        assertEquals(PriceSource.UNPRICED, value(service, ItemID.SPIRIT_FLAKES).source());
+        assertEquals(Quote.UNPRICED, value(service, ItemID.SPIRIT_FLAKES).source());
     }
 
     @Test public void aKnownZeroProxyPickupRetainsItsItemReceipt() {
@@ -188,12 +188,12 @@ public class ValuationGapFixTest {
 
     @Test public void spoilsOfWarIsADeferredContainerEvenWithOverride() {
         int id = ItemID.SOUL_WARS_SPOILS;
-        var service = new Valuation(new GpManagerConfig() {
+        var service = new Prices(new GpManagerConfig() {
             @Override public String manualPriceOverrides() { return id + "=999"; }
         }, candidate -> definition(candidate, "Spoils of War", 100, false),
                 (candidate, active) -> { fail("a deferred container never queries market"); return 0; },
-                candidate -> false, Valuation.Economy.NORMAL);
-        assertEquals(PriceSource.DEFERRED_CLAIM, value(service, id).source());
+                candidate -> false, Prices.Economy.NORMAL);
+        assertEquals(Quote.DEFERRED_CLAIM, value(service, id).source());
         assertEquals(0, value(service, id).value);
     }
 

@@ -9,7 +9,7 @@ import static com.gpmanager.StoredChargeFixture.*;
 
 /** Only observed losses book; stored components remain owned through a grave/retrieval service. */
 public class StoredChargeDeathTest {
-    static Snapshot owned(SnapshotFactory factory) {
+    static Snapshot owned(Snapshots factory) {
         return factory.captureDeathOwned();
     }
 

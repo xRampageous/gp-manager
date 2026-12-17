@@ -15,12 +15,12 @@ public class CharacterIdleGpHrGuardrailTest
     @Test
     public void characterIdleDoesNotPauseSessionOrChangeRate()
     {
-        Session session = new Session("Test", 0L, SessionMode.GENERAL);
+        Session session = new Session("Test", 0L, Mode.GENERAL);
         session.addTransaction(
             Tx.of(
                 1_000L,
                 1_000L,
-                TransactionType.GAIN,
+                Kind.GAIN,
                 Context.GENERIC,
                 "",
                 true,
@@ -57,23 +57,23 @@ public class CharacterIdleGpHrGuardrailTest
     @Test
     public void afkPauseStillFreezesRateAndLabelsAfk()
     {
-        Session session = new Session("Test", 0L, SessionMode.GENERAL);
+        Session session = new Session("Test", 0L, Mode.GENERAL);
         session.addTransaction(
             Tx.of(
                 1_000L,
                 1_000L,
-                TransactionType.GAIN,
+                Kind.GAIN,
                 Context.GENERIC,
                 "",
                 true,
                 Collections.singletonList(new Flow(526, "Bones", 1, 100, 100L))),
             1, false);
 
-        session.pause(2_000L, PauseReason.IDLE);
+        session.pause(2_000L, Pause.IDLE);
         Metrics atPause = session.metrics(2_000L);
         Metrics later = session.metrics(62_000L);
         assertEquals(atPause.elapsed, later.elapsed);
         assertEquals(atPause.rate, later.rate);
-        assertEquals(PauseReason.IDLE, session.pauseReason());
+        assertEquals(Pause.IDLE, session.pauseReason());
     }
 }

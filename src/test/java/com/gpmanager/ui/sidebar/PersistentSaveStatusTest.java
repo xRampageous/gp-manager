@@ -56,24 +56,24 @@ public class PersistentSaveStatusTest
     public void theSidebarFollowsTheBackendStatusUntilRecovery() throws Exception
     {
         FakePersist persist = new FakePersist();
-        SidebarPanel panel = onEdt(() -> new SidebarPanel(engine(), new GpManagerConfig() {}, null, null, persist));
+        Sidebar panel = onEdt(() -> new Sidebar(engine(), new GpManagerConfig() {}, null, null, persist));
         Shell shell = panel.shell;
         onEdt(() ->
         {
-            persist.status = new SaveStatus(SaveStatus.State.FAILED, "disk full", false, "");
+            persist.status = new Status(Status.State.FAILED, "disk full", false, "");
             panel.showPersistenceWarning();
             assertTrue(shell.notice.isVisible());
             assertTrue(ShellProbe.noticeText(shell).startsWith("Data not saved"));
             panel.showPersistenceWarning();
             assertTrue("a repeated failing status stays up", shell.notice.isVisible());
 
-            persist.status = new SaveStatus(SaveStatus.State.OK, "", false, "backup-2026");
+            persist.status = new Status(Status.State.OK, "", false, "backup-2026");
             panel.showPersistenceWarning();
             assertTrue("recovery replaces it with the recovery note",
                 ShellProbe.noticeText(shell).startsWith("Recovered from backup"));
             assertTrue("routine recovery has a timer", shell.timer.isRunning());
 
-            persist.status = new SaveStatus(SaveStatus.State.FAILED, "disk full", false, "");
+            persist.status = new Status(Status.State.FAILED, "disk full", false, "");
             panel.showPersistenceWarning();
             assertTrue(shell.notice.isVisible());
             panel.suspend();
@@ -86,11 +86,11 @@ public class PersistentSaveStatusTest
     public void aRecoveryToastIsAnnouncedOncePerOrigin() throws Exception
     {
         FakePersist persist = new FakePersist();
-        SidebarPanel panel = onEdt(() -> new SidebarPanel(engine(), new GpManagerConfig() {}, null, null, persist));
+        Sidebar panel = onEdt(() -> new Sidebar(engine(), new GpManagerConfig() {}, null, null, persist));
         Shell shell = panel.shell;
         onEdt(() ->
         {
-            persist.status = new SaveStatus(SaveStatus.State.OK, "", false, "backup-2026");
+            persist.status = new Status(Status.State.OK, "", false, "backup-2026");
             panel.showPersistenceWarning();
             assertTrue(ShellProbe.noticeText(shell).startsWith("Recovered from backup"));
             assertTrue("routine recovery keeps its auto-dismiss timer", shell.timer.isRunning());
@@ -100,16 +100,16 @@ public class PersistentSaveStatusTest
             assertFalse("a repeated refresh must not re-present the same recovery",
                 shell.notice.isVisible());
 
-            persist.status = new SaveStatus(SaveStatus.State.OK, "", false, "backup-2027");
+            persist.status = new Status(Status.State.OK, "", false, "backup-2027");
             panel.showPersistenceWarning();
             assertTrue("a different recovery origin is new news", shell.notice.isVisible());
             assertTrue(ShellProbe.noticeText(shell).contains("backup-2027"));
             shell.dismiss();
 
-            persist.status = new SaveStatus(SaveStatus.State.OK, "", false, "");
+            persist.status = new Status(Status.State.OK, "", false, "");
             panel.showPersistenceWarning();
             assertFalse("an empty origin presents nothing", shell.notice.isVisible());
-            persist.status = new SaveStatus(SaveStatus.State.OK, "", false, "backup-2027");
+            persist.status = new Status(Status.State.OK, "", false, "backup-2027");
             panel.showPersistenceWarning();
             assertTrue("the empty origin clears the memory, so the same origin presents again",
                 shell.notice.isVisible());
@@ -125,12 +125,12 @@ public class PersistentSaveStatusTest
 
     private static final class Fixture
     {
-        final SidebarPanel panel;
+        final Sidebar panel;
         final Shell shell;
 
         Fixture() throws Exception
         {
-            panel = onEdt(() -> new SidebarPanel(engine(), new GpManagerConfig() {}, null, null, null));
+            panel = onEdt(() -> new Sidebar(engine(), new GpManagerConfig() {}, null, null, null));
             shell = panel.shell;
         }
     }
@@ -138,7 +138,7 @@ public class PersistentSaveStatusTest
     /** Returns the status the test chooses; the real writer is never involved. */
     private static final class FakePersist extends Persistence
     {
-        SaveStatus status = SaveStatus.neverSaved();
+        Status status = Status.neverSaved();
 
         FakePersist()
         {
@@ -146,7 +146,7 @@ public class PersistentSaveStatusTest
         }
 
         @Override
-        SaveStatus saveStatus()
+        Status saveStatus()
         {
             return status;
         }

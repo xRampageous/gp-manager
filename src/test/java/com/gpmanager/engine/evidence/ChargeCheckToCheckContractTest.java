@@ -30,10 +30,10 @@ public class ChargeCheckToCheckContractTest
             observe(engine, "Darts: Adamant dart x 1000. Scales: 100 (1.0%).", WEAPON_A, 1_000L));
         assertTrue(engine.session().transactions().isEmpty());
 
-        ChargeDelta delta = observe(engine, "Darts: Adamant dart x 997. Scales: 96 (1.0%).", WEAPON_A, 2_000L);
+        Delta delta = observe(engine, "Darts: Adamant dart x 997. Scales: 96 (1.0%).", WEAPON_A, 2_000L);
         assertNotNull(delta);
         Transaction spend = book(engine, delta, "Toxic blowpipe", 2_000L);
-        assertEquals(TransactionType.CONSUMPTION, spend.type());
+        assertEquals(Kind.CONSUMPTION, spend.type());
         assertTrue(spend.counts());
         assertSupplies(spend);
         assertEquals(-4L * 2L - 3L * 100L, spend.net());
@@ -47,20 +47,20 @@ public class ChargeCheckToCheckContractTest
         {
             Engine engine = engine();
             ChargeOutcomeTest.none(observe(engine, "Your " + trident[0] + " has 2,000 charges.", WEAPON_A, 1_000L));
-            ChargeDelta delta = observe(engine, "Your " + trident[0] + " has 1,990 charges.", WEAPON_A, 2_000L);
+            Delta delta = observe(engine, "Your " + trident[0] + " has 1,990 charges.", WEAPON_A, 2_000L);
             assertNotNull(trident[1], delta);
             Transaction spend = book(engine, delta, trident[0], 2_000L);
-            assertEquals(trident[1], TransactionType.CONSUMPTION, spend.type());
+            assertEquals(trident[1], Kind.CONSUMPTION, spend.type());
             assertTrue(spend.net() < 0L);
             assertSupplies(spend);
         }
-        ChargeCheck seasE = ChargeCheck.parse("Your Trident of the seas (e) has 2,000 charges.");
+        Charges seasE = Charges.parse("Your Trident of the seas (e) has 2,000 charges.");
         assertNotNull(seasE);
         assertTrue(seasE.supported);
         Engine engine = engine();
         ChargeOutcomeTest.none(engine.observeCheck(seasE, WEAPON_A, 1_000L));
-        ChargeDelta delta = engine.observeCheck(
-            ChargeCheck.parse("Your Trident of the seas (e) has 1,990 charges."), WEAPON_A, 2_000L);
+        Delta delta = engine.observeCheck(
+            Charges.parse("Your Trident of the seas (e) has 1,990 charges."), WEAPON_A, 2_000L);
         assertNotNull(delta);
         assertEquals(-10L, quantityDelta(delta, 560));
         assertEquals(-10L, quantityDelta(delta, 562));
@@ -100,7 +100,7 @@ public class ChargeCheckToCheckContractTest
             observe(engine, "Your Trident of the swamp has 1,500 charges.", WEAPON_B, 2_000L));
         ChargeOutcomeTest.none("the Check click binds identity, never a quantity: no target, no comparison",
             engine.observeCheck(
-                ChargeCheck.parse("Your Trident of the swamp has 1,400 charges."), null, 3_000L));
+                Charges.parse("Your Trident of the swamp has 1,400 charges."), null, 3_000L));
     }
 
     @Test
@@ -111,8 +111,8 @@ public class ChargeCheckToCheckContractTest
         engine.resetChecks(null);
         ChargeOutcomeTest.none("restart/unload/uncharge clears the transient baseline; the next read seeds",
             observe(engine, "Your Trident of the seas has 1,000 charges.", WEAPON_A, 2_000L));
-        ChargeDelta increase = observe(engine, "Your Trident of the seas has 1,500 charges.", WEAPON_A, 3_000L);
-        assertEquals(ChargeDelta.CheckResult.LOAD, increase.result);
+        Delta increase = observe(engine, "Your Trident of the seas has 1,500 charges.", WEAPON_A, 3_000L);
+        assertEquals(Delta.Check.LOAD, increase.result);
         assertTrue("a higher read has no negative spend", increase.getComponentDeltas().isEmpty());
         assertTrue(engine.session().transactions().isEmpty());
     }
@@ -122,15 +122,15 @@ public class ChargeCheckToCheckContractTest
     {
         Engine engine = engine();
         ChargeOutcomeTest.none(observe(engine, "Your Trident of the swamp has 100 charges.", WEAPON_A, 1_000L));
-        ChargeDelta delta = observe(engine, "Your Trident of the swamp has 90 charges.", WEAPON_A, 2_000L);
+        Delta delta = observe(engine, "Your Trident of the swamp has 90 charges.", WEAPON_A, 2_000L);
         assertNotNull(delta);
         List<Flow> partial = new ArrayList<>();
-        for (ChargeDelta.ComponentDelta component : delta.getComponentDeltas())
+        for (Delta.ComponentDelta component : delta.getComponentDeltas())
         {
             if (component.getItemId() == 560)
             {
                 partial.add(new Flow(560, "Death rune", component.getQuantityDelta(), 200,
-                    component.getQuantityDelta() * 200L, PriceSource.GRAND_EXCHANGE));
+                    component.getQuantityDelta() * 200L, Quote.GRAND_EXCHANGE));
             }
         }
         Transaction result = engine.bookChargeSpend(delta, "Trident of the swamp", partial, 2_000L, null);
@@ -143,7 +143,7 @@ public class ChargeCheckToCheckContractTest
     {
         Engine engine = engine();
         ChargeOutcomeTest.none(observe(engine, "Your Tumeken's shadow has 2,000 charges remaining.", "149:5:0:27275:S", 1_000L));
-        ChargeDelta shadow = observe(engine,
+        Delta shadow = observe(engine,
             "Your Tumeken's shadow has 1,990 charges remaining.", "149:5:0:27275:S", 2_000L);
         assertNotNull(shadow);
         assertEquals(-20L, quantityDelta(shadow, ItemID.SOULRUNE));
@@ -151,33 +151,33 @@ public class ChargeCheckToCheckContractTest
         book(engine, shadow, "Tumeken's shadow", 2_000L);
 
         ChargeOutcomeTest.none(observe(engine, "Your Sanguinesti staff has 100 charges remaining.", "149:5:0:22323:G", 1_000L));
-        ChargeDelta sang = observe(engine,
+        Delta sang = observe(engine,
             "Your Sanguinesti staff has 98 charges remaining.", "149:5:0:22323:G", 2_000L);
         assertNotNull(sang);
         assertEquals(-4L, quantityDelta(sang, ItemID.BLOODRUNE));
         book(engine, sang, "Sanguinesti staff", 2_000L);
 
         ChargeOutcomeTest.none(observe(engine, "Your Holy sanguinesti staff has 10 charges remaining.", "149:5:0:26084:H", 1_000L));
-        ChargeDelta holy = observe(engine,
+        Delta holy = observe(engine,
             "Your Holy sanguinesti staff has 9 charges left.", "149:5:0:26084:H", 2_000L);
         assertNotNull(holy);
         assertEquals(-2L, quantityDelta(holy, ItemID.BLOODRUNE));
 
         ChargeOutcomeTest.none(observe(engine, "Your warped sceptre only has 50 charges remaining.", "149:5:0:27634:W", 1_000L));
-        ChargeDelta warped = observe(engine,
+        Delta warped = observe(engine,
             "Your warped sceptre has 40 charges remaining.", "149:5:0:27634:W", 2_000L);
         assertNotNull(warped);
         assertEquals(-20L, quantityDelta(warped, ItemID.CHAOSRUNE));
         assertEquals(-50L, quantityDelta(warped, ItemID.EARTHRUNE));
 
         ChargeOutcomeTest.none(observe(engine, "Your venator bow has 500 charges remaining.", "149:5:0:27612:V", 1_000L));
-        ChargeDelta venator = observe(engine,
+        Delta venator = observe(engine,
             "Your venator bow has 480 charges remaining.", "149:5:0:27612:V", 2_000L);
         assertNotNull(venator);
         assertEquals(-20L, quantityDelta(venator, ItemID.ANCIENT_ESSENCE));
 
         ChargeOutcomeTest.none(observe(engine, "Your echo venator bow has 4,510 charges remaining.", "149:5:0:28962:E", 1_000L));
-        ChargeDelta echo = observe(engine,
+        Delta echo = observe(engine,
             "Your echo venator bow has 4,506 charges remaining.", "149:5:0:28962:E", 2_000L);
         assertNotNull(echo);
         assertEquals(-4L, quantityDelta(echo, ItemID.ANCIENT_ESSENCE));
@@ -188,15 +188,15 @@ public class ChargeCheckToCheckContractTest
     {
         Engine engine = engine();
         ChargeOutcomeTest.none(observe(engine, "The pendant has 250 charges.", "149:5:0:30786:P", 1_000L));
-        ChargeDelta delta = observe(engine, "The pendant has 240 charges.", "149:5:0:30786:P", 2_000L);
+        Delta delta = observe(engine, "The pendant has 240 charges.", "149:5:0:30786:P", 2_000L);
         assertNotNull(delta);
         assertEquals(-10L, quantityDelta(delta, ItemID.FROZEN_TEAR));
         book(engine, delta, "Pendant of Ates", 2_000L);
 
-        ChargeCheck one = ChargeCheck.parse("The pendant has 1 charge.");
+        Charges one = Charges.parse("The pendant has 1 charge.");
         assertNotNull(one);
         assertEquals(1L, (long) one.counts.get(ItemID.FROZEN_TEAR));
-        ChargeCheck none = ChargeCheck.parse("The pendant has no charges.");
+        Charges none = Charges.parse("The pendant has no charges.");
         assertNotNull(none);
         assertEquals(0L, (long) none.counts.get(ItemID.FROZEN_TEAR));
     }
@@ -207,21 +207,21 @@ public class ChargeCheckToCheckContractTest
         Engine engine = engine();
         ChargeOutcomeTest.none(observe(engine, "Your tome has been charged with Burnt Pages. It currently holds 1,000 charges.",
             "149:5:0:3006:T", 1_000L));
-        ChargeDelta tome = observe(engine,
+        Delta tome = observe(engine,
             "Your tome has been charged with Burnt Pages. It currently holds 960 charges.", "149:5:0:3006:T", 2_000L);
         assertNotNull(tome);
         assertEquals(-40L, quantityDelta(tome, ItemID.WINT_BURNT_PAGE));
-        assertEquals(20, ChargeCheck.ChargedItem.TOME_OF_FIRE.units);
+        assertEquals(20, Charges.Charge.TOME_OF_FIRE.units);
 
         ChargeOutcomeTest.none(observe(engine, "Your crystal bow has 2,500 charges remaining.", "149:5:0:4212:C", 1_000L));
-        ChargeDelta bow = observe(engine,
+        Delta bow = observe(engine,
             "Your crystal bow has 2,400 charges remaining.", "149:5:0:4212:C", 2_000L);
         assertNotNull(bow);
         assertEquals(-100L, quantityDelta(bow, ItemID.PRIF_CRYSTAL_SHARD));
-        assertEquals(100, ChargeCheck.ChargedItem.CRYSTAL_BOW.units);
+        assertEquals(100, Charges.Charge.CRYSTAL_BOW.units);
 
         ChargeOutcomeTest.none(observe(engine, "Your bow of Faerdhinen has 1,000 charges remaining.", "149:5:0:25865:B", 1_000L));
-        ChargeDelta bowfa = observe(engine,
+        Delta bowfa = observe(engine,
             "Your bow of Faerdhinen has 950 charges remaining.", "149:5:0:25865:B", 2_000L);
         assertNotNull(bowfa);
         assertEquals(-50L, quantityDelta(bowfa, ItemID.PRIF_CRYSTAL_SHARD));
@@ -233,7 +233,7 @@ public class ChargeCheckToCheckContractTest
         Engine engine = engine();
         String target = "149:0:0:" + ItemID.SCYTHE_OF_VITUR + ":SCYTHE";
         ChargeOutcomeTest.none(observe(engine, "Your Scythe of Vitur has 1,322 charges remaining.", target, 1_000L));
-        ChargeDelta delta = observe(engine, "Your Scythe of Vitur has 1,315 charges remaining.", target, 2_000L);
+        Delta delta = observe(engine, "Your Scythe of Vitur has 1,315 charges remaining.", target, 2_000L);
         assertNotNull(delta);
         assertEquals(-14L, quantityDelta(delta, ItemID.BLOODRUNE));
     }
@@ -245,21 +245,21 @@ public class ChargeCheckToCheckContractTest
         String target = "149:5:0:" + ItemID.BLADE_OF_SAELDOR + ":S";
         ChargeOutcomeTest.none(observe(engine,
             "Your Blade of Saeldor has 1,000 charges remaining.", target, 1_000L));
-        ChargeDelta delta = observe(engine,
+        Delta delta = observe(engine,
             "Your Blade of Saeldor has 950 charges remaining.", target, 2_000L);
         assertNotNull(delta);
         assertEquals(-50L, quantityDelta(delta, ItemID.PRIF_CRYSTAL_SHARD));
-        assertEquals(100, ChargeCheck.ChargedItem.SAELDOR.units);
+        assertEquals(100, Charges.Charge.SAELDOR.units);
     }
 
     @Test
     public void scytheAndSaeldorCheckGrammarsCoverObservedForms()
     {
-        assertRead("Your Scythe of Vitur has 1,322 charges remaining.", ChargeCheck.ChargedItem.SCYTHE);
-        assertRead("Your Holy Scythe of Vitur has 900 charges left.", ChargeCheck.ChargedItem.SCYTHE);
-        assertRead("Your Blade of Saeldor has 10,000 charges remaining.", ChargeCheck.ChargedItem.SAELDOR);
+        assertRead("Your Scythe of Vitur has 1,322 charges remaining.", Charges.Charge.SCYTHE);
+        assertRead("Your Holy Scythe of Vitur has 900 charges left.", Charges.Charge.SCYTHE);
+        assertRead("Your Blade of Saeldor has 10,000 charges remaining.", Charges.Charge.SAELDOR);
         assertRead("<col=ff0000>Your Blade of Saeldor has 100 charges remaining, and 3% progress towards corruption.</col>",
-            ChargeCheck.ChargedItem.SAELDOR);
+            Charges.Charge.SAELDOR);
     }
 
     @Test
@@ -276,20 +276,20 @@ public class ChargeCheckToCheckContractTest
         {
             Engine engine = engine();
             String lower = piece[0].toLowerCase(java.util.Locale.ROOT);
-            ChargeCheck read = ChargeCheck.parse("Your " + lower + " has 1,000 charges remaining.");
+            Charges read = Charges.parse("Your " + lower + " has 1,000 charges remaining.");
             assertNotNull(piece[0], read);
-            assertEquals(piece[0], ChargeCheck.ChargedItem.valueOf(piece[2]), read.variant);
+            assertEquals(piece[0], Charges.Charge.valueOf(piece[2]), read.variant);
             assertFalse(piece[0], read.supported);
             ChargeOutcomeTest.none(engine.observeCheck(read, piece[1], 1_000L));
             ChargeOutcomeTest.none(engine.observeCheck(
-                ChargeCheck.parse("Your " + lower + " has 950 charges remaining."), piece[1], 2_000L));
+                Charges.parse("Your " + lower + " has 950 charges remaining."), piece[1], 2_000L));
             assertTrue(piece[0], engine.session().transactions().isEmpty());
         }
     }
 
-    private static void assertRead(String chat, ChargeCheck.ChargedItem expected)
+    private static void assertRead(String chat, Charges.Charge expected)
     {
-        ChargeCheck read = ChargeCheck.parse(chat);
+        Charges read = Charges.parse(chat);
         assertNotNull(chat, read);
         assertEquals(chat, expected, read.variant);
         assertTrue(chat, read.supported);
@@ -300,7 +300,7 @@ public class ChargeCheckToCheckContractTest
     {
         Engine engine = engine();
         ChargeOutcomeTest.none(observe(engine, "The pendant has 10 charges.", "149:5:0:29893:A", 1_000L));
-        ChargeDelta delta = observe(engine, "The pendant has 7 charges.", "149:5:0:29893:A", 2_000L);
+        Delta delta = observe(engine, "The pendant has 7 charges.", "149:5:0:29893:A", 2_000L);
         assertNotNull(delta);
         assertEquals(-3L, quantityDelta(delta, ItemID.FROZEN_TEAR));
     }
@@ -313,12 +313,12 @@ public class ChargeCheckToCheckContractTest
         ChargeOutcomeTest.none(observe(engine,
             "The Eye of Ayak has been charged with demon tears. It currently has 1,996 charges.",
             target, 1_000L));
-        ChargeDelta delta = observe(engine,
+        Delta delta = observe(engine,
             "The Eye of Ayak has been charged with demon tears. It currently has 1,990 charges.",
             target, 2_000L);
         assertNotNull(delta);
         assertEquals("one tear is one charge", -6L, quantityDelta(delta, ItemID.DEMON_TEAR));
-        assertEquals(1, ChargeCheck.ChargedItem.EYE_OF_AYAK.units);
+        assertEquals(1, Charges.Charge.EYE_OF_AYAK.units);
     }
 
     @Test
@@ -328,7 +328,7 @@ public class ChargeCheckToCheckContractTest
         String target = "149:3:0:" + ItemID.EYE_OF_AYAK + ":EYE_OF_AYAK";
         ChargeOutcomeTest.none(observe(engine,
             "The Eye of Ayak has been charged with runes. It currently has 100 charges.", target, 1_000L));
-        ChargeDelta delta = observe(engine,
+        Delta delta = observe(engine,
             "The Eye of Ayak has been charged with runes. It currently has 98 charges.", target, 2_000L);
         assertNotNull(delta);
         assertEquals("two charges' worth of runes", -4L, quantityDelta(delta, ItemID.DEATHRUNE));
@@ -342,33 +342,33 @@ public class ChargeCheckToCheckContractTest
         String target = "149:2:0:" + ItemID.BLOOD_AMULET + ":BLOOD_FURY";
         ChargeOutcomeTest.none(observe(engine, "Your Amulet of blood fury will work for 6,627 more hits.",
             target, 1_000L));
-        ChargeDelta delta = observe(engine, "Your Amulet of blood fury will work for 6,620 more hits.",
+        Delta delta = observe(engine, "Your Amulet of blood fury will work for 6,620 more hits.",
             target, 2_000L);
         assertNotNull(delta);
         assertEquals("seven hits, healed or not, are seven charges", -7L,
             quantityDelta(delta, ItemID.BLOOD_SHARD));
-        assertEquals(10_000, ChargeCheck.ChargedItem.BLOOD_FURY.units);
+        assertEquals(10_000, Charges.Charge.BLOOD_FURY.units);
     }
 
-    private static ChargeDelta observe(Engine engine, String chat, String target, long now)
+    private static Delta observe(Engine engine, String chat, String target, long now)
     {
-        ChargeCheck read = ChargeCheck.parse(chat);
+        Charges read = Charges.parse(chat);
         assertNotNull(chat, read);
-        ChargeDelta delta = engine.observeCheck(read, target, now);
+        Delta delta = engine.observeCheck(read, target, now);
         return delta;
     }
 
     /** Prices every measured component the way the intake does (coins at face value). */
-    private static Transaction book(Engine engine, ChargeDelta delta, String label, long now)
+    private static Transaction book(Engine engine, Delta delta, String label, long now)
     {
         List<Flow> losses = new ArrayList<>();
-        for (ChargeDelta.ComponentDelta component : delta.getComponentDeltas())
+        for (Delta.ComponentDelta component : delta.getComponentDeltas())
         {
             int id = component.getItemId();
             int unitPrice = id == 995 ? 1 : id == 12934 ? 2 : 100;
             losses.add(new Flow(id, "Item " + id, component.getQuantityDelta(), unitPrice,
                 component.getQuantityDelta() * unitPrice,
-                id == 995 ? PriceSource.FACE_VALUE : PriceSource.GRAND_EXCHANGE, now));
+                id == 995 ? Quote.FACE_VALUE : Quote.GRAND_EXCHANGE, now));
         }
         Transaction result = engine.bookChargeSpend(delta, label, losses, now, null);
         assertTrue(label, result != null);
@@ -391,9 +391,9 @@ public class ChargeCheckToCheckContractTest
         }
     }
 
-    private static long quantityDelta(ChargeDelta delta, int itemId)
+    private static long quantityDelta(Delta delta, int itemId)
     {
-        for (ChargeDelta.ComponentDelta component : delta.getComponentDeltas())
+        for (Delta.ComponentDelta component : delta.getComponentDeltas())
         {
             if (component.getItemId() == itemId)
             {

@@ -18,8 +18,8 @@ public class RunManagementUiTest {
     @Test
     public void activitiesReplaceTheOldTablesAndKeepTheFourTabShell() throws Exception {
         Engine engine = PresentationLifecycleTest.engine();
-        SavedState.SavedGrind plan = engine.saveGrind("Vorkath", 5_000_000L, null, true);
-        SidebarPanel panel = onEdt(() -> new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null));
+        Save.SavedGrind plan = engine.saveGrind("Vorkath", 5_000_000L, null, true);
+        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
         onEdt(() -> {
             List<String> before = List.of(ShellProbe.tabLabels(panel.shell));
             panel.shell.show(Shell.GRINDS);
@@ -50,21 +50,21 @@ public class RunManagementUiTest {
         engine.ensureSession(NOW);
         String freeId = engine.freePlay().id();
         TargetFreshStartTest.coins(engine, NOW + 1_000L, 1_000L);
-        SavedState.SavedGrind alpha = engine.saveGrind("Alpha", null, null, false);
-        SavedState.SavedGrind beta = engine.saveGrind("Beta", null, null, true);
+        Save.SavedGrind alpha = engine.saveGrind("Alpha", null, null, false);
+        Save.SavedGrind beta = engine.saveGrind("Beta", null, null, true);
         engine.startCustom("Nomad", NOW - 10L * MINUTE);
         TargetFreshStartTest.coins(engine, NOW - 9L * MINUTE, 250L);
         String nomad = engine.session().id();
         engine.finishCustom(NOW - 8L * MINUTE);
-        SavedState.SavedGrind zeta = engine.saveGrind("Zeta", null, null, false);
+        Save.SavedGrind zeta = engine.saveGrind("Zeta", null, null, false);
         engine.startGrind("Zeta", zeta.id(), null, null, NOW + 2L * MINUTE);
         String zetaRun = engine.session().id();
         TargetFreshStartTest.coins(engine, NOW + 2L * MINUTE + 1_000L, 500L);
-        SidebarPanel panel = onEdt(() -> new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null));
+        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
         onEdt(() -> {
             panel.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(panel);
-            GrindsData data = panel.plans.data;
+            Grinds data = panel.plans.data;
             List<String> expected = data.activities.stream()
                 .filter(activity -> !activity.archived && SidebarPanelProbe.currentRun(activity) != null)
                 .map(activity -> activity.id).collect(java.util.stream.Collectors.toList());
@@ -115,7 +115,7 @@ public class RunManagementUiTest {
         Engine engine = PresentationLifecycleTest.engine();
         Session first = finished(engine, "Vorkath", NOW, 500L, 2L * MINUTE);
         Session second = finished(engine, "Vorkath", NOW + 3L * MINUTE, 700L, 2L * MINUTE);
-        SidebarPanel panel = onEdt(() -> new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null));
+        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
         onEdt(() -> {
             panel.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(panel);
@@ -153,7 +153,7 @@ public class RunManagementUiTest {
         Engine engine = PresentationLifecycleTest.engine();
         Session first = finished(engine, "Vorkath", NOW, 500L, 2L * MINUTE);
         Session second = finished(engine, "Vorkath", NOW + 3L * MINUTE, 700L, 2L * MINUTE);
-        SidebarPanel panel = onEdt(() -> new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null));
+        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
         onEdt(() -> {
             panel.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(panel);
@@ -177,7 +177,7 @@ public class RunManagementUiTest {
         TargetFreshStartTest.coins(engine, NOW + 2L * MINUTE + 5L, 500L);
         String id = EngineProbe.saveLiveSession(engine, engine.session(), engine.session().sessionStartAt, NOW + 3L * MINUTE);
         engine.showWholeRun();
-        SidebarPanel panel = onEdt(() -> new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null));
+        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
         onEdt(() -> {
             panel.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(panel);
@@ -194,13 +194,13 @@ public class RunManagementUiTest {
         Engine engine = PresentationLifecycleTest.engine();
         engine.ensureSession(NOW);
         long now = System.currentTimeMillis() - 2L * MINUTE;
-        SavedState.SavedGrind plan = engine.saveGrind("Test", null, null, false);
+        Save.SavedGrind plan = engine.saveGrind("Test", null, null, false);
         engine.startGrind("Test", plan.id(), null, null, now);
         TargetFreshStartTest.coins(engine, now + 1_000L, 1_790_000L);
         String id = EngineProbe.saveLiveSession(engine, engine.session(), null, now + MINUTE);
         engine.savedSession(id).session.grind = false;
         engine.finishCustom(now + 2L * MINUTE);
-        SidebarPanel panel = onEdt(() -> new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null));
+        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
         onEdt(() -> {
             panel.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(panel);
@@ -221,14 +221,14 @@ public class RunManagementUiTest {
     public void runRowsNameTheGrindAndKeepTheExactDayInTheTip() throws Exception {
         Engine engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis() - 2L * MINUTE;
-        SavedState.SavedGrind plan = engine.saveGrind("TEST", null, null, false);
+        Save.SavedGrind plan = engine.saveGrind("TEST", null, null, false);
         engine.startGrind("TEST", plan.id(), null, null, now);
         engine.session().addTransaction(ActivityRunsGroupingTest.booked(now + 1_000L, 500L), 2_000, false);
         String id = engine.session().id();
         engine.finishCustom(now + 2L * MINUTE);
         String exact = java.time.Instant.ofEpochMilli(now).atZone(java.time.ZoneId.systemDefault())
             .toLocalDate().toString();
-        SidebarPanel panel = onEdt(() -> new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null));
+        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
         onEdt(() -> {
             panel.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(panel);
@@ -248,7 +248,7 @@ public class RunManagementUiTest {
         engine.session().addTransaction(ActivityRunsGroupingTest.booked(NOW + 3L * MINUTE + 1_000L, 300L), 2_000, false);
         String liveId = engine.session().id();
         String doneId = engine.history().get(0).id();
-        SidebarPanel panel = onEdt(() -> new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null));
+        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
         onEdt(() -> {
             panel.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(panel);
@@ -272,7 +272,7 @@ public class RunManagementUiTest {
         Session first = finished(engine, "Vorkath", NOW, 500L, 2L * MINUTE);
         String plan = first.grindId();
         String firstId = first.id();
-        SidebarPanel panel = onEdt(() -> new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null));
+        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
         onEdt(() -> {
             panel.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(panel);
@@ -296,7 +296,7 @@ public class RunManagementUiTest {
             assertNull(engine.saved(firstId));
             assertNotNull(engine.saved(secondId));
             assertEquals("the Activity keeps its other run", 1,
-                SidebarPanelProbe.activity(GrindsData.capture(engine, NOW + 6L * MINUTE), plan).runs.size());
+                SidebarPanelProbe.activity(Grinds.capture(engine, NOW + 6L * MINUTE), plan).runs.size());
             return null;
         });
     }
@@ -306,13 +306,13 @@ public class RunManagementUiTest {
         Engine engine = PresentationLifecycleTest.engine();
         String plan = finished(engine, "Vorkath", NOW, 500L, 2L * MINUTE).grindId();
         engine.plan(plan).setArchived(true);
-        SidebarPanel panel = onEdt(() -> new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null));
+        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
         onEdt(() -> {
             panel.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(panel);
             assertNull("the Activity is absent from the front",
                 SidebarPanelProbe.grindsSection(panel, plan));
-            GrindsData.Activity archived = SidebarPanelProbe.activity(panel.plans.data, plan);
+            Grinds.Activity archived = SidebarPanelProbe.activity(panel.plans.data, plan);
             assertTrue("its durable flag stays", archived.archived);
             assertTrue("and no menu can archive or unarchive it",
                 panel.plans.activityMenu(archived).stream()
@@ -336,7 +336,7 @@ public class RunManagementUiTest {
         engine.session().addTransaction(ActivityRunsGroupingTest.booked(NOW + 6L * MINUTE + 1_000L, 300L), 2_000, false);
         String savedId = EngineProbe.saveLiveSession(engine, engine.session(), null, NOW + 7L * MINUTE);
         engine.finishCustom(NOW + 8L * MINUTE);
-        SidebarPanel panel = onEdt(() -> new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null));
+        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
         onEdt(() -> {
             panel.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(panel);
@@ -368,7 +368,7 @@ public class RunManagementUiTest {
         engine.startGrind("Vorkath", plan, null, null, NOW + 3L * MINUTE);
         engine.session().addTransaction(ActivityRunsGroupingTest.booked(NOW + 3L * MINUTE + 1_000L, 300L), 2_000, false);
         String id = EngineProbe.saveLiveSession(engine, engine.session(), null, NOW + 4L * MINUTE);
-        SidebarPanel panel = onEdt(() -> new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null));
+        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
         onEdt(() -> {
             panel.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(panel);
@@ -400,7 +400,7 @@ public class RunManagementUiTest {
         return row.menu.stream().filter(item -> item.label.equals(label)).findFirst().orElseThrow().action;
     }
 
-    static Table.Row run(SidebarPanel panel, String key) {
+    static Table.Row run(Sidebar panel, String key) {
         Table.Row row = SidebarPanelProbe.previousRow(panel, key);
         assertNotNull("run row " + key, row); return row;
     }

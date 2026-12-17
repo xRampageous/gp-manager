@@ -20,11 +20,11 @@ public class PlayerCombatLifecycleTest
         plugin.config = new GpManagerConfig() {};
         plugin.engine = new Engine(d -> Collections.emptyList(), new TransactionClassifier(), plugin.config);
         plugin.charges = new ChargeIntake(null, null, plugin.config, plugin.engine, null);
-        plugin.offers = new OfferSlots();
+        plugin.offers = new Slots();
         plugin.idle = new CharacterIdleTracker(null, new CharacterIdleModel());
-        plugin.targets = new InteractionContextTracker(null, plugin.engine, plugin.config);
+        plugin.targets = new Interactions(null, plugin.engine, plugin.config);
         // Injected in production; an owner switch also releases the frozen weapon it holds.
-        plugin.containers = new SnapshotFactory(null, null);
+        plugin.containers = new Snapshots(null, null);
         plugin.storage = new Persistence(null, null, null, null, plugin.engine)
         {
             @Override boolean isTrackingReady() { return false; }
@@ -36,8 +36,8 @@ public class PlayerCombatLifecycleTest
 
     private void assertPvmReclaimAllowed(GpManagerPlugin plugin)
     {
-        assertEquals(GpManagerPlugin.DeathOutcome.TRACK_PVM_RECLAIM,
-            GpManagerPlugin.deathOutcome(true, plugin.combat, false, true, PvpContext.DANGEROUS_PVP));
+        assertEquals(GpManagerPlugin.Death.TRACK_PVM_RECLAIM,
+            GpManagerPlugin.deathOutcome(true, plugin.combat, false, true, Pvp.DANGEROUS_PVP));
     }
 
     private GameStateChanged event(GameState state)
@@ -70,18 +70,18 @@ public class PlayerCombatLifecycleTest
     public void freshIncomingPlayerDamageIsDeathEvidenceAfterCombatDecayed()
     {
         // A PKer's last interaction lapsed (combat == 0) but their hits keep landing.
-        assertEquals(GpManagerPlugin.DeathOutcome.TRACK_PK,
-            GpManagerPlugin.deathOutcome(true, 0, true, false, PvpContext.DANGEROUS_PVP));
-        assertEquals("PK accounting off still blocks a PvM reclaim", GpManagerPlugin.DeathOutcome.UNCLASSIFIED,
-            GpManagerPlugin.deathOutcome(false, 0, true, false, PvpContext.DANGEROUS_PVP));
+        assertEquals(GpManagerPlugin.Death.TRACK_PK,
+            GpManagerPlugin.deathOutcome(true, 0, true, false, Pvp.DANGEROUS_PVP));
+        assertEquals("PK accounting off still blocks a PvM reclaim", GpManagerPlugin.Death.UNCLASSIFIED,
+            GpManagerPlugin.deathOutcome(false, 0, true, false, Pvp.DANGEROUS_PVP));
         assertEquals("no PvM context and no player evidence stays unclassified",
-            GpManagerPlugin.DeathOutcome.UNCLASSIFIED,
-            GpManagerPlugin.deathOutcome(true, 0, false, false, PvpContext.DANGEROUS_PVP));
+            GpManagerPlugin.Death.UNCLASSIFIED,
+            GpManagerPlugin.deathOutcome(true, 0, false, false, Pvp.DANGEROUS_PVP));
         assertEquals("without damage or interaction a dangerous NPC death keeps its reclaim",
-            GpManagerPlugin.DeathOutcome.TRACK_PVM_RECLAIM,
-            GpManagerPlugin.deathOutcome(true, 0, false, true, PvpContext.DANGEROUS_PVP));
-        assertEquals("never a PK death in a safe arena", GpManagerPlugin.DeathOutcome.UNCLASSIFIED,
-            GpManagerPlugin.deathOutcome(true, 0, true, true, PvpContext.SAFE_PVP_OR_MINIGAME));
+            GpManagerPlugin.Death.TRACK_PVM_RECLAIM,
+            GpManagerPlugin.deathOutcome(true, 0, false, true, Pvp.DANGEROUS_PVP));
+        assertEquals("never a PK death in a safe arena", GpManagerPlugin.Death.UNCLASSIFIED,
+            GpManagerPlugin.deathOutcome(true, 0, true, true, Pvp.SAFE_PVP_OR_MINIGAME));
     }
 
     @Test
@@ -115,10 +115,10 @@ public class PlayerCombatLifecycleTest
 
         assertEquals("the victim's incoming hit is player-damage evidence", tick[0],
             plugin.hurtTick);
-        assertEquals(GpManagerPlugin.DeathOutcome.TRACK_PK,
+        assertEquals(GpManagerPlugin.Death.TRACK_PK,
             GpManagerPlugin.deathOutcome(true, 0,
                 plugin.hurtTick >= 0 && tick[0] - plugin.hurtTick < 20,
-                false, PvpContext.DANGEROUS_PVP));
+                false, Pvp.DANGEROUS_PVP));
     }
 
     @Test
@@ -135,7 +135,7 @@ public class PlayerCombatLifecycleTest
         assertEquals(0L, plugin.engine.exchange.cash);
         assertEquals(1, previous.transactions().size());
         Transaction held = previous.transactions().get(0);
-        assertEquals(TransactionType.UNCERTAIN, held.type());
+        assertEquals(Kind.UNCERTAIN, held.type());
         assertFalse(held.counts());
         assertEquals(100L, held.flows().get(0).value);
         assertEquals(1_200L, held.timestamp);

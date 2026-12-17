@@ -95,9 +95,9 @@ public class FmtCompactTest
     @Test public void actionLabelsRetainTheirUtf16CharacterContract()
     {
         for(String value:List.of("Fire Strike","Café ١","漢字, Alpha-Beta's"))
-            assertEquals(value,ActionLabel.useful(value));
+            assertEquals(value,Label.useful(value));
         for(String value:List.of("","Cast","Autocast","Cancel","A_B","A!","A\nB","\ud835\udc00"))
-            assertEquals(value,null,ActionLabel.useful(value));
+            assertEquals(value,null,Label.useful(value));
     }
 
     @Test
@@ -108,15 +108,15 @@ public class FmtCompactTest
             "2562047788015:12:55"};
         String[] compact = {"0m00s", "0m00s", "0m00s", "0m00s", "0m01s", "0m59s", "1m00s", "59m59s", "1h00m", "1h01m",
             "2562047788015h12m"};
-        for (var mode : GpManagerConfig.HudTimer.values())
+        for (var mode : GpManagerConfig.Style.values())
         {
-            var builder = new HudBuilder(new GpManagerConfig() {
-                @Override public HudTimer hudTimer() { return mode; }
+            var builder = new Builder(new GpManagerConfig() {
+                @Override public Style hudTimer() { return mode; }
             }, null);
             for (int i = 0; i < times.length; i++)
             {
                 assertEquals("full " + times[i], full[i], Fmt.clock(times[i]));
-                assertEquals(mode + " " + times[i], mode == GpManagerConfig.HudTimer.Full ? full[i] : compact[i],
+                assertEquals(mode + " " + times[i], mode == GpManagerConfig.Style.Full ? full[i] : compact[i],
                     builder.timer(times[i]));
             }
         }

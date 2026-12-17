@@ -15,7 +15,7 @@ import static org.junit.Assert.*;
 /** Owner 2026-09-28: backups in their own folder, newest 10 per account, clearable and restorable. */
 public class ProfileBackupsTest
 {
-    private static final TrackingIdentity ALICE = new TrackingIdentity("rsprofile.alice", -1L);
+    private static final Identity ALICE = new Identity("rsprofile.alice", -1L);
     private static final long T0 = 1_700_000_000_000L;
     @Rule public TemporaryFolder temporary = new TemporaryFolder();
 
@@ -23,13 +23,13 @@ public class ProfileBackupsTest
     public void backupsKeepTenClearToOneAndRestoreWithASafetyCopy() throws Exception
     {
         Path root = temporary.newFolder().toPath();
-        SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(root), true);
+        Repository repository = new Repository(new Gson(), FilepathTestSupport.root(root), true);
         PersistenceWriter writer = new PersistenceWriter(repository);
         Engine engine = new Engine(d -> Collections.emptyList(),
             new TransactionClassifier(), new GpManagerConfig() {});
         Persistence coordinator = new Persistence(null, null, repository, writer, engine)
         {
-            @Override TrackingIdentity currentIdentity() { return ALICE; }
+            @Override Identity currentIdentity() { return ALICE; }
         };
         try
         {

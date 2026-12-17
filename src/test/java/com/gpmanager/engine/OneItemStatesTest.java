@@ -57,7 +57,30 @@ public class OneItemStatesTest
             {ItemID.BLACKSTONE_FRAGMENT_ACTIVE, ItemID.BLACKSTONE_FRAGMENT},
             {ItemID.DRAGONFIRE_SHIELD, ItemID.DRAGONFIRE_SHIELD_UNCHARGED},
             {ItemID.DRAGONFIRE_WARD, ItemID.DRAGONFIRE_WARD_UNCHARGED},
-            {ItemID.WYVERN_SHIELD, ItemID.WYVERN_SHIELD_UNCHARGED}};
+            {ItemID.WYVERN_SHIELD, ItemID.WYVERN_SHIELD_UNCHARGED},
+            {ItemID.CAMPHOR_BLOWPIPE, ItemID.CAMPHOR_BLOWPIPE_EMPTY},
+            {ItemID.IRONWOOD_BLOWPIPE, ItemID.IRONWOOD_BLOWPIPE_EMPTY},
+            {ItemID.ROSEWOOD_BLOWPIPE, ItemID.ROSEWOOD_BLOWPIPE_EMPTY},
+            {ItemID.POH_TROPHYDROP_BASS_STUFFED, ItemID.POH_TROPHYDROP_BASS},
+            {ItemID.POH_TROPHYDROP_SWORDFISH_STUFFED, ItemID.POH_TROPHYDROP_SWORDFISH},
+            {ItemID.POH_TROPHYDROP_HARPOONFISH_STUFFED, ItemID.POH_TROPHYDROP_HARPOONFISH},
+            {ItemID.POH_TROPHYDROP_SHARK_STUFFED, ItemID.POH_TROPHYDROP_SHARK},
+            {ItemID.POH_TROPHYDROP_GIANT_KRILL_STUFFED, ItemID.POH_TROPHYDROP_GIANT_KRILL},
+            {ItemID.POH_TROPHYDROP_HADDOCK_STUFFED, ItemID.POH_TROPHYDROP_HADDOCK},
+            {ItemID.POH_TROPHYDROP_YELLOWFIN_STUFFED, ItemID.POH_TROPHYDROP_YELLOWFIN},
+            {ItemID.POH_TROPHYDROP_HALIBUT_STUFFED, ItemID.POH_TROPHYDROP_HALIBUT},
+            {ItemID.POH_TROPHYDROP_BLUEFIN_STUFFED, ItemID.POH_TROPHYDROP_BLUEFIN},
+            {ItemID.POH_TROPHYDROP_MARLIN_STUFFED, ItemID.POH_TROPHYDROP_MARLIN},
+            {ItemID.POH_TROPHYDROP_CRAWLINGHAND_STUFFED, ItemID.POH_TROPHYDROP_CRAWLINGHAND},
+            {ItemID.POH_TROPHYDROP_COCKATRICE_STUFFED, ItemID.POH_TROPHYDROP_COCKATRICE},
+            {ItemID.POH_TROPHYDROP_BASILISK_STUFFED, ItemID.POH_TROPHYDROP_BASILISK},
+            {ItemID.POH_TROPHYDROP_KURASK_STUFFED, ItemID.POH_TROPHYDROP_KURASK},
+            {ItemID.POH_TROPHYDROP_ABYSSALDEMON_STUFFED, ItemID.POH_TROPHYDROP_ABYSSALDEMON},
+            {ItemID.POH_TROPHYDROP_KBD_STUFFED, ItemID.POH_TROPHYDROP_KBD},
+            {ItemID.POH_TROPHYDROP_KALPHITEQUEEN_STUFFED, ItemID.POH_TROPHYDROP_KALPHITEQUEEN},
+            {ItemID.POH_PITYDROP_KALPHITEQUEEN_STUFFED, ItemID.POH_PITYDROP_KALPHITEQUEEN},
+            {ItemID.VORKATH_HEAD_STUFFED, ItemID.VORKATH_HEAD},
+            {ItemID.POH_ALCHEMICAL_HYDRA_HEAD_STUFFED, ItemID.POH_ALCHEMICAL_HYDRA_HEAD}};
         // Seedling, watered seedling, then the sapling both read as (GP Per Hour 1.22 parity).
         int[][] seedlings = {
             {ItemID.PLANTPOT_ACORN, ItemID.PLANTPOT_ACORN_WATERED, ItemID.PLANTPOT_OAK_SAPLING},
@@ -102,7 +125,7 @@ public class OneItemStatesTest
     @Test
     public void theTableMatchesRuneLiteConstants()
     {
-        assertEquals(expected(), SnapshotFactory.ONE_ITEM);
+        assertEquals(expected(), Snapshots.ONE_ITEM);
     }
 
     @Test
@@ -113,7 +136,7 @@ public class OneItemStatesTest
         assertEquals(before, after);
         assertEquals("the engine sees no change to book", Map.of(), after.diff(before));
         assertEquals("ordinary items keep their id", ItemID.SHARK,
-            new SnapshotFactory(null, null).canonical(ItemID.SHARK));
+            new Snapshots(null, null).canonical(ItemID.SHARK));
     }
 
     @Test
@@ -151,6 +174,77 @@ public class OneItemStatesTest
     }
 
     @Test
+    public void sailingBlowpipeChargeStateIsOneOwnedItem()
+    {
+        int[][] pipes = {
+            {ItemID.CAMPHOR_BLOWPIPE_EMPTY, ItemID.CAMPHOR_BLOWPIPE},
+            {ItemID.IRONWOOD_BLOWPIPE_EMPTY, ItemID.IRONWOOD_BLOWPIPE},
+            {ItemID.ROSEWOOD_BLOWPIPE_EMPTY, ItemID.ROSEWOOD_BLOWPIPE}
+        };
+        for (int[] pipe : pipes)
+        {
+            Snapshot empty = snapshot(pipe[0]);
+            Snapshot charged = snapshot(pipe[1]);
+            assertEquals("loading darts changes no owned item", empty, charged);
+            assertEquals("no blowpipe load receipt", Map.of(), charged.diff(empty));
+            assertEquals("unloading darts changes no owned item", empty, charged);
+            assertEquals("no blowpipe unload receipt", Map.of(), empty.diff(charged));
+        }
+    }
+
+    @Test
+    public void stuffedFishStateIsOneOwnedItem()
+    {
+        int[][] fish = {
+            {ItemID.POH_TROPHYDROP_BASS, ItemID.POH_TROPHYDROP_BASS_STUFFED},
+            {ItemID.POH_TROPHYDROP_SWORDFISH, ItemID.POH_TROPHYDROP_SWORDFISH_STUFFED},
+            {ItemID.POH_TROPHYDROP_HARPOONFISH, ItemID.POH_TROPHYDROP_HARPOONFISH_STUFFED},
+            {ItemID.POH_TROPHYDROP_SHARK, ItemID.POH_TROPHYDROP_SHARK_STUFFED},
+            {ItemID.POH_TROPHYDROP_GIANT_KRILL, ItemID.POH_TROPHYDROP_GIANT_KRILL_STUFFED},
+            {ItemID.POH_TROPHYDROP_HADDOCK, ItemID.POH_TROPHYDROP_HADDOCK_STUFFED},
+            {ItemID.POH_TROPHYDROP_YELLOWFIN, ItemID.POH_TROPHYDROP_YELLOWFIN_STUFFED},
+            {ItemID.POH_TROPHYDROP_HALIBUT, ItemID.POH_TROPHYDROP_HALIBUT_STUFFED},
+            {ItemID.POH_TROPHYDROP_BLUEFIN, ItemID.POH_TROPHYDROP_BLUEFIN_STUFFED},
+            {ItemID.POH_TROPHYDROP_MARLIN, ItemID.POH_TROPHYDROP_MARLIN_STUFFED}
+        };
+        for (int[] pair : fish)
+        {
+            Snapshot unstuffed = snapshot(pair[0]);
+            Snapshot stuffed = snapshot(pair[1]);
+            assertEquals("stuffing changes no owned fish", unstuffed, stuffed);
+            assertEquals("no stuffing receipt", Map.of(), stuffed.diff(unstuffed));
+            assertEquals("unstuffing changes no owned fish", unstuffed, stuffed);
+            assertEquals("no unstuffing receipt", Map.of(), unstuffed.diff(stuffed));
+        }
+    }
+
+    @Test
+    public void stuffedCombatTrophyStateIsOneOwnedItem()
+    {
+        int[][] trophies = {
+            {ItemID.POH_TROPHYDROP_CRAWLINGHAND, ItemID.POH_TROPHYDROP_CRAWLINGHAND_STUFFED},
+            {ItemID.POH_TROPHYDROP_COCKATRICE, ItemID.POH_TROPHYDROP_COCKATRICE_STUFFED},
+            {ItemID.POH_TROPHYDROP_BASILISK, ItemID.POH_TROPHYDROP_BASILISK_STUFFED},
+            {ItemID.POH_TROPHYDROP_KURASK, ItemID.POH_TROPHYDROP_KURASK_STUFFED},
+            {ItemID.POH_TROPHYDROP_ABYSSALDEMON, ItemID.POH_TROPHYDROP_ABYSSALDEMON_STUFFED},
+            {ItemID.POH_TROPHYDROP_KBD, ItemID.POH_TROPHYDROP_KBD_STUFFED},
+            {ItemID.POH_TROPHYDROP_KALPHITEQUEEN, ItemID.POH_TROPHYDROP_KALPHITEQUEEN_STUFFED},
+            {ItemID.POH_PITYDROP_KALPHITEQUEEN, ItemID.POH_PITYDROP_KALPHITEQUEEN_STUFFED},
+            {ItemID.VORKATH_HEAD, ItemID.VORKATH_HEAD_STUFFED},
+            {ItemID.POH_ALCHEMICAL_HYDRA_HEAD, ItemID.POH_ALCHEMICAL_HYDRA_HEAD_STUFFED}
+        };
+        for (int[] pair : trophies)
+        {
+            Snapshot unstuffed = snapshot(pair[0]);
+            Snapshot stuffed = snapshot(pair[1]);
+            assertEquals("stuffing changes no owned trophy head", unstuffed, stuffed);
+            assertEquals("no stuffing receipt", Map.of(), stuffed.diff(unstuffed));
+            assertEquals("unstuffing changes no owned trophy head", unstuffed, stuffed);
+            assertEquals("no unstuffing receipt", Map.of(), unstuffed.diff(stuffed));
+        }
+    }
+
+    @Test
     public void blackstoneFragmentGlowStateIsOneOwnedItem()
     {
         Snapshot glowing = snapshot(ItemID.BLACKSTONE_FRAGMENT_ACTIVE);
@@ -172,6 +266,6 @@ public class OneItemStatesTest
         Client client = (Client) Proxy.newProxyInstance(Client.class.getClassLoader(), new Class<?>[]{Client.class},
             (proxy, method, args) -> "getItemContainer".equals(method.getName()) && (int) args[0] == InventoryID.INV
                 ? inventory : null);
-        return new SnapshotFactory(client, null).capture(false, false);
+        return new Snapshots(client, null).capture(false, false);
     }
 }

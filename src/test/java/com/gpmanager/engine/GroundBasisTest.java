@@ -34,7 +34,7 @@ public class GroundBasisTest
     {
         List<Flow> flows = new ArrayList<>();
         deltas.forEach((id, quantity) -> flows.add(new Flow(id, id == DART ? "Iron dart" : "Iron bolts",
-            quantity, 10, quantity * 10, PriceSource.GRAND_EXCHANGE)));
+            quantity, 10, quantity * 10, Quote.GRAND_EXCHANGE)));
         return flows;
     };
 
@@ -105,7 +105,7 @@ public class GroundBasisTest
     {
         Engine engine = droppedThree();
         Gson gson = JsonCodec.gson();
-        SavedState saved = gson.fromJson(gson.toJson(engine.savedState()), SavedState.class);
+        Save saved = gson.fromJson(gson.toJson(engine.savedState()), Save.class);
         Engine restarted = new Engine(valuator, new TransactionClassifier(), CONFIG);
         restarted.restore(saved, now);
         assertEquals(10L, EngineProbe.knownCoverageQty(restarted, BOLTS));
@@ -141,10 +141,10 @@ public class GroundBasisTest
         engine.setBaseline(FixtureReads.empty());
         settle(engine, pack(DART, 10L));
         assertEquals(10L, EngineProbe.knownCoverageQty(engine, DART));
-        ChargeDelta delta = new ChargeDelta(ChargeCheck.ChargedItem.BLOWPIPE,
-            Collections.singletonList(new ChargeDelta.ComponentDelta(DART, -4L)), ChargeDelta.CheckResult.SPEND);
+        Delta delta = new Delta(Charges.Charge.BLOWPIPE,
+            Collections.singletonList(new Delta.ComponentDelta(DART, -4L)), Delta.Check.SPEND);
         Transaction spent = engine.bookChargeSpend(delta, "Toxic blowpipe",
-            Collections.singletonList(new Flow(DART, "Iron dart", -4L, 10, -40L, PriceSource.GRAND_EXCHANGE)),
+            Collections.singletonList(new Flow(DART, "Iron dart", -4L, 10, -40L, Quote.GRAND_EXCHANGE)),
             now, null);
         assertNotNull(spent);
         assertFalse("a measured spend is not on the ground", spent.onGround());

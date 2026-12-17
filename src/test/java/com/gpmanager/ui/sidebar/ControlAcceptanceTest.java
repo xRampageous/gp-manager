@@ -29,13 +29,13 @@ public class ControlAcceptanceTest {
 
     @Test public void ledgerTabOpensTheWholeRunWithoutChangingTheLiveWindow() throws Exception {
         onEdt(() -> {
-            SidebarPanel panel = SavedSessionTest.panel(SavedSessionTest.window());
+            Sidebar panel = SavedSessionTest.panel(SavedSessionTest.window());
             String before = new Gson().toJson(panel.engine.exportState());
             assertNull("Recent has no duplicate Ledger shortcut", find(panel.live.recent, "Ledger"));
             panel.shell.show(Shell.LEDGER);
             SidebarPanelProbe.refresh(panel);
             assertEquals(Shell.LEDGER, panel.shell.current);
-            assertEquals(LedgerData.Entry.current().scope, panel.scope.scope);
+            assertEquals(Ledger.Entry.current().scope, panel.scope.scope);
             assertFalse("opening the Ledger starts without a search field", panel.ledger.searching);
             assertNull("the search field is not attached", panel.ledger.search.getParent());
             assertEquals(1_500L, panel.ledger.data.net);
@@ -47,7 +47,7 @@ public class ControlAcceptanceTest {
 
     @Test public void iconActionsHaveReadableAccessibleNames() throws Exception {
         onEdt(() -> {
-            SidebarPanel panel = DirectHeaderControlsTest.panel();
+            Sidebar panel = DirectHeaderControlsTest.panel();
             AbstractButton more = find(panel.ledger.bar, "···");
             assertEquals("Ledger actions", more.getAccessibleContext().getAccessibleName());
             AbstractButton gear = byTooltip(panel.shell, GameData.msg("exportBackups"));
@@ -60,7 +60,7 @@ public class ControlAcceptanceTest {
 
     @Test public void recentTotalStaysReadableAtNarrowWidthsAndScaledRendering() throws Exception {
         onEdt(() -> {
-            SidebarPanel panel = SavedSessionTest.panel(SavedSessionTest.window());
+            Sidebar panel = SavedSessionTest.panel(SavedSessionTest.window());
             panel.live.recent.setTitle("RECENT · 15").setTotal(Fmt.signed(-2_147_483_647L), Kit.Tone.LOSS);
             for (int width : new int[]{213, 225, 300}) {
                 size(panel.live.recent, width - 2 * Kit.GAP);
@@ -91,7 +91,7 @@ public class ControlAcceptanceTest {
 
     @Test public void plainRecentKeepsTheTotalWithoutHeaderButtonsOrPaging() throws Exception {
         onEdt(() -> {
-            SidebarPanel panel = SavedSessionTest.panel(SavedSessionTest.window());
+            Sidebar panel = SavedSessionTest.panel(SavedSessionTest.window());
             try {
                 Table recent = panel.live.recent;
                 recent.setTitle("RECENT · 15").setTotal(Fmt.signed(-2_147_483_647L), Kit.Tone.LOSS);
@@ -119,7 +119,7 @@ public class ControlAcceptanceTest {
             engine.session().addTransaction(ActivityRunsGroupingTest.booked(now + 1_000L, 1_234_000L), 2_000, false);
             String runId = engine.session().id();
             engine.finishCustom(now + 3_600_000L);
-            SidebarPanel panel = new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null);
+            Sidebar panel = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             panel.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(panel);
             for (int width : new int[]{213, 225, 300}) {

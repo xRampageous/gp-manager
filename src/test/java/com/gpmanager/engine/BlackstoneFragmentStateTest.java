@@ -55,7 +55,7 @@ public class BlackstoneFragmentStateTest
 
         List<Transaction> rows = engine.session().transactions();
         assertEquals("one row for the change", 1, rows.size());
-        assertEquals(TransactionType.GAIN, pickup.type());
+        assertEquals(Kind.GAIN, pickup.type());
         assertEquals(1L, pickup.quantity(SHARK, true));
         assertEquals("the fragment state swap books no leg", 0L,
             pickup.quantity(NORMAL, false) + pickup.quantity(GLOWING, false));
@@ -137,6 +137,6 @@ public class BlackstoneFragmentStateTest
             Client.class.getClassLoader(), new Class<?>[]{Client.class},
             (proxy, method, args) -> "getItemContainer".equals(method.getName())
                 && (int) args[0] == InventoryID.INV ? inventory : null);
-        return new SnapshotFactory(client, null).capture(false, false);
+        return new Snapshots(client, null).capture(false, false);
     }
 }

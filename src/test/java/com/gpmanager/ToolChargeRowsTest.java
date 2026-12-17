@@ -1,4 +1,5 @@
 package com.gpmanager;
+import static net.runelite.api.EquipmentInventorySlot.*;
 
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
@@ -6,7 +7,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.runelite.api.Client;
-import net.runelite.api.EquipmentInventorySlot;
 import net.runelite.api.Item;
 import net.runelite.api.ItemComposition;
 import net.runelite.api.ItemContainer;
@@ -58,8 +58,8 @@ public class ToolChargeRowsTest
         Engine engine = HudBuilderTest.engine();
         engine.ensureSession(T0);
         engine.setBaseline(new Snapshot(new HashMap<>(Map.of(SHARD, 500L))));
-        engine.markChargeLoad(ChargeCheck.ChargedItem.CRYSTAL_AXE, SHARD, "Crystal shard",
-            "149:0:23673:CRYSTAL_AXE", ChargeIntake.LOAD_TICKS);
+        engine.markChargeLoad(Charges.Charge.CRYSTAL_AXE, SHARD, "Crystal shard",
+            "149:0:23673:CRYSTAL_AXE", 25);
         engine.markDirty();
         for (int tick = 1; tick <= 5; tick++)
         {
@@ -85,8 +85,8 @@ public class ToolChargeRowsTest
         Engine engine = HudBuilderTest.engine();
         engine.ensureSession(T0);
         engine.setBaseline(new Snapshot(new HashMap<>(Map.of(STONE, 2L, ItemID.DRAGON_AXE, 1L))));
-        engine.markChargeLoad(ChargeCheck.ChargedItem.INFERNAL_AXE, STONE, "Smouldering stone",
-            "149:0:13241:INFERNAL_AXE", ChargeIntake.LOAD_TICKS);
+        engine.markChargeLoad(Charges.Charge.INFERNAL_AXE, STONE, "Smouldering stone",
+            "149:0:13241:INFERNAL_AXE", 25);
         engine.markDirty();
         for (int tick = 1; tick <= 5; tick++)
         {
@@ -95,8 +95,8 @@ public class ToolChargeRowsTest
         }
         assertTrue("the stone books as a cost", engine.metrics(T0 + 10_000L).net < 0L);
 
-        engine.markChargeLoad(ChargeCheck.ChargedItem.INFERNAL_AXE, ItemID.DRAGON_AXE, "Dragon axe",
-            "149:0:13241:INFERNAL_AXE", ChargeIntake.LOAD_TICKS);
+        engine.markChargeLoad(Charges.Charge.INFERNAL_AXE, ItemID.DRAGON_AXE, "Dragon axe",
+            "149:0:13241:INFERNAL_AXE", 25);
         engine.markDirty();
         for (int tick = 1; tick <= 5; tick++)
         {
@@ -114,8 +114,8 @@ public class ToolChargeRowsTest
         Engine engine = HudBuilderTest.engine();
         engine.ensureSession(T0);
         engine.setBaseline(new Snapshot(new HashMap<>(Map.of(ECHO, 1L, ENCHANT, 1L))));
-        engine.markChargeLoad(ChargeCheck.ChargedItem.ECHO_BOOTS, ECHO, "Echo crystal",
-            "149:0:28945:ECHO_BOOTS", ChargeIntake.LOAD_TICKS);
+        engine.markChargeLoad(Charges.Charge.ECHO_BOOTS, ECHO, "Echo crystal",
+            "149:0:28945:ECHO_BOOTS", 25);
         engine.markDirty();
         for (int tick = 1; tick <= 5; tick++)
         {
@@ -124,8 +124,8 @@ public class ToolChargeRowsTest
         }
         assertTrue("the echo crystal books as a cost", engine.metrics(T0 + 10_000L).net < 0L);
 
-        engine.markChargeLoad(ChargeCheck.ChargedItem.SLAYER_STAFF_E, ENCHANT, "Slayer's enchantment",
-            "149:0:21255:SLAYER_STAFF_E", ChargeIntake.LOAD_TICKS);
+        engine.markChargeLoad(Charges.Charge.SLAYER_STAFF_E, ENCHANT, "Slayer's enchantment",
+            "149:0:21255:SLAYER_STAFF_E", 25);
         engine.markDirty();
         for (int tick = 1; tick <= 5; tick++)
         {
@@ -144,8 +144,8 @@ public class ToolChargeRowsTest
         Engine engine = HudBuilderTest.engine();
         engine.ensureSession(T0);
         engine.setBaseline(new Snapshot(new HashMap<>(Map.of(CHAOS, 500L))));
-        engine.markChargeLoad(ChargeCheck.ChargedItem.BONE_STAFF, CHAOS, "Chaos rune",
-            "149:0:28796:BONE_STAFF", ChargeIntake.LOAD_TICKS);
+        engine.markChargeLoad(Charges.Charge.BONE_STAFF, CHAOS, "Chaos rune",
+            "149:0:28796:BONE_STAFF", 25);
         engine.markDirty();
         Transaction load = null;
         for (int tick = 1; tick <= 5; tick++)
@@ -155,17 +155,17 @@ public class ToolChargeRowsTest
             if (row != null) load = row;
         }
         assertNotNull(load);
-        assertEquals("a refundable load is a neutral transfer", TransactionType.TRANSFER, load.type());
+        assertEquals("a refundable load is a neutral transfer", Kind.TRANSFER, load.type());
         assertEquals(0L, engine.metrics(T0 + 10_000L).net);
 
         // A cast books one chaos rune from the pinned cast animations.
-        Valuation valuation = ModelProbe.valuation(CONFIG, ToolChargeRowsTest::compositionOf,
+        Prices valuation = ModelProbe.valuation(CONFIG, ToolChargeRowsTest::compositionOf,
             id -> id == CHAOS ? 100 : 0);
         Engine castEngine = new Engine(ToolChargeRowsTest::flows, new TransactionClassifier(), CONFIG);
         castEngine.startCustom("Scurrius", T0);
         castEngine.setBaseline(new Snapshot(new HashMap<>()));
         ChargeIntake intake = new ChargeIntake(
-            client(container(EquipmentInventorySlot.WEAPON.getSlotIdx(), ItemID.RAT_BONE_STAFF), null),
+            client(container(WEAPON.getSlotIdx(), ItemID.RAT_BONE_STAFF), null),
             lookup(), CONFIG, castEngine, valuation);
         intake.onAnimation(1162, T0);
         List<Transaction> rows = castEngine.session().transactions();
@@ -179,17 +179,17 @@ public class ToolChargeRowsTest
     {
         Engine engine = new Engine(ToolChargeRowsTest::flows, new TransactionClassifier(), CONFIG);
         String identity = ChargeIntake.weaponKey(
-            InterfaceID.Inventory.ITEMS, 5, ItemID.RAT_BONE_STAFF, ChargeCheck.ChargedItem.BONE_STAFF);
-        ChargeCheck first = ChargeCheck.parse("Your bone staff has 900 charges.");
+            InterfaceID.Inventory.ITEMS, 5, ItemID.RAT_BONE_STAFF, Charges.Charge.BONE_STAFF);
+        Charges first = Charges.parse("Your bone staff has 900 charges.");
         assertNotNull("the Check shape parses", first);
-        assertEquals(ChargeCheck.ChargedItem.BONE_STAFF, first.variant);
+        assertEquals(Charges.Charge.BONE_STAFF, first.variant);
         ChargeOutcomeTest.none(engine.observeCheck(first, identity, T0));
-        ChargeDelta delta = engine.observeCheck(
-            ChargeCheck.parse("Your bone staff has 850 charges."), identity, T0 + 1_000L);
+        Delta delta = engine.observeCheck(
+            Charges.parse("Your bone staff has 850 charges."), identity, T0 + 1_000L);
         assertNotNull(delta);
         assertEquals(-50L, delta.componentDeltas.stream()
             .filter(component -> component.getItemId() == CHAOS)
-            .mapToLong(ChargeDelta.ComponentDelta::getQuantityDelta).sum());
+            .mapToLong(Delta.ComponentDelta::getQuantityDelta).sum());
     }
 
     @Test

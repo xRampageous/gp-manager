@@ -10,7 +10,7 @@ import static org.junit.Assert.*;
 /** The retained-detail hint depends on metadata, not the amount of money in a group. */
 public class LedgerProjectionMetadataTest {
     private static boolean detailed(Collection<Semantics.Group> groups) {
-        return groups != null && FlowFilters.any(groups, LedgerData::hasFinancialDetail);
+        return groups != null && FlowFilters.any(groups, Ledger::hasFinancialDetail);
     }
 
     @Test public void everyTableFlagAndCoverageKeepsItsExistingEligibility() {

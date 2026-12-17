@@ -45,7 +45,7 @@ public class GpManagerPluginAutoStartTest
         set(plugin, "client", client);
         set(plugin, "config", config);
         set(plugin, "engine", engine);
-        set(plugin, "containers", new SnapshotFactory(client, null));
+        set(plugin, "containers", new Snapshots(client, null));
 
         Method start = GpManagerPlugin.class.getDeclaredMethod("markPlay", boolean.class);
         start.setAccessible(true);
@@ -59,7 +59,7 @@ public class GpManagerPluginAutoStartTest
         Transaction gain = engine.processIfDirty(potato, now + 1_200L, null);
 
         assertNotNull(gain);
-        assertEquals(TransactionType.GAIN, gain.type());
+        assertEquals(Kind.GAIN, gain.type());
         assertEquals(50L, engine.metrics(now + 1_200L).income);
     }
 
@@ -109,7 +109,7 @@ public class GpManagerPluginAutoStartTest
         GpManagerPlugin idle = loginPlugin(on);
         Engine idleEngine = (Engine) get(idle, "engine");
         idleEngine.startCustom("Vorkath", System.currentTimeMillis());
-        idleEngine.session().pause(System.currentTimeMillis(), PauseReason.IDLE);
+        idleEngine.session().pause(System.currentTimeMillis(), Pause.IDLE);
         set(idle, "autoStart", true);
         init(idle);
         assertFalse("an Idle pause comes back at login", idleEngine.session().paused);
@@ -117,7 +117,7 @@ public class GpManagerPluginAutoStartTest
         GpManagerPlugin manual = loginPlugin(on);
         Engine manualEngine = (Engine) get(manual, "engine");
         manualEngine.startCustom("Vorkath", System.currentTimeMillis());
-        manualEngine.session().pause(System.currentTimeMillis(), PauseReason.MANUAL);
+        manualEngine.session().pause(System.currentTimeMillis(), Pause.MANUAL);
         set(manual, "autoStart", true);
         init(manual);
         assertTrue("a Manual pause always holds", manualEngine.session().paused);
@@ -138,7 +138,7 @@ public class GpManagerPluginAutoStartTest
         set(plugin, "client", client);
         set(plugin, "config", config);
         set(plugin, "engine", engine);
-        set(plugin, "containers", new SnapshotFactory(client, null));
+        set(plugin, "containers", new Snapshots(client, null));
         set(plugin, "activity", new ActivityDetector(config, engine));
         return plugin;
     }

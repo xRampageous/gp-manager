@@ -13,7 +13,7 @@ public class CrystalRevertMigrationTest {
     @After public void restore() { SafeMath.clock = previous; }
 
     static Flow flow(int id, String name, long qty, long price) {
-        return new Flow(id, name, qty, price, qty * price, PriceSource.GRAND_EXCHANGE);
+        return new Flow(id, name, qty, price, qty * price, Quote.GRAND_EXCHANGE);
     }
     static final Flow AXE = flow(ItemID.CRYSTAL_AXE_2H, "Crystal felling axe", -1, 17_599_599),
         SEED = flow(ItemID.PRIF_TOOL_SEED, "Crystal tool seed", 1, 15_850_000),
@@ -21,7 +21,7 @@ public class CrystalRevertMigrationTest {
 
     /** A saved mixed Review like the owner's 7 Nov Revert recording. */
     static Transaction review(Flow... flows) {
-        return new Transaction(T0 + 100, TransactionType.UNCERTAIN, Context.GENERIC, "", "Woodcutting", true, List.of(flows),
+        return new Transaction(T0 + 100, Kind.UNCERTAIN, Context.GENERIC, "", "Woodcutting", true, List.of(flows),
                 Confidence.UNCERTAIN, "Mixed gains and costs had no confirmed context; counted by configuration.", null);
     }
 

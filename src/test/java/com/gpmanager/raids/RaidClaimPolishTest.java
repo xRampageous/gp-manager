@@ -23,7 +23,7 @@ public class RaidClaimPolishTest {
     @Test public void repeatedTakeCannotCreateProofOrCaptureDifferentItems() {
         var f=new RaidHistoryTest();f.start();f.complete();f.take();f.inv();
         f.nativeRaids.menu(f.click("Take-all"),f.now());f.deplete();
-        var other=f.row(560,50,100,TransactionType.LOOT);f.nativeRaids.booked(other,false,0);
+        var other=f.row(560,50,100,Kind.LOOT);f.nativeRaids.booked(other,false,0);
         assertNull(other.flows.get(0).raid);assertEquals(0,f.net(f.id()));
         var row=f.receipt();f.nativeRaids.booked(row,false,0);f.nativeRaids.booked(f.receipt(),false,0);
         assertEquals(5000,f.net(f.id()));
@@ -38,12 +38,12 @@ public class RaidClaimPolishTest {
         var f=new RaidHistoryTest();f.start();f.complete();f.take();f.inv();
         f.containers.put(811,f.chest(30));f.nativeRaids.container(811,f.containers.get(811));
         f.nativeRaids.menu(f.click("Bank-all"),f.now());f.deplete();
-        var old=f.row(565,20,100,TransactionType.LOOT);f.nativeRaids.booked(old,false,0);assertEquals(2000,f.net(f.id()));
-        var bank=f.row(565,30,100,TransactionType.LOOT);f.nativeRaids.booked(bank,true,811);assertEquals(5000,f.net(f.id()));
+        var old=f.row(565,20,100,Kind.LOOT);f.nativeRaids.booked(old,false,0);assertEquals(2000,f.net(f.id()));
+        var bank=f.row(565,30,100,Kind.LOOT);f.nativeRaids.booked(bank,true,811);assertEquals(5000,f.net(f.id()));
     }
     @Test public void partialTakeRetryAndLateSettlementWorkForEveryRaid() {
         for(int kind=0;kind<4;kind++) {
-            var f=new RaidHistoryTest();var rule=RaidHistory.RULES.get(kind);
+            var f=new RaidHistoryTest();var rule=Raids.RULES.get(kind);
             int chest=Integer.parseInt(rule[2]),group=Integer.parseInt(rule[3]),flag=Integer.parseInt(rule[4]);
             f.bits.put(flag,1);if(kind==0){f.bits.put(5432,1);f.bits.put(5424,1);}
             f.widgets.add(group<<16);f.containers.put(chest,f.chest(50));
@@ -69,9 +69,9 @@ public class RaidClaimPolishTest {
     }
     @Test public void receiptWaitingForDepletionSurvivesAnotherTakeClick() {
         var f=new RaidHistoryTest();f.start();f.complete();f.take();f.inv();
-        var first=f.row(565,20,100,TransactionType.LOOT);f.nativeRaids.booked(first,false,0);
+        var first=f.row(565,20,100,Kind.LOOT);f.nativeRaids.booked(first,false,0);
         f.containers.put(811,f.chest(30));f.nativeRaids.menu(f.click("Take-all"),f.now());f.deplete();
-        var second=f.row(565,30,100,TransactionType.LOOT);f.nativeRaids.booked(second,false,0);
+        var second=f.row(565,30,100,Kind.LOOT);f.nativeRaids.booked(second,false,0);
         assertEquals(5000,f.net(f.id()));assertEquals(5000,f.engine.session().metrics(f.now()).net);
     }
     @Test public void netTotalIsShownOnOverviewAllLedgerAndAttempt() throws Exception {

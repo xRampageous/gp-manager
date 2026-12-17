@@ -20,20 +20,20 @@ public class PriceProvenanceTest
         return engine;
     }
 
-    private static LedgerData capture(Engine engine, String transactionId)
+    private static Ledger capture(Engine engine, String transactionId)
     {
-        return capture(engine, transactionId, LedgerData.CostView.SUPPLIES, null);
+        return capture(engine, transactionId, Ledger.CostView.SUPPLIES, null);
     }
 
-    private static LedgerData capture(Engine engine, String transactionId, LedgerData.CostView view,
+    private static Ledger capture(Engine engine, String transactionId, Ledger.CostView view,
         String receiptId)
     {
-        return LedgerData.capture(engine, T0 + 10_000L,
-            new LedgerData.Entry(LedgerData.Scope.CURRENT_GRIND, null, null, view, "",
+        return Ledger.capture(engine, T0 + 10_000L,
+            new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null, view, "",
                 transactionId, receiptId, null, null));
     }
 
-    private static LedgerPage receiptPage(LedgerData data) throws Exception
+    private static LedgerPage receiptPage(Ledger data) throws Exception
     {
         return onEdt(() ->
         {
@@ -43,36 +43,36 @@ public class PriceProvenanceTest
         });
     }
 
-    private static List<String> detailLabels(Engine engine, Transaction transaction, LedgerData.CostView view)
+    private static List<String> detailLabels(Engine engine, Transaction transaction, Ledger.CostView view)
         throws Exception
     {
         engine.session().addTransaction(transaction, 2_000, false);
         return labels(receiptPage(capture(engine, transaction.id(), view, null)));
     }
 
-    private static List<String> labels(Engine engine, String transactionId, LedgerData.CostView view,
+    private static List<String> labels(Engine engine, String transactionId, Ledger.CostView view,
         String receiptId) throws Exception
     {
         return labels(receiptPage(capture(engine, transactionId, view, receiptId)));
     }
 
-    private static Transaction priced(String name, long delta, long unit, PriceSource source)
+    private static Transaction priced(String name, long delta, long unit, Quote source)
     {
         return priced(526, name, delta, unit, source);
     }
 
-    private static Transaction priced(int item, String name, long delta, long unit, PriceSource source)
+    private static Transaction priced(int item, String name, long delta, long unit, Quote source)
     {
-        return new Transaction(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC,
+        return new Transaction(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC,
             "", "Vorkath", true, Arrays.asList(
                 new Flow(item, name, delta, unit, delta * unit, source)),
             Confidence.CONFIRMED, "Loot", null);
     }
 
-    private static void assertSource(Engine engine, Transaction transaction, PriceSource source)
+    private static void assertSource(Engine engine, Transaction transaction, Quote source)
         throws Exception
     {
-        List<String> labels = detailLabels(engine, transaction, LedgerData.CostView.SUPPLIES);
+        List<String> labels = detailLabels(engine, transaction, Ledger.CostView.SUPPLIES);
         assertTrue("Price source row present: " + labels, labels.contains("Price source"));
         assertTrue("source value present: " + labels, labels.contains(source.toString()));
     }
@@ -80,57 +80,57 @@ public class PriceProvenanceTest
     @Test
     public void geQuoteShowsPriceSource() throws Exception
     {
-        Transaction tx = priced("Chaos rune", -5L, 100L, PriceSource.GRAND_EXCHANGE);
-        assertSource(session(), tx, PriceSource.GRAND_EXCHANGE);
+        Transaction tx = priced("Chaos rune", -5L, 100L, Quote.GRAND_EXCHANGE);
+        assertSource(session(), tx, Quote.GRAND_EXCHANGE);
     }
 
     @Test
     public void manualOverrideShowsManual() throws Exception
     {
-        Transaction tx = priced("Bones", -1L, 100L, PriceSource.MANUAL_OVERRIDE);
-        assertSource(session(), tx, PriceSource.MANUAL_OVERRIDE);
+        Transaction tx = priced("Bones", -1L, 100L, Quote.MANUAL_OVERRIDE);
+        assertSource(session(), tx, Quote.MANUAL_OVERRIDE);
     }
 
     @Test
     public void highAlchemyShowsHighAlchemy() throws Exception
     {
-        Transaction tx = priced("Old school bond (untradeable)", -1L, 1_200_000L, PriceSource.HIGH_ALCHEMY);
-        assertSource(session(), tx, PriceSource.HIGH_ALCHEMY);
+        Transaction tx = priced("Old school bond (untradeable)", -1L, 1_200_000L, Quote.HIGH_ALCHEMY);
+        assertSource(session(), tx, Quote.HIGH_ALCHEMY);
     }
 
     @Test
     public void faceValueShowsFaceValue() throws Exception
     {
-        Transaction tx = priced(995, "Coins", -5L, 1L, PriceSource.FACE_VALUE);
-        assertSource(session(), tx, PriceSource.FACE_VALUE);
+        Transaction tx = priced(995, "Coins", -5L, 1L, Quote.FACE_VALUE);
+        assertSource(session(), tx, Quote.FACE_VALUE);
     }
 
     @Test
     public void unpricedShowsUnpriced() throws Exception
     {
-        Transaction tx = priced("Mystery token", -1L, 0L, PriceSource.UNPRICED);
-        assertSource(session(), tx, PriceSource.UNPRICED);
+        Transaction tx = priced("Mystery token", -1L, 0L, Quote.UNPRICED);
+        assertSource(session(), tx, Quote.UNPRICED);
     }
 
     @Test
     public void deferredClaimShowsClaimOnOpen() throws Exception
     {
         Engine engine = session();
-        Transaction claim = new Transaction(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC,
+        Transaction claim = new Transaction(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC,
             "Open clue box", "Clues", true, Arrays.asList(
-                new Flow(1, "Clue box", -1L, 0, 0L, PriceSource.DEFERRED_CLAIM),
-                new Flow(995, "Coins", 500_000L, 1, 500_000L, PriceSource.FACE_VALUE)),
+                new Flow(1, "Clue box", -1L, 0, 0L, Quote.DEFERRED_CLAIM),
+                new Flow(995, "Coins", 500_000L, 1, 500_000L, Quote.FACE_VALUE)),
             Confidence.CONFIRMED, "Claim", null);
         engine.session().addTransaction(claim, 2_000, false);
 
-        LedgerData data = capture(engine, claim.id(), LedgerData.CostView.ALL, null);
+        Ledger data = capture(engine, claim.id(), Ledger.CostView.ALL, null);
         assertNotNull("claim detail opens", data.detail);
         var spend = data.detail.entries.stream()
-            .filter(receipt -> receipt.priceSource == PriceSource.DEFERRED_CLAIM)
+            .filter(receipt -> receipt.priceSource == Quote.DEFERRED_CLAIM)
             .findFirst().orElse(null);
         assertNotNull("the deferred spend keeps its source: " + data.detail.entries, spend);
 
-        List<String> labels = labels(engine, claim.id(), LedgerData.CostView.ALL, spend.id);
+        List<String> labels = labels(engine, claim.id(), Ledger.CostView.ALL, spend.id);
         assertTrue("Price source row present: " + labels, labels.contains("Price source"));
         assertTrue("deferred label present: " + labels, labels.contains("Claim on open"));
     }
@@ -139,13 +139,13 @@ public class PriceProvenanceTest
     public void chargeReceiptKeepsOnlyItsPriceRow() throws Exception
     {
         Engine engine = session();
-        Transaction charge = new Transaction(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC,
+        Transaction charge = new Transaction(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC,
             "Estimated charge use \u00b7 Trident of the Seas", "Vorkath", true, Arrays.asList(
-                new Flow(560, "Death rune", -1L, 100, -100L, PriceSource.GRAND_EXCHANGE)),
+                new Flow(560, "Death rune", -1L, 100, -100L, Quote.GRAND_EXCHANGE)),
             Confidence.LIKELY, "Estimated", null);
-        charge.setAction(ActionKind.CAST);
+        charge.setAction(Verb.CAST);
 
-        List<String> labels = detailLabels(engine, charge, LedgerData.CostView.CHARGES);
+        List<String> labels = detailLabels(engine, charge, Ledger.CostView.CHARGES);
         assertTrue("the long-standing Price row stays: " + labels, labels.contains("Price"));
         assertTrue("its captured unit price stays: " + labels,
             labels.contains("100 gp each \u00b7 RuneLite market"));
@@ -156,10 +156,10 @@ public class PriceProvenanceTest
     @Test
     public void noteReceiptShowsNoPriceSource() throws Exception
     {
-        Transaction note = new Transaction(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC,
+        Transaction note = new Transaction(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC,
             "Manual note", "Vorkath", true, List.of(),
             Confidence.CONFIRMED, "Note", null);
-        List<String> labels = detailLabels(session(), note, LedgerData.CostView.ALL);
+        List<String> labels = detailLabels(session(), note, Ledger.CostView.ALL);
         assertFalse("a flow-less note has no priced source: " + labels, labels.contains("Price source"));
     }
 
@@ -202,12 +202,12 @@ public class PriceProvenanceTest
     private static final class NoopActions implements LedgerPage.Actions
     {
         @Override public void openScopeMenu(javax.swing.JComponent anchor) { }
-        @Override public void costViewChanged(LedgerData.CostView view) { }
+        @Override public void costViewChanged(Ledger.CostView view) { }
         @Override public void searchChanged(String text) { }
-        @Override public LedgerData.CorrectionPreview preview(String id, Correction correction) { return null; }
+        @Override public Ledger.CorrectionPreview preview(String id, Correction correction) { return null; }
         @Override public LedgerPage.CorrectionOutcome correct(String id, Correction correction, long previewRevision)
         { return LedgerPage.CorrectionOutcome.REFUSED; }
-        @Override public void split(String id, java.util.function.BiConsumer<long[], LedgerData.CorrectionPreview> previewed) { }
+        @Override public void split(String id, java.util.function.BiConsumer<long[], Ledger.CorrectionPreview> previewed) { }
         @Override public void undoEdit() { }
         @Override public void refresh() { }
     }

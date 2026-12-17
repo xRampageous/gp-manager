@@ -16,11 +16,11 @@ public class ProductionRecipeTest
     static final long T0 = 1_700_000_000_000L;
     static Flow leg(int id, String name, long quantity)
     {
-        return new Flow(id, name, quantity, 7, SafeMath.multiply(quantity, 7), PriceSource.GRAND_EXCHANGE, T0);
+        return new Flow(id, name, quantity, 7, SafeMath.multiply(quantity, 7), Quote.GRAND_EXCHANGE, T0);
     }
     static Transaction receipt(String skill, Flow... flows)
     {
-        return new Transaction(T0 + 600, TransactionType.PROCESSING, Context.PRODUCTION,
+        return new Transaction(T0 + 600, Kind.PROCESSING, Context.PRODUCTION,
             skill, skill, true, List.of(flows), Confidence.CONFIRMED, "captured recipe", null);
     }
     static Engine engine()
@@ -30,13 +30,13 @@ public class ProductionRecipeTest
         engine.ensureSession(T0);
         return engine;
     }
-    static LiveSnapshot.Recent merged(Engine engine, Transaction transaction, int item, String name, long count)
+    static Live.Recent merged(Engine engine, Transaction transaction, int item, String name, long count)
     {
         engine.session().addTransaction(transaction, 2_000, false);
         long revision = engine.revision();
-        LiveSnapshot snapshot = LiveSnapshot.capture(engine, T0 + 3_000, LiveContext.NONE);
+        Live snapshot = Live.capture(engine, T0 + 3_000, LiveContext.NONE);
         assertEquals("one recipe row", 1, snapshot.recent.size());
-        LiveSnapshot.Recent row = snapshot.recent.get(0);
+        Live.Recent row = snapshot.recent.get(0);
         assertEquals(name, row.name);
         assertEquals(item, row.item);
         assertEquals("items, never actions or doses", count, row.quantity);
@@ -137,13 +137,13 @@ public class ProductionRecipeTest
             Engine e=engine();
             Transaction row=receipt("Fletching",leg(52,"Arrow shaft",-150),leg(314,"Feather",-150),leg(53,"Headless arrow",150),extra);
             e.session().addTransaction(row,2_000,false);
-            assertTrue(LiveSnapshot.capture(e,T0+3000,LiveContext.NONE).recent.size()>1);
+            assertTrue(Live.capture(e,T0+3000,LiveContext.NONE).recent.size()>1);
         }
         for (Transaction row : List.of(receipt("Fletching",leg(52,"Arrow shaft",-150),leg(314,"Feather",-149),leg(53,"Headless arrow",150)),
             receipt("Herblore",leg(99,"Ranarr potion (unf)",-14),leg(231,"Snape grass",-14),leg(139,"Prayer potion(3)",13),leg(2434,"Prayer potion(4)",1))))
         {
             Engine e=engine();e.session().addTransaction(row,2000,false);
-            assertTrue(LiveSnapshot.capture(e,T0+3000,LiveContext.NONE).recent.size()>1);
+            assertTrue(Live.capture(e,T0+3000,LiveContext.NONE).recent.size()>1);
         }
     }
 
@@ -152,10 +152,10 @@ public class ProductionRecipeTest
         for (String boundary : List.of("review","transfer","unknown","corrected","split"))
         {
             Flow output=leg(53,"Headless arrow",150);
-            if(boundary.equals("unknown")) output=new Flow(53,"Headless arrow",150,0,0,PriceSource.UNPRICED);
+            if(boundary.equals("unknown")) output=new Flow(53,"Headless arrow",150,0,0,Quote.UNPRICED);
             Transaction row=receipt("Fletching",leg(52,"Arrow shaft",-150),leg(314,"Feather",-150),output);
-            if(boundary.equals("review")) row=new Transaction(T0+600,TransactionType.UNCERTAIN,Context.GENERIC,"","",false,row.flows(),Confidence.UNCERTAIN,"",null);
-            if(boundary.equals("transfer")) row=new Transaction(T0+600,TransactionType.TRANSFER,Context.TRANSFER,"","",false,row.flows(),Confidence.CONFIRMED,"",null);
+            if(boundary.equals("review")) row=new Transaction(T0+600,Kind.UNCERTAIN,Context.GENERIC,"","",false,row.flows(),Confidence.UNCERTAIN,"",null);
+            if(boundary.equals("transfer")) row=new Transaction(T0+600,Kind.TRANSFER,Context.TRANSFER,"","",false,row.flows(),Confidence.CONFIRMED,"",null);
             if(boundary.equals("corrected")) row.applyCorrection(Correction.COST,"fixture");
             if(boundary.equals("split")) row.stampSplit("Split keep 1/2");
             Engine e=engine(); e.session().addTransaction(row,2000,false);
@@ -174,7 +174,7 @@ public class ProductionRecipeTest
                 new Flow(314,"Feather",-1,1,-1),new Flow(53,"Headless arrow",1,big,big));
             e.session().addTransaction(t,2000,false);
         }
-        LiveSnapshot live=LiveSnapshot.capture(e,T0+3000,LiveContext.NONE);
+        Live live=Live.capture(e,T0+3000,LiveContext.NONE);
         assertEquals(1,live.recent.size());
         assertEquals(Long.MAX_VALUE-6,live.net);
         assertEquals(live.net,live.recent.get(0).net());
@@ -187,7 +187,7 @@ public class ProductionRecipeTest
         Engine e=engine();
         for(int i=0;i<2;i++) e.session().addTransaction(receipt("Fletching",leg(52,"Arrow shaft",-150),
             leg(314,"Feather",-150),leg(53,"Headless arrow",150)),2000,false);
-        LiveSnapshot live=LiveSnapshot.capture(e,T0+3000,LiveContext.NONE);
+        Live live=Live.capture(e,T0+3000,LiveContext.NONE);
         assertEquals(1,live.recent.size());
         List<String> ids=new ArrayList<>(live.recent.get(0).receipts);
         String original=JsonCodec.gson().toJson(e.session().transactions());
@@ -197,7 +197,7 @@ public class ProductionRecipeTest
         assertTrue(restored.undoEdit());
         assertEquals(live.net,restored.metrics(T0+3001).net);
         assertEquals(original,JsonCodec.gson().toJson(restored.session().transactions()));
-        assertEquals(1,LiveSnapshot.capture(restored,T0+3001,LiveContext.NONE).recent.size());
+        assertEquals(1,Live.capture(restored,T0+3001,LiveContext.NONE).recent.size());
     }
 
     @Test public void alternativeInputsMergeByOutputWithoutLosingGrossBuckets()
@@ -205,7 +205,7 @@ public class ProductionRecipeTest
         Engine e=engine();
         e.session().addTransaction(receipt("Fletching",leg(1511,"Logs",-2),leg(52,"Arrow shaft",30)),2000,false);
         e.session().addTransaction(receipt("Fletching",leg(1521,"Oak logs",-1),leg(52,"Arrow shaft",30)),2000,false);
-        LiveSnapshot live=LiveSnapshot.capture(e,T0+3000,LiveContext.NONE);
+        Live live=Live.capture(e,T0+3000,LiveContext.NONE);
         assertEquals(1,live.recent.size());
         assertEquals(60,live.recent.get(0).quantity);
         assertEquals(2,live.recent.get(0).receipts.size());

@@ -18,12 +18,12 @@ public class ResetSafetyCopyTest
     public TemporaryFolder temporary = new TemporaryFolder();
 
     static final long NOW = 1_700_000_000_000L;
-    static final TrackingIdentity PROFILE = new TrackingIdentity("rsprofile.safety", -1L);
+    static final Identity PROFILE = new Identity("rsprofile.safety", -1L);
 
     /** A saved profile with one open and one closed session, on a real repository and writer. */
     static class Fixture implements AutoCloseable
     {
-        SessionRepository repository;
+        Repository repository;
         PersistenceWriter writer;
         Persistence persistence;
 
@@ -36,14 +36,14 @@ public class ResetSafetyCopyTest
         Fixture(Path directory, boolean editDuringCopy)
         {
             JsonCodec.bind(new Gson());
-            repository = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), true);
+            repository = new Repository(new Gson(), FilepathTestSupport.root(directory), true);
             writer = new PersistenceWriter(repository);
             Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(),
                 new GpManagerConfig() {});
             persistence = new Persistence(null, null, repository, writer, engine)
             {
                 @Override
-                TrackingIdentity currentIdentity()
+                Identity currentIdentity()
                 {
                     return PROFILE;
                 }
@@ -60,7 +60,7 @@ public class ResetSafetyCopyTest
             engine.ensureSession(NOW);
             engine.session().rename("Before reset");
             engine.session().addTransaction(receipt(NOW), 2_000, false);
-            Session closed = new Session("Closed history", NOW - 60_000L, SessionMode.GENERAL);
+            Session closed = new Session("Closed history", NOW - 60_000L, Mode.GENERAL);
             closed.addTransaction(receipt(NOW - 30_000L), 2_000, false);
             closed.close(NOW - 1_000L);
             engine.history.add(closed);
@@ -76,14 +76,14 @@ public class ResetSafetyCopyTest
 
     static Transaction receipt(long at)
     {
-        return new Transaction(at, TransactionType.LOOT, Context.LOOT, "", "Guard", true,
+        return new Transaction(at, Kind.LOOT, Context.LOOT, "", "Guard", true,
             Collections.singletonList(new Flow(560, "Death rune", 46L, 187, 8_602L)),
             Confidence.CONFIRMED, "test", null);
     }
 
-    static SavedState read(Filepath backup) throws Exception
+    static Save read(Filepath backup) throws Exception
     {
-        return SessionRepository.parseBackup(JsonCodec.gson(), backup);
+        return Repository.parseBackup(JsonCodec.gson(), backup);
     }
 
     @Test
@@ -96,7 +96,7 @@ public class ResetSafetyCopyTest
             Persistence.ResetOutcome reset = persistence.factoryReset(NOW + 1_000L, true);
             assertTrue(reset.getDetail(), reset.isApplied());
             assertEquals(1, persistence.backups().size());
-            SavedState copy = read(persistence.backups().get(0));
+            Save copy = read(persistence.backups().get(0));
             assertTrue(copy.isSupportedSchema());
             assertEquals(before, Persistence.backupContent(copy));
             assertEquals(1, copy.generalSession.transactions().size());
@@ -127,7 +127,7 @@ public class ResetSafetyCopyTest
         try (Fixture fixture = new Fixture(directory))
         {
             Persistence persistence = fixture.persistence;
-            SavedState.SavedGrind grind = persistence.engine.saveGrind("Zulrah", 1_000_000L, null, true);
+            Save.SavedGrind grind = persistence.engine.saveGrind("Zulrah", 1_000_000L, null, true);
             assertNotNull(grind);
             assertFalse(grind.id().isEmpty());
 
@@ -135,25 +135,25 @@ public class ResetSafetyCopyTest
             assertTrue(reset.getDetail(), reset.isApplied());
             assertNull("the financial history still clears", persistence.engine.session());
 
-            SavedState.SavedGrind kept = persistence.engine.plan(grind.id());
+            Save.SavedGrind kept = persistence.engine.plan(grind.id());
             assertNotNull("the saved Grind survives Delete Profile", kept);
             assertEquals("Zulrah", kept.name());
             assertTrue("its favourite flag survives", kept.favorite);
 
             assertEquals(1, persistence.engine.savedState().savedGrinds().size());
-            SavedState.SavedGrind saved = persistence.engine.savedState().savedGrinds().get(0);
+            Save.SavedGrind saved = persistence.engine.savedState().savedGrinds().get(0);
             assertEquals("the saved payload keeps the same id", grind.id(), saved.id());
             assertEquals("Zulrah", saved.name());
 
             // A fresh repository reads the committed profile: the Grind is durable, not just in memory.
             assertTrue("the fresh profile saves after the reset", persistence.saveNow());
-            SessionRepository reopened = new SessionRepository(new Gson(),
+            Repository reopened = new Repository(new Gson(),
                 FilepathTestSupport.root(directory), true);
             reopened.bindIdentity(PROFILE);
-            SavedState reloaded = reopened.load();
+            Save reloaded = reopened.load();
             assertNull("the reset clears the financial history on disk", reloaded.generalSession);
             assertEquals(1, reloaded.savedGrinds().size());
-            SavedState.SavedGrind reloadedGrind = reloaded.savedGrinds().get(0);
+            Save.SavedGrind reloadedGrind = reloaded.savedGrinds().get(0);
             assertEquals("the saved Grind survives a reload", grind.id(), reloadedGrind.id());
             assertEquals("Zulrah", reloadedGrind.name());
             assertTrue("its favourite flag survives a reload", reloadedGrind.favorite);
@@ -187,7 +187,7 @@ public class ResetSafetyCopyTest
             assertTrue(persistence.factoryReset(NOW + 1_000L, true).isApplied());
             assertEquals(2, persistence.backups().size());
             assertEquals("Before reset", read(backup).generalSession.name());
-            SavedState newest = read(persistence.backups().get(0));
+            Save newest = read(persistence.backups().get(0));
             assertEquals("Changed before reset", newest.generalSession.name());
             assertEquals(2, newest.generalSession.transactions().size());
         }
@@ -230,7 +230,7 @@ public class ResetSafetyCopyTest
                 assertEquals(2, persistence.backups().size());
                 assertEquals("existing evidence is preserved", damaged,
                         Files.readString(FilepathTestSupport.path(backup)));
-                SavedState fresh = read(persistence.backups().get(0));
+                Save fresh = read(persistence.backups().get(0));
                 assertTrue(fresh.isSupportedSchema());
                 assertEquals(PROFILE.rsProfileKey, fresh.ownerKey);
                 assertEquals("Before reset", fresh.generalSession.name());
@@ -258,13 +258,13 @@ public class ResetSafetyCopyTest
     @Test public void anUnusualProfileKeyStillWritesABackupUnderTheSanitizedFolder() throws Exception
     {
         JsonCodec.bind(new Gson());
-        SessionRepository repository = new SessionRepository(new Gson(),
+        Repository repository = new Repository(new Gson(),
             FilepathTestSupport.root(temporary.newFolder().toPath()), true);
         PersistenceWriter writer = new PersistenceWriter(repository);
         Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(),
             new GpManagerConfig() {});
         Persistence persistence = new Persistence(null, null, repository, writer, engine);
-        TrackingIdentity identity = new TrackingIdentity("Bad/Key:Name*?", -1L);
+        Identity identity = new Identity("Bad/Key:Name*?", -1L);
         assertTrue(persistence.switchIdentity(identity, true));
         engine.ensureSession(NOW);
         Filepath backup = persistence.writeBackup(NOW);

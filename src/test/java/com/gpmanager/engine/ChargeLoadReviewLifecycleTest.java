@@ -38,29 +38,29 @@ public class ChargeLoadReviewLifecycleTest
         engine.setBaseline(snapshot(12934, 100L));
         ChargeOutcomeTest.none(engine.observeCheck(blowpipe(0, 10), TARGET, start));
 
-        engine.markChargeLoad(ChargeCheck.ChargedItem.BLOWPIPE,
+        engine.markChargeLoad(Charges.Charge.BLOWPIPE,
             12934, "Zulrah's scales", TARGET, 8);
         engine.markDirty();
         Transaction load = settle(engine, snapshot(12934, 50L), start + 600L);
-        assertEquals("a validated recharge is neutral on arrival", TransactionType.TRANSFER, load.original());
+        assertEquals("a validated recharge is neutral on arrival", Kind.TRANSFER, load.original());
         assertFalse(load.counts());
         assertEquals("Charge load transfer", load.note());
         assertEquals(0L, engine.metrics(start + 2_400L).net);
         assertEquals(0L, engine.metrics(start + 2_400L).cost);
 
-        assertEquals("the loaded scales are not use", ChargeDelta.CheckResult.SAME,
+        assertEquals("the loaded scales are not use", Delta.Check.SAME,
             engine.observeCheck(blowpipe(50, 10), TARGET, start + 3_000L).result);
-        assertEquals(TransactionType.TRANSFER, load.original());
+        assertEquals(Kind.TRANSFER, load.original());
         assertEquals(0L, engine.metrics(start + 3_000L).net);
 
-        ChargeDelta use = engine.observeCheck(
+        Delta use = engine.observeCheck(
             blowpipe(48, 10), TARGET, start + 4_000L);
         assertNotNull(use);
         Transaction spend = engine.bookChargeSpend(
             use,
             "Toxic blowpipe",
             Collections.singletonList(new Flow(12934, "Zulrah's scales", -2L, 100,
-                -200L, PriceSource.GRAND_EXCHANGE)),
+                -200L, Quote.GRAND_EXCHANGE)),
             start + 4_000L, null);
         assertTrue(spend != null);
         assertEquals(-200L, spend.net());
@@ -77,12 +77,12 @@ public class ChargeLoadReviewLifecycleTest
         engine.ensureSession(start);
         engine.setBaseline(snapshot(12934, 100L));
         engine.observeCheck(blowpipe(0, 10), TARGET, start);
-        engine.markChargeLoad(ChargeCheck.ChargedItem.BLOWPIPE,
+        engine.markChargeLoad(Charges.Charge.BLOWPIPE,
             12934, "Zulrah's scales", TARGET, 8);
         engine.markDirty();
         long before = engine.revision();
         Transaction load = settle(engine, snapshot(12934, 50L), start + 600L);
-        assertEquals(TransactionType.TRANSFER, load.original());
+        assertEquals(Kind.TRANSFER, load.original());
         assertTrue("the load transfer is saved", engine.revision() > before);
     }
 
@@ -95,24 +95,24 @@ public class ChargeLoadReviewLifecycleTest
         engine.ensureSession(start);
         engine.setBaseline(snapshot(mapOf(560, 10L, 562, 10L, 554, 50L, 995, 100L)));
         ChargeOutcomeTest.none(engine.observeCheck(
-            ChargeCheck.parse("Your Trident of the seas has 10 charges."),
+            Charges.parse("Your Trident of the seas has 10 charges."),
             target,
             start));
 
-        engine.markChargeLoad(ChargeCheck.ChargedItem.TRIDENT_SEAS,
+        engine.markChargeLoad(Charges.Charge.TRIDENT_SEAS,
             560, "Death rune", target, 8);
         engine.markDirty();
         Transaction review = settle(engine,
             snapshot(mapOf(560, 8L, 562, 8L, 554, 40L, 995, 80L)),
             start + 600L);
-        assertEquals(TransactionType.TRANSFER, review.original());
+        assertEquals(Kind.TRANSFER, review.original());
         assertEquals(4, review.flows().size());
         assertEquals(0L, engine.metrics(start + 2_400L).net);
 
-        assertEquals("the 2 loaded charges are not use", ChargeDelta.CheckResult.SAME,
-            engine.observeCheck(ChargeCheck.parse("Your Trident of the seas has 12 charges."),
+        assertEquals("the 2 loaded charges are not use", Delta.Check.SAME,
+            engine.observeCheck(Charges.parse("Your Trident of the seas has 12 charges."),
                 target, start + 3_000L).result);
-        assertEquals(TransactionType.TRANSFER, review.original());
+        assertEquals(Kind.TRANSFER, review.original());
         assertEquals(4, review.flows().size());
         assertEquals(0L, engine.metrics(start + 3_000L).net);
     }
@@ -124,12 +124,12 @@ public class ChargeLoadReviewLifecycleTest
         long start = 25_000L;
         engine.ensureSession(start);
         engine.setBaseline(snapshot(12934, 100L));
-        engine.markChargeLoad(ChargeCheck.ChargedItem.BLOWPIPE,
+        engine.markChargeLoad(Charges.Charge.BLOWPIPE,
             12934, "Zulrah's scales", TARGET, 8);
         engine.markDirty();
         Transaction load = settle(engine, snapshot(12934, 50L), start + 600L);
 
-        assertEquals("a validated recharge never waits in Review", TransactionType.TRANSFER, load.original());
+        assertEquals("a validated recharge never waits in Review", Kind.TRANSFER, load.original());
         assertFalse(load.counts());
         assertEquals("Charge load transfer", load.note());
         assertEquals(0L, engine.metrics(start + 11 * 60_000L).net);
@@ -144,15 +144,15 @@ public class ChargeLoadReviewLifecycleTest
         engine.setBaseline(snapshot(12934, 100L));
         engine.observeCheck(blowpipe(0, 10), TARGET, start);
 
-        engine.markChargeLoad(ChargeCheck.ChargedItem.BLOWPIPE,
+        engine.markChargeLoad(Charges.Charge.BLOWPIPE,
             12934, "Zulrah's scales", TARGET, 8);
         engine.markDirty();
         long settleAt = start + 11 * 60_000L;
         Transaction review = settle(engine, snapshot(12934, 50L), settleAt);
-        assertEquals(TransactionType.TRANSFER, review.original());
+        assertEquals(Kind.TRANSFER, review.original());
 
         engine.observeCheck(blowpipe(50, 10), TARGET, settleAt + 3_000L);
-        assertEquals(TransactionType.TRANSFER, review.original());
+        assertEquals(Kind.TRANSFER, review.original());
         assertFalse(review.counts());
         assertEquals(0L, engine.metrics(settleAt + 3_000L).net);
     }
@@ -166,21 +166,21 @@ public class ChargeLoadReviewLifecycleTest
         engine.setBaseline(snapshot(mapOf(12934, 100L,  ItemID.RUNE_DART, 10L)));
         ChargeOutcomeTest.none(engine.observeCheck(blowpipe(0, 10), TARGET, start));
 
-        engine.markChargeLoad(ChargeCheck.ChargedItem.BLOWPIPE,
+        engine.markChargeLoad(Charges.Charge.BLOWPIPE,
             12934, "Zulrah's scales", TARGET, 8);
         engine.markDirty();
         settle(engine, snapshot(mapOf(12934, 50L, ItemID.RUNE_DART, 9L)), start + 600L);
 
-        ChargeDelta dartUse = engine.observeCheck(
+        Delta dartUse = engine.observeCheck(
             blowpipe(50, 9), TARGET, start + 3_000L);
         assertNotNull(dartUse);
         Transaction spent = engine.bookChargeSpend(dartUse,
             "Toxic blowpipe",
             Collections.singletonList(new Flow(ItemID.RUNE_DART, "Rune dart", -2L, 500,
-                -1_000L, PriceSource.GRAND_EXCHANGE)),
+                -1_000L, Quote.GRAND_EXCHANGE)),
             start + 3_000L, null);
         List<Transaction> rows = engine.session().transactions();
-        Transaction transfer = only(rows, TransactionType.TRANSFER);
+        Transaction transfer = only(rows, Kind.TRANSFER);
         assertEquals("scales and darts load as one neutral transfer", 2,
             transfer.flows().size());
         assertFalse(transfer.counts());
@@ -198,16 +198,16 @@ public class ChargeLoadReviewLifecycleTest
         engine.ensureSession(start);
         engine.setBaseline(snapshot(12934, 100L));
         engine.observeCheck(blowpipe(0, 10), TARGET, start);
-        engine.markChargeLoad(ChargeCheck.ChargedItem.BLOWPIPE,
+        engine.markChargeLoad(Charges.Charge.BLOWPIPE,
             12934, "Zulrah's scales", TARGET, 8);
         engine.markDirty();
         Transaction load = settle(engine, snapshot(12934, 50L), start + 600L);
 
-        assertEquals(TransactionType.TRANSFER, load.original());
+        assertEquals(Kind.TRANSFER, load.original());
         assertEquals(-50L, load.flows().get(0).quantity);
         engine.observeCheck(blowpipe(40, 10), TARGET, start + 3_000L);
         assertEquals("a later lower read never repriced the neutral transfer",
-            TransactionType.TRANSFER, load.original());
+            Kind.TRANSFER, load.original());
         assertFalse(load.counts());
         assertEquals(0L, engine.metrics(start + 3_000L).net);
     }
@@ -220,11 +220,11 @@ public class ChargeLoadReviewLifecycleTest
         engine.ensureSession(start);
         engine.setBaseline(snapshot(12934, 100L));
 
-        engine.markChargeLoad(ChargeCheck.ChargedItem.BLOWPIPE,
+        engine.markChargeLoad(Charges.Charge.BLOWPIPE,
             12934, "Zulrah's scales", TARGET, 8);
         engine.markDirty();
         settle(engine, snapshot(12934, 90L), start + 600L);
-        engine.markChargeLoad(ChargeCheck.ChargedItem.BLOWPIPE,
+        engine.markChargeLoad(Charges.Charge.BLOWPIPE,
             12934, "Zulrah's scales", TARGET, 8);
         engine.markDirty();
         settle(engine, snapshot(12934, 80L), start + 3_000L);
@@ -234,7 +234,7 @@ public class ChargeLoadReviewLifecycleTest
         List<Transaction> transfers = new ArrayList<>();
         for (Transaction row : engine.session().transactions())
         {
-            if (row.original() == TransactionType.TRANSFER)
+            if (row.original() == Kind.TRANSFER)
             {
                 transfers.add(row);
             }
@@ -242,8 +242,8 @@ public class ChargeLoadReviewLifecycleTest
         assertEquals("each validated load transfers on arrival", 2, transfers.size());
         assertFalse(transfers.get(0).counts());
         assertFalse(transfers.get(1).counts());
-        assertEquals(ActionKind.CHARGE_LOAD_AMBIGUOUS, transfers.get(0).action());
-        assertEquals(ActionKind.CHARGE_LOAD_AMBIGUOUS, transfers.get(1).action());
+        assertEquals(Verb.CHARGE_LOAD_AMBIGUOUS, transfers.get(0).action());
+        assertEquals(Verb.CHARGE_LOAD_AMBIGUOUS, transfers.get(1).action());
         assertEquals(0L, engine.metrics(start + 6_000L).net);
         assertEquals("a load is value moved, never a cost", 0L,
             engine.metrics(start + 7_000L).cost);
@@ -257,14 +257,14 @@ public class ChargeLoadReviewLifecycleTest
         engine.ensureSession(start);
         engine.setBaseline(snapshot(12934, 100L));
         ChargeOutcomeTest.none(engine.observeCheck(blowpipe(0, 10), TARGET, start));
-        engine.markChargeLoad(ChargeCheck.ChargedItem.BLOWPIPE,
+        engine.markChargeLoad(Charges.Charge.BLOWPIPE,
             12934, "Zulrah's scales", TARGET, 8);
         engine.markDirty();
         Transaction review = settle(engine, snapshot(12934, 50L), start + 600L);
         assertEquals(2, review.flows().size());
 
         engine.observeCheck(blowpipe(50, 10), TARGET, start + 3_000L);
-        assertEquals(TransactionType.TRANSFER, review.original());
+        assertEquals(Kind.TRANSFER, review.original());
         assertEquals(2, review.flows().size());
         assertFalse(review.counts());
         assertEquals(0L, engine.metrics(start + 3_000L).net);
@@ -277,7 +277,7 @@ public class ChargeLoadReviewLifecycleTest
         long start = 40_000L;
         engine.ensureSession(start);
         engine.setBaseline(snapshot(12934, 100L));
-        engine.markChargeLoad(ChargeCheck.ChargedItem.BLOWPIPE,
+        engine.markChargeLoad(Charges.Charge.BLOWPIPE,
             12934, "Zulrah's scales", TARGET, 8);
         engine.markDirty();
         settle(engine, snapshot(12934, 50L), start + 600L);
@@ -285,13 +285,13 @@ public class ChargeLoadReviewLifecycleTest
         MeasuredChargeReadTracker tracker =
             new MeasuredChargeReadTracker();
         tracker.observe(blowpipe(50, 10), TARGET, System.currentTimeMillis());
-        ChargeDelta use = tracker.observe(blowpipe(49, 10), TARGET, System.currentTimeMillis());
+        Delta use = tracker.observe(blowpipe(49, 10), TARGET, System.currentTimeMillis());
         assertNotNull(use);
         Transaction booked = engine.bookChargeSpend(
             use,
             "Toxic blowpipe",
             Collections.singletonList(new Flow(12934, "Zulrah's scales", -1L, 100,
-                -100L, PriceSource.GRAND_EXCHANGE)),
+                -100L, Quote.GRAND_EXCHANGE)),
             start + 5_000L, null);
         assertTrue("a validated load blocks nothing: the use is the cost", booked != null);
         assertEquals(100L, engine.metrics(start + 5_000L).cost);
@@ -305,25 +305,25 @@ public class ChargeLoadReviewLifecycleTest
         engine.ensureSession(start);
 
         ChargeOutcomeTest.none(engine.observeCheck(blowpipe(100, 10), TARGET, start));
-        ChargeDelta first = engine.observeCheck(
+        Delta first = engine.observeCheck(
             blowpipe(98, 10), TARGET, start + 1_000L);
         assertNotNull(first);
         assertTrue(engine.bookChargeSpend(first, "Toxic blowpipe",
             Collections.singletonList(new Flow(12934, "Zulrah's scales", -2L, 100,
-                -200L, PriceSource.GRAND_EXCHANGE)), start + 1_000L, null) != null);
+                -200L, Quote.GRAND_EXCHANGE)), start + 1_000L, null) != null);
 
         // A refill is an increase, not a cost and becomes the new baseline.
         ChargeOutcomeTest.none(engine.observeCheck(blowpipe(120, 10), TARGET, start + 2_000L));
-        ChargeDelta second = engine.observeCheck(
+        Delta second = engine.observeCheck(
             blowpipe(119, 10), TARGET, start + 3_000L);
         assertNotNull(second);
         assertTrue(engine.bookChargeSpend(second, "Toxic blowpipe",
             Collections.singletonList(new Flow(12934, "Zulrah's scales", -1L, 100,
-                -100L, PriceSource.GRAND_EXCHANGE)), start + 3_000L, null) != null);
+                -100L, Quote.GRAND_EXCHANGE)), start + 3_000L, null) != null);
 
         assertEquals(300L, engine.metrics(start + 3_000L).cost);
         assertEquals(-300L, engine.metrics(start + 3_000L).net);
-        assertEquals(2, countTransactions(engine.session(), TransactionType.CONSUMPTION));
+        assertEquals(2, countTransactions(engine.session(), Kind.CONSUMPTION));
     }
 
     @Test
@@ -335,12 +335,12 @@ public class ChargeLoadReviewLifecycleTest
         ChargeOutcomeTest.none(engine.observeCheck(blowpipe(100, 10), TARGET, start));
 
         engine.pauseForLifecycle(start + 1_000L);
-        engine.resume(start + 2_000L, PauseReason.LIFECYCLE);
+        engine.resume(start + 2_000L, Pause.LIFECYCLE);
         ChargeOutcomeTest.none(engine.observeCheck(blowpipe(90, 10), TARGET, start + 3_000L));
 
         engine.restoreProfile("profile-b", engine.savedState(), start + 4_000L);
         ChargeOutcomeTest.none(engine.observeCheck(blowpipe(80, 10), TARGET, start + 5_000L));
-        ChargeDelta afterRestart = engine.observeCheck(
+        Delta afterRestart = engine.observeCheck(
             blowpipe(79, 10), TARGET, start + 6_000L);
         assertNotNull(afterRestart);
         assertEquals(-1L, afterRestart.getComponentDeltas().get(0).getQuantityDelta());
@@ -358,18 +358,18 @@ public class ChargeLoadReviewLifecycleTest
         // Checking the second pipe again is not a decrease on the first.
         assertTrue("an unchanged Check is an empty delta", engine.observeCheck(blowpipe(40, 10), second, start + 1_000L)
             .getComponentDeltas().isEmpty());
-        ChargeDelta firstUse = engine.observeCheck(blowpipe(97, 10), TARGET, start + 2_000L);
+        Delta firstUse = engine.observeCheck(blowpipe(97, 10), TARGET, start + 2_000L);
         assertNotNull(firstUse);
         assertEquals(-3L, firstUse.getComponentDeltas().get(0).getQuantityDelta());
-        ChargeDelta secondUse = engine.observeCheck(blowpipe(39, 10), second, start + 3_000L);
+        Delta secondUse = engine.observeCheck(blowpipe(39, 10), second, start + 3_000L);
         assertNotNull(secondUse);
         assertEquals(-1L, secondUse.getComponentDeltas().get(0).getQuantityDelta());
         assertTrue(engine.bookChargeSpend(firstUse, "Toxic blowpipe",
-            Collections.singletonList(new Flow(12934, "Zulrah's scales", -3L, 100, -300L, PriceSource.GRAND_EXCHANGE)), start + 2_000L, null) != null);
+            Collections.singletonList(new Flow(12934, "Zulrah's scales", -3L, 100, -300L, Quote.GRAND_EXCHANGE)), start + 2_000L, null) != null);
         assertTrue(engine.bookChargeSpend(secondUse, "Toxic blowpipe",
-            Collections.singletonList(new Flow(12934, "Zulrah's scales", -1L, 100, -100L, PriceSource.GRAND_EXCHANGE)), start + 3_000L, null) != null);
+            Collections.singletonList(new Flow(12934, "Zulrah's scales", -1L, 100, -100L, Quote.GRAND_EXCHANGE)), start + 3_000L, null) != null);
         assertEquals(400L, engine.metrics(start + 3_000L).cost);
-        assertEquals(2, countTransactions(engine.session(), TransactionType.CONSUMPTION));
+        assertEquals(2, countTransactions(engine.session(), Kind.CONSUMPTION));
     }
 
     /** Owner-approved: a top-up is measured against that weapon's own last Check. */
@@ -383,17 +383,17 @@ public class ChargeLoadReviewLifecycleTest
         String second = "149:0:9764864:12934:BLOWPIPE#2";
         ChargeOutcomeTest.none(engine.observeCheck(blowpipe(0, 10), TARGET, start));
 
-        engine.markChargeLoad(ChargeCheck.ChargedItem.BLOWPIPE,
+        engine.markChargeLoad(Charges.Charge.BLOWPIPE,
             12934, "Zulrah's scales", TARGET, 8);
         engine.markDirty();
         Transaction review = settle(engine, snapshot(12934, 50L), start + 600L);
-        assertEquals(TransactionType.TRANSFER, review.original());
+        assertEquals(Kind.TRANSFER, review.original());
 
         // The other blowpipe is Checked between the load and this pipe's next Check.
         ChargeOutcomeTest.none(engine.observeCheck(blowpipe(40, 10), second, start + 2_000L));
-        assertEquals(ChargeDelta.CheckResult.SAME,
+        assertEquals(Delta.Check.SAME,
             engine.observeCheck(blowpipe(50, 10), TARGET, start + 3_000L).result);
-        assertEquals("the load is confirmed by this pipe's own Check", TransactionType.TRANSFER,
+        assertEquals("the load is confirmed by this pipe's own Check", Kind.TRANSFER,
             review.original());
         assertEquals(0L, engine.metrics(start + 3_000L).net);
     }
@@ -414,7 +414,7 @@ public class ChargeLoadReviewLifecycleTest
         ChargeOutcomeTest.none("a replacement that retained the slot identity must not book a phantom decrease",
             engine.observeCheck(blowpipe(100, 100), TARGET, start + 5_000L));
         // The fresh read seeds the new baseline; a later decrease still books normally.
-        ChargeDelta use = engine.observeCheck(blowpipe(98, 100), TARGET, start + 6_000L);
+        Delta use = engine.observeCheck(blowpipe(98, 100), TARGET, start + 6_000L);
         assertNotNull(use);
         assertEquals(-2L, use.getComponentDeltas().get(0).getQuantityDelta());
     }
@@ -427,15 +427,15 @@ public class ChargeLoadReviewLifecycleTest
         engine.ensureSession(start);
         engine.session().setActivityHint("Zulrah");
         ChargeOutcomeTest.none(engine.observeCheck(blowpipe(100, 10), TARGET, start));
-        ChargeDelta use = engine.observeCheck(blowpipe(98, 10), TARGET, start + 1_000L);
+        Delta use = engine.observeCheck(blowpipe(98, 10), TARGET, start + 1_000L);
         Transaction spend = engine.bookChargeSpend(use, "Toxic blowpipe",
-            Collections.singletonList(new Flow(12934, "Zulrah's scales", -2L, 100, -200L, PriceSource.GRAND_EXCHANGE)), start + 1_000L, null);
+            Collections.singletonList(new Flow(12934, "Zulrah's scales", -2L, 100, -200L, Quote.GRAND_EXCHANGE)), start + 1_000L, null);
         assertTrue(spend != null);
         assertEquals("Zulrah", spend.activityName());
         engine.session().setActivityHint("Vorkath");
-        ChargeDelta later = engine.observeCheck(blowpipe(97, 10), TARGET, start + 3_000L);
+        Delta later = engine.observeCheck(blowpipe(97, 10), TARGET, start + 3_000L);
         Transaction laterSpend = engine.bookChargeSpend(later, "Toxic blowpipe",
-            Collections.singletonList(new Flow(12934, "Zulrah's scales", -1L, 100, -100L, PriceSource.GRAND_EXCHANGE)), start + 3_000L, null);
+            Collections.singletonList(new Flow(12934, "Zulrah's scales", -1L, 100, -100L, Quote.GRAND_EXCHANGE)), start + 3_000L, null);
         assertEquals("Vorkath", laterSpend.activityName());
     }
 
@@ -444,9 +444,9 @@ public class ChargeLoadReviewLifecycleTest
     @Test
     public void committedCrystalLoadsBookTheirShardsAsSupplies()
     {
-        for (ChargeCheck.ChargedItem piece : new ChargeCheck.ChargedItem[] {
-            ChargeCheck.ChargedItem.CRYSTAL_HELM, ChargeCheck.ChargedItem.CRYSTAL_BODY,
-            ChargeCheck.ChargedItem.CRYSTAL_LEGS, ChargeCheck.ChargedItem.CRYSTAL_SHIELD})
+        for (Charges.Charge piece : new Charges.Charge[] {
+            Charges.Charge.CRYSTAL_HELM, Charges.Charge.CRYSTAL_BODY,
+            Charges.Charge.CRYSTAL_LEGS, Charges.Charge.CRYSTAL_SHIELD})
         {
             Engine engine = engine();
             long start = 100_000L;
@@ -457,18 +457,18 @@ public class ChargeLoadReviewLifecycleTest
             engine.markDirty();
             Transaction load = settle(engine, snapshot(ItemID.PRIF_CRYSTAL_SHARD, 38L), start + 600L);
 
-            assertEquals(piece.name(), TransactionType.CONSUMPTION, load.original());
+            assertEquals(piece.name(), Kind.CONSUMPTION, load.original());
             assertTrue(piece.name(), load.counts());
             assertEquals(piece.name(), GameData.msg("committedLoad") + piece.getDisplayName(),
                 load.note());
-            assertEquals(piece.name(), ActionKind.SUPPLIES, load.action());
+            assertEquals(piece.name(), Verb.SUPPLIES, load.action());
             assertEquals(piece.name(), -2_000L, load.net());
             assertEquals(piece.name(), 2_000L, engine.metrics(start + 2_400L).cost);
             assertEquals(piece.name(), -2_000L, engine.metrics(start + 2_400L).net);
         }
     }
 
-    private static int countTransactions(Session session, TransactionType type)
+    private static int countTransactions(Session session, Kind type)
     {
         int count = 0;
         for (Transaction transaction : session.transactions())
@@ -497,9 +497,9 @@ public class ChargeLoadReviewLifecycleTest
             }
             return Arrays.asList(
                 new Flow(12934, "Zulrah's scales", -20L, 100, -2_000L,
-                    PriceSource.GRAND_EXCHANGE),
+                    Quote.GRAND_EXCHANGE),
                 new Flow(12934, "Zulrah's scales", -30L, 100, -3_000L,
-                    PriceSource.GRAND_EXCHANGE));
+                    Quote.GRAND_EXCHANGE));
         }, new TransactionClassifier(), CONFIG);
     }
 
@@ -512,7 +512,7 @@ public class ChargeLoadReviewLifecycleTest
             String name = itemName(id);
             int price = id == 12934 ? 100 : id == 995 ? 1 : 500;
             flows.add(new Flow(id, name, entry.getValue(), price, entry.getValue() * price,
-                PriceSource.GRAND_EXCHANGE));
+                Quote.GRAND_EXCHANGE));
         }
         return flows;
     }
@@ -527,7 +527,7 @@ public class ChargeLoadReviewLifecycleTest
         return "Rune dart";
     }
 
-    private static Transaction only(List<Transaction> rows, TransactionType type)
+    private static Transaction only(List<Transaction> rows, Kind type)
     {
         Transaction match = null;
         for (Transaction row : rows)
@@ -542,9 +542,9 @@ public class ChargeLoadReviewLifecycleTest
         return match;
     }
 
-    private static ChargeCheck blowpipe(long scales, long darts)
+    private static Charges blowpipe(long scales, long darts)
     {
-        return ChargeCheck.parse(
+        return Charges.parse(
             "Darts: Rune dart x " + darts + ". Scales: " + scales + " (1.0%).");
     }
 

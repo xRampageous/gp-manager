@@ -163,9 +163,9 @@ public class TrackedBasisCorrectionFenceTest
         Harness h = new Harness(100);
         h.gain(LOGS, 10L, 1_000L, h.now - 60_000L);
         Transaction uncounted = new Transaction(h.now - 30_000L,
-            TransactionType.UNCERTAIN, Context.GENERIC, "", "Review", false,
+            Kind.UNCERTAIN, Context.GENERIC, "", "Review", false,
             Collections.singletonList(new Flow(LOGS, "Logs", -4L, 100, -400L,
-                PriceSource.GRAND_EXCHANGE)), Confidence.UNCERTAIN, "", null);
+                Quote.GRAND_EXCHANGE)), Confidence.UNCERTAIN, "", null);
         h.engine.session().addTransaction(uncounted, 500, false);
 
         assertTrue(FixtureReads.correct(h.engine, uncounted.id(), Correction.COST, "spent"));
@@ -182,9 +182,9 @@ public class TrackedBasisCorrectionFenceTest
         Harness h = new Harness(100);
         h.gain(LOGS, 10L, 1_000L, h.now - 60_000L);
         Transaction review = new Transaction(h.now - 30_000L,
-            TransactionType.UNCERTAIN, Context.GENERIC, "", "Review", false,
+            Kind.UNCERTAIN, Context.GENERIC, "", "Review", false,
             Collections.singletonList(new Flow(LOGS, "Logs", -4L, 100, -400L,
-                PriceSource.GRAND_EXCHANGE)), Confidence.UNCERTAIN, "", null);
+                Quote.GRAND_EXCHANGE)), Confidence.UNCERTAIN, "", null);
         h.engine.session().addTransaction(review, 500, false);
         h.gain(LOGS, 5L, 1_000L, h.now - 10_000L);
 
@@ -241,7 +241,7 @@ public class TrackedBasisCorrectionFenceTest
     {
         Harness h = new Harness(159);
         String gainId = h.gain(LOGS, 5L, 775L, h.now - 60_000L);
-        SavedState legacy = h.engine.savedState();
+        Save legacy = h.engine.savedState();
         legacy.setSchemaVersion(105);
         legacy.setTrackedBasis(null);
 
@@ -319,7 +319,7 @@ public class TrackedBasisCorrectionFenceTest
         assertEquals(before - 775, h.net());
         assertEquals(stock, stock(h.engine));
         var gson = new com.google.gson.Gson();
-        var state = gson.fromJson(gson.toJson(h.engine.exportState()), SavedState.class);
+        var state = gson.fromJson(gson.toJson(h.engine.exportState()), Save.class);
         Engine restored = engine(new int[] {159});
         restored.restore(state, h.now + 1);
         assertEquals(stock, stock(restored));
@@ -327,7 +327,7 @@ public class TrackedBasisCorrectionFenceTest
         h.engine.setBaseline(new Snapshot(h.inventory));
         h.engine.session().resume(h.now);
         h.engine.seedGeSlots(Collections.singletonMap(0,
-                new OfferSlots.Slot(0, SELLING, LOGS, 5, 0, 159, 0)), h.now + 500, id -> "");
+                new Slots.Slot(0, SELLING, LOGS, 5, 0, 159, 0)), h.now + 500, id -> "");
         h.offer(0, CANCELLED_SELL, LOGS, 5, 0, 159, 0);
         h.inventory = with(h.inventory, LOGS, 5L);
         h.settle(h.inventory);
@@ -388,8 +388,8 @@ public class TrackedBasisCorrectionFenceTest
     @Test public void removedDropStillDepletesOwnershipOnceWhenItsPickupWindowEnds() throws Exception {
         Harness h = new Harness(159);
         h.gain(LOGS, 5, 775, h.now - 60_000);
-        var drop = Tx.of(h.now, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-                List.of(new Flow(LOGS, "Logs", -2, 155, -310, PriceSource.GRAND_EXCHANGE)));
+        var drop = Tx.of(h.now, Kind.CONSUMPTION, Context.GENERIC, "", true,
+                List.of(new Flow(LOGS, "Logs", -2, 155, -310, Quote.GRAND_EXCHANGE)));
         drop.setOnGround(true);
         h.engine.session().addTransaction(drop, 500, false);
         assertEquals(5, EngineProbe.availableQty(h.engine, LOGS));
@@ -412,13 +412,13 @@ public class TrackedBasisCorrectionFenceTest
         var oldJson = gson.toJson(h.engine.exportState());
         assertFalse(oldJson.contains("ownershipCorrection"));
         Engine old = engine(new int[] {159});
-        old.restore(gson.fromJson(oldJson, SavedState.class), h.now);
+        old.restore(gson.fromJson(oldJson, Save.class), h.now);
         assertEquals(h.net(), old.metrics(h.now).net);
         assertEquals(stock(h.engine), stock(old));
         removeInLedger(h.engine, gain);
         var json = gson.toJson(h.engine.exportState());
         assertTrue(json.contains("\"ownershipCorrection\":\"AUTO\""));
-        var saved = gson.fromJson(json, SavedState.class);
+        var saved = gson.fromJson(json, Save.class);
         assertEquals(110, saved.schemaVersion);
         Engine restored = engine(new int[] {159});
         restored.restore(saved, h.now);
@@ -428,7 +428,7 @@ public class TrackedBasisCorrectionFenceTest
         assertEquals(775, restored.metrics(h.now).net);
         assertEquals(stock(h.engine), stock(restored));
         var unknown = gson.fromJson(json.replace("\"ownershipCorrection\":\"AUTO\"",
-                "\"ownershipCorrection\":\"FUTURE_VALUE\""), SavedState.class);
+                "\"ownershipCorrection\":\"FUTURE_VALUE\""), Save.class);
         Engine tolerant = engine(new int[] {159});
         tolerant.restore(unknown, h.now);
         assertEquals(0, tolerant.metrics(h.now).net);
@@ -473,7 +473,7 @@ public class TrackedBasisCorrectionFenceTest
         removeInLedger(h.engine, drop.id());
         assertEquals(775, h.net());
         Transaction back = h.pickUp(LOGS, 5L);
-        assertEquals(TransactionType.TRANSFER, back.type());
+        assertEquals(Kind.TRANSFER, back.type());
         assertEquals("Picked back up", back.note());
         assertEquals("recovery adds no income", 775, h.net());
         assertEquals(0, drop.quantity(LOGS, false));
@@ -497,7 +497,7 @@ public class TrackedBasisCorrectionFenceTest
         assertEquals(-795, h.net());
         removeInLedger(h.engine, drop.id());
         assertEquals(0, h.net());
-        assertEquals(TransactionType.TRANSFER, h.pickUp(LOGS, 5L).type());
+        assertEquals(Kind.TRANSFER, h.pickUp(LOGS, 5L).type());
         assertEquals(0, h.net());
         h.expire();
         assertEquals(0, EngineProbe.availableQty(h.engine, LOGS));
@@ -513,7 +513,7 @@ public class TrackedBasisCorrectionFenceTest
         h.hold(LOGS, 5L);
         Transaction drop = h.drop(LOGS, 5);
         removeInLedger(h.engine, drop.id());
-        assertEquals(TransactionType.TRANSFER, h.pickUp(LOGS, 2L).type());
+        assertEquals(Kind.TRANSFER, h.pickUp(LOGS, 2L).type());
         assertEquals(775, h.net());
         assertEquals(3, drop.quantity(LOGS, false));
         h.expire();
@@ -553,7 +553,7 @@ public class TrackedBasisCorrectionFenceTest
         h.gain(LOGS, 5, 775, h.now - 60_000);
         h.hold(LOGS, 5L);
         Transaction drop = h.drop(LOGS, 5);
-        assertEquals(TransactionType.TRANSFER, h.pickUp(LOGS, 2L).type());
+        assertEquals(Kind.TRANSFER, h.pickUp(LOGS, 2L).type());
         assertEquals(Correction.AUTO, drop.correction());
         assertEquals(775 - 477, h.net());
         h.expire();
@@ -569,7 +569,7 @@ public class TrackedBasisCorrectionFenceTest
         Transaction drop = h.drop(LOGS, 5);
         assertTrue(FixtureReads.correct(h.engine, drop.id(), Correction.IGNORE, "older exclusion"));
         assertNull(drop.ownershipCorrection);
-        assertEquals(TransactionType.TRANSFER, h.pickUp(LOGS, 5L).type());
+        assertEquals(Kind.TRANSFER, h.pickUp(LOGS, 5L).type());
         assertEquals(775, h.net());
         h.expire();
         assertEquals(5, EngineProbe.availableQty(h.engine, LOGS));
@@ -581,7 +581,7 @@ public class TrackedBasisCorrectionFenceTest
         h.hold(LOGS, 5L);
         Transaction drop = h.drop(LOGS, 5);
         assertTrue(FixtureReads.correct(h.engine, drop.id(), Correction.TRANSFER, "owner transfer"));
-        assertEquals(TransactionType.GAIN, h.pickUp(LOGS, 5L).type());
+        assertEquals(Kind.GAIN, h.pickUp(LOGS, 5L).type());
         assertEquals(Correction.TRANSFER, drop.correction());
         assertEquals(5, drop.quantity(LOGS, false));
     }
@@ -642,7 +642,7 @@ public class TrackedBasisCorrectionFenceTest
         pending.expire();
         assertFalse(pending.transaction(left.id()).onGround());
         assertEquals(0, EngineProbe.availableQty(pending.engine, LOGS));
-        assertEquals("no drop memory is invented after a reload", TransactionType.GAIN,
+        assertEquals("no drop memory is invented after a reload", Kind.GAIN,
                 pending.pickUp(LOGS, 5L).type());
         assertEquals(5, pending.transaction(left.id()).quantity(LOGS, false));
     }
@@ -659,7 +659,7 @@ public class TrackedBasisCorrectionFenceTest
 
     private static void removeInLedger(Engine engine, String id) throws Exception {
         MilestoneTest.onEdt(() -> {
-            var panel = new SidebarPanel(engine, new GpManagerConfig() {}, null, null, null);
+            var panel = new Sidebar(engine, new GpManagerConfig() {}, null, null, null);
             var controller = new LedgerController(panel, false);
             var preview = controller.preview(id, Correction.IGNORE);
             assertNotNull("explicit removal must have a usable preview", preview);
@@ -675,7 +675,7 @@ public class TrackedBasisCorrectionFenceTest
     {
         final int[] quote;
         Engine engine;
-        final OfferSlots ledger = new OfferSlots();
+        final Slots ledger = new Slots();
         long now = T0;
         Map<Integer, Long> inventory = new HashMap<>();
 
@@ -690,10 +690,10 @@ public class TrackedBasisCorrectionFenceTest
 
         String gain(int item, long qty, long value, long at)
         {
-            Transaction transaction = new Transaction(at, TransactionType.GAIN,
+            Transaction transaction = new Transaction(at, Kind.GAIN,
                 Context.GENERIC, "", "Loot", true,
                 Collections.singletonList(new Flow(item, name(item), qty,
-                    (int) (qty > 0L ? value / qty : 0L), value, PriceSource.GRAND_EXCHANGE)),
+                    (int) (qty > 0L ? value / qty : 0L), value, Quote.GRAND_EXCHANGE)),
                 Confidence.CONFIRMED, "", null);
             engine.session().addTransaction(transaction, 500, false);
             return transaction.id();
@@ -702,9 +702,9 @@ public class TrackedBasisCorrectionFenceTest
         void sink(int item, long qty, long at)
         {
             engine.session().addTransaction(new Transaction(at,
-                TransactionType.CONSUMPTION, Context.GENERIC, "", "Used", true,
+                Kind.CONSUMPTION, Context.GENERIC, "", "Used", true,
                 Collections.singletonList(new Flow(item, name(item), -qty, 100, -qty * 100L,
-                    PriceSource.GRAND_EXCHANGE)),
+                    Quote.GRAND_EXCHANGE)),
                 Confidence.CONFIRMED, "", null), 500, false);
         }
 
@@ -724,8 +724,8 @@ public class TrackedBasisCorrectionFenceTest
             int price, int spent)
         {
             now += 600L;
-            OfferSlots.Transition transition = ledger.observe(
-                new OfferSlots.Slot(slot, state, item, total, traded, price, spent)).orElse(null);
+            Slots.Transition transition = ledger.observe(
+                new Slots.Slot(slot, state, item, total, traded, price, spent)).orElse(null);
             if (transition != null)
             {
                 engine.noteGeOffer(transition, name(transition.current.item), now);
@@ -800,7 +800,7 @@ public class TrackedBasisCorrectionFenceTest
         void reload()
         {
             var gson = new com.google.gson.Gson();
-            var state = gson.fromJson(gson.toJson(engine.exportState()), SavedState.class);
+            var state = gson.fromJson(gson.toJson(engine.exportState()), Save.class);
             Engine restored = engine(quote);
             restored.restore(state, now + 1);
             engine = restored;
@@ -861,8 +861,8 @@ public class TrackedBasisCorrectionFenceTest
             {
                 int id = delta.getKey();
                 int unit = id == COINS ? 1 : quote[0];
-                PriceSource source = id == COINS ? PriceSource.FACE_VALUE
-                    : unit > 0 ? PriceSource.GRAND_EXCHANGE : PriceSource.UNPRICED;
+                Quote source = id == COINS ? Quote.FACE_VALUE
+                    : unit > 0 ? Quote.GRAND_EXCHANGE : Quote.UNPRICED;
                 flows.add(new Flow(id, name(id), delta.getValue(), unit, delta.getValue() * unit,
                     source));
             }

@@ -86,14 +86,14 @@ public class PvpLedgerKeysTest
         Engine engine = new Engine(PvpLedgerKeysTest::flows, new TransactionClassifier(), CONFIG);
         engine.startCustom("Wilderness", T0);
         engine.setBaseline(new Snapshot(new HashMap<>()));
-        Transaction kill = new Transaction(T0 + 1_000L, TransactionType.PK_LOOT, Context.PK_LOOT,
+        Transaction kill = new Transaction(T0 + 1_000L, Kind.PK_LOOT, Context.PK_LOOT,
             "PK loot", "PKing", true, List.of(
                 new Flow(536, "Dragon bones", 1L, 3_930, 3_930L),
                 new Flow(1127, "Rune platebody", 1L, 38_400, 38_400L)),
             Confidence.CONFIRMED, "Preview sample.", PkTally.KILL + "preview");
         engine.session().addTransaction(kill, 2_000, false);
 
-        LedgerData data = LedgerData.capture(engine, T0 + 2_000L, focus(Semantics.Table.KILL));
+        Ledger data = Ledger.capture(engine, T0 + 2_000L, focus(Semantics.Table.KILL));
         assertEquals("the multi-item kill is one row", 1, data.income.groups.size());
         assertEquals("the kill row's item is the Loot key, not its first loot item",
             KEY, data.income.groups.get(0).item);
@@ -133,12 +133,12 @@ public class PvpLedgerKeysTest
         Engine engine = keyed();
         assertFalse("the fixture holds a pending claim", engine.pendingClaims().isEmpty());
 
-        LedgerPage today = page(engine, scoped(LedgerData.Scope.TODAY, null, Semantics.Table.KILL));
+        LedgerPage today = page(engine, scoped(Ledger.Scope.TODAY, null, Semantics.Table.KILL));
         assertTrue("TODAY is read-only for pending keys",
                 onEdt(() -> TableRows.of(today.body(), "PENDING").isEmpty()));
 
         String id = EngineProbe.saveLiveSession(engine, engine.session(), engine.session().sessionStartAt, NOW);
-        LedgerPage history = page(engine, scoped(LedgerData.Scope.HISTORY, id, Semantics.Table.KILL));
+        LedgerPage history = page(engine, scoped(Ledger.Scope.HISTORY, id, Semantics.Table.KILL));
         assertTrue("HISTORY is read-only for pending keys",
                 onEdt(() -> TableRows.of(history.body(), "PENDING").isEmpty()));
     }
@@ -165,7 +165,7 @@ public class PvpLedgerKeysTest
     public void nullFocusKeepsThePlainPendingShapeAndMarketFocusOmitsIt() throws Exception
     {
         Engine engine = keyed();
-        LedgerPage all = page(engine, LedgerData.Entry.current());
+        LedgerPage all = page(engine, Ledger.Entry.current());
         Table pending = pendingTable(all);
         assertEquals("PENDING · 1", TableRows.title(pending));
         assertEquals("the ordinary Pending table still carries no total", "", pending.total.getText());
@@ -181,14 +181,14 @@ public class PvpLedgerKeysTest
     public void theLiveKeyIconOpensTheKillFocusedLedger() throws Exception
     {
         Engine engine = keyed();
-        List<LedgerData.Entry> opened = new ArrayList<>();
+        List<Ledger.Entry> opened = new ArrayList<>();
         LivePage.Actions actions = (LivePage.Actions) Proxy.newProxyInstance(
                 LivePage.Actions.class.getClassLoader(), new Class<?>[] {LivePage.Actions.class},
                 (proxy, method, args) ->
                 {
                     if (method.getName().equals("openLedger"))
                     {
-                        opened.add((LedgerData.Entry) args[0]);
+                        opened.add((Ledger.Entry) args[0]);
                     }
                     return method.getReturnType() == boolean.class ? false : null;
                 });
@@ -196,7 +196,7 @@ public class PvpLedgerKeysTest
         onEdt(() ->
         {
             LivePage page = new LivePage(actions, id -> null);
-            page.apply(LiveSnapshot.capture(engine, NOW, LiveContext.NONE));
+            page.apply(Live.capture(engine, NOW, LiveContext.NONE));
             JButton key = null;
             for (var component : page.counts.getComponents())
             {
@@ -212,7 +212,7 @@ public class PvpLedgerKeysTest
 
         assertEquals("one Ledger query opens", 1, opened.size());
         assertEquals(Semantics.Table.KILL, opened.get(0).table);
-        assertEquals(LedgerData.Scope.CURRENT_GRIND, opened.get(0).scope);
+        assertEquals(Ledger.Scope.CURRENT_GRIND, opened.get(0).scope);
     }
 
     @Test
@@ -223,7 +223,7 @@ public class PvpLedgerKeysTest
         long held = 12_400_000L;
         LivePage page = onEdt(() -> new LivePage(liveActions(), id -> null));
 
-        LiveSnapshot snapshot = LiveSnapshot.capture(engine, NOW, pvp(held));
+        Live snapshot = Live.capture(engine, NOW, pvp(held));
         onEdt(() ->
         {
             page.apply(snapshot);
@@ -234,7 +234,7 @@ public class PvpLedgerKeysTest
         assertTrue("the tooltip names the held part: " + tip, tip.contains(Fmt.compact(held)));
         assertTrue("the tooltip names the keys: " + tip, tip.contains(Fmt.compact(value)) && tip.contains("keys"));
 
-        LiveSnapshot keysOnly = LiveSnapshot.capture(engine, NOW, pvp(0));
+        Live keysOnly = Live.capture(engine, NOW, pvp(0));
         onEdt(() ->
         {
             page.apply(keysOnly);
@@ -243,7 +243,7 @@ public class PvpLedgerKeysTest
         assertEquals("only the keys are at stake", "RISK " + Fmt.compact(value), page.risk.getText());
         assertTrue("the keys alone still show", page.risk.isVisible());
 
-        LiveSnapshot none = LiveSnapshot.capture(engine(), NOW, pvp(held));
+        Live none = Live.capture(engine(), NOW, pvp(held));
         onEdt(() ->
         {
             page.apply(none);
@@ -278,23 +278,23 @@ public class PvpLedgerKeysTest
             engine.setBaseline(new Snapshot(new HashMap<>()));
             // README sample: the PK kill's row uses the Loot key item as its row/legend icon
             // (owner 2026-12-04); the +42.3k value is illustrative, matching the previous sample.
-            Transaction firstKill = new Transaction(now - 120_000L, TransactionType.PK_LOOT,
+            Transaction firstKill = new Transaction(now - 120_000L, Kind.PK_LOOT,
                 Context.PK_LOOT, "PK loot", "PKing", true,
-                List.of(new Flow(KEY, "Loot key", 1L, 42_330, 42_330L, PriceSource.GRAND_EXCHANGE)),
+                List.of(new Flow(KEY, "Loot key", 1L, 42_330, 42_330L, Quote.GRAND_EXCHANGE)),
                 Confidence.CONFIRMED, "Preview sample.", PkTally.KILL + "preview");
             engine.session().addTransaction(firstKill, 2_000, false);
             kill(engine, Collections.singletonMap(KEY, 1L), now - 60_000L);
             engine.claims.setLootChestVisible(true);
             engine.claims.observeKeyContents(KEY, mapOf(FANG, 1L, RING, 1L));
 
-            SidebarPanel panel = new SidebarPanel(engine, CONFIG, null, null, null);
+            Sidebar panel = new Sidebar(engine, CONFIG, null, null, null);
             SidebarPanelProbe.bindSprites(panel, SidebarPreview::previewSprite);
             JFrame frame = new JFrame("GP Manager offline PvP ledger preview");
             frame.setUndecorated(true); frame.setFocusableWindowState(false); frame.setLocation(-10000, -10000);
             try
             {
                 frame.add(panel); frame.pack(); frame.setSize(242, 760); frame.setVisible(true);
-                SidebarPanelProbe.openLedger(panel, LedgerData.Entry.current().live(Semantics.Table.KILL));
+                SidebarPanelProbe.openLedger(panel, Ledger.Entry.current().live(Semantics.Table.KILL));
                 for (int pass = 0; pass < 2; pass++)
                 {
                     SidebarPanelProbe.refresh(panel); frame.validate();
@@ -378,22 +378,22 @@ public class PvpLedgerKeysTest
         return new LiveContext(false, null, 0L, new PvpState(true, false, false, risk), "", false, "", false);
     }
 
-    private static LedgerData.Entry focus(Semantics.Table table)
+    private static Ledger.Entry focus(Semantics.Table table)
     {
-        return LedgerData.Entry.current().live(table);
+        return Ledger.Entry.current().live(table);
     }
 
-    private static LedgerData.Entry scoped(LedgerData.Scope scope, String id, Semantics.Table table)
+    private static Ledger.Entry scoped(Ledger.Scope scope, String id, Semantics.Table table)
     {
-        return new LedgerData.Entry(scope, id, scope == LedgerData.Scope.HISTORY ? "Frozen run" : null).live(table);
+        return new Ledger.Entry(scope, id, scope == Ledger.Scope.HISTORY ? "Frozen run" : null).live(table);
     }
 
-    private static LedgerPage page(Engine engine, LedgerData.Entry entry) throws Exception
+    private static LedgerPage page(Engine engine, Ledger.Entry entry) throws Exception
     {
         return onEdt(() ->
         {
             LedgerPage page = new LedgerPage(ledgerActions(), id -> null);
-            page.apply(LedgerData.capture(engine, NOW, entry));
+            page.apply(Ledger.capture(engine, NOW, entry));
             return page;
         });
     }

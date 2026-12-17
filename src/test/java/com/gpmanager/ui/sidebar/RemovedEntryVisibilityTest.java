@@ -10,7 +10,7 @@ public class RemovedEntryVisibilityTest {
     @Test public void removedBookingLeavesTheTablesAndUndoRestoresItsOriginalQuote() {
         var engine = PresentationLifecycleTest.engine();
         engine.startCustom("Removed entry", NOW);
-        var row = Tx.of(NOW + 1, TransactionType.GAIN, Context.GENERIC, "", true,
+        var row = Tx.of(NOW + 1, Kind.GAIN, Context.GENERIC, "", true,
                 List.of(new Flow(10499, "Ava's accumulator", 1, 600, 600),
                         new Flow(19564, "Royal seed pod", 1, 12, 12)));
         engine.add(row, false);
@@ -18,23 +18,23 @@ public class RemovedEntryVisibilityTest {
         assertTrue(FixtureReads.correct(engine, row.id(), Correction.IGNORE, "Removed by player"));
         assertEquals(0, engine.metrics(NOW + 2).net);
         assertTrue("removed entries must not become neutral Recent rows",
-                LiveSnapshot.capture(engine, NOW + 2, LiveContext.NONE).recent.isEmpty());
-        var data = LedgerData.capture(engine, NOW + 2, LedgerData.Entry.current());
+                Live.capture(engine, NOW + 2, LiveContext.NONE).recent.isEmpty());
+        var data = Ledger.capture(engine, NOW + 2, Ledger.Entry.current());
         assertTrue(data.income.groups.isEmpty());
         assertTrue(data.cost.groups.isEmpty());
         assertTrue(data.market.groups.isEmpty());
         assertFalse("the explicit correction audit remains available", data.corrected.isEmpty());
         assertSame("unchanged reads reuse the revision's correction projection", data.corrected.get(0),
-                LedgerData.capture(engine, NOW + 3, LedgerData.Entry.current()).corrected.get(0));
-        assertNull(LedgerData.capture(engine, NOW + 2,
-                LedgerData.Entry.current().withSelection(row.id(), null, null)).detail);
+                Ledger.capture(engine, NOW + 3, Ledger.Entry.current()).corrected.get(0));
+        assertNull(Ledger.capture(engine, NOW + 2,
+                Ledger.Entry.current().withSelection(row.id(), null, null)).detail);
         assertTrue("original receipts stay available for Undo", engine.session().transactions().contains(row));
         assertTrue(engine.undoEdit());
         assertEquals(612, engine.metrics(NOW + 2).net);
         assertEquals(2, row.flows().size());
         assertEquals(600, row.flows().get(0).unitPrice);
         assertEquals(12, row.flows().get(1).unitPrice);
-        assertFalse(LiveSnapshot.capture(engine, NOW + 2, LiveContext.NONE).recent.isEmpty());
+        assertFalse(Live.capture(engine, NOW + 2, LiveContext.NONE).recent.isEmpty());
     }
 
     @Test public void removedRaidLootStaysHiddenAfterReloadWithoutRemovingTheAttempt() {
@@ -43,7 +43,7 @@ public class RemovedEntryVisibilityTest {
         String attempt = fixture.id();
         assertTrue(FixtureReads.correct(fixture.engine, row.id(), Correction.IGNORE, "Removed by player"));
         var gson = new com.google.gson.Gson();
-        var saved = gson.fromJson(gson.toJson(fixture.engine.exportState()), SavedState.class);
+        var saved = gson.fromJson(gson.toJson(fixture.engine.exportState()), Save.class);
         var restored = ReviewFixesTest.engine();
         restored.restore(saved, fixture.now());
         for (String id : new String[] {"all", attempt}) {
@@ -60,17 +60,17 @@ public class RemovedEntryVisibilityTest {
     @Test public void removingOneBookingKeepsOtherBookingsAndNeutralTransfers() {
         var engine = PresentationLifecycleTest.engine();
         engine.startCustom("Partial removal", NOW);
-        var first = Tx.of(NOW + 1, TransactionType.GAIN, Context.GENERIC, "", true,
+        var first = Tx.of(NOW + 1, Kind.GAIN, Context.GENERIC, "", true,
                 List.of(new Flow(536, "Dragon bones", 1, 100, 100)));
-        var second = Tx.of(NOW + 2, TransactionType.GAIN, Context.GENERIC, "", true,
+        var second = Tx.of(NOW + 2, Kind.GAIN, Context.GENERIC, "", true,
                 List.of(new Flow(536, "Dragon bones", 2, 100, 200)));
-        var transfer = Tx.of(NOW + 3, TransactionType.TRANSFER, Context.TRANSFER, "Bank transfer", false,
+        var transfer = Tx.of(NOW + 3, Kind.TRANSFER, Context.TRANSFER, "Bank transfer", false,
                 List.of(new Flow(385, "Shark", 1, 900, 900)));
         engine.add(first, false);
         engine.add(second, false);
         engine.add(transfer, false);
         assertTrue(FixtureReads.correct(engine, second.id(), Correction.IGNORE, "Removed by player"));
-        var snapshot = LiveSnapshot.capture(engine, NOW + 4, LiveContext.NONE);
+        var snapshot = Live.capture(engine, NOW + 4, LiveContext.NONE);
         assertEquals(100, snapshot.net);
         assertTrue(snapshot.recent.stream().noneMatch(entry -> entry.receiptId.equals(second.id())));
         assertTrue(snapshot.recent.stream().anyMatch(entry -> entry.receiptId.equals(first.id())));

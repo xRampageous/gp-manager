@@ -47,15 +47,15 @@ public class SufferingCommittedLoadTest
         engine.ensureSession(start);
         engine.setBaseline(snapshot(ItemID.RING_OF_RECOIL, 30L));
 
-        assertTrue(engine.markChargeLoad(ChargeCheck.ChargedItem.SUFFERING, ItemID.RING_OF_RECOIL,
+        assertTrue(engine.markChargeLoad(Charges.Charge.SUFFERING, ItemID.RING_OF_RECOIL,
             "Ring of recoil", RING, 8));
         engine.markDirty();
         Transaction load = settle(engine, snapshot(ItemID.RING_OF_RECOIL, 25L), start + 600L);
 
-        assertEquals(TransactionType.CONSUMPTION, load.original());
+        assertEquals(Kind.CONSUMPTION, load.original());
         assertTrue(load.counts());
         assertEquals(GameData.msg("committedLoad") + "Ring of suffering", load.note());
-        assertEquals(ActionKind.SUPPLIES, load.action());
+        assertEquals(Verb.SUPPLIES, load.action());
         assertEquals(-2_500L, load.net());
         assertEquals(2_500L, engine.metrics(start + 2_400L).cost);
     }

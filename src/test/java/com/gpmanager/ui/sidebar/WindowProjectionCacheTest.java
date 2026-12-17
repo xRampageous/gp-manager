@@ -15,7 +15,7 @@ public class WindowProjectionCacheTest {
 
     static class CountedSession extends Session {
         int windowFolds;
-        CountedSession(){super(OWNER_NAME,0,SessionMode.GENERAL);}
+        CountedSession(){super("Overall",0,Mode.GENERAL);}
         @Override Metrics metrics(List<Transaction> rows,long elapsed){windowFolds++;return super.metrics(rows,elapsed);}
     }
     static Engine engine(){
@@ -23,12 +23,12 @@ public class WindowProjectionCacheTest {
         var run=new CountedSession();e.general=e.current=run;e.wire(run);return e;
     }
     static Transaction gain(Engine e,long at,int id,long amount){
-        var row=new Transaction(at,TransactionType.GAIN,Context.GENERIC,"","Test",true,
-            List.of(new Flow(id,"Item "+id,1,(int)amount,amount,PriceSource.GRAND_EXCHANGE)),Confidence.CONFIRMED,"",null);
+        var row=new Transaction(at,Kind.GAIN,Context.GENERIC,"","Test",true,
+            List.of(new Flow(id,"Item "+id,1,(int)amount,amount,Quote.GRAND_EXCHANGE)),Confidence.CONFIRMED,"",null);
         e.session().addTransaction(row,10000,false);return row;
     }
     static Engine window(){var e=engine();gain(e,5,2000,1000);e.newLive(START);gain(e,START+5,2001,500);return e;}
-    static LiveSnapshot live(Engine e,long at){return LiveSnapshot.capture(e,at,null);}
+    static Live live(Engine e,long at){return Live.capture(e,at,null);}
     static CountedSession run(Engine e){return (CountedSession)e.session();}
 
     @Test public void unchangedTicksReuseMoneyWhileTheClockAndRateAdvance(){
@@ -41,7 +41,7 @@ public class WindowProjectionCacheTest {
     @Test public void freshRecentDoesNotBuildTheWholeRunsSemanticProjection(){
         var e=window();live(e,NOW);
         assertTrue("only the requested window needs projecting",e.summary().scopes.isEmpty());
-        var all=LedgerData.capture(e,NOW,LedgerData.Entry.current());assertEquals(1500,all.net);
+        var all=Ledger.capture(e,NOW,Ledger.Entry.current());assertEquals(1500,all.net);
         assertFalse("Ledger still builds its whole-run scope",e.summary().scopes.isEmpty());
     }
     @Test public void visibilityChangesReuseMoneyAndKeepTheirOwnRecentResult(){
@@ -51,8 +51,8 @@ public class WindowProjectionCacheTest {
             public String version(){return Boolean.toString(hidden[0]);}
         };
         var ctx=new LiveContext(false,f,0,PvpState.NONE,"",false,"",false);
-        assertEquals(1,LiveSnapshot.capture(e,NOW,ctx).recent.size());hidden[0]=true;
-        var after=LiveSnapshot.capture(e,NOW+600,ctx);assertTrue(after.recent.isEmpty());assertEquals(500,after.net);
+        assertEquals(1,Live.capture(e,NOW,ctx).recent.size());hidden[0]=true;
+        var after=Live.capture(e,NOW+600,ctx);assertTrue(after.recent.isEmpty());assertEquals(500,after.net);
         assertEquals(1,run(e).windowFolds);
     }
     @Test public void aNewBookingAndCorrectionsInvalidateTheWindowTogether(){
@@ -61,7 +61,7 @@ public class WindowProjectionCacheTest {
         assertTrue(FixtureReads.correct(e, added.id(),Correction.IGNORE,"Test"));
         var corrected=live(e,NOW+800);assertEquals(500,corrected.net);
         assertEquals(3,run(e).windowFolds);
-        assertEquals(500,LedgerData.capture(e,NOW+800,LedgerData.Entry.current().live(Semantics.Table.GAINS)).net);
+        assertEquals(500,Ledger.capture(e,NOW+800,Ledger.Entry.current().live(Semantics.Table.GAINS)).net);
     }
     @Test public void aChangedBoundaryIsDetectedEvenWithoutARevisionChange(){
         var e=window();gain(e,START+10,2002,200);live(e,NOW);long revision=e.revision();
@@ -80,7 +80,7 @@ public class WindowProjectionCacheTest {
         var e=window();live(e,NOW);gain(e,NOW+5,2003,300);
         e.newLive(NOW+10);gain(e,NOW+15,2004,400);
         var next=live(e,NOW+60_000);assertEquals(400,next.net);assertEquals(1,next.recent.size());
-        e.restoreProfile("another",new SavedState(),NOW+70_000);e.ensureSession(NOW+70_000);
+        e.restoreProfile("another",new Save(),NOW+70_000);e.ensureSession(NOW+70_000);
         assertEquals(0,live(e,NOW+80_000).net);assertTrue(live(e,NOW+80_000).recent.isEmpty());
     }
     @Test public void wholeRunModeRetainsItsOriginalAccountingAndGrouping(){

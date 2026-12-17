@@ -57,9 +57,9 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction food = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
+        Transaction food = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
             List.of(new Flow(24592, "Blighted anglerfish", -1L, 55, -55L)));
-        food.setAction(ActionKind.SUPPLIES);
+        food.setAction(Verb.SUPPLIES);
         engine.session().addTransaction(food, 2_000, false);
         Harness harness = new Harness(engine, food.id());
 
@@ -111,8 +111,8 @@ public class LedgerCorrectMenuTest
         String id = engine.session().id();
         engine.finishCustom(T0 + 2_000L);
         Harness harness = new Harness(engine, bones.id());
-        harness.entry = new LedgerData.Entry(LedgerData.Scope.HISTORY, id, "Vorkath",
-            LedgerData.CostView.ALL, "", bones.id(), null, null, null);
+        harness.entry = new Ledger.Entry(Ledger.Scope.HISTORY, id, "Vorkath",
+            Ledger.CostView.ALL, "", bones.id(), null, null, null);
         onEdt(() ->
         {
             harness.refresh();
@@ -128,9 +128,9 @@ public class LedgerCorrectMenuTest
         assertEquals(0L, engine.historyMetrics(id, T0 + 5_000L).net);
 
         Session copy = Copy.copy(engine.saved(id));
-        engine.saved.add(new SavedState.SavedSession("saved:" + id, copy, Collections.emptyList()));
-        harness.entry = new LedgerData.Entry(LedgerData.Scope.HISTORY, "saved:" + id, "Saved copy",
-            LedgerData.CostView.ALL, "", bones.id(), null, null, null);
+        engine.saved.add(new Save.SavedSession("saved:" + id, copy, Collections.emptyList()));
+        harness.entry = new Ledger.Entry(Ledger.Scope.HISTORY, "saved:" + id, "Saved copy",
+            Ledger.CostView.ALL, "", bones.id(), null, null, null);
         onEdt(() ->
         {
             harness.refresh();
@@ -147,13 +147,13 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction cast = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
+        Transaction cast = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
             List.of(new Flow(562, "Chaos rune", -4L, 100, -400L),
                 new Flow(560, "Death rune", -2L, 100, -200L),
                 new Flow(555, "Water rune", -4L, 4, -16L)));
-        cast.setAction(ActionKind.CAST);
+        cast.setAction(Verb.CAST);
         engine.session().addTransaction(cast, 2_000, false);
-        Transaction fee = Tx.of(T0 + 2_000L, TransactionType.CONSUMPTION, Context.GENERIC,
+        Transaction fee = Tx.of(T0 + 2_000L, Kind.CONSUMPTION, Context.GENERIC,
             "Instance fee (bank)", true, List.of(new Flow(995, "Coins", -12_500L, 1, -12_500L)));
         engine.session().addTransaction(fee, 2_000, false);
         Harness harness = new Harness(engine, cast.id());
@@ -182,8 +182,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction food = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(24592, "Blighted anglerfish", -1L, 55, -55L, PriceSource.GRAND_EXCHANGE)));
+        Transaction food = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(24592, "Blighted anglerfish", -1L, 55, -55L, Quote.GRAND_EXCHANGE)));
         food.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(food, 2_000, false);
         Harness harness = new Harness(engine, food.id());
@@ -206,8 +206,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction rune = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(557, "Earth rune", -1L, 4, -4L, PriceSource.GRAND_EXCHANGE)));
+        Transaction rune = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(557, "Earth rune", -1L, 4, -4L, Quote.GRAND_EXCHANGE)));
         rune.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(rune, 2_000, false);
         Harness harness = new Harness(engine, rune.id());
@@ -222,8 +222,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction fish = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(25660, "Cavefish", -1L, 0, 0L, PriceSource.UNPRICED)));
+        Transaction fish = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(25660, "Cavefish", -1L, 0, 0L, Quote.UNPRICED)));
         fish.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(fish, 2_000, false);
         Harness harness = new Harness(engine, fish.id());
@@ -238,8 +238,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction food = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(35026, "Guthixian root", -1L, 0, 0L, PriceSource.UNPRICED)));
+        Transaction food = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(35026, "Guthixian root", -1L, 0, 0L, Quote.UNPRICED)));
         food.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(food, 2_000, false);
         Harness harness = new Harness(engine, food.id());
@@ -254,8 +254,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction stew = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(34831, "Perfect cabbage stew", -1L, 0, 0L, PriceSource.UNPRICED)));
+        Transaction stew = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(34831, "Perfect cabbage stew", -1L, 0, 0L, Quote.UNPRICED)));
         stew.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(stew, 2_000, false);
         Harness harness = new Harness(engine, stew.id());
@@ -270,8 +270,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction bone = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(34982, "Chicken wing", -1L, 0, 0L, PriceSource.UNPRICED)));
+        Transaction bone = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(34982, "Chicken wing", -1L, 0, 0L, Quote.UNPRICED)));
         bone.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(bone, 2_000, false);
         Harness harness = new Harness(engine, bone.id());
@@ -286,8 +286,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction snack = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(999, "Mystery snack", -1L, 0, 0L, PriceSource.UNPRICED)));
+        Transaction snack = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(999, "Mystery snack", -1L, 0, 0L, Quote.UNPRICED)));
         snack.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(snack, 2_000, false);
         Harness harness = new Harness(engine, snack.id());
@@ -303,8 +303,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction food = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(24592, "Blighted anglerfish", -1L, 0, 0L, PriceSource.UNPRICED)));
+        Transaction food = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(24592, "Blighted anglerfish", -1L, 0, 0L, Quote.UNPRICED)));
         food.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(food, 2_000, false);
         Harness harness = new Harness(engine, food.id());
@@ -320,8 +320,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction food = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(11936, "Dark crab", -1L, 0, 0L, PriceSource.UNPRICED)));
+        Transaction food = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(11936, "Dark crab", -1L, 0, 0L, Quote.UNPRICED)));
         food.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(food, 2_000, false);
         Harness harness = new Harness(engine, food.id());
@@ -336,8 +336,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction food = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(7058, "Mushroom potato", -1L, 0, 0L, PriceSource.UNPRICED)));
+        Transaction food = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(7058, "Mushroom potato", -1L, 0, 0L, Quote.UNPRICED)));
         food.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(food, 2_000, false);
         Harness harness = new Harness(engine, food.id());
@@ -352,8 +352,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction food = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(1942, "Potato", -1L, 0, 0L, PriceSource.UNPRICED)));
+        Transaction food = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(1942, "Potato", -1L, 0, 0L, Quote.UNPRICED)));
         food.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(food, 2_000, false);
         Harness harness = new Harness(engine, food.id());
@@ -368,8 +368,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction food = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(6703, "Potato with butter", -1L, 0, 0L, PriceSource.UNPRICED)));
+        Transaction food = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(6703, "Potato with butter", -1L, 0, 0L, Quote.UNPRICED)));
         food.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(food, 2_000, false);
         Harness harness = new Harness(engine, food.id());
@@ -384,8 +384,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction food = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(6705, "Potato with cheese", -1L, 0, 0L, PriceSource.UNPRICED)));
+        Transaction food = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(6705, "Potato with cheese", -1L, 0, 0L, Quote.UNPRICED)));
         food.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(food, 2_000, false);
         Harness harness = new Harness(engine, food.id());
@@ -400,8 +400,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction food = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(7054, "Chilli potato", -1L, 0, 0L, PriceSource.UNPRICED)));
+        Transaction food = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(7054, "Chilli potato", -1L, 0, 0L, Quote.UNPRICED)));
         food.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(food, 2_000, false);
         Harness harness = new Harness(engine, food.id());
@@ -416,8 +416,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction food = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(7056, "Egg potato", -1L, 0, 0L, PriceSource.UNPRICED)));
+        Transaction food = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(7056, "Egg potato", -1L, 0, 0L, Quote.UNPRICED)));
         food.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(food, 2_000, false);
         Harness harness = new Harness(engine, food.id());
@@ -432,8 +432,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction food = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(2011, "Curry", -1L, 0, 0L, PriceSource.UNPRICED)));
+        Transaction food = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(2011, "Curry", -1L, 0, 0L, Quote.UNPRICED)));
         food.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(food, 2_000, false);
         Harness harness = new Harness(engine, food.id());
@@ -448,8 +448,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction food = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(29140, "Cooked sunlight antelope", -1L, 0, 0L, PriceSource.UNPRICED)));
+        Transaction food = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(29140, "Cooked sunlight antelope", -1L, 0, 0L, Quote.UNPRICED)));
         food.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(food, 2_000, false);
         Harness harness = new Harness(engine, food.id());
@@ -464,8 +464,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction food = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(29143, "Cooked moonlight antelope", -1L, 0, 0L, PriceSource.UNPRICED)));
+        Transaction food = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(29143, "Cooked moonlight antelope", -1L, 0, 0L, Quote.UNPRICED)));
         food.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(food, 2_000, false);
         Harness harness = new Harness(engine, food.id());
@@ -502,8 +502,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction food = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(10136, "Rainbow fish", -1L, 0, 0L, PriceSource.UNPRICED)));
+        Transaction food = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(10136, "Rainbow fish", -1L, 0, 0L, Quote.UNPRICED)));
         food.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(food, 2_000, false);
         Harness harness = new Harness(engine, food.id());
@@ -518,8 +518,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction pot = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(301, "Lobster pot", -1L, 0, 0L, PriceSource.UNPRICED)));
+        Transaction pot = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(301, "Lobster pot", -1L, 0, 0L, Quote.UNPRICED)));
         pot.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(pot, 2_000, false);
         Harness harness = new Harness(engine, pot.id());
@@ -534,8 +534,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction shell = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(2315, "Pie shell", -1L, 0, 0L, PriceSource.UNPRICED)));
+        Transaction shell = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(2315, "Pie shell", -1L, 0, 0L, Quote.UNPRICED)));
         shell.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(shell, 2_000, false);
         Harness harness = new Harness(engine, shell.id());
@@ -550,8 +550,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction dish = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(2313, "Pie dish", -1L, 0, 0L, PriceSource.UNPRICED)));
+        Transaction dish = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(2313, "Pie dish", -1L, 0, 0L, Quote.UNPRICED)));
         dish.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(dish, 2_000, false);
         Harness harness = new Harness(engine, dish.id());
@@ -566,8 +566,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction tin = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(1887, "Cake tin", -1L, 0, 0L, PriceSource.UNPRICED)));
+        Transaction tin = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(1887, "Cake tin", -1L, 0, 0L, Quote.UNPRICED)));
         tin.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(tin, 2_000, false);
         Harness harness = new Harness(engine, tin.id());
@@ -582,8 +582,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction leaf = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(5970, "Curry leaf", -1L, 0, 0L, PriceSource.UNPRICED)));
+        Transaction leaf = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(5970, "Curry leaf", -1L, 0, 0L, Quote.UNPRICED)));
         leaf.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(leaf, 2_000, false);
         Harness harness = new Harness(engine, leaf.id());
@@ -598,8 +598,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction seed = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(5286, "Curry tree seed", -1L, 0, 0L, PriceSource.UNPRICED)));
+        Transaction seed = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(5286, "Curry tree seed", -1L, 0, 0L, Quote.UNPRICED)));
         seed.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(seed, 2_000, false);
         Harness harness = new Harness(engine, seed.id());
@@ -614,8 +614,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction antelope = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(13133, "Sunlight antelope", -1L, 0, 0L, PriceSource.UNPRICED)));
+        Transaction antelope = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(13133, "Sunlight antelope", -1L, 0, 0L, Quote.UNPRICED)));
         antelope.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(antelope, 2_000, false);
         Harness harness = new Harness(engine, antelope.id());
@@ -630,8 +630,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction crate = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(32632, "Crate of antelope meat", -1L, 0, 0L, PriceSource.UNPRICED)));
+        Transaction crate = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(32632, "Crate of antelope meat", -1L, 0, 0L, Quote.UNPRICED)));
         crate.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(crate, 2_000, false);
         Harness harness = new Harness(engine, crate.id());
@@ -646,8 +646,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction cactus = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(3138, "Potato cactus", -1L, 0, 0L, PriceSource.UNPRICED)));
+        Transaction cactus = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(3138, "Potato cactus", -1L, 0, 0L, Quote.UNPRICED)));
         cactus.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(cactus, 2_000, false);
         Harness harness = new Harness(engine, cactus.id());
@@ -662,8 +662,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction seed = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(5318, "Potato seed", -1L, 0, 0L, PriceSource.UNPRICED)));
+        Transaction seed = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(5318, "Potato seed", -1L, 0, 0L, Quote.UNPRICED)));
         seed.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(seed, 2_000, false);
         Harness harness = new Harness(engine, seed.id());
@@ -678,8 +678,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction sack = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(30947, "Potato sack", -1L, 0, 0L, PriceSource.UNPRICED)));
+        Transaction sack = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(30947, "Potato sack", -1L, 0, 0L, Quote.UNPRICED)));
         sack.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(sack, 2_000, false);
         Harness harness = new Harness(engine, sack.id());
@@ -694,8 +694,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction potato = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(34827, "Perfect potato", -1L, 0, 0L, PriceSource.UNPRICED)));
+        Transaction potato = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(34827, "Perfect potato", -1L, 0, 0L, Quote.UNPRICED)));
         potato.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(potato, 2_000, false);
         Harness harness = new Harness(engine, potato.id());
@@ -710,8 +710,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction food = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(339, "Cod", -1L, 0, 0L, PriceSource.UNPRICED)));
+        Transaction food = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(339, "Cod", -1L, 0, 0L, Quote.UNPRICED)));
         food.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(food, 2_000, false);
         Harness harness = new Harness(engine, food.id());
@@ -726,8 +726,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction food = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(355, "Mackerel", -1L, 0, 0L, PriceSource.UNPRICED)));
+        Transaction food = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(355, "Mackerel", -1L, 0, 0L, Quote.UNPRICED)));
         food.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(food, 2_000, false);
         Harness harness = new Harness(engine, food.id());
@@ -742,8 +742,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction food = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(351, "Pike", -1L, 0, 0L, PriceSource.UNPRICED)));
+        Transaction food = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(351, "Pike", -1L, 0, 0L, Quote.UNPRICED)));
         food.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(food, 2_000, false);
         Harness harness = new Harness(engine, food.id());
@@ -758,8 +758,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction food = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(32320, "Haddock", -1L, 0, 0L, PriceSource.UNPRICED)));
+        Transaction food = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(32320, "Haddock", -1L, 0, 0L, Quote.UNPRICED)));
         food.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(food, 2_000, false);
         Harness harness = new Harness(engine, food.id());
@@ -774,8 +774,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction food = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(32336, "Halibut", -1L, 0, 0L, PriceSource.UNPRICED)));
+        Transaction food = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(32336, "Halibut", -1L, 0, 0L, Quote.UNPRICED)));
         food.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(food, 2_000, false);
         Harness harness = new Harness(engine, food.id());
@@ -790,8 +790,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction food = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(23874, "Paddlefish", -1L, 0, 0L, PriceSource.UNPRICED)));
+        Transaction food = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(23874, "Paddlefish", -1L, 0, 0L, Quote.UNPRICED)));
         food.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(food, 2_000, false);
         Harness harness = new Harness(engine, food.id());
@@ -806,8 +806,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction food = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(25960, "Crystal paddlefish", -1L, 0, 0L, PriceSource.UNPRICED)));
+        Transaction food = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(25960, "Crystal paddlefish", -1L, 0, 0L, Quote.UNPRICED)));
         food.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(food, 2_000, false);
         Harness harness = new Harness(engine, food.id());
@@ -822,8 +822,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction fish = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(341, "Raw cod", -1L, 0, 0L, PriceSource.UNPRICED)));
+        Transaction fish = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(341, "Raw cod", -1L, 0, 0L, Quote.UNPRICED)));
         fish.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(fish, 2_000, false);
         Harness harness = new Harness(engine, fish.id());
@@ -838,8 +838,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction fish = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(353, "Raw mackerel", -1L, 0, 0L, PriceSource.UNPRICED)));
+        Transaction fish = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(353, "Raw mackerel", -1L, 0, 0L, Quote.UNPRICED)));
         fish.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(fish, 2_000, false);
         Harness harness = new Harness(engine, fish.id());
@@ -854,8 +854,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction fish = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(349, "Raw pike", -1L, 0, 0L, PriceSource.UNPRICED)));
+        Transaction fish = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(349, "Raw pike", -1L, 0, 0L, Quote.UNPRICED)));
         fish.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(fish, 2_000, false);
         Harness harness = new Harness(engine, fish.id());
@@ -870,8 +870,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction fish = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(32317, "Raw haddock", -1L, 0, 0L, PriceSource.UNPRICED)));
+        Transaction fish = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(32317, "Raw haddock", -1L, 0, 0L, Quote.UNPRICED)));
         fish.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(fish, 2_000, false);
         Harness harness = new Harness(engine, fish.id());
@@ -886,8 +886,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction fish = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(32333, "Raw halibut", -1L, 0, 0L, PriceSource.UNPRICED)));
+        Transaction fish = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(32333, "Raw halibut", -1L, 0, 0L, Quote.UNPRICED)));
         fish.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(fish, 2_000, false);
         Harness harness = new Harness(engine, fish.id());
@@ -902,8 +902,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction fish = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(23872, "Raw paddlefish", -1L, 0, 0L, PriceSource.UNPRICED)));
+        Transaction fish = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(23872, "Raw paddlefish", -1L, 0, 0L, Quote.UNPRICED)));
         fish.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(fish, 2_000, false);
         Harness harness = new Harness(engine, fish.id());
@@ -918,8 +918,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction fish = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(21394, "Karambwanji", -1L, 0, 0L, PriceSource.UNPRICED)));
+        Transaction fish = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(21394, "Karambwanji", -1L, 0, 0L, Quote.UNPRICED)));
         fish.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(fish, 2_000, false);
         Harness harness = new Harness(engine, fish.id());
@@ -934,8 +934,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction fish = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(3150, "Raw karambwanji", -1L, 0, 0L, PriceSource.UNPRICED)));
+        Transaction fish = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(3150, "Raw karambwanji", -1L, 0, 0L, Quote.UNPRICED)));
         fish.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(fish, 2_000, false);
         Harness harness = new Harness(engine, fish.id());
@@ -950,8 +950,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction paste = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(7528, "Ground cod", -1L, 0, 0L, PriceSource.UNPRICED)));
+        Transaction paste = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(7528, "Ground cod", -1L, 0, 0L, Quote.UNPRICED)));
         paste.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(paste, 2_000, false);
         Harness harness = new Harness(engine, paste.id());
@@ -966,8 +966,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction pie = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(7184, "Part fish pie", -1L, 0, 0L, PriceSource.UNPRICED)));
+        Transaction pie = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(7184, "Part fish pie", -1L, 0, 0L, Quote.UNPRICED)));
         pie.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(pie, 2_000, false);
         Harness harness = new Harness(engine, pie.id());
@@ -982,8 +982,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction trophy = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(31412, "Golden haddock", -1L, 0, 0L, PriceSource.UNPRICED)));
+        Transaction trophy = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(31412, "Golden haddock", -1L, 0, 0L, Quote.UNPRICED)));
         trophy.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(trophy, 2_000, false);
         Harness harness = new Harness(engine, trophy.id());
@@ -998,8 +998,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction trophy = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(31414, "Stuffed golden haddock", -1L, 0, 0L, PriceSource.UNPRICED)));
+        Transaction trophy = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(31414, "Stuffed golden haddock", -1L, 0, 0L, Quote.UNPRICED)));
         trophy.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(trophy, 2_000, false);
         Harness harness = new Harness(engine, trophy.id());
@@ -1014,8 +1014,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction eye = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(32357, "Haddock eye", -1L, 0, 0L, PriceSource.UNPRICED)));
+        Transaction eye = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(32357, "Haddock eye", -1L, 0, 0L, Quote.UNPRICED)));
         eye.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(eye, 2_000, false);
         Harness harness = new Harness(engine, eye.id());
@@ -1030,8 +1030,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction trophy = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(31420, "Huge halibut", -1L, 0, 0L, PriceSource.UNPRICED)));
+        Transaction trophy = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(31420, "Huge halibut", -1L, 0, 0L, Quote.UNPRICED)));
         trophy.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(trophy, 2_000, false);
         Harness harness = new Harness(engine, trophy.id());
@@ -1046,8 +1046,8 @@ public class LedgerCorrectMenuTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
-        Transaction trophy = Tx.of(T0 + 1_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
-            List.of(new Flow(31422, "Stuffed huge halibut", -1L, 0, 0L, PriceSource.UNPRICED)));
+        Transaction trophy = Tx.of(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC, "", true,
+            List.of(new Flow(31422, "Stuffed huge halibut", -1L, 0, 0L, Quote.UNPRICED)));
         trophy.confidence = Confidence.UNCERTAIN;
         engine.session().addTransaction(trophy, 2_000, false);
         Harness harness = new Harness(engine, trophy.id());
@@ -1058,7 +1058,7 @@ public class LedgerCorrectMenuTest
 
     private static Transaction loot(long at, int itemId, String name, long quantity, int price)
     {
-        return Tx.of(at, TransactionType.LOOT, Context.LOOT, "Vorkath", true,
+        return Tx.of(at, Kind.LOOT, Context.LOOT, "Vorkath", true,
             Collections.singletonList(new Flow(itemId, name, quantity, price, quantity * price)));
     }
 
@@ -1111,13 +1111,13 @@ public class LedgerCorrectMenuTest
     {
         final Engine engine;
         final LedgerPage page;
-        LedgerData.Entry entry;
+        Ledger.Entry entry;
 
         Harness(Engine engine, String transactionId) throws Exception
         {
             this.engine = engine;
-            this.entry = new LedgerData.Entry(LedgerData.Scope.CURRENT_GRIND, null, null,
-                LedgerData.CostView.ALL, "", transactionId, null, null, null);
+            this.entry = new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null,
+                Ledger.CostView.ALL, "", transactionId, null, null, null);
             this.page = onEdt(() -> new LedgerPage(this, id -> null));
             onEdt(() ->
             {
@@ -1127,21 +1127,21 @@ public class LedgerCorrectMenuTest
         }
 
         @Override public void openScopeMenu(javax.swing.JComponent anchor) { }
-        @Override public void costViewChanged(LedgerData.CostView view) { }
+        @Override public void costViewChanged(Ledger.CostView view) { }
         @Override public void searchChanged(String text) { }
         /** The canonical run the open entry may correct: its finished Session or the live one. */
         String targetId()
         {
-            return entry.scope == LedgerData.Scope.HISTORY ? entry.session
+            return entry.scope == Ledger.Scope.HISTORY ? entry.session
                 : engine.session() == null ? null : engine.session().id();
         }
 
         /** Keeps one: the sidebar's prompt is the controller's; this answers it. */
         @Override
-        public void split(String id, java.util.function.BiConsumer<long[], LedgerData.CorrectionPreview> previewed)
+        public void split(String id, java.util.function.BiConsumer<long[], Ledger.CorrectionPreview> previewed)
         {
             previewed.accept(new long[] {536, 1, 2},
-                LedgerData.splitPreview(engine, targetId(), id, 536, 1L, T0 + 5_000L));
+                Ledger.splitPreview(engine, targetId(), id, 536, 1L, T0 + 5_000L));
         }
 
         @Override
@@ -1161,9 +1161,9 @@ public class LedgerCorrectMenuTest
         }
 
         @Override
-        public LedgerData.CorrectionPreview preview(String id, Correction correction)
+        public Ledger.CorrectionPreview preview(String id, Correction correction)
         {
-            return LedgerData.preview(engine, targetId(), id, correction, T0 + 5_000L);
+            return Ledger.preview(engine, targetId(), id, correction, T0 + 5_000L);
         }
 
         @Override
@@ -1185,7 +1185,7 @@ public class LedgerCorrectMenuTest
         @Override
         public void refresh()
         {
-            page.apply(LedgerData.capture(engine, T0 + 5_000L, entry));
+            page.apply(Ledger.capture(engine, T0 + 5_000L, entry));
         }
     }
 }

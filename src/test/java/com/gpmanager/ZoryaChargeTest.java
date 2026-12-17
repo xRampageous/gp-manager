@@ -1,4 +1,5 @@
 package com.gpmanager;
+import static net.runelite.api.EquipmentInventorySlot.*;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -9,7 +10,6 @@ import java.util.regex.Pattern;
 import com.google.gson.Gson;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
-import net.runelite.api.EquipmentInventorySlot;
 import net.runelite.api.GameState;
 import net.runelite.api.Item;
 import net.runelite.api.ItemComposition;
@@ -329,8 +329,8 @@ public class ZoryaChargeTest
         List<Transaction> rows = f.counted();
         assertEquals("one attack books exactly one receipt", 1, rows.size());
         Transaction cast = rows.get(0);
-        assertEquals(TransactionType.CONSUMPTION, cast.type());
-        assertEquals(ActionKind.CAST, cast.action());
+        assertEquals(Kind.CONSUMPTION, cast.type());
+        assertEquals(Verb.CAST, cast.action());
         assertEquals("the cast spends the tome's three astral runes", 3L,
             cast.quantity(ASTRAL, false));
         assertEquals("the cast spends the tome's two nature runes", 2L,
@@ -347,8 +347,8 @@ public class ZoryaChargeTest
         List<Transaction> rows = f.counted();
         assertEquals("a female-body attack books exactly one receipt", 1, rows.size());
         Transaction cast = rows.get(0);
-        assertEquals(TransactionType.CONSUMPTION, cast.type());
-        assertEquals(ActionKind.CAST, cast.action());
+        assertEquals(Kind.CONSUMPTION, cast.type());
+        assertEquals(Verb.CAST, cast.action());
         assertEquals("the cast spends the tome's three astral runes", 3L,
             cast.quantity(ASTRAL, false));
         assertEquals("the cast spends the tome's two nature runes", 2L,
@@ -381,8 +381,8 @@ public class ZoryaChargeTest
         assertEquals(2, group.count);
         assertEquals("the group total is unchanged", -value, group.value);
 
-        LiveSnapshot live = LiveSnapshot.capture(f.engine, f.at + 600L, null);
-        LiveSnapshot.Recent row = live.recent.stream()
+        Live live = Live.capture(f.engine, f.at + 600L, null);
+        Live.Recent row = live.recent.stream()
             .filter(candidate -> "Zorya's tome".equals(candidate.name))
             .findFirst().orElseThrow(AssertionError::new);
         assertEquals("Recent shows the charges it spent", Fmt.times(2), row.qty);
@@ -423,8 +423,8 @@ public class ZoryaChargeTest
         assertEquals("each attack books its own cast", 3, rows.size());
         for (Transaction row : rows)
         {
-            assertEquals(TransactionType.CONSUMPTION, row.type());
-            assertEquals(ActionKind.CAST, row.action());
+            assertEquals(Kind.CONSUMPTION, row.type());
+            assertEquals(Verb.CAST, row.action());
             assertEquals(3L, row.quantity(ASTRAL, false));
             assertEquals(2L, row.quantity(NATURE, false));
         }
@@ -465,8 +465,8 @@ public class ZoryaChargeTest
         assertEquals("each bare attack books its own charge", 2, rows.size());
         for (Transaction row : rows)
         {
-            assertEquals(TransactionType.CONSUMPTION, row.type());
-            assertEquals(ActionKind.CAST, row.action());
+            assertEquals(Kind.CONSUMPTION, row.type());
+            assertEquals(Verb.CAST, row.action());
             assertEquals(3L, row.quantity(ASTRAL, false));
             assertEquals(2L, row.quantity(NATURE, false));
         }
@@ -583,8 +583,8 @@ public class ZoryaChargeTest
         assertEquals("its detail names the runes", "Runes", group.detail);
         assertEquals("the group total is the two charges", -1_528L, group.value);
 
-        LiveSnapshot live = LiveSnapshot.capture(f.engine, f.at + 600L, null);
-        LiveSnapshot.Recent row = live.recent.stream()
+        Live live = Live.capture(f.engine, f.at + 600L, null);
+        Live.Recent row = live.recent.stream()
             .filter(candidate -> "Zorya's tome".equals(candidate.name))
             .findFirst().orElseThrow(AssertionError::new);
         assertEquals("Recent shows the charges it spent", Fmt.times(2), row.qty);
@@ -789,8 +789,8 @@ public class ZoryaChargeTest
         assertEquals(count, rows.size());
         for (Transaction row : rows)
         {
-            assertEquals(TransactionType.CONSUMPTION, row.type());
-            assertEquals(ActionKind.CAST, row.action());
+            assertEquals(Kind.CONSUMPTION, row.type());
+            assertEquals(Verb.CAST, row.action());
             assertEquals(3L, row.quantity(ASTRAL, false));
             assertEquals(2L, row.quantity(NATURE, false));
         }
@@ -834,8 +834,8 @@ public class ZoryaChargeTest
                 return ReviewFixesTest.proxy(ItemComposition.class, Map.of("getName", name(id)));
             }
         };
-        final Valuation valuation = new Valuation(ReviewFixesTest.CONFIG, lookup::composition,
-            (id, active) -> unit(id), id -> false, Valuation.Economy.NORMAL);
+        final Prices valuation = new Prices(ReviewFixesTest.CONFIG, lookup::composition,
+            (id, active) -> unit(id), id -> false, Prices.Economy.NORMAL);
         final Client client;
         final Player player;
         final ReviewFixesTest.Plugin plugin = new ReviewFixesTest.Plugin();
@@ -872,7 +872,7 @@ public class ZoryaChargeTest
             plugin.client = client;
             plugin.config = ReviewFixesTest.CONFIG;
             plugin.lookup = lookup;
-            plugin.containers = new SnapshotFactory(client, lookup);
+            plugin.containers = new Snapshots(client, lookup);
             plugin.charges = new ChargeIntake(client, lookup, ReviewFixesTest.CONFIG, engine, valuation);
         }
 
@@ -999,7 +999,7 @@ public class ZoryaChargeTest
         {
             List<Flow> flows = new ArrayList<>();
             deltas.forEach((id, quantity) -> flows.add(new Flow(id, name(id), quantity, unit(id),
-                quantity * unit(id), PriceSource.GRAND_EXCHANGE)));
+                quantity * unit(id), Quote.GRAND_EXCHANGE)));
             return flows;
         }, new TransactionClassifier(), ReviewFixesTest.CONFIG);
         engine.ensureSession(T0);
@@ -1027,8 +1027,8 @@ public class ZoryaChargeTest
     /** The tome is a two-handed weapon: the equipment container holds it in the weapon slot. */
     private static Item[] wornTome(int id)
     {
-        Item[] slots = new Item[EquipmentInventorySlot.values().length];
-        slots[EquipmentInventorySlot.WEAPON.getSlotIdx()] = new Item(id, 1);
+        Item[] slots = new Item[values().length];
+        slots[WEAPON.getSlotIdx()] = new Item(id, 1);
         return slots;
     }
 

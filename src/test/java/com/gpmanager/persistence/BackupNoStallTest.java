@@ -17,7 +17,7 @@ public class BackupNoStallTest
     @Test
     public void aBackupHoldingTheLockNeverStallsTheGameThread() throws Exception
     {
-        SessionRepository repository = new SessionRepository(new com.google.gson.Gson(),
+        Repository repository = new Repository(new com.google.gson.Gson(),
             FilepathTestSupport.root(Files.createTempDirectory("gp-busy")), false);
         Persistence persistence = new Persistence(null, null, repository, new PersistenceWriter(repository, null), null);
         persistence.okay = true;

@@ -98,7 +98,7 @@ public class ChargeLoadArmingTest
     }
 
     private static final String BLOWPIPE_IDENTITY = (InterfaceID.Inventory.ITEMS >>> 16) + ":" + BLOWPIPE_SLOT + ":"
-        + ItemID.TOXIC_BLOWPIPE_LOADED + ":" + ChargeCheck.ChargedItem.BLOWPIPE.name();
+        + ItemID.TOXIC_BLOWPIPE_LOADED + ":" + Charges.Charge.BLOWPIPE.name();
 
     @Test
     public void scalesUsedOnTheBlowpipeArmTheLoad()
@@ -108,7 +108,7 @@ public class ChargeLoadArmingTest
         Widget scales = item(ItemID.SNAKEBOSS_SCALE, SCALES_SLOT);
         intake(selecting(scales), engine).armLoad(
             click(MenuAction.WIDGET_TARGET_ON_WIDGET, "Use", blowpipe), "");
-        assertEquals(ChargeCheck.ChargedItem.BLOWPIPE, (engine.events.peek(Inbox.LOAD_TARGET) == null ? null : engine.events.peek(Inbox.LOAD_TARGET).variant));
+        assertEquals(Charges.Charge.BLOWPIPE, (engine.events.peek(Inbox.LOAD_TARGET) == null ? null : engine.events.peek(Inbox.LOAD_TARGET).variant));
         assertEquals("the item in hand is the source", ItemID.SNAKEBOSS_SCALE,
             engine.events.item(Inbox.LOAD_TARGET));
         assertEquals("the weapon's own slot", BLOWPIPE_IDENTITY, (engine.events.peek(Inbox.LOAD_TARGET) == null ? null : engine.events.peek(Inbox.LOAD_TARGET).id));
@@ -122,7 +122,7 @@ public class ChargeLoadArmingTest
         Widget scales = item(ItemID.SNAKEBOSS_SCALE, SCALES_SLOT);
         intake(selecting(blowpipe), engine).armLoad(
             click(MenuAction.WIDGET_TARGET_ON_WIDGET, "Use", scales), "");
-        assertEquals(ChargeCheck.ChargedItem.BLOWPIPE, (engine.events.peek(Inbox.LOAD_TARGET) == null ? null : engine.events.peek(Inbox.LOAD_TARGET).variant));
+        assertEquals(Charges.Charge.BLOWPIPE, (engine.events.peek(Inbox.LOAD_TARGET) == null ? null : engine.events.peek(Inbox.LOAD_TARGET).variant));
         assertEquals(ItemID.SNAKEBOSS_SCALE, engine.events.item(Inbox.LOAD_TARGET));
         assertEquals("the identity follows the weapon, not the clicked scales", BLOWPIPE_IDENTITY,
             (engine.events.peek(Inbox.LOAD_TARGET) == null ? null : engine.events.peek(Inbox.LOAD_TARGET).id));
@@ -149,9 +149,9 @@ public class ChargeLoadArmingTest
         ChargeIntake intake = intake(selecting(null), engine);
         Widget trident = item(ItemID.TOTS_CHARGED, 0);
         intake.onMenuClick(click(MenuAction.CC_OP, "uncharge", trident), "uncharge", "trident of the seas");
-        assertEquals(ChargeCheck.ChargedItem.TRIDENT_SEAS, (intake.engine.events.peek(Inbox.UNCHARGE) == null ? null : intake.engine.events.peek(Inbox.UNCHARGE).variant));
+        assertEquals(Charges.Charge.TRIDENT_SEAS, (intake.engine.events.peek(Inbox.UNCHARGE) == null ? null : intake.engine.events.peek(Inbox.UNCHARGE).variant));
         intake.onMenuClick(click(MenuAction.WIDGET_CONTINUE, "continue", null), "continue", "");
-        assertEquals("answering the prompt keeps watching", ChargeCheck.ChargedItem.TRIDENT_SEAS, (intake.engine.events.peek(Inbox.UNCHARGE) == null ? null : intake.engine.events.peek(Inbox.UNCHARGE).variant));
+        assertEquals("answering the prompt keeps watching", Charges.Charge.TRIDENT_SEAS, (intake.engine.events.peek(Inbox.UNCHARGE) == null ? null : intake.engine.events.peek(Inbox.UNCHARGE).variant));
         intake.onMenuClick(click(MenuAction.WALK, "walk here", null), "walk here", "");
         assertNull("walking away ends it, so later runes stay loot", (intake.engine.events.peek(Inbox.UNCHARGE) == null ? null : intake.engine.events.peek(Inbox.UNCHARGE).variant));
     }
@@ -173,7 +173,7 @@ public class ChargeLoadArmingTest
             }
         };
         intake.armLoad(click(MenuAction.WIDGET_TARGET_ON_WIDGET, "Use", ring), "");
-        assertEquals(ChargeCheck.ChargedItem.SUFFERING,
+        assertEquals(Charges.Charge.SUFFERING,
             (engine.events.peek(Inbox.LOAD_TARGET) == null ? null : engine.events.peek(Inbox.LOAD_TARGET).variant));
         assertEquals("the noted id canonicalises to the ring of recoil",
             ItemID.RING_OF_RECOIL, engine.events.item(Inbox.LOAD_TARGET));

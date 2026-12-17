@@ -1,4 +1,5 @@
 package com.gpmanager;
+import static net.runelite.api.EquipmentInventorySlot.*;
 
 import com.google.gson.Gson;
 import java.lang.reflect.Proxy;
@@ -8,7 +9,6 @@ import java.util.List;
 import java.util.Map;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
-import net.runelite.api.EquipmentInventorySlot;
 import net.runelite.api.Item;
 import net.runelite.api.ItemComposition;
 import net.runelite.api.ItemContainer;
@@ -32,7 +32,7 @@ import static org.junit.Assert.assertTrue;
  * <p>The six ids split into the weapon (34681, a plain 2H crossbow) and five ammunition items
  * (34684 plain, 34690/34696 diamond, 34702/34708 onyx). The plugin already has a generic,
  * name-driven ammunition path: patterns.tsv matches the "... bolts" / "... bolts (e)" names,
- * ActionReader.isAmmo excludes fletching parts, a loss-only ammunition batch books one FIRE row at
+ * Verbs.isAmmo excludes fletching parts, a loss-only ammunition batch books one FIRE row at
  * the observed quantity and market price, and a measured Ava's save simply produces no inventory
  * delta. These tests pin that generic path against the crossbow family; no production add is
  * expected. One fixture supplies the live Dizana's quiver varps and item param, so the quiver path
@@ -78,13 +78,13 @@ public class AscensionAmmunitionTest
 
         for (int bolt : BOLTS)
         {
-            assertTrue(name(bolt) + " is ammunition", ActionReader.isAmmo(name(bolt)));
-            assertNull(name(bolt) + " is not a charge counter", ChargeCheck.supported(bolt));
+            assertTrue(name(bolt) + " is ammunition", Verbs.isAmmo(name(bolt)));
+            assertNull(name(bolt) + " is not a charge counter", Charges.supported(bolt));
         }
         assertFalse("the crossbow is the weapon, not its ammunition",
-            ActionReader.isAmmo(name(ItemID.ASCENSION_CROSSBOWS)));
+            Verbs.isAmmo(name(ItemID.ASCENSION_CROSSBOWS)));
         assertNull("the crossbow has no charge row to book",
-            ChargeCheck.supported(ItemID.ASCENSION_CROSSBOWS));
+            Charges.supported(ItemID.ASCENSION_CROSSBOWS));
     }
 
     @Test public void aLossOnlyAscensionBoltBatchBooksOneFireRow()
@@ -95,14 +95,14 @@ public class AscensionAmmunitionTest
             Transaction fired = h.settle(Map.of(bolt, 60L));
 
             assertNotNull(name(bolt) + " settles a row", fired);
-            assertEquals(name(bolt), TransactionType.CONSUMPTION, fired.type());
-            assertEquals(name(bolt), ActionKind.FIRE, fired.action());
+            assertEquals(name(bolt), Kind.CONSUMPTION, fired.type());
+            assertEquals(name(bolt), Verb.FIRE, fired.action());
             assertTrue(name(bolt), fired.counts());
             assertEquals("the actual quantity fired", 40L, fired.quantity(bolt, false));
             assertEquals("40 bolts at the market unit price", -4_000L, fired.net());
             assertEquals(name(bolt) + " books exactly one row", 1, h.rows().size());
             assertEquals("the market price is kept", 100L, fired.flows().get(0).unitPrice);
-            assertEquals(PriceSource.GRAND_EXCHANGE, fired.flows().get(0).priceSource);
+            assertEquals(Quote.GRAND_EXCHANGE, fired.flows().get(0).priceSource);
         }
     }
 
@@ -114,10 +114,10 @@ public class AscensionAmmunitionTest
             Transaction gained = h.settle(Map.of(bolt, 12L));
 
             assertNotNull(name(bolt) + " is still a real gain", gained);
-            assertEquals(name(bolt) + " is a gain", TransactionType.GAIN, gained.type());
+            assertEquals(name(bolt) + " is a gain", Kind.GAIN, gained.type());
             assertNull("a pickup has no firing verb", gained.action());
             assertTrue("no pickup may be booked as FIRE",
-                h.rows().stream().noneMatch(row -> row.action() == ActionKind.FIRE));
+                h.rows().stream().noneMatch(row -> row.action() == Verb.FIRE));
             assertEquals(1_200L, h.engine.metrics(h.now).income);
             assertEquals(0L, h.engine.metrics(h.now).cost);
         }
@@ -131,15 +131,15 @@ public class AscensionAmmunitionTest
 
         List<Transaction> rows = h.rows();
         assertFalse("the mixed batch still books", rows.isEmpty());
-        long fired = rows.stream().filter(row -> row.action() == ActionKind.FIRE)
+        long fired = rows.stream().filter(row -> row.action() == Verb.FIRE)
             .mapToLong(row -> row.quantity(bolt, false)).sum();
         assertEquals("the five bolts are a fired slice", 5L, fired);
         assertTrue("only ammunition may be named Fired", rows.stream()
-            .filter(row -> row.action() == ActionKind.FIRE)
+            .filter(row -> row.action() == Verb.FIRE)
             .flatMap(row -> row.flows().stream())
-            .allMatch(flow -> ActionReader.isAmmo(flow.name)));
+            .allMatch(flow -> Verbs.isAmmo(flow.name)));
         assertEquals("the shark keeps its own consumption row", 1L, rows.stream()
-            .filter(row -> row.action() != ActionKind.FIRE)
+            .filter(row -> row.action() != Verb.FIRE)
             .mapToLong(row -> row.quantity(ItemID.SHARK, false)).sum());
         assertEquals("5 bolts at 100 plus one shark at 500", -1_000L,
             h.engine.metrics(h.now).net);
@@ -147,7 +147,7 @@ public class AscensionAmmunitionTest
         // A batch with no ammunition is untouched by the ammo rule.
         Harness plain = new Harness(Map.of(ItemID.SHARK, 10L));
         plain.settle(Map.of(ItemID.SHARK, 8L));
-        assertTrue(plain.rows().stream().noneMatch(row -> row.action() == ActionKind.FIRE));
+        assertTrue(plain.rows().stream().noneMatch(row -> row.action() == Verb.FIRE));
     }
 
     @Test public void anAvasSaveLeavesNoRowAndTheNextLossBooksNormally()
@@ -162,7 +162,7 @@ public class AscensionAmmunitionTest
 
         Transaction first = h.settle(Map.of(bolt, 97L));
         assertNotNull("the next real loss books", first);
-        assertEquals(ActionKind.FIRE, first.action());
+        assertEquals(Verb.FIRE, first.action());
         assertEquals("only the three unsaved bolts left the pack", 3L,
             first.quantity(bolt, false));
         assertEquals(-300L, first.net());
@@ -185,7 +185,7 @@ public class AscensionAmmunitionTest
         Transaction fired = h.settle();
 
         assertNotNull("a quiver-only volley settles", fired);
-        assertEquals(ActionKind.FIRE, fired.action());
+        assertEquals(Verb.FIRE, fired.action());
         assertEquals("the varp delta is the fired quantity", 3L,
             fired.quantity(bolt, false));
         assertEquals(-300L, fired.net());
@@ -206,14 +206,14 @@ public class AscensionAmmunitionTest
         h.ammo = 258;
         Transaction fired = h.settle();
         assertNotNull("the next volley books normally", fired);
-        assertEquals(ActionKind.FIRE, fired.action());
+        assertEquals(Verb.FIRE, fired.action());
         assertEquals(2L, fired.quantity(bolt, false));
     }
 
     @Test public void theBoltPouchIsNeutralCustodyAndAnUnobservedPouchShotBooksNothing()
     {
-        assertEquals("bolt_pouch", ContainerCatalogue.familyFor("Bolt pouch"));
-        assertTrue(ContainerCatalogue.isNeutral(ContainerCatalogue.classify("Store", false)));
+        assertEquals("bolt_pouch", Containers.familyFor("Bolt pouch"));
+        assertTrue(Containers.isNeutral(Containers.classify("Store", false)));
 
         // The pouch is not the quiver: with no quiver carried, stale quiver varps are ignored and
         // the pouch contents never enter the snapshot. A shot fired from the pouch therefore
@@ -229,9 +229,9 @@ public class AscensionAmmunitionTest
 
     @Test public void theCrossbowAddsNoChargeRowTableOrSchema()
     {
-        assertNull("the crossbow is a plain weapon", ChargeCheck.supported(ItemID.ASCENSION_CROSSBOWS));
-        assertEquals("schema 110 stays", 110, SavedState.CURRENT_SCHEMA_VERSION);
-        assertEquals("the saved action name is unchanged", "FIRE", ActionKind.FIRE.name());
+        assertNull("the crossbow is a plain weapon", Charges.supported(ItemID.ASCENSION_CROSSBOWS));
+        assertEquals("schema 110 stays", 110, Save.CURRENT_SCHEMA_VERSION);
+        assertEquals("the saved action name is unchanged", "FIRE", Verb.FIRE.name());
 
         for (String[] row : GameData.rows("charged_items"))
             assertFalse("no Ascension charge row: " + String.join("\t", row),
@@ -285,14 +285,14 @@ public class AscensionAmmunitionTest
 
     /**
      * The live Dizana's quiver path: the two temp varps plus the item's QUIVER_AMMO_AVAILABLE
-     * param, captured through SnapshotFactory exactly as the plugin reads them.
+     * param, captured through Snapshots exactly as the plugin reads them.
      */
     private static final class QuiverHarness
     {
         final Map<Integer, Long> inventory = new LinkedHashMap<>();
         final Map<Integer, Item> worn = new LinkedHashMap<>();
         final Engine engine = engine();
-        final SnapshotFactory factory;
+        final Snapshots factory;
         final int ammoId;
         int ammo;
         int tick = 10;
@@ -328,9 +328,9 @@ public class AscensionAmmunitionTest
                     }
                 });
             if (equipQuiver)
-                worn.put(EquipmentInventorySlot.CAPE.getSlotIdx(),
+                worn.put(CAPE.getSlotIdx(),
                     new Item(ItemID.DIZANAS_QUIVER_CHARGED, 1));
-            factory = new SnapshotFactory(client, null);
+            factory = new Snapshots(client, null);
             engine.setBaseline(capture());
         }
 
@@ -392,7 +392,7 @@ public class AscensionAmmunitionTest
     {
         List<Flow> flows = new ArrayList<>();
         deltas.forEach((id, quantity) -> flows.add(new Flow(id, name(id), quantity,
-            price(id), quantity * price(id), PriceSource.GRAND_EXCHANGE)));
+            price(id), quantity * price(id), Quote.GRAND_EXCHANGE)));
         return flows;
     }
 

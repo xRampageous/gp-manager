@@ -38,8 +38,8 @@ public class BurningAmuletTeleportTest
         engine.setBaseline(held(BURNING_5, 1L));
 
         Transaction first = settle(engine, held(BURNING_4, 1L), 1_600L);
-        assertEquals(TransactionType.CONSUMPTION, first.type());
-        assertEquals(ActionKind.SUPPLIES, first.action());
+        assertEquals(Kind.CONSUMPTION, first.type());
+        assertEquals(Verb.SUPPLIES, first.action());
         assertEquals(-447L, engine.metrics(10_000L).net);
         assertEquals("no unknown row", 0, engine.getReviewRows().size());
 

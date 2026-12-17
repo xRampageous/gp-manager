@@ -42,34 +42,34 @@ public class DataManagementEngineTest
     @Test public void oldUnpricedRowsTakeTheirPriceOnLogin()
     {
         Engine engine = ReviewFixesTest.engine();
-        Transaction ate = new Transaction(5L, TransactionType.CONSUMPTION, Context.GENERIC, "", "General", true,
-            new java.util.ArrayList<>(java.util.List.of(new Flow(7220, "Half a summer pie", -1L, 0, 0L, PriceSource.UNPRICED))),
+        Transaction ate = new Transaction(5L, Kind.CONSUMPTION, Context.GENERIC, "", "General", true,
+            new java.util.ArrayList<>(java.util.List.of(new Flow(7220, "Half a summer pie", -1L, 0, 0L, Quote.UNPRICED))),
             Confidence.LIKELY, "", null);
         engine.session().addTransaction(ate, 2_000, false);
         engine.recheck();
         Flow pie = engine.session().transactions().get(0).flows().get(0);
-        assertNotSame(PriceSource.UNPRICED, pie.source());
+        assertNotSame(Quote.UNPRICED, pie.source());
         assertEquals(-100L, pie.value);
     }
 
     @Test public void repricingRefreshesClosedFactsWithoutChangingReviewDecisions()
     {
-        for (var type : new TransactionType[]{TransactionType.GAIN, TransactionType.UNCERTAIN}) {
+        for (var type : new Kind[]{Kind.GAIN, Kind.UNCERTAIN}) {
             var engine = ReviewFixesTest.engine();
             long start = ReviewFixesTest.T0;
             engine.startCustom("Closed run", start);
-            boolean counted = type == TransactionType.GAIN;
+            boolean counted = type == Kind.GAIN;
             var row = new Transaction(start + 1000, type, Context.GENERIC, "", "Closed run", counted,
-                    java.util.List.of(new Flow(1234, "Observed item", 1, 0, 0, PriceSource.UNPRICED)),
+                    java.util.List.of(new Flow(1234, "Observed item", 1, 0, 0, Quote.UNPRICED)),
                     counted ? Confidence.LIKELY : Confidence.UNCERTAIN, "Observed acquisition", null);
             engine.session().addTransaction(row, 2000, false);
             engine.finishCustom(start + 2000);
             var closed = engine.history().get(0);
-            assertEquals(0, MoneySnapshot.of(engine).metrics(closed, start + 5000).net);
+            assertEquals(0, Money.of(engine).metrics(closed, start + 5000).net);
 
             engine.recheck();
 
-            var refreshed = MoneySnapshot.of(engine);
+            var refreshed = Money.of(engine);
             assertEquals(counted ? 100 : 0, closed.metrics(start + 5000).net);
             assertEquals("the cached money follows the receipt", closed.metrics(start + 5000).net,
                     refreshed.metrics(closed, start + 5000).net);
@@ -82,7 +82,7 @@ public class DataManagementEngineTest
             long revision = engine.revision();
             engine.recheck();
             assertEquals("an unchanged retry is a no-op", revision, engine.revision());
-            assertSame(refreshed, MoneySnapshot.of(engine));
+            assertSame(refreshed, Money.of(engine));
         }
     }
 
@@ -92,16 +92,16 @@ public class DataManagementEngineTest
         Engine engine = engine();
         engine.ensureSession(0L);
         Session run = engine.freePlay();
-        run.addTransaction(new Transaction(5L, TransactionType.GAIN, Context.GENERIC, "", "General", true,
-            java.util.List.of(new Flow(995, "Coins", 1_000L, 1, 1_000L, PriceSource.FACE_VALUE)),
+        run.addTransaction(new Transaction(5L, Kind.GAIN, Context.GENERIC, "", "General", true,
+            java.util.List.of(new Flow(995, "Coins", 1_000L, 1, 1_000L, Quote.FACE_VALUE)),
             Confidence.LIKELY, "", null), 2_000, false);
         long hour = 3_600_000L;
         engine.newLive(hour);
-        run.addTransaction(new Transaction(hour + 5L, TransactionType.GAIN, Context.GENERIC, "", "General", true,
-            java.util.List.of(new Flow(995, "Coins", 500L, 1, 500L, PriceSource.FACE_VALUE)),
+        run.addTransaction(new Transaction(hour + 5L, Kind.GAIN, Context.GENERIC, "", "General", true,
+            java.util.List.of(new Flow(995, "Coins", 500L, 1, 500L, Quote.FACE_VALUE)),
             Confidence.LIKELY, "", null), 2_000, false);
 
-        LiveSnapshot live = LiveSnapshot.capture(engine, 2 * hour, null);
+        Live live = Live.capture(engine, 2 * hour, null);
         assertEquals("Net counts the new session", 500L, live.net);
         assertEquals("the run keeps its whole total", 1_500L, live.run);
         assertEquals("the clock counts from the restart", hour, live.elapsed);
@@ -133,7 +133,7 @@ public class DataManagementEngineTest
     /** Owner 2026-10-16 (after Coin Flow 1.9): hiding one dose hides the whole potion. */
     @Test public void hidingOneDoseHidesEveryDose()
     {
-        String hidden = ActionReader.doseBase("Prayer potion(3)") + "*";
+        String hidden = Verbs.doseBase("Prayer potion(3)") + "*";
         for (String dose : new String[] {"Prayer potion(4)", "Prayer potion(1)"})
             assertTrue(dose, ItemFilter.ignored(hidden, dose));
         assertFalse(ItemFilter.ignored(hidden, "Super restore(4)"));

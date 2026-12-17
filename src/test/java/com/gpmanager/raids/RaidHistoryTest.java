@@ -19,7 +19,7 @@ public class RaidHistoryTest {
     int tick=1;
     boolean clientThread=true, instance=false;
     GameState gameState=GameState.LOGGED_IN;
-    final RaidHistory.Native nativeRaids;
+    final Raids.Native nativeRaids;
     @SuppressWarnings("unchecked") static <T> T proxy(Class<T> type,java.lang.reflect.InvocationHandler handler) {
         return (T)Proxy.newProxyInstance(type.getClassLoader(),new Class<?>[]{type},handler);
     }
@@ -43,8 +43,8 @@ public class RaidHistoryTest {
                 default:return null;
             }
         });
-        plugin.containers=new SnapshotFactory(plugin.client,null);
-        nativeRaids=new RaidHistory.Native(plugin); plugin.raidNative=nativeRaids;
+        plugin.containers=new Snapshots(plugin.client,null);
+        nativeRaids=new Raids.Native(plugin); plugin.raidNative=nativeRaids;
     }
     long now(){return ReviewFixesTest.T0+tick*600;}
     void insideToa() {instance=true;bits.put(14345,1);bits.put(14354,1);bits.put(14319,1);names.put(1099,"Player");widgets.add(481<<16);}
@@ -53,11 +53,11 @@ public class RaidHistoryTest {
     ItemContainer chest(long amount) {return proxy(ItemContainer.class,(p,m,a)->m.getName().equals("getItems")?(amount>0?new Item[]{new Item(565,(int)amount)}:new Item[0]):null);}
     MenuOptionClicked click(String option) {return RewardChestDispositionTest.menu(option,771);}
     void take() {widgets.add(771<<16);containers.put(811,chest(50));nativeRaids.menu(click("Take-all"),now());}
-    Transaction row(int id,long qty,int price,TransactionType type) {
+    Transaction row(int id,long qty,int price,Kind type) {
         var row=new Transaction(now(),type,Context.GENERIC,"", "General",true,List.of(new Flow(id,"Item "+id,qty,price,qty*price)),Confidence.CONFIRMED,"",null);
         engine.add(row,false);return row;
     }
-    Transaction receipt() {return row(565,50,100,TransactionType.LOOT);}
+    Transaction receipt() {return row(565,50,100,Kind.LOOT);}
     void inv(){nativeRaids.container(net.runelite.api.gameval.InventoryID.INV,chest(0));}
     void deplete(){containers.put(811,chest(0));nativeRaids.container(811,containers.get(811));}
     String id(){return engine.raids.state.runs.get(0).id;}
@@ -77,7 +77,7 @@ public class RaidHistoryTest {
     @Test public void depletionBeforeReceipt(){start();complete();take();deplete();inv();var row=receipt();nativeRaids.booked(row,false,0);assertEquals(5000,net(id()));}
     @Test public void firstClaimCanConfirmCompletion(){start();take();deplete();inv();var row=receipt();nativeRaids.booked(row,false,0);assertTrue(engine.raids.state.runs.get(0).complete);}
     @Test public void counterBetweenClickAndReceiptPreservesScope(){start();take();complete();deplete();inv();var row=receipt();nativeRaids.booked(row,false,0);assertEquals(5000,net(id()));}
-    @Test public void untradeableReceiptConfirmsClear(){start();take();deplete();inv();var row=row(565,50,0,TransactionType.LOOT);nativeRaids.booked(row,false,0);assertTrue(engine.raids.state.runs.get(0).complete);assertEquals(0,net(id()));}
+    @Test public void untradeableReceiptConfirmsClear(){start();take();deplete();inv();var row=row(565,50,0,Kind.LOOT);nativeRaids.booked(row,false,0);assertTrue(engine.raids.state.runs.get(0).complete);assertEquals(0,net(id()));}
     @Test public void rewardWithoutObservedStartIsPartial(){bits.put(14319,1);take();deplete();inv();var row=receipt();nativeRaids.booked(row,false,0);assertTrue(engine.raids.state.runs.get(0).partial);assertEquals(5000,net(id()));}
     @Test public void bankRouteRequiresBankClick(){start();complete();take();deplete();var row=receipt();nativeRaids.booked(row,true,811);assertNull(row.flows.get(0).raid);}
     @Test public void confirmedBankAllSharesSameOwner(){start();complete();take();nativeRaids.menu(click("Bank-all"),now());deplete();var row=receipt();nativeRaids.booked(row,true,811);assertEquals(5000,net(id()));}
@@ -90,12 +90,12 @@ public class RaidHistoryTest {
     @Test public void ownerChangeFencesCallbacks(){start();complete();take();inv();engine.raids.restore(null);var row=receipt();nativeRaids.booked(row,false,0);assertNull(row.flows.get(0).raid);}
     @Test public void counterEpochMismatchRefusesClaim(){start();complete();vars.put(3645,12);take();assertNull(nativeRaids.request);}
     @Test public void inventoryMoneyIsBookedOnce(){claimed();assertEquals(5000,engine.session().metrics(now()).net);engine.raids.read(id());assertEquals(5000,engine.summary().scope(List.of(engine.session())).net);}
-    @Test public void normalSuppliesNeverAcquireRaidTag(){start();var supply=row(2434,-1,200,TransactionType.CONSUMPTION);assertNull(supply.flows.get(0).raid);assertEquals(-200,engine.session().metrics(now()).net);assertEquals(0,net(id()));}
-    @Test public void normalChargesNeverAcquireRaidTag(){start();var charge=row(565,-2,100,TransactionType.CONSUMPTION);assertNull(charge.flows.get(0).raid);exit();assertEquals(-200,engine.session().metrics(now()).net);assertEquals(0,net(id()));}
+    @Test public void normalSuppliesNeverAcquireRaidTag(){start();var supply=row(2434,-1,200,Kind.CONSUMPTION);assertNull(supply.flows.get(0).raid);assertEquals(-200,engine.session().metrics(now()).net);assertEquals(0,net(id()));}
+    @Test public void normalChargesNeverAcquireRaidTag(){start();var charge=row(565,-2,100,Kind.CONSUMPTION);assertNull(charge.flows.get(0).raid);exit();assertEquals(-200,engine.session().metrics(now()).net);assertEquals(0,net(id()));}
     @Test public void leavingAddsNoTransaction(){start();int before=engine.session().transactions.size();exit();assertEquals(before,engine.session().transactions.size());assertNull(engine.raids.activeId());}
     @Test public void sameTickAbsenceCannotEndRaid(){start();bits.put(14345,0);for(int i=0;i<8;i++)nativeRaids.pulse(now());assertNotNull(engine.raids.activeId());}
     @Test public void paidDeathFeeOnly(){start();engine.markPvmDeath(5,Map.of(4151,1L), Map.of(), engine.events.owner);exit();var fee=engine.bookDeathFee(100000,null,now());assertEquals(id(),fee.flows.get(0).raid);assertEquals(-100000,net(id()));}
-    @Test public void returnedGearCannotEnterRaidResult(){start();engine.markPvmDeath(5,Map.of(4151,1L), Map.of(), engine.events.owner);var returned=row(4151,1,2000000,TransactionType.TRANSFER);nativeRaids.booked(returned,false,0);assertNull(returned.flows.get(0).raid);assertEquals(0,net(id()));}
+    @Test public void returnedGearCannotEnterRaidResult(){start();engine.markPvmDeath(5,Map.of(4151,1L), Map.of(), engine.events.owner);var returned=row(4151,1,2000000,Kind.TRANSFER);nativeRaids.booked(returned,false,0);assertNull(returned.flows.get(0).raid);assertEquals(0,net(id()));}
     @Test public void zeroFeeCreatesNoBooking(){start();engine.raids.death();assertNull(engine.bookDeathFee(0,null,now()));assertTrue(engine.session().transactions.isEmpty());}
     @Test public void aFinishedRunClearsItsRaidDeathId(){
         engine.startCustom("ToB run",now());
@@ -110,18 +110,18 @@ public class RaidHistoryTest {
     @Test public void laterUnknownDeathClearsRaidFeeOwner(){start();engine.raids.death();engine.markUnknownDeath();var fee=engine.bookDeathFee(100000,null,now());assertNull(fee.flows.get(0).raid);}
     @Test public void ledgerIgnoreChangesRaidResult(){var row=claimed();row.applyCorrection(Correction.IGNORE, "test");engine.session().dirty();assertEquals(0,net(id()));}
     @Test public void retainedCompactedReceiptsKeepTotal(){var row=claimed();engine.session().transactions.remove(row);engine.session().compactTransaction(row);engine.session().dirty();assertEquals(5000,net(id()));assertEquals(5000,engine.savedSession("raid:"+id()).view().scope(List.of(engine.saved("raid:"+id()))).net);}
-    @Test public void savedWrapperIdentitySurvivesTwoLookups(){claimed();assertSame(engine.savedSession("raid:"+id()),engine.savedSession("raid:"+id()));assertNotNull(LedgerData.capture(engine,now(),LedgerData.Entry.current().withScope(LedgerData.Scope.HISTORY,"raid:"+id(),"Raid")));}
+    @Test public void savedWrapperIdentitySurvivesTwoLookups(){claimed();assertSame(engine.savedSession("raid:"+id()),engine.savedSession("raid:"+id()));assertNotNull(Ledger.capture(engine,now(),Ledger.Entry.current().withScope(Ledger.Scope.HISTORY,"raid:"+id(),"Raid")));}
     @Test public void capturedStateIsDetached(){start();var state=engine.savedState();var copy=Copy.copy(state);copy.raidHistory.runs.clear();assertEquals(1,state.raidHistory.runs.size());assertEquals(1,engine.raids.state.runs.size());}
     @Test public void frozenWriteCopiesCompactedArrays(){var row=claimed();engine.session().compactTransaction(row);var copy=Copy.copy(engine.session());copy.compactedRaids.get(id())[0]=7;assertEquals(5000,engine.session().compactedRaids.get(id())[0]);}
     @Test public void oldSavesNeedNoRaidMigration(){engine.raids.restore(null);assertEquals(0,engine.raids.state.seen);}
-    @Test public void tfaHistoryIsEnabled(){engine.raids.observe(new RaidHistory.Sample(3,true,"Local",new int[]{1}),now(),tick);assertEquals(8,engine.raids.state.seen);}
+    @Test public void tfaHistoryIsEnabled(){engine.raids.observe(new Raids.Sample(3,true,"Local",new int[]{1}),now(),tick);assertEquals(8,engine.raids.state.seen);}
     @Test public void restartRestoresPendingEpoch(){start();complete();var state=engine.raids.snapshot();engine.raids.restore(state);take();assertNotNull(nativeRaids.request);}
     @Test public void completeRestoreBeforeFirstPreviewDoesNotLoseClaim(){start();complete();engine.raids.restore(engine.raids.snapshot());take();deplete();inv();var row=receipt();nativeRaids.booked(row,false,0);assertEquals(5000,net(id()));}
     @Test public void laterPartialClaimCannotRefillConsumedProof(){claimed();containers.put(811,chest(50));nativeRaids.menu(click("Take-all"),now());assertNull(nativeRaids.request);}
     @Test public void attributionPreservesCapturedPrice(){var row=claimed();assertEquals(100,row.flows.get(0).unitPrice);assertEquals(5000,row.flows.get(0).value);}
-    @Test public void partialSourceQuantityLeavesResidualUntagged(){start();complete();take();deplete();inv();var row=row(565,80,100,TransactionType.LOOT);nativeRaids.booked(row,false,0);assertEquals(8000,engine.session().metrics(now()).net);assertEquals(5000,net(id()));}
-    @Test public void coxNativeMembershipAndCounter(){nativeRaids.pulse(now());bits.put(5432,1);bits.put(5415,0);bits.put(5424,1);tick++;nativeRaids.pulse(now());assertEquals(0,RaidHistory.kind(id()));vars.put(1532,1);tick++;nativeRaids.pulse(now());assertTrue(engine.raids.state.runs.get(0).complete);assertEquals(0,net(id()));}
-    @Test public void tobNativeMembershipAndCounter(){nativeRaids.pulse(now());bits.put(6440,2);bits.put(6441,0);names.put(330,"Player");widgets.add(28<<16);tick++;nativeRaids.pulse(now());assertEquals(1,RaidHistory.kind(id()));vars.put(1748,1);tick++;nativeRaids.pulse(now());assertTrue(engine.raids.state.runs.get(0).complete);}
+    @Test public void partialSourceQuantityLeavesResidualUntagged(){start();complete();take();deplete();inv();var row=row(565,80,100,Kind.LOOT);nativeRaids.booked(row,false,0);assertEquals(8000,engine.session().metrics(now()).net);assertEquals(5000,net(id()));}
+    @Test public void coxNativeMembershipAndCounter(){nativeRaids.pulse(now());bits.put(5432,1);bits.put(5415,0);bits.put(5424,1);tick++;nativeRaids.pulse(now());assertEquals(0,Raids.kind(id()));vars.put(1532,1);tick++;nativeRaids.pulse(now());assertTrue(engine.raids.state.runs.get(0).complete);assertEquals(0,net(id()));}
+    @Test public void tobNativeMembershipAndCounter(){nativeRaids.pulse(now());bits.put(6440,2);bits.put(6441,0);names.put(330,"Player");widgets.add(28<<16);tick++;nativeRaids.pulse(now());assertEquals(1,Raids.kind(id()));vars.put(1748,1);tick++;nativeRaids.pulse(now());assertTrue(engine.raids.state.runs.get(0).complete);}
     @Test public void tobMidwayInterfaceCannotClaimRaidRewards(){nativeRaids.menu(RewardChestDispositionTest.menu("Take-all",405),now());assertNull(nativeRaids.request);}
     @Test public void missingPersonalClaimFlagRefuses(){start();complete();bits.put(14319,0);take();assertNull(nativeRaids.request);}
     @Test public void loadingDoesNotSplitMetadata(){start();String old=id();gameState=GameState.LOADING;for(int i=0;i<6;i++){tick++;nativeRaids.pulse(now());}assertEquals(old,engine.raids.activeId());}
@@ -129,12 +129,12 @@ public class RaidHistoryTest {
     @Test public void loggedOutCannotAssignLateReceipt(){start();complete();take();inv();deplete();gameState=GameState.LOGIN_SCREEN;var row=receipt();nativeRaids.booked(row,false,0);assertNull(row.flows.get(0).raid);}
     @Test public void toaDelayedClaimSurvivesLogout(){start();complete();String old=id();engine.raids.logout(now());bits.put(14345,0);take();deplete();inv();var row=receipt();nativeRaids.booked(row,false,0);assertEquals(old,id());assertEquals(5000,net(old));}
     @Test public void nextToaAttemptForfeitsOldPendingClaim(){start();complete();String old=id();exit();tick++;bits.put(14345,1);nativeRaids.pulse(now());assertNotEquals(old,id());assertTrue(engine.raids.state.claims.isEmpty());}
-    @Test public void compactionCopyDoesNotShareArrays(){claimed();var row=engine.session().transactions.get(0);engine.session().compactTransaction(row);var map=RaidHistory.copyMoney(engine.session().compactedRaids);map.get(id())[0]=1;assertEquals(5000,engine.session().compactedRaids.get(id())[0]);}
+    @Test public void compactionCopyDoesNotShareArrays(){claimed();var row=engine.session().transactions.get(0);engine.session().compactTransaction(row);var map=Raids.copyMoney(engine.session().compactedRaids);map.get(id())[0]=1;assertEquals(5000,engine.session().compactedRaids.get(id())[0]);}
     @Test public void missingCanonicalOwnerIsMarkedPartial(){claimed();engine.raids.state.runs.get(0).owners.add("missing-session");engine.changed();engine.raids.read(id());assertTrue(engine.raids.missing.contains(id()));}
     @Test public void moneyFoldIsRevisionCached(){claimed();var first=engine.raids.read(id());assertSame(first,engine.raids.read(id()));var fee=engine.bookDeathFee(10,null,now());assertNotNull(fee);assertNotSame(first,engine.raids.read(id()));}
     @Test public void unusedProfilesNeedNoRaidPayload(){assertNull(engine.savedState().raidHistory);assertNull(Copy.copy(engine.savedState()).raidHistory);}
     @Test public void allThreeKindsStayVisibleAfterHistoryPruning(){for(int kind=0;kind<3;kind++)engine.raids.start(kind,"Normal",now(),false);assertEquals(7,engine.raids.state.seen);}
-    @Test public void nativeStateReadsShareTheSidebarMonitor(){new RaidHistory.Native(plugin){RaidHistory.Sample sample(String[] rule){assertTrue(Thread.holdsLock(engine));return super.sample(rule);}}.pulse(now());}
+    @Test public void nativeStateReadsShareTheSidebarMonitor(){new Raids.Native(plugin){Raids.Sample sample(String[] rule){assertTrue(Thread.holdsLock(engine));return super.sample(rule);}}.pulse(now());}
     @Test public void loggedInRewardRoomDoesNotDuplicateTheKnownClear(){start();complete();String old=id();engine.raids.logout(now());tick++;nativeRaids.pulse(now());take();deplete();inv();var row=receipt();nativeRaids.booked(row,false,0);assertEquals(5000,net(old));assertEquals(1,engine.raids.state.runs.stream().filter(run->run.complete).count());}
     @Test public void newClearReplacesTheOldRewardEpoch(){start();complete();exit();tick++;bits.put(14345,1);nativeRaids.pulse(now());String current=id();tick++;vars.put(3645,12);nativeRaids.pulse(now());take();deplete();inv();var row=receipt();nativeRaids.booked(row,false,0);assertEquals(1,engine.raids.state.claims.size());assertEquals(current,row.flows.get(0).raid);assertEquals(5000,net(current));}
 }

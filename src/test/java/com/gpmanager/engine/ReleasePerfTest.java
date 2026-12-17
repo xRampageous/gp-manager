@@ -33,7 +33,7 @@ public class ReleasePerfTest
         Engine engine = PresentationLifecycleTest.engine();
         for (int grind = 0; grind < 300; grind++)
         {
-            Session done = new Session("Grind " + grind, T0 - (300 - grind) * 3_600_000L, SessionMode.GENERAL);
+            Session done = new Session("Grind " + grind, T0 - (300 - grind) * 3_600_000L, Mode.GENERAL);
             for (int i = 0; i < 60; i++)
             {
                 done.addTransaction(receipt(done.startedAt + i * 1_000L), 2_000, false);
@@ -55,11 +55,11 @@ public class ReleasePerfTest
         report("Ledger contributions x2000", () -> all.stream().mapToLong(t -> Contribution.project(t).size()).sum());
         report("session metrics", () -> engine.session().metrics(now).net);
         int[] flip = {0};
-        report("Live capture (cold)", () -> LiveSnapshot.capture(engine, now,
+        report("Live capture (cold)", () -> Live.capture(engine, now,
             new LiveContext(false, null, flip[0]++ % 2, PvpState.NONE, "", false, "", false)).net);
-        report("Live capture (warm)", () -> LiveSnapshot.capture(engine, now, LiveContext.NONE).net);
-        report("Ledger capture", () -> LedgerData.capture(engine, now, LedgerData.Entry.current()).net);
-        report("Grinds capture", () -> GrindsData.capture(engine, now).activities.size());
+        report("Live capture (warm)", () -> Live.capture(engine, now, LiveContext.NONE).net);
+        report("Ledger capture", () -> Ledger.capture(engine, now, Ledger.Entry.current()).net);
+        report("Grinds capture", () -> Grinds.capture(engine, now).activities.size());
         // A flipper-sized G.E. history (the 64 retained closed lifecycles plus 8 open slots), each
         // settled by a receipt deep in the finished Grinds, so Market rows pay their receipt lookups.
         for (int i = 0; i < 72; i++)
@@ -73,7 +73,7 @@ public class ReleasePerfTest
             engine.exchange.records.add(offer);
         }
         report("Market rows x72 (old)", () -> engine.marketRows().size());
-        report("Live capture (warm, G.E.)", () -> LiveSnapshot.capture(engine, now, LiveContext.NONE).net);
+        report("Live capture (warm, G.E.)", () -> Live.capture(engine, now, LiveContext.NONE).net);
         // Settlements in the newest Grinds, then settlements whose receipts retention has compacted.
         List<GeOffer> offers = engine.exchange.records;
         for (int i = 0; i < offers.size(); i++)
@@ -88,10 +88,10 @@ public class ReleasePerfTest
         }
         report("Market rows x72 (compacted)", () -> engine.marketRows().size());
         GpManagerConfig config = HudBuilderTest.config(true);
-        HudBuilder builder = new HudBuilder(config, null);
-        HudOverlay overlay = new HudOverlay(builder, config);
+        Builder builder = new Builder(config, null);
+        Hud overlay = new Hud(builder, config);
         Graphics2D g = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB).createGraphics();
-        LiveSnapshot snapshot = LiveSnapshot.capture(engine, now, LiveContext.NONE);
+        Live snapshot = Live.capture(engine, now, LiveContext.NONE);
         report("HUD+ update + render", () ->
         {
             builder.update(snapshot, f -> true, now);
@@ -99,13 +99,13 @@ public class ReleasePerfTest
         });
         Gson gson = new Gson();
         String once = gson.toJson(engine.savedState());
-        SavedState copy = gson.fromJson(once, SavedState.class);
+        Save copy = gson.fromJson(once, Save.class);
         System.out.println("PERF save JSON bytes " + once.length()
             + ", identical to the old detached copy: " + once.equals(gson.toJson(copy)));
         report("save snapshot (engine lock)", () -> engine.savedState().schemaVersion);
-        report("detach round trip", () -> gson.fromJson(gson.toJson(engine.savedState()), SavedState.class).schemaVersion);
+        report("detach round trip", () -> gson.fromJson(gson.toJson(engine.savedState()), Save.class).schemaVersion);
         report("save snapshot + JSON", () -> gson.toJson(engine.savedState()).length());
-        SessionRepository repository = new SessionRepository(gson,
+        Repository repository = new Repository(gson,
             FilepathTestSupport.root(java.nio.file.Files.createTempDirectory("gp-perf")), false);
         Persistence coordinator = new Persistence(null, null, repository,
             new PersistenceWriter(repository, null), engine);
@@ -120,39 +120,39 @@ public class ReleasePerfTest
     private static Transaction receipt(long at)
     {
         List<Flow> flows;
-        TransactionType type;
-        ActionKind action = null;
+        Kind type;
+        Verb action = null;
         switch (RANDOM.nextInt(5))
         {
             case 0:
-                type = TransactionType.LOOT;
+                type = Kind.LOOT;
                 flows = Arrays.asList(new Flow(1_319, "Rune axe", 1L, 7_202, 7_202L),
                     new Flow(560, "Death rune", 46L, 187, 8_602L));
                 break;
             case 1:
-                type = TransactionType.CONSUMPTION;
-                action = ActionKind.CAST;
+                type = Kind.CONSUMPTION;
+                action = Verb.CAST;
                 flows = Arrays.asList(new Flow(560, "Death rune", -4L, 187, -748L),
                     new Flow(565, "Blood rune", -2L, 341, -682L), new Flow(555, "Water rune", -6L, 5, -30L));
                 break;
             case 2:
-                type = TransactionType.CONSUMPTION;
-                action = ActionKind.DRINK;
+                type = Kind.CONSUMPTION;
+                action = Verb.DRINK;
                 flows = Arrays.asList(new Flow(2434, "Prayer potion(4)", -1L, 9_800, -9_800L),
                     new Flow(139, "Prayer potion(3)", 1L, 7_350, 7_350L));
                 break;
             case 3:
-                type = TransactionType.CONSUMPTION;
-                action = ActionKind.FIRE;
+                type = Kind.CONSUMPTION;
+                action = Verb.FIRE;
                 flows = Collections.singletonList(new Flow(808, "Steel dart", -2L, 4, -8L));
                 break;
             default:
-                type = TransactionType.GAIN;
+                type = Kind.GAIN;
                 flows = Collections.singletonList(new Flow(526, "Bones", 1L, 37, 37L));
                 break;
         }
         Transaction transaction = new Transaction(at, type,
-            type == TransactionType.LOOT ? Context.LOOT : Context.GENERIC, "",
+            type == Kind.LOOT ? Context.LOOT : Context.GENERIC, "",
             "Greater Nechryael", true, flows, Confidence.CONFIRMED, "perf", null);
         transaction.setAction(action);
         return transaction;

@@ -41,8 +41,8 @@ public class LongHistoryPerformanceTest {
             verifyGrowth(growth, report, folder.newFolder("growth-" + growth).toPath());
             return;
         }
-        for (var period : new GpManagerConfig.Retention[] {
-                GpManagerConfig.Retention.DAYS_90, GpManagerConfig.Retention.DAYS_365}) {
+        for (var period : new GpManagerConfig.Keep[] {
+                GpManagerConfig.Keep.DAYS_90, GpManagerConfig.Keep.DAYS_365}) {
             verify(period, report, folder.newFolder("history-" + period.days).toPath());
         }
         Path output = Path.of("build", "reports", "perf", "long-history.txt");
@@ -60,7 +60,7 @@ public class LongHistoryPerformanceTest {
         long expectedNet = 0;
         for (int index = 0; index < count; index++) {
             long at = NOW - (366L + index * 1095L / Math.max(1, count - 1)) * DAY;
-            var session = new Session("History " + index, at, SessionMode.GENERAL);
+            var session = new Session("History " + index, at, Mode.GENERAL);
             var run = engine.raids.start(index % 4, "Observed", at, false);
             run.ended = at + 300_000;
             run.complete = run.claimed = true;
@@ -84,7 +84,7 @@ public class LongHistoryPerformanceTest {
         engine.raids.prune();
         assertEquals(count, engine.history.size());
         assertEquals(0, engine.history.stream().mapToLong(session -> session.transactions().size()).sum());
-        assertEquals(expectedNet, GrindsData.allTime(engine, NOW).net);
+        assertEquals(expectedNet, Grinds.allTime(engine, NOW).net);
         assertEquals(count * 2000L, engine.savedSession("raid:all").session.metrics(NOW).net);
         report.append("closed_compacted_sessions=").append(count).append(" active_rows=").append(ACTIVE_ROWS)
                 .append(" raid_attempt_metadata=").append(engine.raids.state.runs.size()).append('\n');
@@ -96,7 +96,7 @@ public class LongHistoryPerformanceTest {
         var sampler = Executors.newSingleThreadScheduledExecutor();
         sampler.scheduleAtFixedRate(() -> peak.accumulateAndGet(memory.getHeapMemoryUsage().getUsed(), Math::max),
                 0, 5, TimeUnit.MILLISECONDS);
-        var repository = new SessionRepository(GSON, FilepathTestSupport.root(directory), false);
+        var repository = new Repository(GSON, FilepathTestSupport.root(directory), false);
         var writer = new PersistenceWriter(repository);
         var persistence = new Persistence(null, null, repository, writer, engine);
         var previousClock = SafeMath.clock;
@@ -118,13 +118,13 @@ public class LongHistoryPerformanceTest {
             engine.restoreProfile(null, repository.load(), NOW);
             report.append("load_and_restore_ms=").append((System.nanoTime() - start) / 1e6).append('\n');
             assertEquals(count, engine.history.size());
-            assertEquals(expectedNet, GrindsData.allTime(engine, NOW).net);
+            assertEquals(expectedNet, Grinds.allTime(engine, NOW).net);
             assertEquals(count * 2000L, engine.savedSession("raid:all").session.metrics(NOW).net);
             engine.snapshot = null;
-            measure(report, "Live_cold", 1, () -> LiveSnapshot.capture(engine, NOW, LiveContext.NONE).net);
-            measure(report, "Live_warm", 100, () -> LiveSnapshot.capture(engine, NOW, LiveContext.NONE).net);
-            measure(report, "Grinds_cold", 1, () -> GrindsData.capture(engine, NOW).activities.size());
-            measure(report, "Grinds_warm", 100, () -> GrindsData.capture(engine, NOW).activities.size());
+            measure(report, "Live_cold", 1, () -> Live.capture(engine, NOW, LiveContext.NONE).net);
+            measure(report, "Live_warm", 100, () -> Live.capture(engine, NOW, LiveContext.NONE).net);
+            measure(report, "Grinds_cold", 1, () -> Grinds.capture(engine, NOW).activities.size());
+            measure(report, "Grinds_warm", 100, () -> Grinds.capture(engine, NOW).activities.size());
             System.gc();
             report.append("heap_after_gc_bytes=").append(memory.getHeapMemoryUsage().getUsed()).append('\n');
         } finally {
@@ -138,15 +138,15 @@ public class LongHistoryPerformanceTest {
         }
     }
 
-    private static void verify(GpManagerConfig.Retention period, StringBuilder report, Path temporary) throws Exception {
+    private static void verify(GpManagerConfig.Keep period, StringBuilder report, Path temporary) throws Exception {
         GpManagerConfig config = new GpManagerConfig() {
-            @Override public Retention receiptRetentionDays() { return period; }
+            @Override public Keep receiptRetentionDays() { return period; }
         };
         Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), config);
         long expectedNet = 0;
         for (int index = 0; index < SESSIONS; index++) {
             long at = NOW - (1L + (SESSIONS - 1L - index) * 1_095L / (SESSIONS - 1L)) * DAY;
-            var session = new Session("History " + index, at, SessionMode.GENERAL);
+            var session = new Session("History " + index, at, Mode.GENERAL);
             var run = engine.raids.start(index % 4, "Observed", at, false);
             run.ended = at + 300_000L;
             run.complete = run.claimed = true;
@@ -174,7 +174,7 @@ public class LongHistoryPerformanceTest {
         assertEquals("a second sweep does no repeated work", 0, FixtureReads.compactOlderThan(engine, period.days, NOW));
         engine.raids.prune();
         assertEquals(SESSIONS, engine.raids.state.runs.size());
-        assertEquals(expectedNet, GrindsData.allTime(engine, NOW).net);
+        assertEquals(expectedNet, Grinds.allTime(engine, NOW).net);
         long expectedRaidNet = SESSIONS * 2_000L;
         assertEquals(expectedRaidNet, engine.savedSession("raid:all").session.metrics(NOW).net);
 
@@ -186,22 +186,22 @@ public class LongHistoryPerformanceTest {
                 .append(" retained_rows=").append(retained).append(" compacted_rows=").append(folded).append('\n');
         engine.snapshot = null;
         measure(report, prefix + "Live initial", 1,
-                () -> LiveSnapshot.capture(engine, NOW, LiveContext.NONE).net);
-        var live = LiveSnapshot.capture(engine, NOW, LiveContext.NONE);
+                () -> Live.capture(engine, NOW, LiveContext.NONE).net);
+        var live = Live.capture(engine, NOW, LiveContext.NONE);
         var snapshot = engine.snapshot;
         var raidView = engine.savedSession("raid:all");
         for (int tick = 0; tick < 1_000; tick++) {
-            assertSame(live.recent, LiveSnapshot.capture(engine, NOW + tick * 600L, LiveContext.NONE).recent);
+            assertSame(live.recent, Live.capture(engine, NOW + tick * 600L, LiveContext.NONE).recent);
             assertSame("only one money snapshot for unchanged state", snapshot, engine.snapshot);
             assertSame("raid projection does not accumulate per refresh", raidView, engine.savedSession("raid:all"));
         }
         assertEquals(engine.sessions().size(), snapshot.facts.size());
         measure(report, prefix + "Live warm", 100,
-                () -> LiveSnapshot.capture(engine, NOW, LiveContext.NONE).net);
+                () -> Live.capture(engine, NOW, LiveContext.NONE).net);
         measure(report, prefix + "Ledger", 100,
-                () -> LedgerData.capture(engine, NOW, LedgerData.Entry.current()).net);
+                () -> Ledger.capture(engine, NOW, Ledger.Entry.current()).net);
         measure(report, prefix + "Grinds", 100,
-                () -> GrindsData.capture(engine, NOW).activities.size());
+                () -> Grinds.capture(engine, NOW).activities.size());
         measure(report, prefix + "All raids warm", 100,
                 () -> engine.savedSession("raid:all").session.metrics(NOW).net);
 
@@ -214,23 +214,23 @@ public class LongHistoryPerformanceTest {
             engine.exchange.records.add(offer);
         }
         measure(report, prefix + "Live warm with 72 GE", 100,
-                () -> LiveSnapshot.capture(engine, NOW, LiveContext.NONE).net);
+                () -> Live.capture(engine, NOW, LiveContext.NONE).net);
         assertNull("temporary GE index must be released", engine.holders);
         {
-            var repository = new SessionRepository(GSON, FilepathTestSupport.root(temporary), false);
+            var repository = new Repository(GSON, FilepathTestSupport.root(temporary), false);
             var writer = new PersistenceWriter(repository, null);
             var persistence = new Persistence(null, null, repository, writer, engine);
             measure(report, prefix + "save intent", 100, () -> persistence.currentIntent().base);
             String json = GSON.toJson(persistence.currentIntent().state);
             report.append(prefix).append("json_bytes=").append(json.getBytes(StandardCharsets.UTF_8).length).append('\n');
             for (int cycle = 0; cycle < 3; cycle++) {
-                engine.restore(GSON.fromJson(json, SavedState.class), NOW);
-                assertEquals(expectedNet, GrindsData.allTime(engine, NOW).net);
+                engine.restore(GSON.fromJson(json, Save.class), NOW);
+                assertEquals(expectedNet, Grinds.allTime(engine, NOW).net);
                 assertEquals(expectedRaidNet, engine.savedSession("raid:all").session.metrics(NOW).net);
                 assertEquals(retained, engine.sessions().stream().mapToLong(session -> session.transactions().size()).sum());
                 assertEquals(SESSIONS, engine.history.size());
                 assertEquals(SESSIONS, engine.raids.state.runs.size());
-                LiveSnapshot.capture(engine, NOW, LiveContext.NONE);
+                Live.capture(engine, NOW, LiveContext.NONE);
                 assertEquals(engine.sessions().size(), engine.snapshot.facts.size());
                 System.gc();
                 Runtime runtime = Runtime.getRuntime();
@@ -240,7 +240,7 @@ public class LongHistoryPerformanceTest {
             }
             // An account replacement must evict the previous owner's cached facts on refresh.
             engine.restore(null, NOW);
-            LiveSnapshot.capture(engine, NOW, LiveContext.NONE);
+            Live.capture(engine, NOW, LiveContext.NONE);
             assertTrue(engine.history.isEmpty());
             assertTrue(engine.raids.state.runs.isEmpty());
             assertTrue(engine.snapshot.facts.size() <= 1);
@@ -250,7 +250,7 @@ public class LongHistoryPerformanceTest {
 
     private static Transaction receipt(long at, int index) {
         boolean cost = index % 5 == 0;
-        return Tx.of(at, cost ? TransactionType.CONSUMPTION : TransactionType.LOOT,
+        return Tx.of(at, cost ? Kind.CONSUMPTION : Kind.LOOT,
                 cost ? Context.GENERIC : Context.LOOT, "History probe", true,
                 Collections.singletonList(new Flow(cost ? 385 : 536, cost ? "Shark" : "Dragon bones",
                         cost ? -1 : 1, cost ? 1_000 : 2_000, cost ? -1_000L : 2_000L)));

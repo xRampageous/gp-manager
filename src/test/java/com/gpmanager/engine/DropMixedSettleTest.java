@@ -71,12 +71,12 @@ public class DropMixedSettleTest
         List<Transaction> rows = engine.session().transactions();
         assertEquals(rows.toString(), 2, rows.size());
         Transaction drop = rows.get(0);
-        assertEquals(TransactionType.CONSUMPTION, drop.type());
+        assertEquals(Kind.CONSUMPTION, drop.type());
         assertEquals("Dropped", drop.note());
         assertTrue(drop.counts());
         assertEquals(11L, drop.quantity(EMPTY_PLANT_POT, false));
         Transaction harvest = rows.get(1);
-        assertEquals(TransactionType.GAIN, harvest.type());
+        assertEquals(Kind.GAIN, harvest.type());
         assertEquals(1L, harvest.quantity(CALQUAT_FRUIT, true));
         assertEquals("no Review", 0, engine.getReviewRows().size());
         Metrics metrics = engine.metrics(10_000L);
@@ -110,7 +110,7 @@ public class DropMixedSettleTest
         List<Transaction> rows = engine.session().transactions();
         assertEquals(rows.toString(), 1, rows.size());
         assertFalse("Dropped", "Dropped".equals(rows.get(0).note()));
-        assertEquals(TransactionType.UNCERTAIN, rows.get(0).type());
+        assertEquals(Kind.UNCERTAIN, rows.get(0).type());
         assertEquals(1, engine.getReviewRows().size());
     }
 
@@ -125,7 +125,7 @@ public class DropMixedSettleTest
         List<Transaction> rows = engine.session().transactions();
         assertEquals(rows.toString(), 1, rows.size());
         assertFalse("Dropped", "Dropped".equals(rows.get(0).note()));
-        assertEquals(TransactionType.CONSUMPTION, rows.get(0).type());
+        assertEquals(Kind.CONSUMPTION, rows.get(0).type());
     }
 
     @Test

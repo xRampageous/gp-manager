@@ -48,7 +48,7 @@ public final class GeneralProfitSimulation
 
     private static void openingInventoryIsNotProfit()
     {
-        Engine engine = SimulationSupport.newEngine(SessionMode.GENERAL);
+        Engine engine = SimulationSupport.newEngine(Mode.GENERAL);
         long start = 100_000L;
         engine.ensureSession(start);
         engine.beginPriming();
@@ -63,13 +63,13 @@ public final class GeneralProfitSimulation
 
         engine.markDirty();
         Transaction consumed = SimulationSupport.settle(engine, SimulationSupport.empty(), start + 3_000L);
-        SimulationSupport.equal(TransactionType.CONSUMPTION, consumed.type(), "post-baseline removal type");
+        SimulationSupport.equal(Kind.CONSUMPTION, consumed.type(), "post-baseline removal type");
         SimulationSupport.equal(-100L, consumed.net(), "post-baseline removal value");
     }
 
     private static void bankAndEquipmentTransfersAreNeutral()
     {
-        Engine engine = SimulationSupport.newEngine(SessionMode.GENERAL);
+        Engine engine = SimulationSupport.newEngine(Mode.GENERAL);
         long start = 200_000L;
         engine.ensureSession(start);
         engine.setBaseline(SimulationSupport.snapshot(1265, 1L));
@@ -90,7 +90,7 @@ public final class GeneralProfitSimulation
 
     private static void npcLootAndSupplies()
     {
-        Engine engine = SimulationSupport.newEngine(SessionMode.GENERAL);
+        Engine engine = SimulationSupport.newEngine(Mode.GENERAL);
         long start = 300_000L;
         engine.ensureSession(start);
         engine.setBaseline(SimulationSupport.snapshot(379, 4L, 892, 100L, 555, 50L));
@@ -100,7 +100,7 @@ public final class GeneralProfitSimulation
             engine,
             SimulationSupport.snapshot(379, 3L, 892, 90L, 555, 45L),
             start + 600L);
-        SimulationSupport.equal(TransactionType.CONSUMPTION, supplies.type(), "supply transaction type");
+        SimulationSupport.equal(Kind.CONSUMPTION, supplies.type(), "supply transaction type");
         SimulationSupport.equal(875L, engine.metrics(start + 2_400L).cost, "all settled supply costs");
 
         Map<Integer, Long> loot = new LinkedHashMap<>();
@@ -114,7 +114,7 @@ public final class GeneralProfitSimulation
             SimulationSupport.snapshot(379, 3L, 892, 90L, 555, 51L, 526, 1L),
             start + 3_000L);
 
-        SimulationSupport.equal(TransactionType.LOOT, drop.type(), "loot transaction type");
+        SimulationSupport.equal(Kind.LOOT, drop.type(), "loot transaction type");
         SimulationSupport.equal(Confidence.CONFIRMED, drop.confidence(), "loot confidence");
         SimulationSupport.equal(61L, drop.revenue(), "loot revenue");
         Metrics metrics = engine.metrics(start + 6_000L);
@@ -125,7 +125,7 @@ public final class GeneralProfitSimulation
 
     private static void processingMargin()
     {
-        Engine engine = SimulationSupport.newEngine(SessionMode.GENERAL);
+        Engine engine = SimulationSupport.newEngine(Mode.GENERAL);
         long start = 400_000L;
         engine.ensureSession(start);
         engine.setBaseline(SimulationSupport.snapshot(1511, 10L));
@@ -137,7 +137,7 @@ public final class GeneralProfitSimulation
             SimulationSupport.snapshot(1511, 5L, 50, 5L),
             start + 600L);
 
-        SimulationSupport.equal(TransactionType.PROCESSING, processing.type(), "processing type");
+        SimulationSupport.equal(Kind.PROCESSING, processing.type(), "processing type");
         SimulationSupport.equal(600L, processing.revenue(), "output value");
         SimulationSupport.equal(250L, processing.costs(), "input value");
         SimulationSupport.equal(350L, processing.net(), "processing margin");
@@ -145,7 +145,7 @@ public final class GeneralProfitSimulation
 
     private static void uncertainCorrectionAndUndo()
     {
-        Engine engine = SimulationSupport.newEngine(SessionMode.GENERAL);
+        Engine engine = SimulationSupport.newEngine(Mode.GENERAL);
         long start = 500_000L;
         engine.ensureSession(start);
         engine.setBaseline(SimulationSupport.snapshot(995, 100L));
@@ -156,7 +156,7 @@ public final class GeneralProfitSimulation
             SimulationSupport.snapshot(995, 50L, 526, 2L),
             start + 600L);
 
-        SimulationSupport.equal(TransactionType.UNCERTAIN, uncertain.type(), "automatic uncertain type");
+        SimulationSupport.equal(Kind.UNCERTAIN, uncertain.type(), "automatic uncertain type");
         SimulationSupport.check(!uncertain.counts(), "uncertain transaction should be excluded");
         SimulationSupport.equal(0L, engine.metrics(start + 3_000L).net, "uncertain net before correction");
 
@@ -174,12 +174,12 @@ public final class GeneralProfitSimulation
 
     private static void pauseFreezesRates()
     {
-        Session session = new Session("Pause simulation", 0L, SessionMode.GENERAL);
+        Session session = new Session("Pause simulation", 0L, Mode.GENERAL);
         session.addTransaction(
             Tx.of(
                 1_000L,
                 1_000L,
-                TransactionType.GAIN,
+                Kind.GAIN,
                 Context.GENERIC,
                 "Synthetic gain",
                 "General",
@@ -187,7 +187,7 @@ public final class GeneralProfitSimulation
                 Collections.singletonList(SimulationSupport.valuedFlow(20001, "Test gain", 1L, 1_000))),
             100, false);
 
-        session.pause(2_000L, PauseReason.MANUAL);
+        session.pause(2_000L, Pause.MANUAL);
         Metrics atPause = session.metrics(2_000L);
         Metrics oneMinuteLater = session.metrics(62_000L);
         SimulationSupport.equal(atPause.elapsed, oneMinuteLater.elapsed, "paused elapsed time");
@@ -199,19 +199,19 @@ public final class GeneralProfitSimulation
 
     private static void idlePauseAndAutoActivity()
     {
-        Engine engine = SimulationSupport.newEngine(SessionMode.AUTO);
+        Engine engine = SimulationSupport.newEngine(Mode.AUTO);
         engine.ensureSession(0L);
         engine.setActivity("PvM");
         engine.setActivity("Skilling");
 
         SimulationSupport.equal("Skilling", engine.metrics(1_000L).activity, "auto activity hint");
 
-        engine.session().pause(2_000L, PauseReason.IDLE);
+        engine.session().pause(2_000L, Pause.IDLE);
         SimulationSupport.check(engine.isIdlePaused(), "engine must record idle pause reason");
         long frozenElapsed = engine.metrics(8_000L).elapsed;
         SimulationSupport.equal(2_000L, frozenElapsed, "idle pause frozen elapsed");
 
-        engine.resume(8_000L, PauseReason.IDLE);
+        engine.resume(8_000L, Pause.IDLE);
         SimulationSupport.check(!engine.isIdlePaused(), "idle pause must clear after activity");
         SimulationSupport.equal(3_000L, engine.metrics(9_000L).elapsed, "active time after idle resume");
     }
@@ -225,31 +225,31 @@ public final class GeneralProfitSimulation
         Path stateDirectory = output.resolve("state-recovery").resolve("run-" + runId);
         clearRunDirectory(stateDirectory);
         Files.createDirectories(stateDirectory);
-        SessionRepository repository = new SessionRepository(new Gson(), Filepath.Unchecked.getRooted(stateDirectory), false);
-        Session session = new Session("Recovered session " + runId, 1_000L, SessionMode.GENERAL);
+        Repository repository = new Repository(new Gson(), Filepath.Unchecked.getRooted(stateDirectory), false);
+        Session session = new Session("Recovered session " + runId, 1_000L, Mode.GENERAL);
         session.addTransaction(
             Tx.of(
                 2_000L,
-                TransactionType.LOOT,
+                Kind.LOOT,
                 Context.LOOT,
                 "Recovered loot",
                 true,
                 Collections.singletonList(SimulationSupport.gain(526, 2L))),
             100, false);
         SimulationSupport.check(repository.save(new WriteIntent(null, repository.generation,
-            repository.revision, new SavedState(session, null, Collections.emptyList()), null)),
+            repository.revision, new Save(session, null, Collections.emptyList()), null)),
             "crash-recovery save must commit on this run's fresh directory");
 
-        SavedState restored = repository.load();
+        Save restored = repository.load();
         SimulationSupport.equal("", repository.recovery, "restored state must load from this run's primary");
         SimulationSupport.check(SimulationSupport.currentSession(restored) != null, "active session should restore");
         SimulationSupport.equal("Recovered session " + runId, SimulationSupport.currentSession(restored).name(),
             "restored session name");
         SimulationSupport.equal(62L, SimulationSupport.currentSession(restored).metrics(3_000L).net, "restored session net");
 
-        Engine engine = SimulationSupport.newEngine(SessionMode.GENERAL);
+        Engine engine = SimulationSupport.newEngine(Mode.GENERAL);
         engine.restore(restored, SafeMath.now());
-        SimulationSupport.equal(PauseReason.RECOVERY, engine.session().pauseReason(),
+        SimulationSupport.equal(Pause.RECOVERY, engine.session().pauseReason(),
             "interrupted active session waits paused for recovery");
     }
 
@@ -277,12 +277,12 @@ public final class GeneralProfitSimulation
 
     private static void sessionHistorySummaries()
     {
-        Session profitable = new Session("Profitable", 0L, SessionMode.GENERAL);
+        Session profitable = new Session("Profitable", 0L, Mode.GENERAL);
         profitable.addTransaction(
             Tx.of(
                 1_000L,
                 1_000L,
-                TransactionType.GAIN,
+                Kind.GAIN,
                 Context.GENERIC,
                 "Historical profit",
                 "General",
@@ -291,12 +291,12 @@ public final class GeneralProfitSimulation
             100, false);
         profitable.close(3_600_000L);
 
-        Session loss = new Session("Loss", 0L, SessionMode.GENERAL);
+        Session loss = new Session("Loss", 0L, Mode.GENERAL);
         loss.addTransaction(
             Tx.of(
                 1_000L,
                 1_000L,
-                TransactionType.CONSUMPTION,
+                Kind.CONSUMPTION,
                 Context.GENERIC,
                 "Historical loss",
                 "General",
@@ -305,12 +305,12 @@ public final class GeneralProfitSimulation
             100, false);
         loss.close(3_600_000L);
 
-        Session current = new Session("Current", 0L, SessionMode.GENERAL);
+        Session current = new Session("Current", 0L, Mode.GENERAL);
         current.addTransaction(
             Tx.of(
                 1_000L,
                 1_000L,
-                TransactionType.GAIN,
+                Kind.GAIN,
                 Context.GENERIC,
                 "Current profit",
                 "General",
@@ -318,8 +318,8 @@ public final class GeneralProfitSimulation
                 Collections.singletonList(SimulationSupport.valuedFlow(20012, "Current", 1L, 600))),
             100, false);
 
-        Engine engine = SimulationSupport.newEngine(SessionMode.GENERAL);
-        engine.restore(new SavedState(current, null, Arrays.asList(profitable, loss)), 3_600_000L);
+        Engine engine = SimulationSupport.newEngine(Mode.GENERAL);
+        engine.restore(new Save(current, null, Arrays.asList(profitable, loss)), 3_600_000L);
 
         SimulationSupport.equal(2, engine.history().size(), "compared session count");
         SimulationSupport.equal(600L, engine.metrics(3_600_000L).net, "current net");
@@ -329,12 +329,12 @@ public final class GeneralProfitSimulation
 
     private static void historyManagement()
     {
-        Session pvm = new Session("Bossing", 0L, SessionMode.GENERAL);
+        Session pvm = new Session("Bossing", 0L, Mode.GENERAL);
         pvm.addTransaction(
             Tx.of(
                 1_000L,
                 1_000L,
-                TransactionType.LOOT,
+                Kind.LOOT,
                 Context.LOOT,
                 "Boss loot",
                 "Bossing",
@@ -343,12 +343,12 @@ public final class GeneralProfitSimulation
             100, false);
         pvm.close(3_600_000L);
 
-        Session skilling = new Session("Fletching", 0L, SessionMode.GENERAL);
+        Session skilling = new Session("Fletching", 0L, Mode.GENERAL);
         skilling.addTransaction(
             Tx.of(
                 1_000L,
                 1_000L,
-                TransactionType.PROCESSING,
+                Kind.PROCESSING,
                 Context.PRODUCTION,
                 "Fletching",
                 "Fletching",
@@ -357,11 +357,11 @@ public final class GeneralProfitSimulation
             100, false);
         skilling.close(3_600_000L);
 
-        Session trading = new Session("Flipping", 0L, SessionMode.GENERAL);
+        Session trading = new Session("Flipping", 0L, Mode.GENERAL);
         Transaction tradeLoss = Tx.of(
             1_000L,
             1_000L,
-            TransactionType.TRADE,
+            Kind.TRADE,
             Context.MARKET,
             "Trade loss",
             "Market",
@@ -370,8 +370,8 @@ public final class GeneralProfitSimulation
         trading.addTransaction(tradeLoss, 100, false);
         trading.close(3_600_000L);
 
-        Engine engine = SimulationSupport.newEngine(SessionMode.GENERAL);
-        engine.restore(new SavedState(null, null, Arrays.asList(pvm, skilling, trading)), 3_600_000L);
+        Engine engine = SimulationSupport.newEngine(Mode.GENERAL);
+        engine.restore(new Save(null, null, Arrays.asList(pvm, skilling, trading)), 3_600_000L);
 
         engine.saved(pvm.id()).rename("Vorkath");
         SimulationSupport.equal("Vorkath", engine.saved(pvm.id()).name(), "renamed history session name");
@@ -396,21 +396,21 @@ public final class GeneralProfitSimulation
     {
         long day = 24L * 60L * 60L * 1000L;
         long now = 100L * day;
-        Session pvm = completedSession("Vorkath", now - day, Context.LOOT, TransactionType.LOOT, 1_000L);
-        Session skilling = completedSession("Fletching", now - 10L * day, Context.PRODUCTION, TransactionType.PROCESSING, 500L);
-        Session trading = completedSession("Flipping", now - 40L * day, Context.MARKET, TransactionType.TRADE, -200L);
+        Session pvm = completedSession("Vorkath", now - day, Context.LOOT, Kind.LOOT, 1_000L);
+        Session skilling = completedSession("Fletching", now - 10L * day, Context.PRODUCTION, Kind.PROCESSING, 500L);
+        Session trading = completedSession("Flipping", now - 40L * day, Context.MARKET, Kind.TRADE, -200L);
 
-        Engine engine = SimulationSupport.newEngine(SessionMode.GENERAL);
-        engine.restore(new SavedState(null, null, Arrays.asList(pvm, skilling, trading)), now);
+        Engine engine = SimulationSupport.newEngine(Mode.GENERAL);
+        engine.restore(new Save(null, null, Arrays.asList(pvm, skilling, trading)), now);
 
         SimulationSupport.equal(3, engine.history().size(), "history retained");
         SimulationSupport.equal("Vorkath", engine.history().get(0).name(), "newest first");
     }
 
     private static Session completedSession(
-        String name, long start, Context context, TransactionType type, long value)
+        String name, long start, Context context, Kind type, long value)
     {
-        Session session = new Session(name, start, SessionMode.GENERAL);
+        Session session = new Session(name, start, Mode.GENERAL);
         long quantity = value < 0L ? -1L : 1L;
         session.addTransaction(Tx.of(
             start + 1_000L, 1_000L, type, context, name, name, true,
@@ -421,12 +421,12 @@ public final class GeneralProfitSimulation
 
     private static void exportGeneralExample()
     {
-        Session session = new Session("General-Simulation", 1_000L, SessionMode.GENERAL);
+        Session session = new Session("General-Simulation", 1_000L, Mode.GENERAL);
         session.recordAction("Goblin");
         session.addTransaction(
             new Transaction(
                 2_000L,
-                TransactionType.LOOT,
+                Kind.LOOT,
                 Context.LOOT,
                 "Loot from Goblin",
                 "Goblin",
@@ -440,7 +440,7 @@ public final class GeneralProfitSimulation
             Tx.of(
                 3_000L,
                 2_000L,
-                TransactionType.CONSUMPTION,
+                Kind.CONSUMPTION,
                 Context.GENERIC,
                 "Supplies consumed",
                 "Goblin",

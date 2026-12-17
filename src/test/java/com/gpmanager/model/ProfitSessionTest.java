@@ -15,8 +15,8 @@ public class ProfitSessionTest
     @Test
     public void undoRestoresPriorCorrectionReasonAcrossSplitAndReload()
     {
-        Session session = new Session("Test", 1_000L, SessionMode.GENERAL);
-        Transaction transaction = Tx.of(1_100L, TransactionType.LOOT, Context.LOOT,
+        Session session = new Session("Test", 1_000L, Mode.GENERAL);
+        Transaction transaction = Tx.of(1_100L, Kind.LOOT, Context.LOOT,
             "Loot", true, Collections.singletonList(new Flow(526, "Bones", 4L, 100, 400L)));
         session.addTransaction(transaction, 100, false);
         assertTrue(FixtureReads.correct(session, transaction.id(), Correction.REVENUE, "First reason"));
@@ -38,8 +38,8 @@ public class ProfitSessionTest
     @Test
     public void undoRestoresTheLatestReasonWhenTheCorrectionEnumWasUnchanged()
     {
-        Session session = new Session("Test", 1_000L, SessionMode.GENERAL);
-        Transaction transaction = Tx.of(1_100L, TransactionType.LOOT, Context.LOOT,
+        Session session = new Session("Test", 1_000L, Mode.GENERAL);
+        Transaction transaction = Tx.of(1_100L, Kind.LOOT, Context.LOOT,
             "Loot", true, Collections.singletonList(new Flow(526, "Bones", 1L, 100, 100L)));
         session.addTransaction(transaction, 100, false);
         assertTrue(FixtureReads.correct(session, transaction.id(), Correction.REVENUE, "A"));
@@ -57,8 +57,8 @@ public class ProfitSessionTest
     @Test
     public void profitTargetDoesNotAlterSessionAccounting()
     {
-        Session session = new Session("General", 0L, SessionMode.AUTO);
-        session.addTransaction(Tx.of(1L, TransactionType.LOOT, Context.LOOT, "loot", true,
+        Session session = new Session("General", 0L, Mode.AUTO);
+        session.addTransaction(Tx.of(1L, Kind.LOOT, Context.LOOT, "loot", true,
             Collections.singletonList(new Flow(995, "Coins", 100, 1, 100))), 10, false);
         long net = session.metrics(2L).net;
         assertTrue(session.setNetTarget(1_000L, 0, 0));
@@ -71,12 +71,12 @@ public class ProfitSessionTest
     public void calculatesRevenueCostsNetAndRate()
     {
         long start = 1_000_000L;
-        Session session = new Session("Bossing", start, SessionMode.GENERAL);
+        Session session = new Session("Bossing", start, Mode.GENERAL);
 
         session.addTransaction(
             Tx.of(
                 start + 1_000L,
-                TransactionType.LOOT,
+                Kind.LOOT,
                 Context.LOOT,
                 "Loot",
                 true,
@@ -85,12 +85,12 @@ public class ProfitSessionTest
 
         Transaction food = Tx.of(
             start + 2_000L,
-            TransactionType.CONSUMPTION,
+            Kind.CONSUMPTION,
             Context.GENERIC,
             "Supplies",
             true,
             Collections.singletonList(new Flow(2, "Food", -2, 100, -200)));
-        food.setAction(ActionKind.EAT);
+        food.setAction(Verb.EAT);
         session.addTransaction(food, 100, false);
 
         Metrics metrics = session.metrics(start + 3_600_000L);
@@ -109,8 +109,8 @@ public class ProfitSessionTest
     @Test
     public void pausedTimeIsExcluded()
     {
-        Session session = new Session("Test", 1_000L, SessionMode.GENERAL);
-        session.pause(2_000L, PauseReason.MANUAL);
+        Session session = new Session("Test", 1_000L, Mode.GENERAL);
+        session.pause(2_000L, Pause.MANUAL);
         session.resume(12_000L);
 
         assertEquals(2_000L, session.elapsed(13_000L));
@@ -119,13 +119,13 @@ public class ProfitSessionTest
     @Test
     public void liveRowsAreNotCapped()
     {
-        Session session = new Session("Test", 0L, SessionMode.GENERAL);
+        Session session = new Session("Test", 0L, Mode.GENERAL);
         for (int index = 0; index < 5; index++)
         {
             session.addTransaction(
                 Tx.of(
                     index,
-                    TransactionType.GAIN,
+                    Kind.GAIN,
                     Context.GENERIC,
                     "",
                     true,
@@ -142,16 +142,16 @@ public class ProfitSessionTest
     @Test
     public void compactionPreservesCorrectedTotalsAcrossReloadAndUndo()
     {
-        Session session = new Session("Long session", 0L, SessionMode.GENERAL);
-        Transaction corrected = Tx.of(1L, TransactionType.UNCERTAIN,
+        Session session = new Session("Long session", 0L, Mode.GENERAL);
+        Transaction corrected = Tx.of(1L, Kind.UNCERTAIN,
             Context.GENERIC, "Review", false,
             Collections.singletonList(new Flow(1, "Loot", 1, 100, 100)));
         session.addTransaction(corrected, 1, false);
         FixtureReads.correct(session, corrected.id(), Correction.REVENUE, "Manual correction");
-        session.addTransaction(Tx.of(3L, TransactionType.CONSUMPTION,
+        session.addTransaction(Tx.of(3L, Kind.CONSUMPTION,
             Context.GENERIC, "Cost", true,
             Collections.singletonList(new Flow(2, "Food", -1, 25, -25))), 1, false);
-        session.addTransaction(Tx.of(4L, TransactionType.TRANSFER,
+        session.addTransaction(Tx.of(4L, Kind.TRANSFER,
             Context.TRANSFER, "Bank", false,
             Collections.singletonList(new Flow(3, "Coins", 1000, 1, 1000))), 1, false);
         session.compactBefore(4L, null);
@@ -171,14 +171,14 @@ public class ProfitSessionTest
     @Test
     public void correctedCostCompactionKeepsEffectiveSessionAmounts()
     {
-        Session session = new Session("Corrected compaction", 0L, SessionMode.GENERAL);
-        Transaction correctedGain = Tx.of(1L, TransactionType.GAIN,
+        Session session = new Session("Corrected compaction", 0L, Mode.GENERAL);
+        Transaction correctedGain = Tx.of(1L, Kind.GAIN,
             Context.GENERIC, "Manual cost", true,
             Collections.singletonList(new Flow(1, "Item", 1, 50, 50L)));
         session.addTransaction(correctedGain, 1, false);
         assertTrue(FixtureReads.correct(session, correctedGain.id(), Correction.COST, "Owner correction"));
         session.compactBefore(2L, null);
-        session.addTransaction(Tx.of(3L, TransactionType.LOOT,
+        session.addTransaction(Tx.of(3L, Kind.LOOT,
             Context.LOOT, "Later gain", true,
             Collections.singletonList(new Flow(2, "Later item", 1, 1, 1L))), 1, false);
 
@@ -206,12 +206,12 @@ public class ProfitSessionTest
     @Test
     public void suppliesLossSplitSurvivesSerializationAndCompaction()
     {
-        Session session = new Session("Costs", 0L, SessionMode.GENERAL);
-        session.addTransaction(cost(TransactionType.CONSUMPTION, "Food", 1, -100L), 1, false);
-        session.addTransaction(cost(TransactionType.TRADE, "GE buy", 2, -200L), 1, false);
-        session.addTransaction(cost(TransactionType.PK_DEATH_LOSS, "Death", 3, -300L), 1, false);
-        session.addTransaction(cost(TransactionType.CONSUMPTION, "Death reclaim", 4, -25L), 1, false);
-        session.addTransaction(cost(TransactionType.CONSUMPTION, "Food", 5, -50L), 1, false);
+        Session session = new Session("Costs", 0L, Mode.GENERAL);
+        session.addTransaction(cost(Kind.CONSUMPTION, "Food", 1, -100L), 1, false);
+        session.addTransaction(cost(Kind.TRADE, "GE buy", 2, -200L), 1, false);
+        session.addTransaction(cost(Kind.PK_DEATH_LOSS, "Death", 3, -300L), 1, false);
+        session.addTransaction(cost(Kind.CONSUMPTION, "Death reclaim", 4, -25L), 1, false);
+        session.addTransaction(cost(Kind.CONSUMPTION, "Food", 5, -50L), 1, false);
         session.compactBefore(5L, null);
         com.google.gson.Gson gson = new com.google.gson.Gson();
         session = gson.fromJson(gson.toJson(session), Session.class);
@@ -234,32 +234,32 @@ public class ProfitSessionTest
         assertTrue(mixed.split);
     }
 
-    private static Transaction cost(TransactionType type, String activity, int itemId, long value)
+    private static Transaction cost(Kind type, String activity, int itemId, long value)
     {
         Transaction transaction = Tx.of(itemId, null, type, Context.GENERIC,
             activity, activity, true,
             Collections.singletonList(new Flow(itemId, activity, -1L,
                 (int) Math.abs(value), value)));
-        if (type == TransactionType.CONSUMPTION && "Food".equals(activity)) transaction.setAction(ActionKind.EAT);
+        if (type == Kind.CONSUMPTION && "Food".equals(activity)) transaction.setAction(Verb.EAT);
         return transaction;
     }
 
     @Test
     public void pausedRatesRemainFrozenAndResumeOnActiveTime()
     {
-        Session session = new Session("Test", 0L, SessionMode.GENERAL);
+        Session session = new Session("Test", 0L, Mode.GENERAL);
         session.addTransaction(
             Tx.of(
                 1_000L,
                 1_000L,
-                TransactionType.GAIN,
+                Kind.GAIN,
                 Context.GENERIC,
                 "",
                 true,
                 Arrays.asList(new Flow(1, "Item", 1, 1_000, 1_000))),
             10, false);
 
-        session.pause(2_000L, PauseReason.MANUAL);
+        session.pause(2_000L, Pause.MANUAL);
         Metrics atPause = session.metrics(2_000L);
         Metrics muchLater = session.metrics(62_000L);
 
@@ -275,10 +275,10 @@ public class ProfitSessionTest
     @Test
     public void manualCorrectionsAreReversibleAndAudited()
     {
-        Session session = new Session("Test", 0L, SessionMode.GENERAL);
+        Session session = new Session("Test", 0L, Mode.GENERAL);
         Transaction transaction = Tx.of(
             1_000L,
-            TransactionType.CONSUMPTION,
+            Kind.CONSUMPTION,
             Context.GENERIC,
             "",
             true,
@@ -301,10 +301,10 @@ public class ProfitSessionTest
     @Test
     public void undoCorrectionPreservesAppliedRecordAndUndoLinkAcrossPersistence()
     {
-        Session session = new Session("Test", 0L, SessionMode.GENERAL);
+        Session session = new Session("Test", 0L, Mode.GENERAL);
         Transaction transaction = Tx.of(
             1_000L,
-            TransactionType.CONSUMPTION,
+            Kind.CONSUMPTION,
             Context.GENERIC,
             "",
             true,
@@ -329,10 +329,10 @@ public class ProfitSessionTest
     @Test
     public void savedSplitRecordStillUndoes()
     {
-        Session session = new Session("Test", 0L, SessionMode.GENERAL);
+        Session session = new Session("Test", 0L, Mode.GENERAL);
         Transaction transaction = Tx.of(
             1_000L,
-            TransactionType.GAIN,
+            Kind.GAIN,
             Context.GENERIC,
             "",
             true,
@@ -352,10 +352,10 @@ public class ProfitSessionTest
     @Test
     public void undoWalksBackToPreviousActiveCorrection()
     {
-        Session session = new Session("Test", 0L, SessionMode.GENERAL);
+        Session session = new Session("Test", 0L, Mode.GENERAL);
         Transaction transaction = Tx.of(
             1_000L,
-            TransactionType.CONSUMPTION,
+            Kind.CONSUMPTION,
             Context.GENERIC,
             "",
             true,
@@ -376,10 +376,10 @@ public class ProfitSessionTest
     @Test
     public void undoKeepsTheRemovedTransaction()
     {
-        Session session = new Session("Test", 0L, SessionMode.GENERAL);
+        Session session = new Session("Test", 0L, Mode.GENERAL);
         Transaction transaction = Tx.of(
             1_000L,
-            TransactionType.LOOT,
+            Kind.LOOT,
             Context.LOOT,
             "Loot",
             true,
@@ -397,10 +397,10 @@ public class ProfitSessionTest
     @Test
     public void latestUndoCanBeRestoredWithoutLosingAuditRecord()
     {
-        Session session = new Session("Test", 0L, SessionMode.GENERAL);
+        Session session = new Session("Test", 0L, Mode.GENERAL);
         Transaction transaction = Tx.of(
             1_000L,
-            TransactionType.LOOT,
+            Kind.LOOT,
             Context.LOOT,
             "Loot",
             true,
@@ -418,12 +418,12 @@ public class ProfitSessionTest
     @Test
     public void undoHistoryIsBoundedAndRestoreAddsTheRemovedTransaction()
     {
-        Session session = new Session("Test", 0L, SessionMode.GENERAL);
+        Session session = new Session("Test", 0L, Mode.GENERAL);
         for (int index = 0; index < 40; index++)
         {
             session.addTransaction(Tx.of(
                 index,
-                TransactionType.LOOT,
+                Kind.LOOT,
                 Context.LOOT,
                 "Loot",
                 true,
@@ -433,12 +433,12 @@ public class ProfitSessionTest
         assertEquals(32, session.undoHistory.size());
 
         Transaction first = Tx.of(
-            50_000L, TransactionType.LOOT, Context.LOOT, "First", true,
+            50_000L, Kind.LOOT, Context.LOOT, "First", true,
             Collections.singletonList(new Flow(50, "First", 1, 10, 10)));
         Transaction second = Tx.of(
-            51_000L, TransactionType.LOOT, Context.LOOT, "Second", true,
+            51_000L, Kind.LOOT, Context.LOOT, "Second", true,
             Collections.singletonList(new Flow(51, "Second", 1, 20, 20)));
-        Session bounded = new Session("Bounded", 0L, SessionMode.GENERAL);
+        Session bounded = new Session("Bounded", 0L, Mode.GENERAL);
         bounded.addTransaction(first, 1, false);
         bounded.undoTransaction();
         bounded.addTransaction(second, 1, false);
@@ -454,10 +454,10 @@ public class ProfitSessionTest
     @Test
     public void pkEncounterGroupsLootAndRecentSupplyCosts()
     {
-        Session session = new Session("PK", 0L, SessionMode.AUTO);
+        Session session = new Session("PK", 0L, Mode.AUTO);
         Transaction supply = Tx.of(
             1_000L,
-            TransactionType.CONSUMPTION,
+            Kind.CONSUMPTION,
             Context.GENERIC,
             "",
             true,
@@ -470,7 +470,7 @@ public class ProfitSessionTest
         Transaction loot = Tx.of(
             2_500L,
             2_500L,
-            TransactionType.PK_LOOT,
+            Kind.PK_LOOT,
             Context.PK_LOOT,
             "PK loot",
             "PKing",
@@ -483,17 +483,17 @@ public class ProfitSessionTest
         assertEquals(0, session.pk().deaths);
         assertEquals("loot less the attached food", 900L, session.bestKill());
         assertEquals("PKing", session.activity());
-        assertEquals(TransactionType.PK_SUPPLY_COST, supply.original());
+        assertEquals(Kind.PK_SUPPLY_COST, supply.original());
     }
 
     @Test
     public void pkFinancialSummaryTracksCorrectionUndoAndReceiptCompaction()
     {
-        Session session = new Session("PK", 0L, SessionMode.AUTO);
-        Transaction food = Tx.of(1_000L, TransactionType.CONSUMPTION,
+        Session session = new Session("PK", 0L, Mode.AUTO);
+        Transaction food = Tx.of(1_000L, Kind.CONSUMPTION,
             Context.GENERIC, "Food", true,
             Collections.singletonList(new Flow(1, "Food", -1L, 100, -100L)));
-        Transaction loot = Tx.of(2_000L, TransactionType.PK_LOOT,
+        Transaction loot = Tx.of(2_000L, Kind.PK_LOOT,
             Context.PK_LOOT, "PK loot", true,
             Collections.singletonList(new Flow(2, "Loot", 1L, 1_000, 1_000L)));
         session.addTransaction(food, 2, false);
@@ -508,9 +508,9 @@ public class ProfitSessionTest
         assertTrue(session.undoEdit());
         assertEquals(900L, session.bestKill());
 
-        Transaction fillerOne = Tx.of(5_000L, TransactionType.ADJUSTMENT,
+        Transaction fillerOne = Tx.of(5_000L, Kind.ADJUSTMENT,
             Context.GENERIC, "", false, Collections.emptyList());
-        Transaction fillerTwo = Tx.of(6_000L, TransactionType.ADJUSTMENT,
+        Transaction fillerTwo = Tx.of(6_000L, Kind.ADJUSTMENT,
             Context.GENERIC, "", false, Collections.emptyList());
         session.addTransaction(fillerOne, 2, false);
         session.addTransaction(fillerTwo, 2, false);
@@ -528,7 +528,7 @@ public class ProfitSessionTest
     @Test
     public void pkStreakIsSignedAndResetsAtEncounterTypeChanges()
     {
-        Session session = new Session("PK streak", 1L, SessionMode.AUTO);
+        Session session = new Session("PK streak", 1L, Mode.AUTO);
         session.addEncounter(true);
         session.addEncounter(true);
         session.addEncounter(false);
@@ -544,8 +544,8 @@ public class ProfitSessionTest
     @Test
     public void closingPausedSessionDoesNotResumeOrAccrueThePausedInterval()
     {
-        Session session = new Session("Paused close", 1L, SessionMode.GENERAL);
-        session.pause(10L, PauseReason.MANUAL);
+        Session session = new Session("Paused close", 1L, Mode.GENERAL);
+        session.pause(10L, Pause.MANUAL);
         session.close(1_000L);
 
         assertTrue(session.paused);

@@ -8,7 +8,7 @@ public class AllRaidLedgerTest {
     RaidHistoryTest f=new RaidHistoryTest();
     Transaction loot(int kind,long qty) {
         var run=f.engine.raids.start(kind,"Observed mode",f.now(),false);
-        var row=f.row(565,qty,100,TransactionType.LOOT);row.flows.get(0).raid=run.id;
+        var row=f.row(565,qty,100,Kind.LOOT);row.flows.get(0).raid=run.id;
         f.engine.raids.received(run.id,f.engine.session(),f.now());return row;
     }
     long net() {var view=f.engine.savedSession("raid:all");return view.view().scope(List.of(view.session)).net;}
@@ -24,8 +24,8 @@ public class AllRaidLedgerTest {
         assertEquals(2,f.engine.savedSession("raid:all").session.transactions().size());
     }
     @Test public void suppliesTradesAndReturnedEquipmentAreNotAdded() {
-        loot(2,10);f.row(2434,-1,200,TransactionType.CONSUMPTION);
-        f.row(4151,1,2000000,TransactionType.TRANSFER);f.row(5503,1,1000,TransactionType.TRADE);
+        loot(2,10);f.row(2434,-1,200,Kind.CONSUMPTION);
+        f.row(4151,1,2000000,Kind.TRANSFER);f.row(5503,1,1000,Kind.TRADE);
         assertEquals(1000,net());assertEquals(1,f.engine.savedSession("raid:all").session.transactions().size());
     }
     @Test public void allViewFollowsLedgerCorrections() {
@@ -44,8 +44,8 @@ public class AllRaidLedgerTest {
     }
     @Test public void allViewIsReadOnlyAndCached() {
         loot(2,10);assertSame(f.engine.savedSession("raid:all"),f.engine.savedSession("raid:all"));
-        var entry=LedgerData.Entry.current().withScope(LedgerData.Scope.HISTORY,"raid:all","All raids");
-        assertTrue(LedgerData.readOnly(f.engine, entry));assertNotNull(LedgerData.capture(f.engine,f.now(),entry));
+        var entry=Ledger.Entry.current().withScope(Ledger.Scope.HISTORY,"raid:all","All raids");
+        assertTrue(Ledger.readOnly(f.engine, entry));assertNotNull(Ledger.capture(f.engine,f.now(),entry));
     }
     @Test public void allViewDoesNotBecomeAnotherCanonicalOrSavedSession() {
         loot(2,10);int before=f.engine.sessions().size();net();

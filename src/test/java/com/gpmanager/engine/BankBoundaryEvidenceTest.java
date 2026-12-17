@@ -59,14 +59,14 @@ public class BankBoundaryEvidenceTest
             deltas.forEach((id, quantity) -> {
                 long unit = PRICES.getOrDefault(id, 10L);
                 flows.add(new Flow(id, NAMES.get(id), quantity, unit,
-                        quantity * unit, id == 995 ? PriceSource.FACE_VALUE : PriceSource.GRAND_EXCHANGE));
+                        quantity * unit, id == 995 ? Quote.FACE_VALUE : Quote.GRAND_EXCHANGE));
             });
             return flows;
         }, new TransactionClassifier(), CONFIG);
         e.ensureSession(now);
         e.setBaseline(held(logs, air));
-        e.session().addTransaction(Tx.of(now, TransactionType.GAIN, Context.GENERIC, "Initial loot", true,
-            List.of(new Flow(LOGS, "Logs", logs, 10, logs * 10, PriceSource.GRAND_EXCHANGE))), 2_000, false);
+        e.session().addTransaction(Tx.of(now, Kind.GAIN, Context.GENERIC, "Initial loot", true,
+            List.of(new Flow(LOGS, "Logs", logs, 10, logs * 10, Quote.GRAND_EXCHANGE))), 2_000, false);
         Client client = (Client) Proxy.newProxyInstance(Client.class.getClassLoader(), new Class<?>[] {Client.class},
             (proxy, method, args) ->
             {
@@ -91,7 +91,7 @@ public class BankBoundaryEvidenceTest
         GpManagerPluginProbe.set(plugin, "client", client);
         GpManagerPluginProbe.set(plugin, "targets", GpManagerPluginProbe.tracker(client, e, CONFIG));
         GpManagerPluginProbe.set(plugin, "charges", new ChargeIntake(client, null, CONFIG, e, null));
-        GpManagerPluginProbe.set(plugin, "containers", new SnapshotFactory(client, null));
+        GpManagerPluginProbe.set(plugin, "containers", new Snapshots(client, null));
     }
 
     private static Object zero(Class<?> type)
@@ -262,8 +262,8 @@ public class BankBoundaryEvidenceTest
     {
         start(0, 0);
         e.setBaseline(new Snapshot(Map.of(BOLTS, 7L)));
-        e.session().addTransaction(Tx.of(now, TransactionType.GAIN, Context.GENERIC, "Initial bolts", true,
-                List.of(new Flow(BOLTS, "Iron bolts", 7, 10, 70, PriceSource.GRAND_EXCHANGE))), 2_000, false);
+        e.session().addTransaction(Tx.of(now, Kind.GAIN, Context.GENERIC, "Initial bolts", true,
+                List.of(new Flow(BOLTS, "Iron bolts", 7, 10, 70, Quote.GRAND_EXCHANGE))), 2_000, false);
         dropClick(BOLTS);
         inventory(InventoryID.INV);
         for (int i = 0; i < 4; i++)
@@ -287,8 +287,8 @@ public class BankBoundaryEvidenceTest
     {
         start(0, 0);
         e.setBaseline(new Snapshot(Map.of(BOLTS, 7L)));
-        e.session().addTransaction(Tx.of(now, TransactionType.GAIN, Context.GENERIC, "Initial bolts", true,
-                List.of(new Flow(BOLTS, "Iron bolts", 7, 10, 70, PriceSource.GRAND_EXCHANGE))), 2_000, false);
+        e.session().addTransaction(Tx.of(now, Kind.GAIN, Context.GENERIC, "Initial bolts", true,
+                List.of(new Flow(BOLTS, "Iron bolts", 7, 10, 70, Quote.GRAND_EXCHANGE))), 2_000, false);
         dropClick(BOLTS);
         inventory(InventoryID.INV);
         for (int i = 0; i < 4; i++)
@@ -310,8 +310,8 @@ public class BankBoundaryEvidenceTest
     {
         start(0, 0);
         e.setBaseline(new Snapshot(Map.of(BOLTS, 7L)));
-        e.session().addTransaction(Tx.of(now, TransactionType.GAIN, Context.GENERIC, "Initial bolts", true,
-                List.of(new Flow(BOLTS, "Iron bolts", 7, 10, 70, PriceSource.GRAND_EXCHANGE))), 2_000, false);
+        e.session().addTransaction(Tx.of(now, Kind.GAIN, Context.GENERIC, "Initial bolts", true,
+                List.of(new Flow(BOLTS, "Iron bolts", 7, 10, 70, Quote.GRAND_EXCHANGE))), 2_000, false);
         dropClick(BOLTS);
         inventory(InventoryID.INV);
         for (int i = 0; i < 4; i++)
@@ -478,8 +478,8 @@ public class BankBoundaryEvidenceTest
     @Test public void completedFletchingKeepsItsSourceBeforeBanking() throws Exception {
         start(3, 0);
         e.setBaseline(new Snapshot(Map.of(LOGS, 3L, 1515, 27L)));
-        e.session().addTransaction(Tx.of(now, TransactionType.GAIN, Context.GENERIC, "Initial logs", true,
-                List.of(new Flow(1515, "Yew logs", 27, 94, 2538, PriceSource.GRAND_EXCHANGE))), 2_000, false);
+        e.session().addTransaction(Tx.of(now, Kind.GAIN, Context.GENERIC, "Initial logs", true,
+                List.of(new Flow(1515, "Yew logs", 27, 94, 2538, Quote.GRAND_EXCHANGE))), 2_000, false);
         e.markContext(Context.PRODUCTION, 6, "Fletching");
         inventory(InventoryID.INV);
         var crafted = new Snapshot(Map.of(LOGS, 3L, 66, 27L));
@@ -492,7 +492,7 @@ public class BankBoundaryEvidenceTest
         assertMoney(4_215, 6_753, 2_538);
         assertEquals(1, published.size());
         Transaction row = published.get(0);
-        assertEquals(TransactionType.PROCESSING, row.type());
+        assertEquals(Kind.PROCESSING, row.type());
         assertEquals(Context.PRODUCTION, row.context());
         assertEquals("Fletching", row.note());
         assertEquals(27, row.quantity(66, true));
@@ -503,9 +503,9 @@ public class BankBoundaryEvidenceTest
     @Test public void confirmedFoodBeforeBankingKeepsItsCost() throws Exception {
         start(3, 0);
         e.setBaseline(new Snapshot(Map.of(LOGS, 3L, 13441, 1L)));
-        e.session().addTransaction(Tx.of(now, TransactionType.GAIN, Context.GENERIC, "Initial food", true,
-                List.of(new Flow(13441, "Anglerfish", 1, 1459, 1459, PriceSource.GRAND_EXCHANGE))), 2_000, false);
-        e.noteConsume(13441, 6, false, ActionKind.EAT, null);
+        e.session().addTransaction(Tx.of(now, Kind.GAIN, Context.GENERIC, "Initial food", true,
+                List.of(new Flow(13441, "Anglerfish", 1, 1459, 1459, Quote.GRAND_EXCHANGE))), 2_000, false);
+        e.noteConsume(13441, 6, false, Verb.EAT, null);
         inventory(InventoryID.INV);
         tick(3, 0);
         bank(0, 0);
@@ -513,8 +513,8 @@ public class BankBoundaryEvidenceTest
         assertMoney(30, 1_489, 1_459);
         assertEquals(1, published.size());
         Transaction row = published.get(0);
-        assertEquals(TransactionType.CONSUMPTION, row.type());
-        assertEquals(ActionKind.EAT, row.action());
+        assertEquals(Kind.CONSUMPTION, row.type());
+        assertEquals(Verb.EAT, row.action());
         assertEquals(-1_459, row.net());
         assertEquals(1_459, row.flows().get(0).unitPrice);
     }
@@ -544,7 +544,7 @@ public class BankBoundaryEvidenceTest
         assertMoney(20, 40, 20);
         assertEquals(-20, dropped().net());
         assertEquals(1, e.session().transactions().stream()
-                .filter(row -> row.type() == TransactionType.TRANSFER && row.quantity(LOGS, false) == 2).count());
+                .filter(row -> row.type() == Kind.TRANSFER && row.quantity(LOGS, false) == 2).count());
         closeAndPickUp(0, 2);
         assertMoney(40, 40, 0);
         assertKnown(LOGS, 4, 40);
@@ -554,8 +554,8 @@ public class BankBoundaryEvidenceTest
         start(3, 0);
         // Physical stock: 3 coins and one token, projected as 1,003 accounting coins.
         e.setBaseline(new Snapshot(Map.of(LOGS, 3L, 995, 1_003L)));
-        e.session().addTransaction(Tx.of(now, TransactionType.GAIN, Context.GENERIC, "Initial cash", true,
-                List.of(new Flow(995, "Coins", 1_003, 1, 1_003, PriceSource.FACE_VALUE))), 2_000, false);
+        e.session().addTransaction(Tx.of(now, Kind.GAIN, Context.GENERIC, "Initial cash", true,
+                List.of(new Flow(995, "Coins", 1_003, 1, 1_003, Quote.FACE_VALUE))), 2_000, false);
         e.noteDrop(995, 6);
         inventory(InventoryID.INV);
         bankItems(Map.of());
@@ -649,7 +649,7 @@ public class BankBoundaryEvidenceTest
         var rows = e.session().transactions();
         assertEquals(2, rows.size());
         Transaction row = rows.get(1);
-        assertEquals(TransactionType.TRANSFER, row.type());
+        assertEquals(Kind.TRANSFER, row.type());
         assertEquals(false, row.counts());
         assertMoney(0, 0, 0);
     }
@@ -669,7 +669,7 @@ public class BankBoundaryEvidenceTest
         var rows = e.session().transactions();
         assertEquals(2, rows.size());
         Transaction row = rows.get(1);
-        assertEquals(TransactionType.TRANSFER, row.type());
+        assertEquals(Kind.TRANSFER, row.type());
         assertEquals(false, row.counts());
         assertMoney(0, 0, 0);
     }
@@ -701,8 +701,8 @@ public class BankBoundaryEvidenceTest
     {
         start(3, 0);
         e.setBaseline(carried(3, 7));
-        e.session().addTransaction(Tx.of(now, TransactionType.GAIN, Context.GENERIC, "Initial bolts", true,
-                List.of(new Flow(BOLTS, "Iron bolts", 7, 10, 70, PriceSource.GRAND_EXCHANGE))), 2_000, false);
+        e.session().addTransaction(Tx.of(now, Kind.GAIN, Context.GENERIC, "Initial bolts", true,
+                List.of(new Flow(BOLTS, "Iron bolts", 7, 10, 70, Quote.GRAND_EXCHANGE))), 2_000, false);
     }
 
     private static Snapshot carried(long logs, long bolts)

@@ -19,11 +19,11 @@ public class ZulrahScaleChargeTest
     @Test
     public void bothCheckShapesReadAsScales()
     {
-        ChargeCheck helm = ChargeCheck.parse("Scales: <col=007f00>11,000 (100.0%)</col>");
+        Charges helm = Charges.parse("Scales: <col=007f00>11,000 (100.0%)</col>");
         assertNotNull(helm);
         assertTrue(helm.supported);
         assertEquals(Long.valueOf(11_000L), helm.counts.get(ItemID.SNAKEBOSS_SCALE));
-        assertEquals(Long.valueOf(4_200L), ChargeCheck.parse("Scales: 4,200").counts.get(ItemID.SNAKEBOSS_SCALE));
+        assertEquals(Long.valueOf(4_200L), Charges.parse("Scales: 4,200").counts.get(ItemID.SNAKEBOSS_SCALE));
     }
 
     @Test
@@ -31,20 +31,20 @@ public class ZulrahScaleChargeTest
     {
         Engine engine = HudBuilderTest.engine();
         ChargeIntake intake = new ChargeIntake(client(), null, HudBuilderTest.config(true), engine, null);
-        intake.startCheck(ChargeCheck.ChargedItem.SERPENTINE_HELM, "worn:helm", 10, 2);
+        intake.startCheck(Charges.Charge.SERPENTINE_HELM, "worn:helm", 10, 2);
         assertTrue(intake.observeCheck("Scales: 11,000 (100.0%)", 1_000L));
         MeasuredChargeReadTracker.Baseline read = engine.checks.baseline.get("worn:helm");
         assertNotNull("a Check of the helm is kept for that helm", read);
-        assertEquals(ChargeCheck.ChargedItem.SERPENTINE_HELM, read.getRead().variant);
+        assertEquals(Charges.Charge.SERPENTINE_HELM, read.getRead().variant);
     }
 
     @Test
     public void scalesUsedOnTheStaffOrHelmAreALoad()
     {
-        assertTrue(ChargeCheck.isLoadComponent(ChargeCheck.ChargedItem.TOXIC_STAFF, ItemID.SNAKEBOSS_SCALE, "Zulrah's scales"));
-        assertTrue(ChargeCheck.isLoadComponent(ChargeCheck.ChargedItem.SERPENTINE_HELM, ItemID.SNAKEBOSS_SCALE, "Zulrah's scales"));
-        assertEquals(ChargeCheck.ChargedItem.SERPENTINE_HELM, ChargeCheck.supportedForName("Tanzanite helm"));
-        assertEquals(ChargeCheck.ChargedItem.TOXIC_STAFF, ChargeCheck.supported(ItemID.TOXIC_SOTD_CHARGED));
+        assertTrue(Charges.isLoadComponent(Charges.Charge.TOXIC_STAFF, ItemID.SNAKEBOSS_SCALE, "Zulrah's scales"));
+        assertTrue(Charges.isLoadComponent(Charges.Charge.SERPENTINE_HELM, ItemID.SNAKEBOSS_SCALE, "Zulrah's scales"));
+        assertEquals(Charges.Charge.SERPENTINE_HELM, Charges.supportedForName("Tanzanite helm"));
+        assertEquals(Charges.Charge.TOXIC_STAFF, Charges.supported(ItemID.TOXIC_SOTD_CHARGED));
     }
 
     private static Client client()

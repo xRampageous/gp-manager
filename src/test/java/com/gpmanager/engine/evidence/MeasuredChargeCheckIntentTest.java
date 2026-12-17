@@ -1,11 +1,11 @@
 package com.gpmanager;
+import static net.runelite.api.EquipmentInventorySlot.*;
 
 import java.lang.reflect.Proxy;
 import java.util.List;
 import java.util.function.LongSupplier;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
-import net.runelite.api.EquipmentInventorySlot;
 import net.runelite.api.Item;
 import net.runelite.api.ItemContainer;
 import net.runelite.api.MenuAction;
@@ -61,7 +61,7 @@ public final class MeasuredChargeCheckIntentTest
     private static final class ChargeChat
     {
         final Engine engine = ReviewFixesTest.engine();
-        final Client client = wornClient(EquipmentInventorySlot.WEAPON.getSlotIdx(), ItemID.SCYTHE_OF_VITUR, 100);
+        final Client client = wornClient(WEAPON.getSlotIdx(), ItemID.SCYTHE_OF_VITUR, 100);
         final ChargeIntake charges = new ChargeIntake(client, null, ReviewFixesTest.CONFIG, engine, null);
         final GpManagerPlugin plugin = new GpManagerPlugin()
         {
@@ -75,12 +75,12 @@ public final class MeasuredChargeCheckIntentTest
             plugin.client = client;
             plugin.config = ReviewFixesTest.CONFIG;
             plugin.charges = charges;
-            assertTrue(charges.startCheck(ChargeCheck.ChargedItem.SCYTHE, "slot", 100, 2));
+            assertTrue(charges.startCheck(Charges.Charge.SCYTHE, "slot", 100, 2));
             assertTrue(charges.observeCheck(read, ReviewFixesTest.T0));
-            engine.bookEstimatedCharge("slot", "Scythe of Vitur", ActionKind.SUPPLIES,
-                List.of(new Flow(ItemID.BLOODRUNE, "Blood rune", -2L, 100, -200L, PriceSource.GRAND_EXCHANGE)),
+            engine.bookEstimatedCharge("slot", "Scythe of Vitur", Verb.SUPPLIES,
+                List.of(new Flow(ItemID.BLOODRUNE, "Blood rune", -2L, 100, -200L, Quote.GRAND_EXCHANGE)),
                 ReviewFixesTest.T0 + 1L);
-            assertTrue(charges.startCheck(ChargeCheck.ChargedItem.SCYTHE, "slot", 100, 2));
+            assertTrue(charges.startCheck(Charges.Charge.SCYTHE, "slot", 100, 2));
         }
 
         void chat(ChatMessageType type, String text)
@@ -104,8 +104,8 @@ public final class MeasuredChargeCheckIntentTest
     public void exactChatReadConsumesOnlyItsFreshMenuTargetOnce()
     {
         ChargeIntake intent = new ChargeIntake(null, null, ReviewFixesTest.CONFIG, ReviewFixesTest.engine(), null);
-        assertTrue(intent.startCheck(ChargeCheck.ChargedItem.TRIDENT_SEAS, "inventory:3:11907", 100, 2));
-        ChargeCheck read = ChargeCheck.parse(
+        assertTrue(intent.startCheck(Charges.Charge.TRIDENT_SEAS, "inventory:3:11907", 100, 2));
+        Charges read = Charges.parse(
             "Your Trident of the seas has 1,234 charges.");
 
         assertEquals("inventory:3:11907", intent.resolveCheck(read, 101));
@@ -116,16 +116,16 @@ public final class MeasuredChargeCheckIntentTest
     public void wrongVariantMissingTargetAndExpiredTargetFailClosed()
     {
         ChargeIntake intent = new ChargeIntake(null, null, ReviewFixesTest.CONFIG, ReviewFixesTest.engine(), null);
-        assertTrue(intent.startCheck(ChargeCheck.ChargedItem.TRIDENT_SEAS, "inventory:3", 100, 2));
-        assertNull(intent.resolveCheck(ChargeCheck.parse(
+        assertTrue(intent.startCheck(Charges.Charge.TRIDENT_SEAS, "inventory:3", 100, 2));
+        assertNull(intent.resolveCheck(Charges.parse(
             "Your Trident of the swamp has 1 charge."), 101));
 
-        assertTrue(intent.startCheck(ChargeCheck.ChargedItem.TRIDENT_SEAS, "inventory:3", 100, 2));
-        assertNull(intent.resolveCheck(ChargeCheck.parse(
+        assertTrue(intent.startCheck(Charges.Charge.TRIDENT_SEAS, "inventory:3", 100, 2));
+        assertNull(intent.resolveCheck(Charges.parse(
             "Your Trident of the seas has 1 charge."), 103));
 
-        assertFalse(intent.startCheck(ChargeCheck.ChargedItem.TRIDENT_SEAS, " ", 100, 2));
-        assertNull(intent.resolveCheck(ChargeCheck.parse(
+        assertFalse(intent.startCheck(Charges.Charge.TRIDENT_SEAS, " ", 100, 2));
+        assertNull(intent.resolveCheck(Charges.parse(
             "Your Trident of the seas has 1 charge."), 101));
     }
 
@@ -134,13 +134,13 @@ public final class MeasuredChargeCheckIntentTest
     {
         Engine engine = ReviewFixesTest.engine();
         ChargeIntake intent = new ChargeIntake(
-            wornClient(EquipmentInventorySlot.SHIELD.getSlotIdx(), ItemID.CRYSTAL_SHIELD, 100),
+            wornClient(SHIELD.getSlotIdx(), ItemID.CRYSTAL_SHIELD, 100),
             null, ReviewFixesTest.CONFIG, engine, null);
         intent.armCheck(wornCheckClick(ItemID.CRYSTAL_SHIELD), "check", "Crystal shield");
         assertNull(
             "a committed-load piece has no Check comparison",
             intent.resolveCheck(
-                ChargeCheck.parse("Your crystal shield has 2,470 charges remaining."), 101));
+                Charges.parse("Your crystal shield has 2,470 charges remaining."), 101));
         assertTrue(
             "the Check read is consumed",
             intent.observeCheck("Your crystal shield has 2,470 charges remaining.", 1_000L));
@@ -153,15 +153,15 @@ public final class MeasuredChargeCheckIntentTest
     public void aWornWeaponCheckKeepsTheEstimateIdentity()
     {
         ChargeIntake intent = new ChargeIntake(
-            wornClient(EquipmentInventorySlot.WEAPON.getSlotIdx(), ItemID.SCYTHE_OF_VITUR, 100),
+            wornClient(WEAPON.getSlotIdx(), ItemID.SCYTHE_OF_VITUR, 100),
             null, ReviewFixesTest.CONFIG, ReviewFixesTest.engine(), null);
         intent.armCheck(
             wornCheckClick(ItemID.SCYTHE_OF_VITUR, "Scythe of Vitur"), "check", "Scythe of Vitur");
         assertEquals(
             "the worn check reconciles against the hit estimates",
-            ChargeIntake.wornIdentity(ChargeCheck.ChargedItem.SCYTHE, ItemID.SCYTHE_OF_VITUR),
+            ChargeIntake.wornIdentity(Charges.Charge.SCYTHE, ItemID.SCYTHE_OF_VITUR),
             intent.resolveCheck(
-                ChargeCheck.parse("Your Scythe of Vitur has 1,315 charges remaining."), 101));
+                Charges.parse("Your Scythe of Vitur has 1,315 charges remaining."), 101));
     }
 
     private static Client wornClient(int slotIndex, int itemId, int tick)

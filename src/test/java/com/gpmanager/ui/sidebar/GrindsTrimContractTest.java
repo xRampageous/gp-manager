@@ -10,12 +10,12 @@ import static org.junit.Assert.*;
  */
 public class GrindsTrimContractTest {
     private static Transaction booked(long at, String name, int itemId, long quantity, int unitPrice, long value) {
-        return new Transaction(at, TransactionType.GAIN, Context.GENERIC, "", "Vorkath", true,
+        return new Transaction(at, Kind.GAIN, Context.GENERIC, "", "Vorkath", true,
                 Collections.singletonList(new Flow(itemId, name, quantity, unitPrice, value)), Confidence.LIKELY, "test", null);
     }
 
-    static SidebarPanel panel(Engine engine) throws Exception {
-        var panel = onEdt(() -> new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null));
+    static Sidebar panel(Engine engine) throws Exception {
+        var panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
         return panel;
     }
 
@@ -26,7 +26,7 @@ public class GrindsTrimContractTest {
         engine.session().addTransaction(booked(now - 15L * 60_000L, "Dragon bones", 536, 1, 200_000, 200_000L), 2_000, false);
         String runId = engine.session().id();
         engine.finishCustom(now);
-        SidebarPanel panel = panel(engine);
+        Sidebar panel = panel(engine);
         onEdt(() -> {
             panel.shell.show(Shell.GRINDS);
             panel.refreshNow();
@@ -46,7 +46,7 @@ public class GrindsTrimContractTest {
         engine.startCustom("Vorkath", now - 20L * 60_000L);
         engine.session().addTransaction(booked(now - 15L * 60_000L, "Dragon bones", 536, 1, 200_000, 200_000L), 2_000, false);
         engine.session().setNetTarget(5_000_000L, 0, 0);
-        SidebarPanel panel = panel(engine);
+        Sidebar panel = panel(engine);
         onEdt(() -> {
             panel.shell.show(Shell.GRINDS);
             panel.refreshNow();
@@ -61,7 +61,7 @@ public class GrindsTrimContractTest {
         combined.session().addTransaction(booked(at - 15L * 60_000L, "Dragon bones", 536, 1, 200_000, 200_000L), 2_000, false);
         combined.session().setNetTarget(5_000_000L, 0, 0);
         combined.session().setTimeTarget(3L * 3_600_000L, at);
-        SidebarPanel second = panel(combined);
+        Sidebar second = panel(combined);
         onEdt(() -> {
             second.shell.show(Shell.GRINDS);
             second.refreshNow();
@@ -72,8 +72,8 @@ public class GrindsTrimContractTest {
         });
     }
 
-    static javax.swing.JComponent header(SidebarPanel panel) {
-        GrindsData.Activity activity = panel.plans.data.activities.stream()
+    static javax.swing.JComponent header(Sidebar panel) {
+        Grinds.Activity activity = panel.plans.data.activities.stream()
             .filter(a -> SidebarPanelProbe.currentRun(a) != null && SidebarPanelProbe.currentRun(a).live
                 && !"free".equals(a.id))
             .findFirst().orElseThrow();
@@ -88,7 +88,7 @@ public class GrindsTrimContractTest {
         engine.session().addTransaction(booked(now + 1_000L, "Dragon bones", 536, 1, 1_000_000, 1_000_000L), 2_000, false);
         String runId = engine.session().id();
         engine.finishCustom(now + 3_600_000L);
-        SidebarPanel panel = panel(engine);
+        Sidebar panel = panel(engine);
         onEdt(() -> {
             panel.shell.show(Shell.GRINDS);
             panel.refreshNow();
@@ -113,7 +113,7 @@ public class GrindsTrimContractTest {
         TargetFreshStartTest.coins(free, at - 60_000L, 1_000L);
         assertTrue(free.startFreePlayOver(at - 30_000L));
         String oldId = old.id();
-        SidebarPanel first = panel(engine), second = panel(free);
+        Sidebar first = panel(engine), second = panel(free);
         onEdt(() -> {
             first.shell.show(Shell.GRINDS);
             first.refreshNow();
@@ -138,11 +138,11 @@ public class GrindsTrimContractTest {
         engine.session().addTransaction(booked(now + 1_000L, "Dragon bones", 536, 1, 1_000_000, 1_000_000L), 2_000, false);
         String runId = engine.session().id();
         engine.finishCustom(now + 3_600_000L);
-        SidebarPanel panel = panel(engine);
+        Sidebar panel = panel(engine);
         onEdt(() -> {
             panel.shell.show(Shell.GRINDS);
             panel.refreshNow();
-            GrindsData.Activity activity = SidebarPanelProbe.activity(panel.plans.data, engine.plans(false).get(0).id());
+            Grinds.Activity activity = SidebarPanelProbe.activity(panel.plans.data, engine.plans(false).get(0).id());
             assertEquals("the section menu carries every definition action",
                     java.util.List.of("Start", "Edit…", "★ Favourite", "Delete…"),
                     panel.plans.activityMenu(activity).stream().map(menu -> menu.label)

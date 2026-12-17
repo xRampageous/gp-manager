@@ -36,7 +36,7 @@ public class PickupWithRoutineSpendTest
         Transaction settled = settleFrom(POUCH, 2L, 995, 60L, POUCH, 0L);
         assertNotNull(settled);
         assertEquals("the coins count as income, not an uncounted Review",
-            TransactionType.GAIN, settled.type());
+            Kind.GAIN, settled.type());
         assertTrue(settled.counts());
     }
 
@@ -45,13 +45,13 @@ public class PickupWithRoutineSpendTest
     {
         Transaction settled = settleFrom(808, 10L, 562, 50L, 808, 9L);
         assertNotNull(settled);
-        assertEquals(TransactionType.GAIN, settled.type());
+        assertEquals(Kind.GAIN, settled.type());
         assertTrue("counted, never an uncounted Review", settled.counts());
         assertEquals("the pickup owns only the runes", 50L * 90L, settled.net());
         assertEquals("session Net still subtracts the dart", 50L * 90L - 4L,
             lastEngine.metrics(T0 + 3_000L).net);
         Transaction shot = lastEngine.session().transactions().stream()
-            .filter(row -> row.action() == ActionKind.FIRE).findFirst().orElseThrow(AssertionError::new);
+            .filter(row -> row.action() == Verb.FIRE).findFirst().orElseThrow(AssertionError::new);
         assertEquals(4L, shot.costs());
         assertEquals(CostKind.SUPPLIES, CostKind.of(shot, shot.flows().get(0)));
     }
@@ -61,7 +61,7 @@ public class PickupWithRoutineSpendTest
     {
         Transaction settled = settleFrom(385, 3L, 562, 50L, 385, 2L);
         assertNotNull(settled);
-        assertEquals("food is not a routine combat spend", TransactionType.UNCERTAIN, settled.type());
+        assertEquals("food is not a routine combat spend", Kind.UNCERTAIN, settled.type());
     }
 
     /** Baseline {first: firstQty}, then {gainId: gainQty, first: firstAfter}. */
@@ -104,7 +104,7 @@ public class PickupWithRoutineSpendTest
             {
                 int unit = delta.getKey() == 562 ? 90 : delta.getKey() == 808 ? 4 : 900;
                 flows.add(new Flow(delta.getKey(), NAMES.get(delta.getKey()), delta.getValue(), unit,
-                    delta.getValue() * unit, PriceSource.GRAND_EXCHANGE));
+                    delta.getValue() * unit, Quote.GRAND_EXCHANGE));
             }
             return flows;
         }, new TransactionClassifier(), config);

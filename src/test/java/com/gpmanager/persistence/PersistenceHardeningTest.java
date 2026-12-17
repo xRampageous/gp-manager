@@ -42,9 +42,9 @@ public class PersistenceHardeningTest
     @Rule
     public TemporaryFolder temporary = new TemporaryFolder();
 
-    private static SavedState state(String name, long revision)
+    private static Save state(String name, long revision)
     {
-        SavedState s = new SavedState(new Session(name, 1_000L, SessionMode.GENERAL), null, Collections.emptyList());
+        Save s = new Save(new Session(name, 1_000L, Mode.GENERAL), null, Collections.emptyList());
         s.setRevision(revision);
         return s;
     }
@@ -53,7 +53,7 @@ public class PersistenceHardeningTest
     public void oneCrashCopyHoldsThePreviousSaveAndRecoversIt() throws Exception
     {
         Path dir = temporary.newFolder("rotation").toPath();
-        SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(dir), false);
+        Repository repository = new Repository(new Gson(), FilepathTestSupport.root(dir), false);
         for (int i = 1; i <= 6; i++)
         {
             assertTrue(PersistenceProbe.save(repository, state("Save " + i, 0L)));
@@ -62,12 +62,12 @@ public class PersistenceHardeningTest
         Path backup = dir.resolve("sessions.backup.json");
         assertTrue(Files.exists(backup));
         assertFalse(Files.exists(dir.resolve("sessions.backup.json.1")));
-        assertEquals("Save 5", FixtureReads.currentSession(new Gson().fromJson(Files.readString(backup), SavedState.class)).name());
+        assertEquals("Save 5", FixtureReads.currentSession(new Gson().fromJson(Files.readString(backup), Save.class)).name());
 
         // A damaged primary loads from the crash copy and says so.
         Files.writeString(dir.resolve("sessions.json"), "{not json", StandardCharsets.UTF_8);
-        SessionRepository reopened = new SessionRepository(new Gson(), FilepathTestSupport.root(dir), false);
-        SavedState loaded = reopened.load();
+        Repository reopened = new Repository(new Gson(), FilepathTestSupport.root(dir), false);
+        Save loaded = reopened.load();
         assertEquals("Save 5", FixtureReads.currentSession(loaded).name());
         assertEquals("sessions.backup.json", reopened.recovery);
 
@@ -81,7 +81,7 @@ public class PersistenceHardeningTest
     public void resetDropsRotatedBackupsSoClearedDataCannotReturn() throws Exception
     {
         Path dir = temporary.newFolder("reset").toPath();
-        SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(dir), false);
+        Repository repository = new Repository(new Gson(), FilepathTestSupport.root(dir), false);
         for (int i = 1; i <= 5; i++)
         {
             assertTrue(PersistenceProbe.save(repository, state("Before " + i, 0L)));
@@ -91,7 +91,7 @@ public class PersistenceHardeningTest
         // Even with primary and backup gone, nothing older than the reset can come back.
         Files.deleteIfExists(dir.resolve("sessions.json"));
         Files.deleteIfExists(dir.resolve("sessions.backup.json"));
-        SavedState loaded = new SessionRepository(new Gson(), FilepathTestSupport.root(dir), false).load();
+        Save loaded = new Repository(new Gson(), FilepathTestSupport.root(dir), false).load();
         assertTrue(loaded == null || FixtureReads.currentSession(loaded) == null || !FixtureReads.currentSession(loaded).name().startsWith("Before"));
     }
 
@@ -105,15 +105,15 @@ public class PersistenceHardeningTest
         history(engine, "Vorkath", now - DAY, 30 * 60_000L, 40L);
         Gson gson = new Gson();
         JsonObject json = new JsonParser().parse(gson.toJson(engine.savedState())).getAsJsonObject();
-        assertEquals(SavedState.CURRENT_SCHEMA_VERSION, json.get("schemaVersion").getAsInt());
+        assertEquals(Save.CURRENT_SCHEMA_VERSION, json.get("schemaVersion").getAsInt());
         json.addProperty("futureTopLevel", "dropped");
         JsonArray history = json.getAsJsonArray("history");
         JsonObject session = history.get(0).getAsJsonObject();
         session.addProperty("futureSessionField", 1);
         session.getAsJsonArray("transactions").get(0).getAsJsonObject().addProperty("futureReceiptField", 42);
 
-        SavedState loaded = gson.fromJson(json, SavedState.class);
-        assertFalse((loaded.schemaVersion > SavedState.CURRENT_SCHEMA_VERSION));
+        Save loaded = gson.fromJson(json, Save.class);
+        assertFalse((loaded.schemaVersion > Save.CURRENT_SCHEMA_VERSION));
         assertTrue(loaded.isSupportedSchema());
         Engine second = engine();
         second.restore(loaded, now);
@@ -124,15 +124,15 @@ public class PersistenceHardeningTest
         assertFalse(out.contains("futureSessionField"));
         assertFalse(out.contains("futureReceiptField"));
 
-        json.addProperty("schemaVersion", SavedState.CURRENT_SCHEMA_VERSION + 1);
-        SavedState newer = gson.fromJson(json, SavedState.class);
-        assertTrue((newer.schemaVersion > SavedState.CURRENT_SCHEMA_VERSION));
+        json.addProperty("schemaVersion", Save.CURRENT_SCHEMA_VERSION + 1);
+        Save newer = gson.fromJson(json, Save.class);
+        assertTrue((newer.schemaVersion > Save.CURRENT_SCHEMA_VERSION));
 
         JsonObject preRelease = new JsonParser().parse(gson.toJson(engine.savedState())).getAsJsonObject();
         preRelease.addProperty("schemaVersion", 23);
-        SavedState preReleaseState = gson.fromJson(preRelease, SavedState.class);
+        Save preReleaseState = gson.fromJson(preRelease, Save.class);
         assertFalse("a pre-release shape is read-only", preReleaseState.isSupportedSchema());
-        assertFalse((preReleaseState.schemaVersion > SavedState.CURRENT_SCHEMA_VERSION));
+        assertFalse((preReleaseState.schemaVersion > Save.CURRENT_SCHEMA_VERSION));
     }
 
     @Test
@@ -141,14 +141,14 @@ public class PersistenceHardeningTest
         // An older primary is never read or rewritten: it is moved aside unchanged and the
         // profile starts fresh on the current schema.
         Path directory = temporary.newFolder().toPath();
-        SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), false);
-        SavedState version101 = state("Schema 101", 1L);
+        Repository repository = new Repository(new Gson(), FilepathTestSupport.root(directory), false);
+        Save version101 = state("Schema 101", 1L);
         version101.setSchemaVersion(101);
         Path primary = FilepathTestSupport.path(repository.dataDir().joinSegment("sessions.json"));
         String original = new Gson().toJson(version101);
         Files.writeString(primary, original, StandardCharsets.UTF_8);
 
-        SavedState loaded = repository.load();
+        Save loaded = repository.load();
         assertTrue(loaded.isSupportedSchema());
         assertNull(FixtureReads.currentSession(loaded));
         Path kept;
@@ -175,7 +175,7 @@ public class PersistenceHardeningTest
         CountDownLatch inSave = new CountDownLatch(1);
         CountDownLatch readDone = new CountDownLatch(1);
         AtomicBoolean readDuringSave = new AtomicBoolean();
-        SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(dir), false)
+        Repository repository = new Repository(new Gson(), FilepathTestSupport.root(dir), false)
         {
             @Override
             public synchronized boolean save(WriteIntent intent)
@@ -198,7 +198,7 @@ public class PersistenceHardeningTest
         writer.start();
         try
         {
-            SavedState detached = engine.savedState();
+            Save detached = engine.savedState();
             writer.submit(new WriteIntent(null,
                 repository.generation, repository.revision, detached, null));
             assertTrue("the save started", inSave.await(5L, TimeUnit.SECONDS));
@@ -206,7 +206,7 @@ public class PersistenceHardeningTest
             readDone.countDown();
             assertTrue(writer.flush(Duration.ofSeconds(10)));
             assertTrue("an engine read finished while the save was in flight", readDuringSave.get());
-            assertEquals(SaveStatus.State.OK, writer.status().state);
+            assertEquals(Status.State.OK, writer.status().state);
         }
         finally
         {
@@ -261,13 +261,13 @@ public class PersistenceHardeningTest
                     }
                 }
 
-                SavedState degraded = gson.fromJson(json, SavedState.class);
+                Save degraded = gson.fromJson(json, Save.class);
                 Engine target = engine();
                 target.restore(degraded, now);
                 invariants(target, now, sessions);
                 // Whatever came out restores again without loss of the invariants.
                 Engine again = engine();
-                again.restore(gson.fromJson(gson.toJson(target.savedState()), SavedState.class), now);
+                again.restore(gson.fromJson(gson.toJson(target.savedState()), Save.class), now);
                 invariants(again, now, sessions);
                 assertEquals(target.history().size(), again.history().size());
             }
@@ -348,7 +348,7 @@ public class PersistenceHardeningTest
                 int id = delta.getKey();
                 int price = id == LOGS ? 48 : 800;
                 flows.add(new Flow(id, id == LOGS ? "Willow logs" : "Shark", delta.getValue(), price,
-                    delta.getValue() * price, PriceSource.GRAND_EXCHANGE));
+                    delta.getValue() * price, Quote.GRAND_EXCHANGE));
             }
             return flows;
         }, new TransactionClassifier(), config);

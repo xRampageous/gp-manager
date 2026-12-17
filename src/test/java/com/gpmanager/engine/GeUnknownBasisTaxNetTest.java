@@ -1,6 +1,6 @@
 package com.gpmanager;
 
-import com.gpmanager.GpManagerConfig.Retention;
+import com.gpmanager.GpManagerConfig.Keep;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -66,7 +66,7 @@ public class GeUnknownBasisTaxNetTest
         Transaction settlement = market.transaction(row.settlementId);
         assertNotNull(settlement);
         assertTrue("one counted MARKET settlement", settlement.counts());
-        assertEquals(TransactionType.TRADE, settlement.type());
+        assertEquals(Kind.TRADE, settlement.type());
         assertEquals(Correction.AUTO, settlement.correction());
         assertEquals("automatic Net is exactly -accepted tax", -676L, settlement.net());
         assertEquals(-33_804L, flow(settlement, VIAL));
@@ -152,7 +152,7 @@ public class GeUnknownBasisTaxNetTest
         Session session = market.engine.session();
 
         // Retention folds the older ordinary row and keeps the Market settlement's detail.
-        Transaction evicted = Tx.of(settlement.timestamp - 1L, TransactionType.LOOT, Context.LOOT,
+        Transaction evicted = Tx.of(settlement.timestamp - 1L, Kind.LOOT, Context.LOOT,
             "evicted", true, Collections.singletonList(new Flow(995, "Coins", 0L, 1, 0L)));
         session.addTransaction(evicted, 1, false);
         assertEquals(1, session.compactBefore(settlement.timestamp, null));
@@ -160,7 +160,7 @@ public class GeUnknownBasisTaxNetTest
         assertNotNull("a settlement keeps its detail at retention",
             session.lookup(settlement.id()));
 
-        Transaction overdue = Tx.of(settlement.timestamp - 2L, TransactionType.LOOT, Context.LOOT,
+        Transaction overdue = Tx.of(settlement.timestamp - 2L, Kind.LOOT, Context.LOOT,
             "overdue", true, Collections.singletonList(new Flow(995, "Coins", 3L, 1, 3L)));
         session.addTransaction(overdue, 10, false);
         assertEquals(1, FixtureReads.compactOlderThan(market.engine, 1,
@@ -171,9 +171,9 @@ public class GeUnknownBasisTaxNetTest
         Metrics metrics = session.metrics(market.now + 1_000L);
         Accounting.MarketFold fold = Accounting.marketFold(session.transactions());
         assertEquals("only the ordinary 3 gp is a visible gain", 3L,
-            LiveSnapshot.visibleGains(metrics, fold));
+            Live.visibleGains(metrics, fold));
         assertEquals("no part of the sale is an ordinary cost", 0L,
-            LiveSnapshot.visibleCosts(metrics, fold));
+            Live.visibleCosts(metrics, fold));
         assertEquals("the sale stays whole in Market", -676L, fold.net());
     }
 
@@ -206,10 +206,10 @@ public class GeUnknownBasisTaxNetTest
         // The 804fa72 shape: an uncounted unknown-basis sale with the item flow at the frozen
         // reference (4 x 8,536) and the same observed Received cash.
         Transaction before = new Transaction(market.now - 1_000L,
-            TransactionType.TRADE, Context.MARKET, "Grand Exchange", "Market", false,
+            Kind.TRADE, Context.MARKET, "Grand Exchange", "Market", false,
             java.util.Arrays.asList(
-                new Flow(VIAL, name(VIAL), -4L, 8_536, -34_144L, PriceSource.GRAND_EXCHANGE),
-                new Flow(COINS, "Coins", 33_128L, 1, 33_128L, PriceSource.FACE_VALUE)),
+                new Flow(VIAL, name(VIAL), -4L, 8_536, -34_144L, Quote.GRAND_EXCHANGE),
+                new Flow(COINS, "Coins", 33_128L, 1, 33_128L, Quote.FACE_VALUE)),
             Confidence.CONFIRMED, "", null);
 
         assertEquals("804fa72 REVENUE preview", 33_128L + 34_144L, FixtureReads.netUnder(before, Correction.REVENUE));
@@ -334,12 +334,12 @@ public class GeUnknownBasisTaxNetTest
         Market market = new Market();
         market.prices.put(VIAL, 8_536L);
         // A pre-6A.1B legacy settlement kept its own -99502 tax flow; it stays exactly as booked.
-        market.engine.session().addTransaction(new Transaction(market.now - 10_000L, TransactionType.TRADE, Context.MARKET, "Grand Exchange", "Market", true,
+        market.engine.session().addTransaction(new Transaction(market.now - 10_000L, Kind.TRADE, Context.MARKET, "Grand Exchange", "Market", true,
             java.util.Arrays.asList(
-                new Flow(CHAOS, "Chaos rune", -1_000L, 100, -1_000L, PriceSource.GRAND_EXCHANGE),
-                new Flow(COINS, "Coins", 980L, 1, 980L, PriceSource.FACE_VALUE),
+                new Flow(CHAOS, "Chaos rune", -1_000L, 100, -1_000L, Quote.GRAND_EXCHANGE),
+                new Flow(COINS, "Coins", 980L, 1, 980L, Quote.FACE_VALUE),
                 new Flow(-99502, "GE sell tax", -20L, 1, -20L,
-                    PriceSource.FACE_VALUE)),
+                    Quote.FACE_VALUE)),
             Confidence.CONFIRMED, "legacy booking", null), 500, false);
         long legacyNet = -1_000L + 980L - 20L;
 
@@ -404,7 +404,7 @@ public class GeUnknownBasisTaxNetTest
         String settlementId = market.row(VIAL).settlementId;
         int transactions = market.transactions().size();
 
-        SavedState state = market.engine.savedState();
+        Save state = market.engine.savedState();
         Market restored = new Market();
         restored.prices.put(VIAL, 8_536L);
         restored.engine.restore(state, market.now + 1_000L);
@@ -451,10 +451,10 @@ public class GeUnknownBasisTaxNetTest
     private static void gain(Engine engine, int item, long quantity, long value, long at)
     {
         engine.session().addTransaction(new Transaction(at,
-            TransactionType.GAIN, Context.GENERIC, "", "Loot", true,
+            Kind.GAIN, Context.GENERIC, "", "Loot", true,
             Collections.singletonList(new Flow(item, name(item), quantity,
                 (int) (quantity > 0L ? value / quantity : 0L), value,
-                PriceSource.GRAND_EXCHANGE)),
+                Quote.GRAND_EXCHANGE)),
             Confidence.CONFIRMED, "", null), 500, false);
     }
 
@@ -474,7 +474,7 @@ public class GeUnknownBasisTaxNetTest
     private static final class Market
     {
         final Engine engine;
-        final OfferSlots ledger = new OfferSlots();
+        final Slots ledger = new Slots();
         final Map<Integer, Long> prices = new HashMap<>();
         final Map<Integer, Long> inventory = new HashMap<>();
         long now = T0;
@@ -488,8 +488,8 @@ public class GeUnknownBasisTaxNetTest
                 {
                     int id = delta.getKey();
                     long unit = id == COINS ? 1L : prices.getOrDefault(id, 0L);
-                    PriceSource source = id == COINS ? PriceSource.FACE_VALUE
-                        : unit > 0L ? PriceSource.GRAND_EXCHANGE : PriceSource.UNPRICED;
+                    Quote source = id == COINS ? Quote.FACE_VALUE
+                        : unit > 0L ? Quote.GRAND_EXCHANGE : Quote.UNPRICED;
                     flows.add(new Flow(id, id == COINS ? "Coins" : name(id), delta.getValue(),
                         (int) unit, delta.getValue() * unit, source));
                 }
@@ -497,9 +497,9 @@ public class GeUnknownBasisTaxNetTest
             }, new TransactionClassifier(), new GpManagerConfig()
             {
                 @Override
-                public Retention receiptRetentionDays()
+                public Keep receiptRetentionDays()
                 {
-                    return Retention.DAYS_365;
+                    return Keep.DAYS_365;
                 }
             });
             engine.startCustom("Trading", now);
@@ -531,8 +531,8 @@ public class GeUnknownBasisTaxNetTest
             int price, int spent)
         {
             now += 5_000L;
-            OfferSlots.Transition transition = ledger.observe(
-                new OfferSlots.Slot(slot, state, item, total, traded, price, spent))
+            Slots.Transition transition = ledger.observe(
+                new Slots.Slot(slot, state, item, total, traded, price, spent))
                 .orElse(null);
             if (transition != null)
             {

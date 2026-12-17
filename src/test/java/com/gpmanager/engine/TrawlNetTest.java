@@ -93,7 +93,7 @@ public class TrawlNetTest
                     default: return null;
                 }
             });
-            plugin.containers = new SnapshotFactory(plugin.client, null);
+            plugin.containers = new Snapshots(plugin.client, null);
             plugin.targets = GpManagerPluginProbe.tracker(plugin.client, engine, plugin.config);
             plugin.charges = new ChargeIntake(plugin.client, null, plugin.config, engine, null);
             plugin.activity = new ActivityDetector(plugin.config, engine);
@@ -170,7 +170,7 @@ public class TrawlNetTest
         f.chat("You empty the net into the cargo hold, but there was not enough space in there to do so entirely.");
         f.ticks(3);
         assertEquals("they were already counted, whatever the hold took", 500, f.income());
-        assertTrue(f.rows().stream().allMatch(row -> row.type() == TransactionType.GAIN && row.counts()));
+        assertTrue(f.rows().stream().allMatch(row -> row.type() == Kind.GAIN && row.counts()));
     }
 
     @Test public void fishTakenIntoThePackOnlyMove()
@@ -186,7 +186,7 @@ public class TrawlNetTest
         f.ticks(3);
         assertEquals("three haddock, counted once when caught", 300, f.income());
         assertTrue("never a Grand Exchange collection: " + f.rows(),
-            f.rows().stream().noneMatch(row -> row.type() == TransactionType.TRADE));
+            f.rows().stream().noneMatch(row -> row.type() == Kind.TRADE));
     }
 
     @Test public void raisedNetsAndOrdinaryFishingAreNotTrawlCatches()
@@ -295,7 +295,7 @@ public class TrawlNetTest
         f.plugin.onVarbitChanged(off);
         assertTrue("disembarking discards uncollected fish", f.plugin.net.isEmpty());
 
-        f.plugin.offers = new OfferSlots();
+        f.plugin.offers = new Slots();
         f.chat("You catch a haddock!");
         net.runelite.api.events.GameStateChanged out = new net.runelite.api.events.GameStateChanged();
         out.setGameState(GameState.LOGIN_SCREEN);
@@ -433,7 +433,7 @@ public class TrawlNetTest
     @Test public void aCatchDuringManualPauseIsNotBookedLaterOnCollection()
     {
         Fixture f = new Fixture();
-        f.engine.session().pause(T0, PauseReason.MANUAL);
+        f.engine.session().pause(T0, Pause.MANUAL);
         f.chat("You catch a haddock!");
         f.ticks(3);
         assertEquals(0, f.income());

@@ -25,9 +25,9 @@ public class ReviewSortOrderTest
         for (Transaction transaction : Arrays.asList(zebra, olderApple, banana, newerApple))
             engine.session().addTransaction(transaction, 2_000, false);
 
-        LedgerData data = LedgerData.capture(engine, T0 + 10_000L,
-            new LedgerData.Entry(LedgerData.Scope.CURRENT_GRIND, null, null,
-                LedgerData.CostView.ALL, "", null, null, null, null));
+        Ledger data = Ledger.capture(engine, T0 + 10_000L,
+            new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null,
+                Ledger.CostView.ALL, "", null, null, null, null));
         LedgerPage page = onEdt(() ->
         {
             LedgerPage created = new LedgerPage(new NoopActions(), id -> null);
@@ -46,10 +46,10 @@ public class ReviewSortOrderTest
     private static Transaction uncertain(String item, String second, long at)
     {
         java.util.List<Flow> flows = new java.util.ArrayList<>();
-        flows.add(new Flow(item.hashCode(), item, 1L, 0, 0L, PriceSource.UNPRICED));
+        flows.add(new Flow(item.hashCode(), item, 1L, 0, 0L, Quote.UNPRICED));
         // A second item proves only the first names the sort key.
-        if (second != null) flows.add(new Flow(second.hashCode(), second, 1L, 0, 0L, PriceSource.UNPRICED));
-        return new Transaction(at, TransactionType.UNCERTAIN, Context.GENERIC,
+        if (second != null) flows.add(new Flow(second.hashCode(), second, 1L, 0, 0L, Quote.UNPRICED));
+        return new Transaction(at, Kind.UNCERTAIN, Context.GENERIC,
             "Uncertain item change", "Testing", false, flows,
             Confidence.UNCERTAIN, "why", null);
     }
@@ -71,12 +71,12 @@ public class ReviewSortOrderTest
     private static final class NoopActions implements LedgerPage.Actions
     {
         @Override public void openScopeMenu(javax.swing.JComponent anchor) { }
-        @Override public void costViewChanged(LedgerData.CostView view) { }
+        @Override public void costViewChanged(Ledger.CostView view) { }
         @Override public void searchChanged(String text) { }
-        @Override public LedgerData.CorrectionPreview preview(String id, Correction correction) { return null; }
+        @Override public Ledger.CorrectionPreview preview(String id, Correction correction) { return null; }
         @Override public LedgerPage.CorrectionOutcome correct(String id, Correction correction, long previewRevision)
         { return LedgerPage.CorrectionOutcome.REFUSED; }
-        @Override public void split(String id, java.util.function.BiConsumer<long[], LedgerData.CorrectionPreview> previewed) { }
+        @Override public void split(String id, java.util.function.BiConsumer<long[], Ledger.CorrectionPreview> previewed) { }
         @Override public void undoEdit() { }
         @Override public void refresh() { }
     }

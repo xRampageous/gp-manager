@@ -27,7 +27,7 @@ public class SyntheticLongSessionPerfTest
     public void syntheticSaveWorkloadRecordsDurationAndGrowth() throws Exception
     {
         Path root = folder.newFolder("profit-manager").toPath();
-        SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(root), false);
+        Repository repository = new Repository(new Gson(), FilepathTestSupport.root(root), false);
         long t0 = 1_700_000_000_000L;
         final int transactions = 2_000;
 
@@ -36,19 +36,19 @@ public class SyntheticLongSessionPerfTest
         int committed = 0;
         for (int round = 0; round < 8; round++)
         {
-            Session session = new Session("General-" + round, t0, SessionMode.AUTO);
+            Session session = new Session("General-" + round, t0, Mode.AUTO);
             for (int i = 0; i < transactions; i++)
             {
                 session.addTransaction(Tx.of(
                     t0 + i * 1_000L,
-                    TransactionType.GAIN,
+                    Kind.GAIN,
                     Context.GENERIC,
                     "Skilling",
                     true,
                     Collections.singletonList(new Flow(1511, "Logs", 1L, 39, 39L))), transactions, false);
             }
             assertEquals("Measure retained records, not only compacted totals", transactions, session.transactions().size());
-            SavedState state = new SavedState(session, null, Collections.emptyList());
+            Save state = new Save(session, null, Collections.emptyList());
             state.setRevision(round + 1L);
             if (PersistenceProbe.save(repository, state) || PersistenceProbe.replaceStateDetailed(repository, state).isCommitted())
             {

@@ -26,7 +26,7 @@ public class HistoryCorrectionControllerC4Test
     public void theControllerCorrectsTheFinishedRunsSession() throws Exception
     {
         Fixture fixture = new Fixture();
-        LedgerData.CorrectionPreview preview = onEdt(() -> fixture.controller.preview(fixture.bones.id(),
+        Ledger.CorrectionPreview preview = onEdt(() -> fixture.controller.preview(fixture.bones.id(),
             Correction.IGNORE));
         assertNotNull(preview);
         assertTrue(preview.revision == fixture.engine.revision());
@@ -45,7 +45,7 @@ public class HistoryCorrectionControllerC4Test
     {
         Fixture fixture = new Fixture();
         long[] pending = new long[3];
-        LedgerData.CorrectionPreview[] previewed = new LedgerData.CorrectionPreview[1];
+        Ledger.CorrectionPreview[] previewed = new Ledger.CorrectionPreview[1];
         onEdt(() ->
         {
             fixture.controller.split(fixture.bones.id(), (split, preview) ->
@@ -74,7 +74,7 @@ public class HistoryCorrectionControllerC4Test
     private static final class Fixture
     {
         final Spy engine = new Spy();
-        final SidebarPanel panel;
+        final Sidebar panel;
         final LedgerController controller;
         final Transaction bones;
         final String id;
@@ -82,14 +82,14 @@ public class HistoryCorrectionControllerC4Test
         Fixture() throws Exception
         {
             engine.startCustom("Vorkath", NOW);
-            bones = new Transaction(NOW + 1_000L, TransactionType.LOOT, Context.LOOT, "", "Vorkath", true,
+            bones = new Transaction(NOW + 1_000L, Kind.LOOT, Context.LOOT, "", "Vorkath", true,
                 Collections.singletonList(new Flow(536, "Dragon bones", 2L, 1_000, 2_000L,
-                    PriceSource.GRAND_EXCHANGE)), Confidence.CONFIRMED, "fixture", null);
+                    Quote.GRAND_EXCHANGE)), Confidence.CONFIRMED, "fixture", null);
             engine.session().addTransaction(bones, 2_000, false);
             id = engine.session().id();
             engine.finishCustom(NOW + 2_000L);
-            panel = onEdt(() -> new SidebarPanel(engine, new GpManagerConfig() {}, null, null, null));
-            panel.scope = new LedgerData.Entry(LedgerData.Scope.HISTORY, id, "Vorkath");
+            panel = onEdt(() -> new Sidebar(engine, new GpManagerConfig() {}, null, null, null));
+            panel.scope = new Ledger.Entry(Ledger.Scope.HISTORY, id, "Vorkath");
             controller = new LedgerController(panel);
         }
     }

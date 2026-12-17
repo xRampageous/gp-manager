@@ -46,6 +46,110 @@ public class GameDataTablesTest
         assertFalse(Engine.cannonball(ItemID.ASCENSION_BOLTS));
     }
 
+    @Test
+    public void sailingBlowpipeStatesPairChargedToEmptyInOrder() throws ReflectiveOperationException
+    {
+        int[][] expected = {
+            {ItemID.CAMPHOR_BLOWPIPE, ItemID.CAMPHOR_BLOWPIPE_EMPTY},
+            {ItemID.IRONWOOD_BLOWPIPE, ItemID.IRONWOOD_BLOWPIPE_EMPTY},
+            {ItemID.ROSEWOOD_BLOWPIPE, ItemID.ROSEWOOD_BLOWPIPE_EMPTY}};
+        List<String[]> rows = GameData.rows("item_states");
+        int previous = -1;
+        for (int[] pair : expected)
+        {
+            int found = -1;
+            for (int i = 0; i < rows.size(); i++)
+            {
+                String[] row = rows.get(i);
+                if (row.length == 3 && Integer.parseInt(row[0]) == pair[0])
+                {
+                    found = i;
+                    assertEquals(pair[0] + " -> " + pair[1], pair[1], Integer.parseInt(row[1]));
+                    String[] names = row[2].split("=");
+                    assertEquals(2, names.length);
+                    assertEquals(pair[0], ItemID.class.getField(names[0]).getInt(null));
+                    assertEquals(pair[1], ItemID.class.getField(names[1]).getInt(null));
+                }
+            }
+            assertTrue("sailing blowpipe row for " + pair[0], found > previous);
+            previous = found;
+        }
+    }
+
+    @Test
+    public void stuffedFishStatesPairStuffedToUnstuffedInOrder() throws ReflectiveOperationException
+    {
+        int[][] expected = {
+            {ItemID.POH_TROPHYDROP_BASS_STUFFED, ItemID.POH_TROPHYDROP_BASS},
+            {ItemID.POH_TROPHYDROP_SWORDFISH_STUFFED, ItemID.POH_TROPHYDROP_SWORDFISH},
+            {ItemID.POH_TROPHYDROP_HARPOONFISH_STUFFED, ItemID.POH_TROPHYDROP_HARPOONFISH},
+            {ItemID.POH_TROPHYDROP_SHARK_STUFFED, ItemID.POH_TROPHYDROP_SHARK},
+            {ItemID.POH_TROPHYDROP_GIANT_KRILL_STUFFED, ItemID.POH_TROPHYDROP_GIANT_KRILL},
+            {ItemID.POH_TROPHYDROP_HADDOCK_STUFFED, ItemID.POH_TROPHYDROP_HADDOCK},
+            {ItemID.POH_TROPHYDROP_YELLOWFIN_STUFFED, ItemID.POH_TROPHYDROP_YELLOWFIN},
+            {ItemID.POH_TROPHYDROP_HALIBUT_STUFFED, ItemID.POH_TROPHYDROP_HALIBUT},
+            {ItemID.POH_TROPHYDROP_BLUEFIN_STUFFED, ItemID.POH_TROPHYDROP_BLUEFIN},
+            {ItemID.POH_TROPHYDROP_MARLIN_STUFFED, ItemID.POH_TROPHYDROP_MARLIN}};
+        List<String[]> rows = GameData.rows("item_states");
+        int previous = -1;
+        for (int[] pair : expected)
+        {
+            int found = -1;
+            for (int i = 0; i < rows.size(); i++)
+            {
+                String[] row = rows.get(i);
+                if (row.length == 3 && Integer.parseInt(row[0]) == pair[0])
+                {
+                    found = i;
+                    assertEquals(pair[0] + " -> " + pair[1], pair[1], Integer.parseInt(row[1]));
+                    String[] names = row[2].split("=");
+                    assertEquals(2, names.length);
+                    assertEquals(pair[0], ItemID.class.getField(names[0]).getInt(null));
+                    assertEquals(pair[1], ItemID.class.getField(names[1]).getInt(null));
+                }
+            }
+            assertTrue("stuffed fish row for " + pair[0], found > previous);
+            previous = found;
+        }
+    }
+
+    @Test
+    public void stuffedCombatTrophyStatesPairStuffedToUnstuffedInOrder() throws ReflectiveOperationException
+    {
+        int[][] expected = {
+            {ItemID.POH_TROPHYDROP_CRAWLINGHAND_STUFFED, ItemID.POH_TROPHYDROP_CRAWLINGHAND},
+            {ItemID.POH_TROPHYDROP_COCKATRICE_STUFFED, ItemID.POH_TROPHYDROP_COCKATRICE},
+            {ItemID.POH_TROPHYDROP_BASILISK_STUFFED, ItemID.POH_TROPHYDROP_BASILISK},
+            {ItemID.POH_TROPHYDROP_KURASK_STUFFED, ItemID.POH_TROPHYDROP_KURASK},
+            {ItemID.POH_TROPHYDROP_ABYSSALDEMON_STUFFED, ItemID.POH_TROPHYDROP_ABYSSALDEMON},
+            {ItemID.POH_TROPHYDROP_KBD_STUFFED, ItemID.POH_TROPHYDROP_KBD},
+            {ItemID.POH_TROPHYDROP_KALPHITEQUEEN_STUFFED, ItemID.POH_TROPHYDROP_KALPHITEQUEEN},
+            {ItemID.POH_PITYDROP_KALPHITEQUEEN_STUFFED, ItemID.POH_PITYDROP_KALPHITEQUEEN},
+            {ItemID.VORKATH_HEAD_STUFFED, ItemID.VORKATH_HEAD},
+            {ItemID.POH_ALCHEMICAL_HYDRA_HEAD_STUFFED, ItemID.POH_ALCHEMICAL_HYDRA_HEAD}};
+        List<String[]> rows = GameData.rows("item_states");
+        int previous = -1;
+        for (int[] pair : expected)
+        {
+            int found = -1;
+            for (int i = 0; i < rows.size(); i++)
+            {
+                String[] row = rows.get(i);
+                if (row.length == 3 && Integer.parseInt(row[0]) == pair[0])
+                {
+                    found = i;
+                    assertEquals(pair[0] + " -> " + pair[1], pair[1], Integer.parseInt(row[1]));
+                    String[] names = row[2].split("=");
+                    assertEquals(2, names.length);
+                    assertEquals(pair[0], ItemID.class.getField(names[0]).getInt(null));
+                    assertEquals(pair[1], ItemID.class.getField(names[1]).getInt(null));
+                }
+            }
+            assertTrue("stuffed combat trophy row for " + pair[0], found > previous);
+            previous = found;
+        }
+    }
+
     static final Set<Integer> GE_TAX_EXEMPT = new HashSet<>(Arrays.asList(
         ItemID.OSRS_BOND, ItemID.BOUGHT_OSRS_BOND, ItemID.OSRS_BOND_UNTRADEABLE,
         ItemID.BRONZE_ARROW, ItemID.IRON_ARROW, ItemID.STEEL_ARROW, ItemID.BRONZE_DART, ItemID.IRON_DART,
@@ -187,7 +291,7 @@ public class GameDataTablesTest
 
     static final List<String> REWARD_SOURCES = Arrays.asList(
         "chambers of xeric", "theatre of blood", "tombs of amascut", "fractured archive", "barrows", "gauntlet", "tempoross",
-        "wintertodt", "fishing trawler", "drift net", "colosseum", "lunar chest",
+        "wintertodt", "fishing trawler", "drift net", "colosseum", "doom of mokhaiotl", "lunar chest",
         "loot chest", "wilderness loot", "clue", "casket", "reward", "bounty hunter", "crates", "bird house",
         "birdhouse", "herbiboar", "giants' foundry", "giants foundry");
 
@@ -197,7 +301,7 @@ public class GameDataTablesTest
         assertEquals(Map.of("bronze dart", ItemID.BRONZE_DART, "iron dart", ItemID.IRON_DART,
             "steel dart", ItemID.STEEL_DART, "mithril dart", ItemID.MITHRIL_DART,
             "adamant dart", ItemID.ADAMANT_DART, "rune dart", ItemID.RUNE_DART,
-            "amethyst dart", ItemID.AMETHYST_DART, "dragon dart", ItemID.DRAGON_DART), ChargeCheck.DARTS);
+            "amethyst dart", ItemID.AMETHYST_DART, "dragon dart", ItemID.DRAGON_DART), Charges.DARTS);
     }
 
     @Test
@@ -235,7 +339,7 @@ public class GameDataTablesTest
         Map<Integer, String> expected = agilityCourses();
         for (int region = -1; region < MAX_ID; region++)
         {
-            assertEquals("region " + region, expected.get(region), AgilityCourses.courseName(region));
+            assertEquals("region " + region, expected.get(region), Courses.courseName(region));
         }
     }
 
@@ -244,9 +348,9 @@ public class GameDataTablesTest
     {
         for (int region = -1; region < MAX_ID; region++)
         {
-            assertEquals("lms " + region, LMS_REGIONS.contains(region), MinigameHints.lmsRegion(region));
+            assertEquals("lms " + region, LMS_REGIONS.contains(region), Minigames.lmsRegion(region));
             assertEquals("neutral " + region, NEUTRAL_ZONE_REGIONS.contains(region),
-                MinigameHints.isNeutralZoneRegion(region));
+                Minigames.isNeutralZoneRegion(region));
         }
     }
 
@@ -412,10 +516,10 @@ public class GameDataTablesTest
             net.runelite.api.WorldType.NOSAVE_MODE);
         for(var type:net.runelite.api.WorldType.values())
             assertEquals(type.name(),special.contains(type),ActionSignals.rule("special-world",type.name()));
-        assertEquals(Valuation.Economy.UNKNOWN,Valuation.economyFor(null));
-        assertEquals(Valuation.Economy.UNKNOWN,Valuation.economyFor(java.util.Arrays.asList(null,net.runelite.api.WorldType.DEADMAN)));
-        assertEquals(Valuation.Economy.UNSUPPORTED_SPECIAL,Valuation.economyFor(java.util.Arrays.asList(net.runelite.api.WorldType.DEADMAN,null)));
-        assertEquals(Valuation.Economy.UNKNOWN,Valuation.economyFor(java.util.Arrays.asList(net.runelite.api.WorldType.HARDCORE_MAIN,null)));
+        assertEquals(Prices.Economy.UNKNOWN,Prices.economyFor(null));
+        assertEquals(Prices.Economy.UNKNOWN,Prices.economyFor(java.util.Arrays.asList(null,net.runelite.api.WorldType.DEADMAN)));
+        assertEquals(Prices.Economy.UNSUPPORTED_SPECIAL,Prices.economyFor(java.util.Arrays.asList(net.runelite.api.WorldType.DEADMAN,null)));
+        assertEquals(Prices.Economy.UNKNOWN,Prices.economyFor(java.util.Arrays.asList(net.runelite.api.WorldType.HARDCORE_MAIN,null)));
     }
 
     @Test public void bondQuoteUsesTheNativeAcceptAndRightHandChildIds() {
@@ -473,26 +577,26 @@ public class GameDataTablesTest
     {
         assertEquals(Set.of("drink", "eat", "~bury", "~scatter", "offer", "cast", "break", "chat eat", "chat drink",
             "chat offer", "supplies", "vessel", "rune", "claim", "mlm-loot", "ingredient", "food", "ate-food",
-            "inedible", "partial"), ActionReader.RULES.keySet());
+            "inedible", "partial"), Verbs.RULES.keySet());
         List<String> loaded = new ArrayList<>();
         for (String[] row : GameData.rows("action_rules"))
         {
             assertEquals(3, row.length);
-            if (!row[2].isEmpty()) loaded.add(row[0] + "|" + ActionKind.valueOf(row[2]).name());
+            if (!row[2].isEmpty()) loaded.add(row[0] + "|" + Verb.valueOf(row[2]).name());
         }
         assertEquals(Arrays.asList("drink|DRINK", "eat|EAT", "~bury|BURY", "~scatter|SCATTER", "offer|OFFER",
             "cast|CAST", "break|CAST", "chat eat|EAT", "chat drink|DRINK", "chat offer|OFFER"), loaded);
         // A chat confirmation names its own verb ("You eat the chicken."), so a bite that lands
         // after the menu clicks lapse still books Ate, not a bare Used (owner 2026-10-12).
-        assertEquals(ActionKind.EAT, ActionReader.verbOf("You eat the chicken."));
-        assertEquals(ActionKind.DRINK, ActionReader.verbOf("You drink the prayer potion."));
-        assertEquals(ActionKind.BURY, ActionReader.verbOf("You bury the bones."));
-        assertEquals(ActionKind.OFFER, ActionReader.verbOf("You offer the bones."));
-        assertTrue(ActionReader.isClaim("Soft clay pack"));
-        assertTrue(ActionReader.isClaim("Bag full of gems"));
-        assertFalse(ActionReader.isClaim("Soft clay"));
-        assertFalse(ActionReader.isClaim("Gem bag"));
-        assertFalse(ActionReader.isClaim("Soft clay backpack"));
+        assertEquals(Verb.EAT, Verbs.verbOf("You eat the chicken."));
+        assertEquals(Verb.DRINK, Verbs.verbOf("You drink the prayer potion."));
+        assertEquals(Verb.BURY, Verbs.verbOf("You bury the bones."));
+        assertEquals(Verb.OFFER, Verbs.verbOf("You offer the bones."));
+        assertTrue(Verbs.isClaim("Soft clay pack"));
+        assertTrue(Verbs.isClaim("Bag full of gems"));
+        assertFalse(Verbs.isClaim("Soft clay"));
+        assertFalse(Verbs.isClaim("Gem bag"));
+        assertFalse(Verbs.isClaim("Soft clay backpack"));
         assertEquals(GameData.msg("light-tend"), GameData.pattern("light-tend").pattern());
         assertEquals(GameData.msg("pizza-pie"), GameData.pattern("pizza-pie").pattern());
         assertEquals(".*(pizza|cake|pie).*", GameData.pattern("pizza-cake-pie").pattern());
@@ -503,7 +607,7 @@ public class GameDataTablesTest
         List<String[]> rows = GameData.cached("neutral_transfers");
         assertEquals("25 rows plus the cargo hold (2026-11-02)", 26, rows.size());
         assertEquals(rows.stream().map(row -> row[0]).collect(java.util.stream.Collectors.toList()),
-            new ArrayList<>(NeutralTransfers.RULES.keySet()));
+            new ArrayList<>(Neutral.RULES.keySet()));
         for (String[] row : rows) {
             assertEquals(4, row.length);
             assertFalse(row[0], row[1].isEmpty());
@@ -579,7 +683,7 @@ public class GameDataTablesTest
             String[] row=pouch.get(i);
             for (int column=0;column<2;column++) {
                 int value=net.runelite.api.gameval.VarbitID.class.getField(row[column+2]).getInt(null);
-                assertEquals(value,SnapshotFactory.RUNE_POUCH_SLOTS[i][column]);
+                assertEquals(value,Snapshots.RUNE_POUCH_SLOTS[i][column]);
                 assertEquals(value,Integer.parseInt(row[column]));
             }
         }
@@ -619,17 +723,32 @@ public class GameDataTablesTest
 
     }
 
-    /** Saved rows name ActionKind by wire name; a rename would silently drop their action. */
+    /** Saved rows name Verb by wire name; a rename would silently drop their action. */
     @Test public void shippedActionKindWireVocabularyStillParses() {
-        for (ActionKind kind : ActionKind.values())
-            assertEquals(kind.name(), kind, ActionKind.BY_WIRE.get(kind.wireName));
+        for (Verb kind : Verb.values())
+            assertEquals(kind.name(), kind, Verb.BY_WIRE.get(kind.wireName));
         for (String wire : List.of("drink", "eat", "mix", "decant", "bury", "offer", "scatter",
             "cast", "fire", "deferred-claim", "charge-load-ambiguous", "cook", "burn", "supplies", "fee"))
-            assertNotNull(wire, ActionKind.BY_WIRE.get(wire));
-        Transaction row = Tx.of(1L, TransactionType.GAIN, Context.GENERIC, "", true,
+            assertNotNull(wire, Verb.BY_WIRE.get(wire));
+        Transaction row = Tx.of(1L, Kind.GAIN, Context.GENERIC, "", true,
             List.of(new Flow(526, "Bones", 1L, 90, 90L)));
-        row.actionKind = ActionKind.CHARGE_LOAD_AMBIGUOUS.wireName;
-        assertEquals(ActionKind.CHARGE_LOAD_AMBIGUOUS, row.action());
+        row.actionKind = Verb.CHARGE_LOAD_AMBIGUOUS.wireName;
+        assertEquals(Verb.CHARGE_LOAD_AMBIGUOUS, row.action());
+    }
+
+    /** Cached table rows must never leak mutable lookup collections to callers. */
+    @Test public void lookupHelpersReturnIndependentCollections() {
+        var first = GameData.byId("set_items");
+        assertFalse(first.isEmpty());
+        int key = first.keySet().iterator().next();
+        first.remove(key);
+        assertTrue(GameData.byId("set_items").containsKey(key));
+        var names = GameData.names("set_items");
+        names.clear();
+        assertFalse(GameData.names("set_items").isEmpty());
+        var byName = GameData.byName("set_items");
+        byName.clear();
+        assertFalse(GameData.byName("set_items").isEmpty());
     }
 
 }

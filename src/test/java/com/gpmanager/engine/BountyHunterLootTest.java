@@ -9,23 +9,23 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class BountyHunterLootTest {
-    static PvpContext sample(Map<Integer,Integer> flags) {
+    static Pvp sample(Map<Integer,Integer> flags) {
         var client = LootingBagMovementTest.proxy(Client.class, (m,a) ->
                 m.equals("getVarbitValue") ? flags.getOrDefault((int)a[0],0) : null);
         var player = ReviewFixesTest.proxy(Player.class, Map.of("getWorldLocation",new WorldPoint(3200,3200,0)));
-        return new PvpContextReader(client).sample(player);
+        return new PvpReader(client).sample(player);
     }
     @Test public void modernBountyArenaIsDangerousWithoutOldWorldFlags() {
         var context=sample(Map.of(VarbitID.BH_IN_BH,1));
-        assertEquals(PvpContext.DANGEROUS_PVP,context);
-        assertEquals(GpManagerPlugin.DeathOutcome.TRACK_PK,GpManagerPlugin.deathOutcome(true,10,false,false,context));
+        assertEquals(Pvp.DANGEROUS_PVP,context);
+        assertEquals(GpManagerPlugin.Death.TRACK_PK,GpManagerPlugin.deathOutcome(true,10,false,false,context));
     }
     @Test public void bountyLobbyAndLmsWinOverConflictingDangerSignals() {
         for (int safe : new int[]{VarbitID.BH_IN_LOBBY,VarbitID.BR_INGAME}) {
             var context=sample(Map.of(VarbitID.BH_IN_BH,1,VarbitID.INSIDE_WILDERNESS,1,safe,1));
             assertTrue(context.isSafe());
         }
-        assertEquals(PvpContext.NONE,sample(Map.of()));
+        assertEquals(Pvp.NONE,sample(Map.of()));
     }
     @Test public void noKeyKillCountsOnlyActualPickupsOnce() {
         var engine=LmsBorrowedItemsTest.engine();
@@ -40,7 +40,7 @@ public class BountyHunterLootTest {
         assertEquals(1,engine.session().pk().kills);
         assertTrue(engine.pendingClaims().isEmpty());
         assertTrue(engine.session().transactions().stream().filter(Transaction::counts)
-                .allMatch(row -> row.original()==TransactionType.PK_LOOT));
+                .allMatch(row -> row.original()==Kind.PK_LOOT));
     }
     @Test public void noKeyPickupStraightIntoBagIsStillMeasuredOnce() {
         var fixture=new LootingBagMovementTest.Fixture();

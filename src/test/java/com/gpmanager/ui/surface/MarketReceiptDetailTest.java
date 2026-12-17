@@ -1,6 +1,6 @@
 package com.gpmanager;
 
-import com.gpmanager.GpManagerConfig.Retention;
+import com.gpmanager.GpManagerConfig.Keep;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -245,7 +245,7 @@ public class MarketReceiptDetailTest
     {
         Market market = new Market();
         market.sellUnknown(0, CHAOS, 15L, 12, 180L);
-        LedgerData data = captureWithGroup(market, groupIdOf(market));
+        Ledger data = captureWithGroup(market, groupIdOf(market));
         MarketRows.Row row = market.engine.marketRows().get(0);
         assertEquals(MarketRows.Coverage.FULLY_UNKNOWN, row.coverage);
         assertTrue(MarketText.humanLines(row, false).contains("Received|180 gp"));
@@ -299,13 +299,13 @@ public class MarketReceiptDetailTest
         String settlementId = market.engine.marketRows().get(0).settlementId;
         FixtureReads.correct(market.engine, settlementId, Correction.IGNORE, "test");
 
-        LedgerData ordinary = LedgerData.capture(market.engine, market.now + 1_000L,
-            LedgerData.Entry.current());
+        Ledger ordinary = Ledger.capture(market.engine, market.now + 1_000L,
+            Ledger.Entry.current());
         assertTrue("a removed settlement leaves the ordinary Market table", ordinary.market.groups.isEmpty());
         assertTrue("the removed settlement remains in the explicit correction audit",
             ordinary.corrected.stream().anyMatch(receipt -> receipt.transaction.equals(settlementId)));
-        LedgerData audit = LedgerData.capture(market.engine, market.now + 1_000L,
-            LedgerData.Entry.current(LedgerData.Audit.CORRECTED, settlementId));
+        Ledger audit = Ledger.capture(market.engine, market.now + 1_000L,
+            Ledger.Entry.current(Ledger.Audit.CORRECTED, settlementId));
         assertNotNull(audit.detail);
         LedgerPage page = onEdt(() -> {
             LedgerPage result = new LedgerPage(new LedgerNoop(), id -> null);
@@ -352,7 +352,7 @@ public class MarketReceiptDetailTest
     {
         Market market = new Market();
         market.sellAfterDelay(0, CHAOS, 30L, 104, 3_120L, 3_060L, 60 * 60_000L);
-        LedgerData data = captureWithGroup(market, groupIdOf(market));
+        Ledger data = captureWithGroup(market, groupIdOf(market));
         MarketRows.Row row = data.marketRow(data.detail.group.marketId);
         assertNotNull(row);
         assertTrue("settlement time is retained by the read model", row.settledAt > 0L);
@@ -375,14 +375,14 @@ public class MarketReceiptDetailTest
     {
         Market market = new Market();
         market.pendingSell(0, CHAOS, 200L, 104);
-        LedgerData data = LedgerData.capture(market.engine, market.now + 1_000L,
-            LedgerData.Entry.current());
+        Ledger data = Ledger.capture(market.engine, market.now + 1_000L,
+            Ledger.Entry.current());
         Semantics.Group group = marketGroup(data);
         assertNotNull(group);
         assertFalse("pending stays incomplete coverage",
             group.coverage == Semantics.Coverage.COMPLETE);
 
-        LedgerData grouped = captureWithGroup(market, group.id);
+        Ledger grouped = captureWithGroup(market, group.id);
         assertTrue("no settlement receipt exists before collection", grouped.detail.entries.isEmpty());
         MarketRows.Row row = grouped.marketRow(group.marketId);
         assertNotNull(row);
@@ -417,11 +417,11 @@ public class MarketReceiptDetailTest
     {
         Market market = new Market();
         market.engine.session().addTransaction(new Transaction(market.now - 5_000L,
-            TransactionType.GAIN, Context.GENERIC, "", "Chaos rune", true,
+            Kind.GAIN, Context.GENERIC, "", "Chaos rune", true,
             Collections.singletonList(new Flow(CHAOS, "Chaos rune", 1L, 105, 105L)),
             Confidence.CONFIRMED, "", null), 100, false);
-        LedgerData base = LedgerData.capture(market.engine, market.now + 1_000L,
-            LedgerData.Entry.current());
+        Ledger base = Ledger.capture(market.engine, market.now + 1_000L,
+            Ledger.Entry.current());
         Semantics.Group gain = null;
         for (Semantics.Group group : base.income.groups)
         {
@@ -500,8 +500,8 @@ public class MarketReceiptDetailTest
     @Test
     public void schemaAndValuationPolicyRemainUntouched()
     {
-        assertEquals(110, SavedState.CURRENT_SCHEMA_VERSION);
-        assertEquals("RuneLite market", PriceSource.GRAND_EXCHANGE.toString());
+        assertEquals(110, Save.CURRENT_SCHEMA_VERSION);
+        assertEquals("RuneLite market", Quote.GRAND_EXCHANGE.toString());
     }
 
     // ── fixtures ───────────────────────────────────────────────────────────────────────────────
@@ -533,7 +533,7 @@ public class MarketReceiptDetailTest
         if (basisUnitPrice > 0L && !basisSource.isEmpty())
         {
             record.setBasisUnitPrice(basisUnitPrice);
-            record.setBasisSource(PriceSource.valueOf(basisSource));
+            record.setBasisSource(Quote.valueOf(basisSource));
             record.setBasisCapturedAtEpochMillis(T0);
         }
         record.setSettlementId("settlement-1");
@@ -543,12 +543,12 @@ public class MarketReceiptDetailTest
     /** A correction-aware canonical settlement with the exact realized result. */
     private static Transaction syntheticSettlement(long cash, long basis)
     {
-        return new Transaction(T0 + 60_000L, TransactionType.TRADE,
+        return new Transaction(T0 + 60_000L, Kind.TRADE,
             Context.MARKET, "Grand Exchange", "Market", true,
             java.util.Arrays.asList(
                 new Flow(CHAOS, "Chaos rune", -30L, (int) (basis / 30L), -basis,
-                    PriceSource.GRAND_EXCHANGE),
-                new Flow(COINS, "Coins", cash, 1, cash, PriceSource.FACE_VALUE)),
+                    Quote.GRAND_EXCHANGE),
+                new Flow(COINS, "Coins", cash, 1, cash, Quote.FACE_VALUE)),
             Confidence.CONFIRMED, "", null);
     }
 
@@ -556,7 +556,7 @@ public class MarketReceiptDetailTest
     {
         final int[] quote = {105};
         final Engine engine;
-        final OfferSlots ledger = new OfferSlots();
+        final Slots ledger = new Slots();
         final Map<Integer, Long> inventory = new HashMap<>();
         long now = T0;
 
@@ -569,17 +569,17 @@ public class MarketReceiptDetailTest
                 {
                     int id = delta.getKey();
                     int unit = id == COINS ? 1 : quote[0];
-                    PriceSource source = id == COINS ? PriceSource.FACE_VALUE
-                        : PriceSource.GRAND_EXCHANGE;
+                    Quote source = id == COINS ? Quote.FACE_VALUE
+                        : Quote.GRAND_EXCHANGE;
                     flows.add(new Flow(id, id == COINS ? "Coins" : "Chaos rune", delta.getValue(),
                         unit, delta.getValue() * unit, source));
                 }
                 return flows;
             }, new TransactionClassifier(), new GpManagerConfig()
             {
-                @Override public Retention receiptRetentionDays()
+                @Override public Keep receiptRetentionDays()
                 {
-                    return Retention.DAYS_365;
+                    return Keep.DAYS_365;
                 }
                 @Override public boolean keepTransferAuditRows()
                 {
@@ -643,9 +643,9 @@ public class MarketReceiptDetailTest
             // Known coverage at the listing reference, so the receipt's known-basis Result is the
             // exact reference-versus-cash comparison these receipt tests assert.
             engine.session().addTransaction(new Transaction(now - 1_000L,
-                TransactionType.GAIN, Context.GENERIC, "", "Chaos rune", true,
+                Kind.GAIN, Context.GENERIC, "", "Chaos rune", true,
                 Collections.singletonList(new Flow(item, "Chaos rune", filled, quote[0],
-                    filled * quote[0], PriceSource.GRAND_EXCHANGE)),
+                    filled * quote[0], Quote.GRAND_EXCHANGE)),
                 Confidence.CONFIRMED, "", null), 500, false);
             inventory.put(item, offered);
             engine.setBaseline(new Snapshot(inventory));
@@ -693,8 +693,8 @@ public class MarketReceiptDetailTest
             int price, int spent)
         {
             now += 5_000L;
-            OfferSlots.Transition transition = ledger.observe(
-                new OfferSlots.Slot(slot, state, item, total, traded, price, spent)).orElse(null);
+            Slots.Transition transition = ledger.observe(
+                new Slots.Slot(slot, state, item, total, traded, price, spent)).orElse(null);
             if (transition != null)
             {
                 engine.noteGeOffer(transition, "Chaos rune", now);
@@ -704,15 +704,15 @@ public class MarketReceiptDetailTest
 
     private static String groupIdOf(Market market)
     {
-        LedgerData data = LedgerData.capture(market.engine, market.now + 1_000L,
-            LedgerData.Entry.current());
+        Ledger data = Ledger.capture(market.engine, market.now + 1_000L,
+            Ledger.Entry.current());
         Semantics.Group group = marketGroup(data);
         assertNotNull(group);
         return group.id;
     }
 
     @Nullable
-    private static Semantics.Group marketGroup(LedgerData data)
+    private static Semantics.Group marketGroup(Ledger data)
     {
         for (Semantics.Group group : data.market.groups)
         {
@@ -724,11 +724,11 @@ public class MarketReceiptDetailTest
         return null;
     }
 
-    private static LedgerData captureWithGroup(Market market, String groupId)
+    private static Ledger captureWithGroup(Market market, String groupId)
     {
-        LedgerData data = LedgerData.capture(market.engine, market.now + 1_000L,
-            new LedgerData.Entry(LedgerData.Scope.CURRENT_GRIND, null, null,
-                LedgerData.CostView.SUPPLIES, "", null, null, groupId, null));
+        Ledger data = Ledger.capture(market.engine, market.now + 1_000L,
+            new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null,
+                Ledger.CostView.SUPPLIES, "", null, null, groupId, null));
         assertNotNull(data.detail);
         return data;
     }
@@ -736,7 +736,7 @@ public class MarketReceiptDetailTest
     private static LedgerPage openExactReceipt(Market market,
         java.util.function.Predicate<Semantics.Receipt> pick) throws Exception
     {
-        LedgerData grouped = captureWithGroup(market, groupIdOf(market));
+        Ledger grouped = captureWithGroup(market, groupIdOf(market));
         Semantics.Receipt receipt = null;
         for (Semantics.Receipt candidate : grouped.detail.entries)
         {
@@ -756,9 +756,9 @@ public class MarketReceiptDetailTest
             }
             throw new AssertionError(dump.toString());
         }
-        LedgerData data = LedgerData.capture(market.engine, market.now + 1_000L,
-            new LedgerData.Entry(LedgerData.Scope.CURRENT_GRIND, null, null,
-                LedgerData.CostView.SUPPLIES, "", receipt.transaction, receipt.id,
+        Ledger data = Ledger.capture(market.engine, market.now + 1_000L,
+            new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null,
+                Ledger.CostView.SUPPLIES, "", receipt.transaction, receipt.id,
                 grouped.detail.group.id, null));
         assertNotNull(data.detail);
         assertNotNull(data.detail.exact);
@@ -773,12 +773,12 @@ public class MarketReceiptDetailTest
     private static LedgerPage openExactReceiptForGroup(Market market, String groupId)
         throws Exception
     {
-        LedgerData grouped = captureWithGroup(market, groupId);
+        Ledger grouped = captureWithGroup(market, groupId);
         assertFalse(grouped.detail.entries.isEmpty());
         Semantics.Receipt receipt = grouped.detail.entries.get(0);
-        LedgerData data = LedgerData.capture(market.engine, market.now + 1_000L,
-            new LedgerData.Entry(LedgerData.Scope.CURRENT_GRIND, null, null,
-                LedgerData.CostView.SUPPLIES, "", receipt.transaction, receipt.id,
+        Ledger data = Ledger.capture(market.engine, market.now + 1_000L,
+            new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null,
+                Ledger.CostView.SUPPLIES, "", receipt.transaction, receipt.id,
                 groupId, null));
         return onEdt(() ->
         {
@@ -813,9 +813,9 @@ public class MarketReceiptDetailTest
     private static final class LedgerNoop implements LedgerPage.Actions
     {
         @Override public void openScopeMenu(javax.swing.JComponent anchor) { }
-        @Override public void costViewChanged(LedgerData.CostView view) { }
+        @Override public void costViewChanged(Ledger.CostView view) { }
         @Override public void searchChanged(String text) { }
-        @Override public LedgerData.CorrectionPreview preview(String id,
+        @Override public Ledger.CorrectionPreview preview(String id,
             Correction correction)
         {
             return null;
@@ -825,7 +825,7 @@ public class MarketReceiptDetailTest
         {
             return LedgerPage.CorrectionOutcome.REFUSED;
         }
-        @Override public void split(String id, java.util.function.BiConsumer<long[], LedgerData.CorrectionPreview> previewed) { }
+        @Override public void split(String id, java.util.function.BiConsumer<long[], Ledger.CorrectionPreview> previewed) { }
         @Override public void undoEdit() { }
         @Override public void refresh() { }
     }

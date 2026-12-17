@@ -26,7 +26,7 @@ public class BondConversionTest {
                 deltas.forEach((id,q)->{
                     long price=id==995?1:id==OLD?1_200_000:12_000_000;
                     flows.add(new Flow(id,id==995?"Coins":id==OLD?"Old school bond (untradeable)":"Old school bond",q,
-                        price,SafeMath.multiply(q,price),id==995?PriceSource.FACE_VALUE:PriceSource.GRAND_EXCHANGE));
+                        price,SafeMath.multiply(q,price),id==995?Quote.FACE_VALUE:Quote.GRAND_EXCHANGE));
                 });return flows;
             };
             f.plugin.client=LootingBagMovementTest.proxy(Client.class,(method,args)->{
@@ -104,8 +104,8 @@ public class BondConversionTest {
     }
     @Test public void conversionMovesOnlyCapturedKnownBasisAndFencesOldCorrections() {
         var f=new Fixture(0);
-        var acquired=new Transaction(f.f.at,TransactionType.GAIN,Context.GENERIC,"","",true,
-            List.of(new Flow(OLD,"Old school bond (untradeable)",1,1_200_000,1_200_000,PriceSource.HIGH_ALCHEMY)),Confidence.CONFIRMED,"",null);
+        var acquired=new Transaction(f.f.at,Kind.GAIN,Context.GENERIC,"","",true,
+            List.of(new Flow(OLD,"Old school bond (untradeable)",1,1_200_000,1_200_000,Quote.HIGH_ALCHEMY)),Confidence.CONFIRMED,"",null);
         f.f.engine.session().addTransaction(acquired,2000,false);
         f.accept();f.change(0);
         var share=f.f.engine.basis.reserve(NEW,1);
@@ -202,8 +202,8 @@ public class BondConversionTest {
 
     @Test public void conversionSettlesThenAnImmediateRunChangeAndReloadKeepTheMovedBasis() {
         var f=new Fixture(0);
-        var acquired=new Transaction(f.f.at,TransactionType.GAIN,Context.GENERIC,"","",true,
-            List.of(new Flow(OLD,"Old school bond (untradeable)",1,1_200_000,1_200_000,PriceSource.HIGH_ALCHEMY)),Confidence.CONFIRMED,"",null);
+        var acquired=new Transaction(f.f.at,Kind.GAIN,Context.GENERIC,"","",true,
+            List.of(new Flow(OLD,"Old school bond (untradeable)",1,1_200_000,1_200_000,Quote.HIGH_ALCHEMY)),Confidence.CONFIRMED,"",null);
         f.f.engine.session().addTransaction(acquired,2000,false);f.accept();
         f.inventory.clear();f.inventory.put(NEW,1L);f.f.become(f.inventory);
         assertNull(f.f.engine.events.peek(Inbox.BOND_PAYMENT));
@@ -219,8 +219,8 @@ public class BondConversionTest {
     @Test public void knownPartialAndUnknownBasisHandoff() {
         var partial=new Fixture(0);partial.inventory.put(OLD,3L);
         partial.f.engine.setBaseline(new Snapshot(partial.inventory));
-        var acquired=new Transaction(partial.f.at,TransactionType.GAIN,Context.GENERIC,"","",true,
-            List.of(new Flow(OLD,"Old school bond (untradeable)",2,600_000,1_200_000,PriceSource.HIGH_ALCHEMY)),Confidence.CONFIRMED,"",null);
+        var acquired=new Transaction(partial.f.at,Kind.GAIN,Context.GENERIC,"","",true,
+            List.of(new Flow(OLD,"Old school bond (untradeable)",2,600_000,1_200_000,Quote.HIGH_ALCHEMY)),Confidence.CONFIRMED,"",null);
         partial.f.engine.session().addTransaction(acquired,0,false);
         partial.count="3";partial.quoted="1,071,369 coins";partial.accept();
         partial.inventory.clear();partial.inventory.put(NEW,3L);
@@ -239,7 +239,7 @@ public class BondConversionTest {
         assertEquals(-357123,live.net);
         assertEquals(-357123,f.f.engine.metrics(f.f.at+1).net);
         var fee=live.recent.stream().filter(row->row.value==-357123).findFirst().orElseThrow();
-        var ledger=LedgerData.capture(f.f.engine,f.f.at+1,LivePage.entryFor(fee));
+        var ledger=Ledger.capture(f.f.engine,f.f.at+1,LivePage.entryFor(fee));
         assertEquals(live.net,ledger.detail.group.value);
     }
 

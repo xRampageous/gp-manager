@@ -22,13 +22,13 @@ public class RatePaceConsistencyTest
         engine.startCustom("Vorkath", now - 19_000L);
         engine.session().addTransaction(consumed(now - 10_000L, "Prayer potion(4)", 3, -1, 100, -100L), 2_000, false);
 
-        LiveSnapshot live = LiveSnapshot.capture(engine, now, LiveContext.NONE);
+        Live live = Live.capture(engine, now, LiveContext.NONE);
         assertTrue("nineteen seconds is not a trustworthy rate window", live.elapsed < 60000L);
         assertFalse("Live must not claim an established rate", live.ready);
         assertEquals("Calculating…", LivePage.rateText(live.ready, live.rate));
 
-        GrindsData grinds =
-            GrindsData.capture(engine, now);
+        Grinds grinds =
+            Grinds.capture(engine, now);
         assertFalse("Grinds must agree with Live", grinds.ready);
         assertEquals("—  GP/h", GrindsPage.rateLine(
             grinds.ready, grinds.rate));
@@ -46,13 +46,13 @@ public class RatePaceConsistencyTest
         engine.session().addTransaction(gain(now - 4 * 60_000L, 100L), 2_000, false);
         engine.session().addTransaction(consumed(now - 3 * 60_000L, "Prayer potion(4)", 3, -1, 100, -100L), 2_000, false);
 
-        LiveSnapshot live = LiveSnapshot.capture(engine, now, LiveContext.NONE);
+        Live live = Live.capture(engine, now, LiveContext.NONE);
         assertTrue("five minutes is a mature window", live.elapsed >= 60000L);
         assertTrue("the canonical rolling rate is available", live.ready);
         assertEquals("0/h", LivePage.rateText(live.ready, live.rate));
 
-        GrindsData grinds =
-            GrindsData.capture(engine, now);
+        Grinds grinds =
+            Grinds.capture(engine, now);
         assertTrue(grinds.ready);
         assertEquals("0/h", GrindsPage.rateLine(
             grinds.ready, grinds.rate));
@@ -70,45 +70,45 @@ public class RatePaceConsistencyTest
     public void paceAnswersOnlyQuestionsThatExist() throws Exception
     {
         // No targets: no Pace row, no Calculating, no dead space.
-        GrindsData.Pace none =
-            GrindsData.pace(null, null, 0L, false, 0L, 0L);
+        Grinds.Pace none =
+            Grinds.pace(null, null, 0L, false, 0L, 0L);
         assertFalse(none.present);
         assertFalse(none.available);
         assertEquals("", none.line);
 
         // Target present but immature evidence: Calculating (not a fabricated projection).
-        GrindsData.Pace netPending =
-            GrindsData.pace(5_000_000L, null, 0L, false, 0L, 20_000L);
+        Grinds.Pace netPending =
+            Grinds.pace(5_000_000L, null, 0L, false, 0L, 20_000L);
         assertTrue(netPending.present);
         assertFalse(netPending.available);
         assertEquals("Calculating\u2026", netPending.line);
 
-        GrindsData.Pace timePending =
-            GrindsData.pace(null, 3L * 3_600_000L, 0L, false, 0L, 20_000L);
+        Grinds.Pace timePending =
+            Grinds.pace(null, 3L * 3_600_000L, 0L, false, 0L, 20_000L);
         assertTrue(timePending.present);
         assertEquals("Calculating\u2026", timePending.line);
 
-        GrindsData.Pace bothPending =
-            GrindsData.pace(5_000_000L, 3L * 3_600_000L, 0L, false, 0L, 20_000L);
+        Grinds.Pace bothPending =
+            Grinds.pace(5_000_000L, 3L * 3_600_000L, 0L, false, 0L, 20_000L);
         assertTrue(bothPending.present);
         assertEquals("Calculating\u2026", bothPending.line);
 
         // Trustworthy evidence: the truthful approximate output returns.
-        GrindsData.Pace ready =
-            GrindsData.pace(5_000_000L, null, 2_840_000L, true, 2_030_000L, 3_600_000L);
+        Grinds.Pace ready =
+            Grinds.pace(5_000_000L, null, 2_840_000L, true, 2_030_000L, 3_600_000L);
         assertTrue(ready.present);
         assertTrue(ready.available);
         assertTrue(ready.line.contains("remaining"));
 
         // A mature zero rate is still an established answer: no fake ETA, never "Calculating".
-        GrindsData.Pace zeroRate =
-            GrindsData.pace(5_000_000L, null, 0L, true, 0L, 300_000L);
+        Grinds.Pace zeroRate =
+            Grinds.pace(5_000_000L, null, 0L, true, 0L, 300_000L);
         assertTrue(zeroRate.present);
         assertTrue("an established rate always produces an answer", zeroRate.available);
         assertEquals("Not earning at this rate", zeroRate.line);
 
-        GrindsData.Pace negativeRate =
-            GrindsData.pace(5_000_000L, null, 0L, true, -200_000L, 300_000L);
+        Grinds.Pace negativeRate =
+            Grinds.pace(5_000_000L, null, 0L, true, -200_000L, 300_000L);
         assertTrue(negativeRate.available);
         assertEquals("Not earning at this rate", negativeRate.line);
     }
@@ -117,21 +117,21 @@ public class RatePaceConsistencyTest
     public void establishedRatesProjectTruthfullyEvenWhenNonPositive() throws Exception
     {
         // Net-only positive: an ETA; zero/negative: an honest "not on pace", never Calculating.
-        GrindsData.Pace positive =
-            GrindsData.pace(5_000_000L, null, 2_840_000L, true, 2_030_000L, 3_600_000L);
+        Grinds.Pace positive =
+            Grinds.pace(5_000_000L, null, 2_840_000L, true, 2_030_000L, 3_600_000L);
         assertTrue(positive.available);
         assertTrue(positive.line.contains("remaining"));
 
         // Time-only: the countdown, whatever the rate (owner 1.5.2: no projected Net).
-        GrindsData.Pace flat =
-            GrindsData.pace(null, 3L * 3_600_000L, 2_000_000L, true, -200_000L,
+        Grinds.Pace flat =
+            Grinds.pace(null, 3L * 3_600_000L, 2_000_000L, true, -200_000L,
                 1L * 3_600_000L);
         assertTrue(flat.available);
         assertEquals("2h 0m left", flat.line);
 
         // Both targets with an established negative rate still give the countdown and requirement.
-        GrindsData.Pace both =
-            GrindsData.pace(5_000_000L, 3L * 3_600_000L, 2_000_000L, true,
+        Grinds.Pace both =
+            Grinds.pace(5_000_000L, 3L * 3_600_000L, 2_000_000L, true,
                 -200_000L, 1L * 3_600_000L);
         assertTrue(both.available);
         assertEquals("2h 0m left", both.line);
@@ -139,8 +139,8 @@ public class RatePaceConsistencyTest
         assertTrue(both.second.contains("Required average"));
 
         // Target already reached only when the established evidence says so.
-        GrindsData.Pace reached =
-            GrindsData.pace(1_000_000L, null, 2_000_000L, true, 0L, 300_000L);
+        Grinds.Pace reached =
+            Grinds.pace(1_000_000L, null, 2_000_000L, true, 0L, 300_000L);
         assertEquals("Target reached", reached.line);
 
         // Projection never writes accounting.
@@ -150,8 +150,8 @@ public class RatePaceConsistencyTest
         engine.session().addTransaction(gain(now - 4 * 60_000L, 1_000L), 2_000, false);
         long net = engine.metrics(now).net;
         long revision = engine.revision();
-        GrindsData.capture(engine, now);
-        GrindsData.pace(1_000_000L, 3L * 3_600_000L, net, true, -1L, 300_000L);
+        Grinds.capture(engine, now);
+        Grinds.pace(1_000_000L, 3L * 3_600_000L, net, true, -1L, 300_000L);
         assertEquals("estimates never book", net, engine.metrics(now).net);
         assertEquals("estimates never revise", revision, engine.revision());
     }
@@ -166,8 +166,8 @@ public class RatePaceConsistencyTest
         long revision = engine.revision();
         for (int i = 0; i < 5; i++)
         {
-            LiveSnapshot.capture(engine, now, LiveContext.NONE);
-            GrindsData.capture(engine, now);
+            Live.capture(engine, now, LiveContext.NONE);
+            Grinds.capture(engine, now);
         }
         assertEquals("derivation never books", net, engine.metrics(now).net);
         assertEquals("derivation never revises", revision, engine.revision());
@@ -175,14 +175,14 @@ public class RatePaceConsistencyTest
 
     private static Transaction gain(long at, long value)
     {
-        return new Transaction(at, TransactionType.GAIN, Context.GENERIC, "", "Vorkath", true,
+        return new Transaction(at, Kind.GAIN, Context.GENERIC, "", "Vorkath", true,
             Collections.singletonList(new Flow(1, "Dragon bones", 1, (int) value, value)),
             Confidence.LIKELY, "test", null);
     }
 
     private static Transaction consumed(long at, String name, int itemId, long quantity, int unitPrice, long value)
     {
-        return new Transaction(at, TransactionType.CONSUMPTION, Context.GENERIC, "", "Vorkath",
+        return new Transaction(at, Kind.CONSUMPTION, Context.GENERIC, "", "Vorkath",
             true, Collections.singletonList(new Flow(itemId, name, quantity, unitPrice, value)),
             Confidence.LIKELY, "test", null);
     }

@@ -7,7 +7,7 @@ import net.runelite.client.util.Filepath;
 public final class PersistenceProbe
 {
     /** Test-only serializer; both writer routes use the canonical snapshot builder. */
-    public static String snapshotJson(Persistence persistence, SavedState header, boolean quick) {
+    public static String snapshotJson(Persistence persistence, Save header, boolean quick) {
         return persistence.repository.gson.toJson(persistence.snapshotState(header));
     }
 
@@ -28,13 +28,13 @@ public final class PersistenceProbe
             persistence.repository.unbind();
             persistence.writer.resetRevision(0);
             persistence.next = 1;
-            persistence.engine.restoreProfile(null, new SavedState(), SafeMath.now());
+            persistence.engine.restoreProfile(null, new Save(), SafeMath.now());
             persistence.switchBlocked = false;
         }
     }
 
     /** Saves {@code state} on the disk revision observed now, healing an unreadable primary first. */
-    public static boolean save(SessionRepository repository, SavedState state)
+    public static boolean save(Repository repository, Save state)
     {
         synchronized (repository)
         {
@@ -43,7 +43,7 @@ public final class PersistenceProbe
     }
 
     /** Use production's bounded scheduled retries; a raw repository commit may refuse a busy file. */
-    public static boolean saveThroughWriter(SessionRepository repository, SavedState state) throws InterruptedException
+    public static boolean saveThroughWriter(Repository repository, Save state) throws InterruptedException
     {
         var writer = new PersistenceWriter(repository);
         var timeout = java.time.Duration.ofSeconds(5);
@@ -71,14 +71,14 @@ public final class PersistenceProbe
      * so a retry leaves evidence in the test XML; a real data loss still fails the caller's own
      * reload assertions.
      */
-    public static boolean saveWithRetry(SessionRepository repository, SavedState state, String label)
+    public static boolean saveWithRetry(Repository repository, Save state, String label)
         throws InterruptedException
     {
         return retry(label, () -> save(repository, state));
     }
 
     /** The same bounded retry around production's scheduled writer, for its own transient refusals. */
-    public static boolean saveThroughWriterWithRetry(SessionRepository repository, SavedState state, String label)
+    public static boolean saveThroughWriterWithRetry(Repository repository, Save state, String label)
         throws InterruptedException
     {
         return retry(label, () -> saveThroughWriter(repository, state));
@@ -107,11 +107,11 @@ public final class PersistenceProbe
     }
 
     /** A destructive replacement based on the disk revision observed now. */
-    public static SessionRepository.ReplaceOutcome replaceStateDetailed(SessionRepository repository, SavedState state)
+    public static Repository.Outcome replaceStateDetailed(Repository repository, Save state)
     {
         if (state == null)
         {
-            return SessionRepository.ReplaceOutcome.unchanged("state was null");
+            return Repository.Outcome.unchanged("state was null");
         }
         synchronized (repository)
         {
@@ -123,9 +123,9 @@ public final class PersistenceProbe
      * Expected base from the authoritative save header. Read I/O is a refusal that preserves the
      * good file; only a payload the header rejects as invalid data is healed like production.
      */
-    private static WriteIntent intentFromDisk(SessionRepository repository, SavedState state)
+    private static WriteIntent intentFromDisk(Repository repository, Save state)
     {
-        SessionRepository.ScopeFiles files = repository.bound;
+        Repository.ScopeFiles files = repository.bound;
         long base;
         try
         {
@@ -135,7 +135,7 @@ public final class PersistenceProbe
                 {
                     base = repository.readState(files.state).revision;
                 }
-                catch (SessionRepository.SaveException ex)
+                catch (Repository.SaveException ex)
                 {
                     repository.setAside(files);
                     base = headerRevision(repository, files.backup);
@@ -156,10 +156,10 @@ public final class PersistenceProbe
             : new WriteIntent(repository.owner, repository.generation, base, state, null);
     }
 
-    private static long headerRevision(SessionRepository repository, net.runelite.client.util.Filepath file)
+    private static long headerRevision(Repository repository, net.runelite.client.util.Filepath file)
         throws java.io.IOException
     {
-        SessionRepository.Header header = repository.readHeader(file);
+        Repository.Header header = repository.readHeader(file);
         return header == null ? 0L : header.revision;
     }
 
@@ -177,7 +177,7 @@ public final class PersistenceProbe
     }
 
     /** Number of existing rotated good-save copies (.1 through .3) in this scope. */
-    public static int rotatedBackupCount(SessionRepository repository)
+    public static int rotatedBackupCount(Repository repository)
     {
         synchronized (repository)
         {
@@ -202,7 +202,7 @@ public final class PersistenceProbe
     {
         synchronized (coordinator)
         {
-            TrackingIdentity current = coordinator.currentIdentity();
+            Identity current = coordinator.currentIdentity();
             if (current == null)
             {
                 return coordinator.owner == null
@@ -219,7 +219,7 @@ public final class PersistenceProbe
             }
             if (!current.equals(coordinator.owner))
             {
-                SaveStatus status = coordinator.writer.status();
+                Status status = coordinator.writer.status();
                 String detail = status == null || status.detail == null || status.detail.isEmpty()
                     ? "previous account save did not finish"
                     : status.detail;

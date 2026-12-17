@@ -1,4 +1,5 @@
 package com.gpmanager;
+import static net.runelite.api.EquipmentInventorySlot.*;
 
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
@@ -33,7 +34,7 @@ public class BlueMoonWeaponFreezeTest
         int frozen;
         /** The logged-in account; null leaves it unknown, as an offline client reports. */
         Long hash;
-        final SnapshotFactory factory;
+        final Snapshots factory;
 
         Harness()
         {
@@ -54,7 +55,7 @@ public class BlueMoonWeaponFreezeTest
                     }
                     return null;
                 });
-            factory = new SnapshotFactory(client, null);
+            factory = new Snapshots(client, null);
         }
 
         ItemContainer worn()
@@ -355,7 +356,7 @@ public class BlueMoonWeaponFreezeTest
             {
             }
         };
-        plugin.offers = new OfferSlots();
+        plugin.offers = new Slots();
         plugin.charges = new ChargeIntake(game.factory.client, null, ReviewFixesTest.CONFIG, engine, null);
         plugin.targets = GpManagerPluginProbe.tracker(game.factory.client, engine, ReviewFixesTest.CONFIG);
         return plugin;

@@ -83,16 +83,16 @@ public interface GpManagerConfig extends Config {
         return PvpView.Auto;
     }
 
-    enum TextSize {
+    enum Size {
         Small, Normal, Large
     }
 
-    enum HudTimer {
+    enum Style {
         Compact, Full
     }
 
     @AllArgsConstructor
-    enum HudTray {
+    enum Tray {
         AUTO_FOLD("Auto-fold"), ALWAYS_OPEN("Always open");
         final String label;
 
@@ -103,7 +103,7 @@ public interface GpManagerConfig extends Config {
 
     /** Bounded inspectable-detail windows (section L). */
     @AllArgsConstructor
-    enum Retention {
+    enum Keep {
         DAYS_30(30), DAYS_90(90), DAYS_180(180), DAYS_365(365);
         @lombok.Getter final int days;
 
@@ -126,8 +126,8 @@ public interface GpManagerConfig extends Config {
 
     @ConfigItem(keyName = "hudTextSize", name = "Text size", position = 9,
             section = hudLiveSection, description = "")
-    default TextSize hudTextSize() {
-        return TextSize.Small;
+    default Size hudTextSize() {
+        return Size.Small;
     }
 
     @Range(min = 120, max = 320)
@@ -148,13 +148,13 @@ public interface GpManagerConfig extends Config {
             keyName = "hudTimer", name = "Timer",
             description = "tracked active time", position = 2,
             section = hudLiveSection)
-    default HudTimer hudTimer() {
-        return HudTimer.Compact;
+    default Style hudTimer() {
+        return Style.Compact;
     }
 
     @ConfigItem(keyName = "hudTray", name = "Item tray", position = 3, section = hudLiveSection, description = "")
-    default HudTray hudTray() {
-        return HudTray.AUTO_FOLD;
+    default Tray hudTray() {
+        return Tray.AUTO_FOLD;
     }
 
     @ConfigItem(keyName = "hudCompactItems", name = "Hide item names", position = 5, section = hudLiveSection,
@@ -226,8 +226,8 @@ public interface GpManagerConfig extends Config {
 
     @ConfigItem(keyName = "receiptRetentionDays", name = "Detail retention",
             position = 1, section = grindsSection, description = "")
-    default Retention receiptRetentionDays() {
-        return Retention.DAYS_365;
+    default Keep receiptRetentionDays() {
+        return Keep.DAYS_365;
     }
 
     @ConfigItem(keyName = "enablePkTracking", name = "PK accounting",

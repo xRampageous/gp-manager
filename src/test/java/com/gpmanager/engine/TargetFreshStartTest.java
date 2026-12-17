@@ -26,20 +26,20 @@ public class TargetFreshStartTest
 
     static void coins(Engine engine, long at, long gp)
     {
-        engine.session().addTransaction(new Transaction(at, TransactionType.GAIN, Context.GENERIC, "",
-            "General", true, java.util.List.of(new Flow(995, "Coins", gp, 1, gp, PriceSource.FACE_VALUE)),
+        engine.session().addTransaction(new Transaction(at, Kind.GAIN, Context.GENERIC, "",
+            "General", true, java.util.List.of(new Flow(995, "Coins", gp, 1, gp, Quote.FACE_VALUE)),
             Confidence.LIKELY, "", null), 2_000, false);
     }
 
     /** What Recent adds up to: same-item rows merge, so the sum, not the count, is the check. */
-    static long recentTotal(LiveSnapshot live)
+    static long recentTotal(Live live)
     {
-        return live.recent.stream().filter(row -> !row.open).mapToLong(LiveSnapshot.Recent::net).sum();
+        return live.recent.stream().filter(row -> !row.open).mapToLong(Live.Recent::net).sum();
     }
 
-    static LiveSnapshot live(Engine engine, long now)
+    static Live live(Engine engine, long now)
     {
-        return LiveSnapshot.capture(engine, now, null);
+        return Live.capture(engine, now, null);
     }
 
     @Test
@@ -50,7 +50,7 @@ public class TargetFreshStartTest
         coins(engine, 5L, 1_000L);
         engine.setTargets(5_000_000L, null, HOUR);
 
-        LiveSnapshot started = live(engine, HOUR);
+        Live started = live(engine, HOUR);
         assertEquals("Net starts at zero", 0L, started.net);
         assertEquals("so do Gains", 0L, started.income);
         assertEquals("and the clock", 0L, started.elapsed);
@@ -58,7 +58,7 @@ public class TargetFreshStartTest
         assertTrue("Recent starts fresh for the target", started.recent.isEmpty());
 
         coins(engine, HOUR + 5L, 500L);
-        LiveSnapshot later = live(engine, 2 * HOUR);
+        Live later = live(engine, 2 * HOUR);
         assertEquals("what came after counts", 500L, later.net);
         assertEquals(500L, later.income);
         assertEquals(HOUR, later.elapsed);
@@ -71,7 +71,7 @@ public class TargetFreshStartTest
 
         Long session = run.sessionStartAt;
         engine.setTargets(null, null, 2 * HOUR);
-        LiveSnapshot done = live(engine, 2 * HOUR);
+        Live done = live(engine, 2 * HOUR);
         assertEquals("Done keeps the session counting", session, run.sessionStartAt);
         assertEquals(500L, done.net);
         assertEquals(500L, recentTotal(done));
@@ -91,7 +91,7 @@ public class TargetFreshStartTest
         assertEquals("re-saving the same target keeps its count", 500L, live(engine, HOUR + 10L * MINUTE).net);
 
         engine.setTargets(5_000_000L, 2 * HOUR, HOUR + 20L * MINUTE);
-        LiveSnapshot changed = live(engine, HOUR + 20L * MINUTE);
+        Live changed = live(engine, HOUR + 20L * MINUTE);
         assertEquals("a changed time starts the whole target again", 0L, changed.net);
         assertEquals(0L, changed.goal.current);
         assertEquals(0L, engine.session().timeWindowMillis(HOUR + 20L * MINUTE));
@@ -130,7 +130,7 @@ public class TargetFreshStartTest
         engine.setTargets(5_000_000L, null, HOUR);
         engine.session().sessionStartAt = null;
         coins(engine, HOUR + 5L, 500L);
-        LiveSnapshot live = live(engine, 2 * HOUR);
+        Live live = live(engine, 2 * HOUR);
         assertEquals(1_500L, live.net);
         assertEquals("the aim keeps its own baseline", 500L, live.goal.current);
     }
@@ -142,7 +142,7 @@ public class TargetFreshStartTest
         coins(engine, 5L, 1_000_000L);
         engine.setTargets(null, HOUR, HOUR);
         coins(engine, HOUR + 5L * MINUTE, 100_000L);
-        LiveSnapshot live = live(engine, HOUR + 30L * MINUTE);
+        Live live = live(engine, HOUR + 30L * MINUTE);
         assertNull("the hero's GP/h already says the pace", live.goal.eta);
         assertEquals(30L * MINUTE, live.goal.remaining);
     }

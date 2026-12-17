@@ -73,11 +73,11 @@ public class FrozenRateClockTest {
             assertEquals(19 * HOUR, live(loaded, 24 * HOUR).elapsed);
             assertEquals(20 * HOUR, live(loaded, 25 * HOUR).elapsed);
             SafeMath.clock = () -> 25 * HOUR;
-            var state = new Gson().fromJson(new Gson().toJson(loaded.exportState()), SavedState.class);
+            var state = new Gson().fromJson(new Gson().toJson(loaded.exportState()), Save.class);
             state.savedAtEpochMillis = 25 * HOUR;
             var again = engine(); again.restoreProfile("rate-test", state, 30 * HOUR); again.togglePause(30 * HOUR);
             assertEquals(20 * HOUR, live(again, 30 * HOUR).elapsed);
-            again.restoreProfile("other", new SavedState(), 30 * HOUR);
+            again.restoreProfile("other", new Save(), 30 * HOUR);
             again.ensureSession(30 * HOUR);
             assertEquals(0, live(again, 30 * HOUR).elapsed);
             return null;
@@ -98,7 +98,7 @@ public class FrozenRateClockTest {
             assertEquals(200, saved.metrics(22 * HOUR).net);
             assertEquals(1, saved.transactions().size());
             assertEquals(Long.valueOf(20 * HOUR), source.sessionStartAt);
-            assertEquals(1200, GrindsData.allTime(engine, 21 * HOUR).net);
+            assertEquals(1200, Grinds.allTime(engine, 21 * HOUR).net);
             var loaded = RateRestartTest.load(new Gson().toJsonTree(engine.exportState()).getAsJsonObject(), 22 * HOUR);
             assertEquals(19 * HOUR, loaded.saved(id).elapsed(22 * HOUR));
             assertEquals(20 * HOUR, loaded.saved(id).startedAt);
@@ -163,14 +163,14 @@ public class FrozenRateClockTest {
     @Test public void splitPreviewCopiesWithoutSerializationOrChangingTheOriginal() throws Exception {
         onEdt(() -> {
             var engine = engine();
-            var receipt = new Transaction(5, TransactionType.GAIN, Context.GENERIC, "", "Test", true,
-                    java.util.List.of(new Flow(536, "Dragon bones", 3, 100, 300, PriceSource.GRAND_EXCHANGE)),
+            var receipt = new Transaction(5, Kind.GAIN, Context.GENERIC, "", "Test", true,
+                    java.util.List.of(new Flow(536, "Dragon bones", 3, 100, 300, Quote.GRAND_EXCHANGE)),
                     Confidence.CONFIRMED, "", null);
             engine.session().addTransaction(receipt, 2000, false);
             JsonCodec.bind(new GsonBuilder().registerTypeAdapter(Transaction.class, (JsonSerializer<Transaction>) (s, t, c) -> {
                 throw new AssertionError("Split preview must not serialize on the caller thread");
             }).create());
-            var preview = LedgerData.splitPreview(engine, receipt.id(), 536, 1, MINUTE);
+            var preview = Ledger.splitPreview(engine, receipt.id(), 536, 1, MINUTE);
             assertEquals(100, preview.afterNet); assertEquals(300, receipt.net());
             assertEquals(3, receipt.quantity(536, true)); assertEquals(300, engine.metrics(MINUTE).net);
             return null;

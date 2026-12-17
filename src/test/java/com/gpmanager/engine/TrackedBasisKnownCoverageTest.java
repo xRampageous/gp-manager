@@ -294,14 +294,14 @@ public class TrackedBasisKnownCoverageTest
         h.settle(with(h.inventory, LOGS, 0L));
         assertEquals(60L, EngineProbe.reservedQty(h.engine, LOGS));
 
-        SavedState state = h.engine.savedState();
+        Save state = h.engine.savedState();
         assertEquals(110, state.schemaVersion);
         Engine restarted = engine(new int[] {100});
         restarted.restore(state, h.now);
         restarted.setBaseline(new Snapshot(with(h.inventory, LOGS, 0L)));
         restarted.session().resume(h.now);
         restarted.seedGeSlots(Collections.singletonMap(0,
-            new OfferSlots.Slot(0, SELLING, LOGS, 60, 0, 100, 0)), h.now + 500L, id -> "");
+            new Slots.Slot(0, SELLING, LOGS, 60, 0, 100, 0)), h.now + 500L, id -> "");
 
         assertEquals("available coverage survives restart", 40L, EngineProbe.knownCoverageQty(restarted, LOGS)
             - EngineProbe.reservedQty(restarted, LOGS));
@@ -311,9 +311,9 @@ public class TrackedBasisKnownCoverageTest
         assertEquals(6_000L, EngineProbe.reservedBasisGp(restarted, LOGS));
         assertEquals(1, restarted.exchange.records().size());
 
-        OfferSlots ledger = new OfferSlots();
-        OfferSlots.Transition cancel = ledger.observe(
-            new OfferSlots.Slot(0, CANCELLED_SELL, LOGS, 60, 0, 100, 0)).orElse(null);
+        Slots ledger = new Slots();
+        Slots.Transition cancel = ledger.observe(
+            new Slots.Slot(0, CANCELLED_SELL, LOGS, 60, 0, 100, 0)).orElse(null);
         assertNotNull(cancel);
         restarted.noteGeOffer(cancel, "Logs", h.now + 1_000L);
         restarted.markDirty();
@@ -334,7 +334,7 @@ public class TrackedBasisKnownCoverageTest
         Harness h = new Harness(159);
         h.gain(LOGS, 5L, 775L, h.now - 60_000L);
         long historicalNet = h.net();
-        SavedState legacy = h.engine.savedState();
+        Save legacy = h.engine.savedState();
         legacy.setSchemaVersion(105);
         legacy.setTrackedBasis(null);
 
@@ -347,10 +347,10 @@ public class TrackedBasisKnownCoverageTest
             migrated.metrics(h.now + 1_000L).net);
 
         // New post-migration acquisitions still create known coverage.
-        Transaction gain = new Transaction(h.now + 2_000L, TransactionType.GAIN,
+        Transaction gain = new Transaction(h.now + 2_000L, Kind.GAIN,
             Context.GENERIC, "", "Loot", true,
             Collections.singletonList(new Flow(LOGS, "Logs", 3L, 100, 300L,
-                PriceSource.GRAND_EXCHANGE)),
+                Quote.GRAND_EXCHANGE)),
             Confidence.CONFIRMED, "", null);
         migrated.session().addTransaction(gain, 500, false);
         assertEquals(3L, EngineProbe.knownCoverageQty(migrated, LOGS));
@@ -382,7 +382,7 @@ public class TrackedBasisKnownCoverageTest
     {
         final int[] quote;
         final Engine engine;
-        final OfferSlots ledger = new OfferSlots();
+        final Slots ledger = new Slots();
         long now = T0;
         Map<Integer, Long> inventory = new HashMap<>();
 
@@ -397,46 +397,46 @@ public class TrackedBasisKnownCoverageTest
 
         void gain(int item, long qty, long value, long at)
         {
-            book(new Transaction(at, TransactionType.GAIN, Context.GENERIC, "",
+            book(new Transaction(at, Kind.GAIN, Context.GENERIC, "",
                 "Loot", true,
                 Collections.singletonList(new Flow(item, name(item), qty,
-                    (int) (qty > 0L ? value / qty : 0L), value, PriceSource.GRAND_EXCHANGE)),
+                    (int) (qty > 0L ? value / qty : 0L), value, Quote.GRAND_EXCHANGE)),
                 Confidence.CONFIRMED, "", null));
         }
 
         void zeroGain(int item, long qty, long at)
         {
-            book(new Transaction(at, TransactionType.GAIN, Context.GENERIC, "",
+            book(new Transaction(at, Kind.GAIN, Context.GENERIC, "",
                 "Loot", true,
                 Collections.singletonList(new Flow(item, name(item), qty, 0, 0L,
-                    PriceSource.GRAND_EXCHANGE)),
+                    Quote.GRAND_EXCHANGE)),
                 Confidence.CONFIRMED, "", null));
         }
 
         void unpricedGain(int item, long qty, long at)
         {
-            book(new Transaction(at, TransactionType.GAIN, Context.GENERIC, "",
+            book(new Transaction(at, Kind.GAIN, Context.GENERIC, "",
                 "Loot", true,
                 Collections.singletonList(new Flow(item, name(item), qty, 0, 0L,
-                    PriceSource.UNPRICED)),
+                    Quote.UNPRICED)),
                 Confidence.CONFIRMED, "", null));
         }
 
         void sink(int item, long qty, long at)
         {
-            book(new Transaction(at, TransactionType.CONSUMPTION, Context.GENERIC,
+            book(new Transaction(at, Kind.CONSUMPTION, Context.GENERIC,
                 "", "Used", true,
                 Collections.singletonList(new Flow(item, name(item), -qty, 100, -qty * 100L,
-                    PriceSource.GRAND_EXCHANGE)),
+                    Quote.GRAND_EXCHANGE)),
                 Confidence.CONFIRMED, "", null));
         }
 
         void transfer(int item, long qty, long at)
         {
-            book(new Transaction(at, TransactionType.TRANSFER, Context.TRANSFER,
+            book(new Transaction(at, Kind.TRANSFER, Context.TRANSFER,
                 "Bank deposit", "Transfer", false,
                 Collections.singletonList(new Flow(item, name(item), -qty, 100, -qty * 100L,
-                    PriceSource.GRAND_EXCHANGE)),
+                    Quote.GRAND_EXCHANGE)),
                 Confidence.CONFIRMED, "", null));
         }
 
@@ -471,8 +471,8 @@ public class TrackedBasisKnownCoverageTest
             int price, int spent)
         {
             now += 600L;
-            OfferSlots.Transition transition = ledger.observe(
-                new OfferSlots.Slot(slot, state, item, total, traded, price, spent)).orElse(null);
+            Slots.Transition transition = ledger.observe(
+                new Slots.Slot(slot, state, item, total, traded, price, spent)).orElse(null);
             if (transition != null)
             {
                 engine.noteGeOffer(transition, name(transition.current.item), now);
@@ -558,8 +558,8 @@ public class TrackedBasisKnownCoverageTest
             {
                 int id = delta.getKey();
                 int unit = id == COINS ? 1 : quote[0];
-                PriceSource source = id == COINS ? PriceSource.FACE_VALUE
-                    : unit > 0 ? PriceSource.GRAND_EXCHANGE : PriceSource.UNPRICED;
+                Quote source = id == COINS ? Quote.FACE_VALUE
+                    : unit > 0 ? Quote.GRAND_EXCHANGE : Quote.UNPRICED;
                 flows.add(new Flow(id, name(id), delta.getValue(), unit, delta.getValue() * unit,
                     source));
             }

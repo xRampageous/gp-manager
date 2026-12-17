@@ -23,16 +23,16 @@ public class LootVisibilityPresentationTest
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now);
         engine.session().addTransaction(
-            transaction(now + 1_000L, "Cheap bones", 1, TransactionType.GAIN, 2, 100, 200L), 2_000, false);
+            transaction(now + 1_000L, "Cheap bones", 1, Kind.GAIN, 2, 100, 200L), 2_000, false);
         engine.session().addTransaction(
-            transaction(now + 2_000L, "Valuable hide", 2, TransactionType.GAIN, 1, 5_000, 5_000L), 2_000, false);
+            transaction(now + 2_000L, "Valuable hide", 2, Kind.GAIN, 1, 5_000, 5_000L), 2_000, false);
         long net = engine.metrics(now + 3_000L).net;
 
-        LiveSnapshot unfiltered = LiveSnapshot.capture(engine, now + 3_000L, LiveContext.NONE);
+        Live unfiltered = Live.capture(engine, now + 3_000L, LiveContext.NONE);
         assertEquals("both gains are visible with no minimum", 2, unfiltered.recent.size());
 
         LiveContext minimum = new LiveContext(false, null, 1_000L, PvpState.NONE, "", false, "", false);
-        LiveSnapshot filtered = LiveSnapshot.capture(engine, now + 3_000L, minimum);
+        Live filtered = Live.capture(engine, now + 3_000L, minimum);
         assertEquals("the cheap gain is hidden from presentation", 1, filtered.recent.size());
         assertEquals("Valuable hide", filtered.recent.get(0).name);
         assertEquals("canonical net is untouched by presentation filtering", net,
@@ -48,16 +48,16 @@ public class LootVisibilityPresentationTest
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now);
         engine.session().addTransaction(
-            transaction(now + 1_000L, "Prayer potion(4)", 3, TransactionType.CONSUMPTION, -2, 9_800, -19_600L), 2_000, false);
+            transaction(now + 1_000L, "Prayer potion(4)", 3, Kind.CONSUMPTION, -2, 9_800, -19_600L), 2_000, false);
         // Unit price 0: the price is unknown, so the minimum cannot judge it.
         engine.session().addTransaction(
-            transaction(now + 2_000L, "Unidentified mineral", 8, TransactionType.GAIN, 8, 0, 0L), 2_000, false);
+            transaction(now + 2_000L, "Unidentified mineral", 8, Kind.GAIN, 8, 0, 0L), 2_000, false);
 
         LiveContext minimum = new LiveContext(false, null, 1_000_000L, PvpState.NONE, "", false, "", false);
-        LiveSnapshot filtered = LiveSnapshot.capture(engine, now + 3_000L, minimum);
+        Live filtered = Live.capture(engine, now + 3_000L, minimum);
         assertEquals("priced costs stay discoverable", 1, filtered.recent.size());
-        LiveSnapshot.Recent mineral = null;
-        for (LiveSnapshot.Recent row : filtered.recent)
+        Live.Recent mineral = null;
+        for (Live.Recent row : filtered.recent)
         {
             if ("Unidentified mineral".equals(row.name))
             {
@@ -65,7 +65,7 @@ public class LootVisibilityPresentationTest
             }
         }
         assertNull("the unpriced gain waits outside Recent", mineral);
-        var ledger = LedgerData.capture(engine, now + 3_000L, LedgerData.Entry.current());
+        var ledger = Ledger.capture(engine, now + 3_000L, Ledger.Entry.current());
         assertTrue("the receipt remains available in Ledger", ledger.income.groups.stream()
                 .anyMatch(group -> group.name.equals("Unidentified mineral") && group.incomplete()));
     }
@@ -77,19 +77,19 @@ public class LootVisibilityPresentationTest
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now);
         engine.session().addTransaction(
-            transaction(now + 1_000L, "Vial", 1, TransactionType.GAIN, 3, 1, 3L), 2_000, false);
+            transaction(now + 1_000L, "Vial", 1, Kind.GAIN, 3, 1, 3L), 2_000, false);
         engine.session().addTransaction(
-            transaction(now + 2_000L, "Dragon bones", 1, TransactionType.GAIN, 2, 3_200, 6_400L), 2_000, false);
+            transaction(now + 2_000L, "Dragon bones", 1, Kind.GAIN, 2, 3_200, 6_400L), 2_000, false);
         long net = engine.metrics(now + 3_000L).net;
 
-        SidebarPanel panel = onEdt(() ->
+        Sidebar panel = onEdt(() ->
         {
-            SidebarPanel created = new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null);
+            Sidebar created = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             created.bindFilter(flow -> !"Vial".equals(flow.name));
             SidebarPanelProbe.refresh(created);
             return created;
         });
-        LiveSnapshot snapshot = SidebarPanelProbe.live(panel);
+        Live snapshot = SidebarPanelProbe.live(panel);
         assertNotNull(snapshot);
         assertEquals("the filtered item is not rendered", 1, snapshot.recent.size());
         assertEquals("Dragon bones", snapshot.recent.get(0).name);
@@ -118,9 +118,9 @@ public class LootVisibilityPresentationTest
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now);
         engine.session().addTransaction(
-            transaction(now + 1_000L, "Cheap bones", 1, TransactionType.GAIN, 2, 100, 200L), 2_000, false);
+            transaction(now + 1_000L, "Cheap bones", 1, Kind.GAIN, 2, 100, 200L), 2_000, false);
 
-        SidebarPanel panel = onEdt(() -> new SidebarPanel(engine, minimumConfig("500"), null, null, null));
+        Sidebar panel = onEdt(() -> new Sidebar(engine, minimumConfig("500"), null, null, null));
         onEdt(() ->
         {
             SidebarPanelProbe.refresh(panel);
@@ -128,7 +128,7 @@ public class LootVisibilityPresentationTest
         });
         assertTrue("a 500 gp minimum hides a 100 gp unit-price gain", SidebarPanelProbe.live(panel).recent.isEmpty());
 
-        SidebarPanel open = onEdt(() -> new SidebarPanel(engine, minimumConfig("0"), null, null, null));
+        Sidebar open = onEdt(() -> new Sidebar(engine, minimumConfig("0"), null, null, null));
         onEdt(() ->
         {
             SidebarPanelProbe.refresh(open);
@@ -155,7 +155,7 @@ public class LootVisibilityPresentationTest
         };
     }
 
-    private static Transaction transaction(long at, String name, int itemId, TransactionType type,
+    private static Transaction transaction(long at, String name, int itemId, Kind type,
         long quantity, int unitPrice, long value)
     {
         return new Transaction(at, type, Context.GENERIC, "", "Vorkath", true,

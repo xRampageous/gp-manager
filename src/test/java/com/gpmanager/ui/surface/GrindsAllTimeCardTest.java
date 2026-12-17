@@ -26,9 +26,9 @@ public class GrindsAllTimeCardTest
             new GpManagerConfig()
             {
             });
-        engine.restore(new SavedState(freePlay, null, Arrays.asList(vorkath, flipping, vorkathAgain)), HOUR);
+        engine.restore(new Save(freePlay, null, Arrays.asList(vorkath, flipping, vorkathAgain)), HOUR);
 
-        GrindsData.AllTime card = GrindsData.allTime(engine, HOUR);
+        Grinds.AllTime card = Grinds.allTime(engine, HOUR);
         assertEquals("Free play counts toward all-time Net", 6_200_000L, card.net);
         assertEquals("open Free play never becomes a best", "Flipping", card.bestName);
         assertEquals(5_000_000L, card.bestNet);
@@ -41,7 +41,7 @@ public class GrindsAllTimeCardTest
             new GpManagerConfig()
             {
             });
-        GrindsData.AllTime card = GrindsData.allTime(engine, HOUR);
+        Grinds.AllTime card = Grinds.allTime(engine, HOUR);
         assertEquals(0L, card.net);
         assertNull(card.bestName);
         assertNull(card.rate);
@@ -49,9 +49,9 @@ public class GrindsAllTimeCardTest
 
     private static Session session(String name, long gain, boolean grind)
     {
-        Session session = new Session(name, 1L, SessionMode.GENERAL);
+        Session session = new Session(name, 1L, Mode.GENERAL);
         session.grind = grind;
-        session.addTransaction(Tx.of(1_000L, TransactionType.LOOT, Context.LOOT, "Loot", true,
+        session.addTransaction(Tx.of(1_000L, Kind.LOOT, Context.LOOT, "Loot", true,
             Collections.singletonList(new Flow(1, "Loot", 1L, (int) gain, gain))), 100, false);
         return session;
     }

@@ -30,7 +30,7 @@ public class SaveFailureQuietTest
         Path dir = temporary.newFolder("rename").toPath();
         Files.writeString(dir.resolve("sessions.next.json"), "{}", StandardCharsets.UTF_8);
         int[] attempts = {0};
-        SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(dir), false)
+        Repository repository = new Repository(new Gson(), FilepathTestSupport.root(dir), false)
         {
             @Override
             void atomicMove(Filepath source, Filepath target) throws java.io.IOException
@@ -52,7 +52,7 @@ public class SaveFailureQuietTest
     public void onlyAFailureThatKeepsHappeningWarns() throws Exception
     {
         boolean[] fail = {true};
-        SessionRepository repository = new SessionRepository(new Gson(),
+        Repository repository = new Repository(new Gson(),
             FilepathTestSupport.root(temporary.newFolder("writer").toPath()), false)
         {
             @Override
@@ -75,17 +75,17 @@ public class SaveFailureQuietTest
             {
                 save(writer, repository, attempt, false);
                 assertNotEquals("a one-off failure stays quiet (attempt " + attempt + ")",
-                    SaveStatus.State.FAILED, writer.status().state);
+                    Status.State.FAILED, writer.status().state);
             }
             save(writer, repository, 3, false);
-            assertEquals("the third failure in a row warns", SaveStatus.State.FAILED, writer.status().state);
+            assertEquals("the third failure in a row warns", Status.State.FAILED, writer.status().state);
 
             fail[0] = false;
             save(writer, repository, 4, true);
-            assertEquals(SaveStatus.State.OK, writer.status().state);
+            assertEquals(Status.State.OK, writer.status().state);
             fail[0] = true;
             save(writer, repository, 5, false);
-            assertNotEquals("a success starts the count again", SaveStatus.State.FAILED, writer.status().state);
+            assertNotEquals("a success starts the count again", Status.State.FAILED, writer.status().state);
         }
         finally
         {
@@ -94,10 +94,10 @@ public class SaveFailureQuietTest
     }
 
     /** 1.7.0: a flush reports durability, so a deliberately failed write is no longer acknowledged. */
-    private static void save(PersistenceWriter writer, SessionRepository repository, long revision,
+    private static void save(PersistenceWriter writer, Repository repository, long revision,
         boolean durable)
     {
-        SavedState state = new SavedState();
+        Save state = new Save();
         state.setRevision(revision);
         writer.submit(new WriteIntent(null, repository.generation, repository.revision, state, null));
         assertEquals(durable, writer.flush(Duration.ofSeconds(5)));

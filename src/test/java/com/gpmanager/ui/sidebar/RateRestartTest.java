@@ -22,19 +22,19 @@ public class RateRestartTest {
             Engine engine = engine();
             coins(engine, 5L, 566_329L);
             restart(engine, HOUR);
-            LiveSnapshot waiting = live(engine, HOUR + MINUTE - 1L);
+            Live waiting = live(engine, HOUR + MINUTE - 1L);
             assertFalse(waiting.ready);
             assertEquals("Calculating…", LivePage.rateText(waiting.ready, waiting.rate));
             long[] activeMillis = {MINUTE, 72_000L, 2L * MINUTE, HOUR};
             long[] expectedRates = {33_979_740L, 28_316_450L, 16_989_870L, 566_329L};
             for (int i = 0; i < activeMillis.length; i++) {
-                LiveSnapshot next = live(engine, HOUR + activeMillis[i]);
+                Live next = live(engine, HOUR + activeMillis[i]);
                 assertTrue(next.ready);
                 assertEquals(activeMillis[i], next.elapsed);
                 assertEquals(expectedRates[i], next.rate);
                 assertEquals(566_329L, next.net);
                 assertEquals(566_329L, recentTotal(next));
-                HudFrame hud = new HudBuilder(HudBuilderTest.config(false), null)
+                HudFrame hud = new Builder(HudBuilderTest.config(false), null)
                         .update(next, f -> true, HOUR + activeMillis[i]);
                 assertEquals(LivePage.rateText(true, expectedRates[i]), hud.rate);
             }
@@ -49,7 +49,7 @@ public class RateRestartTest {
             engine.newLive(HOUR);
             coins(engine, HOUR + 5L, 566_329L);
             restart(engine, 2L * HOUR);
-            LiveSnapshot next = live(engine, 2L * HOUR + MINUTE);
+            Live next = live(engine, 2L * HOUR + MINUTE);
             assertEquals(566_329L, next.net);
             assertEquals(1_066_329L, next.run);
             assertEquals(566_329L, recentTotal(next));
@@ -68,14 +68,14 @@ public class RateRestartTest {
             engine.baseline = baseline;
             restart(engine, HOUR);
             assertSame("a rate reset cannot re-prime inventory or lose pending movement", baseline, engine.baseline);
-            LiveSnapshot just = live(engine, HOUR);
+            Live just = live(engine, HOUR);
             assertEquals(500_000L, just.net);
             assertEquals(500_000L, recentTotal(just));
             assertEquals(0L, just.elapsed);
             assertEquals(0L, just.rate);
             assertFalse(just.ready);
             coins(engine, HOUR + 5L, 50_000L);
-            LiveSnapshot next = live(engine, HOUR + HOUR / 2L);
+            Live next = live(engine, HOUR + HOUR / 2L);
             assertEquals(550_000L, next.net);
             assertEquals(550_000L, next.run);
             assertEquals(550_000L, recentTotal(next));
@@ -85,11 +85,11 @@ public class RateRestartTest {
             assertEquals(2, run.transactions().size());
             assertTrue(engine.history().isEmpty());
             assertEquals(550_000L, engine.summary().metrics(run, HOUR + HOUR / 2L).net);
-            HudFrame hud = new HudBuilder(HudBuilderTest.config(false), null)
+            HudFrame hud = new Builder(HudBuilderTest.config(false), null)
                     .update(next, f -> true, HOUR + HOUR / 2L);
             assertEquals(Fmt.signed(next.net), hud.net);
             assertEquals(LivePage.rateText(true, next.rate), hud.rate);
-            assertEquals(new HudBuilder(HudBuilderTest.config(false), null).timer(next.elapsed), hud.timer);
+            assertEquals(new Builder(HudBuilderTest.config(false), null).timer(next.elapsed), hud.timer);
             return null;
         });
     }
@@ -120,7 +120,7 @@ public class RateRestartTest {
                 Engine signed = engine();
                 coins(signed, 5L, net);
                 restart(signed, HOUR);
-                LiveSnapshot next = live(signed, HOUR + MINUTE);
+                Live next = live(signed, HOUR + MINUTE);
                 assertEquals(net, next.net);
                 assertEquals("a signed rate saturates rather than wrapping",
                         net > 0L ? Long.MAX_VALUE : Long.MIN_VALUE, next.rate);
@@ -135,15 +135,15 @@ public class RateRestartTest {
             engine.setTargets(5_000L, 4L * HOUR, 0L);
             engine.setMilestone(400_000L);
             coins(engine, 5L, 1_000L);
-            LiveSnapshot before = live(engine, HOUR);
+            Live before = live(engine, HOUR);
             restart(engine, HOUR);
-            LiveSnapshot after = live(engine, HOUR);
+            Live after = live(engine, HOUR);
             assertEquals(before.goal.current, after.goal.current);
             assertEquals(before.goal.remaining, after.goal.remaining);
             assertEquals(before.milestone, after.milestone);
             assertEquals(before.run, after.run);
             coins(engine, HOUR + 5L, 500L);
-            LiveSnapshot next = live(engine, HOUR + HOUR / 2L);
+            Live next = live(engine, HOUR + HOUR / 2L);
             assertEquals(1_500L, next.goal.current);
             assertEquals(5L * HOUR / 2L, next.goal.remaining);
             assertEquals(3_000L, next.rate);
@@ -161,7 +161,7 @@ public class RateRestartTest {
             assertEquals(0L, live(engine, 3L * HOUR).elapsed);
             engine.togglePause(3L * HOUR);
             coins(engine, 3L * HOUR + 5L, 500L);
-            LiveSnapshot next = live(engine, 4L * HOUR);
+            Live next = live(engine, 4L * HOUR);
             assertEquals(HOUR, next.elapsed);
             assertEquals(1_500L, next.rate);
             assertEquals(1_500L, next.net);
@@ -227,7 +227,7 @@ public class RateRestartTest {
             assertEquals(500L, live(engine, 3L * HOUR).rate);
             restart(engine, 3L * HOUR);
             engine.showWholeRun();
-            LiveSnapshot whole = live(engine, 3L * HOUR);
+            Live whole = live(engine, 3L * HOUR);
             assertEquals(1_500L, whole.net);
             assertEquals(3L * HOUR, whole.elapsed);
             assertEquals(500L, whole.rate);
@@ -243,14 +243,14 @@ public class RateRestartTest {
             restart(engine, HOUR);
             coins(engine, HOUR + 5L, 500L);
             assertEquals(1_500L, live(engine, 2L * HOUR).rate);
-            assertEquals(750L, GrindsData.capture(engine, 2L * HOUR).rate);
+            assertEquals(750L, Grinds.capture(engine, 2L * HOUR).rate);
             engine.finishCustom(2L * HOUR);
             assertEquals(750L, engine.history().get(0).metrics(2L * HOUR).rate);
             engine.startCustom("Zulrah", 2L * HOUR);
             coins(engine, 2L * HOUR + 5L, 50L);
             assertEquals(50L, live(engine, 3L * HOUR).rate);
             assertEquals(HOUR, live(engine, 3L * HOUR).elapsed);
-            engine.restoreProfile("next-owner", new SavedState(), 3L * HOUR);
+            engine.restoreProfile("next-owner", new Save(), 3L * HOUR);
             engine.ensureSession(3L * HOUR);
             coins(engine, 3L * HOUR + 5L, 50L);
             assertEquals(50L, live(engine, 4L * HOUR).net);
@@ -261,7 +261,7 @@ public class RateRestartTest {
 
     @Test public void sessionChoicesStayReadableAtSupportedSidebarWidths() throws Exception {
         onEdt(() -> {
-            SidebarPanel panel = panel(engine());
+            Sidebar panel = panel(engine());
             new GrindsController(panel).newSession();
             for (int width : new int[]{213, 225, 300}) {
                 DirectHeaderControlsTest.size(panel.shell.sheet, width);
@@ -283,7 +283,7 @@ public class RateRestartTest {
 
     @Test public void deleteProfileChoicesAlsoStayInsideTheNarrowSheet() throws Exception {
         onEdt(() -> {
-            SidebarPanel panel = panel(engine());
+            Sidebar panel = panel(engine());
             new GrindsController(panel).factoryReset();
             for (int width : new int[]{213, 225, 300}) {
                 DirectHeaderControlsTest.size(panel.shell.sheet, width);
@@ -303,7 +303,7 @@ public class RateRestartTest {
             Engine engine = engine();
             coins(engine, 5L, 1_000L);
             SafeMath.clock = () -> HOUR;
-            SidebarPanel panel = panel(engine);
+            Sidebar panel = panel(engine);
             new GrindsController(panel).newSession();
             assertTrue(ShellProbe.sheetButtonTexts(panel.shell).contains("Reset"));
             assertTrue(ShellProbe.sheetButtonTexts(panel.shell).contains("Target\u2026"));
@@ -317,8 +317,8 @@ public class RateRestartTest {
         });
     }
 
-    static SidebarPanel panel(Engine engine) {
-        return new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null);
+    static Sidebar panel(Engine engine) {
+        return new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
     }
 
     static void restart(Engine engine, long at) {
@@ -327,7 +327,7 @@ public class RateRestartTest {
     }
 
     static Engine load(JsonObject json, long at) {
-        SavedState state = new Gson().fromJson(json, SavedState.class);
+        Save state = new Gson().fromJson(json, Save.class);
         state.savedAtEpochMillis = at;
         Engine engine = engine();
         engine.restoreProfile("rate-test", state, at);

@@ -19,19 +19,19 @@ public class LifecycleWordTest
         engine.startCustom("Vorkath", NOW);
         engine.pauseForLifecycle(NOW + 1_000L);
 
-        LiveSnapshot hop = LiveSnapshot.capture(engine, NOW + 2_000L, context(false, true));
+        Live hop = Live.capture(engine, NOW + 2_000L, context(false, true));
         assertTrue("the lifecycle pause still holds", hop.offline);
         assertEquals("RECONNECTING", LivePage.wordOf(hop));
         assertTrue(LivePage.statusTooltip(hop).startsWith("Reconnecting"));
 
-        LiveSnapshot out = LiveSnapshot.capture(engine, NOW + 2_000L, context(true, false));
+        Live out = Live.capture(engine, NOW + 2_000L, context(true, false));
         assertEquals("LOGGED OUT", LivePage.wordOf(out));
 
-        engine.resume(NOW + 3_000L, PauseReason.LIFECYCLE);
+        engine.resume(NOW + 3_000L, Pause.LIFECYCLE);
         assertEquals("the resume cue takes over", "CALIBRATING",
-            LivePage.wordOf(LiveSnapshot.capture(engine, NOW + 3_100L, context(false, false))));
+            LivePage.wordOf(Live.capture(engine, NOW + 3_100L, context(false, false))));
         assertEquals("then plain running shows no status word", "",
-            LivePage.wordOf(LiveSnapshot.capture(engine, NOW + 6_000L, context(false, false))));
+            LivePage.wordOf(Live.capture(engine, NOW + 6_000L, context(false, false))));
     }
 
     @Test
@@ -40,11 +40,11 @@ public class LifecycleWordTest
         Engine engine = engine();
         engine.startCustom("Vorkath", NOW);
         engine.togglePause(NOW + 1_000L);
-        engine.resume(NOW + 2_000L, PauseReason.LIFECYCLE);
+        engine.resume(NOW + 2_000L, Pause.LIFECYCLE);
         assertTrue("a manual pause never becomes an automatic resume",
             engine.session().paused);
         assertEquals("PAUSED",
-            LivePage.wordOf(LiveSnapshot.capture(engine, NOW + 2_100L, context(false, false))));
+            LivePage.wordOf(Live.capture(engine, NOW + 2_100L, context(false, false))));
     }
 
     @Test
@@ -53,7 +53,7 @@ public class LifecycleWordTest
         Engine engine = engine();
         engine.startCustom("Vorkath", NOW);
         engine.pauseForLifecycle(NOW + 1_000L);
-        SidebarPanel panel = onEdt(() -> new SidebarPanel(engine, new GpManagerConfig() {}, null, null, null));
+        Sidebar panel = onEdt(() -> new Sidebar(engine, new GpManagerConfig() {}, null, null, null));
         onEdt(() ->
         {
             panel.bindHopping(() -> true);

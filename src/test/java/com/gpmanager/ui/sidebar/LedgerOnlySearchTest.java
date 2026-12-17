@@ -33,8 +33,8 @@ public class LedgerOnlySearchTest {
             page.toggleSearch();SidebarPanelProbe.refresh(panel);
             assertTrue(page.searching);assertSame(page.body,page.search.getParent());
             var group=page.data.income.groups.get(0);var receipt=group.entries.get(0);
-            panel.openEntry(new LedgerData.Entry(LedgerData.Scope.CURRENT_GRIND,null,null,
-                LedgerData.CostView.ALL,"",receipt.transaction,receipt.id,group.id,null));
+            panel.openEntry(new Ledger.Entry(Ledger.Scope.CURRENT_GRIND,null,null,
+                Ledger.CostView.ALL,"",receipt.transaction,receipt.id,group.id,null));
             SidebarPanelProbe.refresh(panel);
             assertFalse("a deep link's empty search never keeps the old field",page.searching);
             assertNull("the stale search field leaves the body",page.search.getParent());

@@ -22,10 +22,10 @@ public class AteCorrectionTest
         var engine = ReviewFixesTest.engine();
         engine.startCustom("Ate", NOW);
         engine.setBaseline(new Snapshot(Map.of(995, 1_000_000L)));
-        var row = new Transaction(NOW - 60_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", "Ate",
-            true, List.of(new Flow(24592, "Blighted anglerfish", -1, 55, -55, PriceSource.GRAND_EXCHANGE)),
+        var row = new Transaction(NOW - 60_000L, Kind.CONSUMPTION, Context.GENERIC, "", "Ate",
+            true, List.of(new Flow(24592, "Blighted anglerfish", -1, 55, -55, Quote.GRAND_EXCHANGE)),
             Confidence.CONFIRMED, "", null);
-        row.setAction(ActionKind.SUPPLIES);
+        row.setAction(Verb.SUPPLIES);
         engine.session().addTransaction(row, 500, false);
         verify(engine, row);
     }
@@ -37,8 +37,8 @@ public class AteCorrectionTest
         var engine = ReviewFixesTest.engine();
         engine.startCustom("Ate", NOW);
         engine.setBaseline(new Snapshot(Map.of(995, 1_000_000L)));
-        var row = new Transaction(NOW - 60_000L, TransactionType.UNCERTAIN, Context.GENERIC, "", "Ate",
-            true, List.of(new Flow(24592, "Blighted anglerfish", 1, 55, 55, PriceSource.GRAND_EXCHANGE)),
+        var row = new Transaction(NOW - 60_000L, Kind.UNCERTAIN, Context.GENERIC, "", "Ate",
+            true, List.of(new Flow(24592, "Blighted anglerfish", 1, 55, 55, Quote.GRAND_EXCHANGE)),
             Confidence.UNCERTAIN, "", null);
         engine.session().addTransaction(row, 500, false);
         assertTrue(engine.correctEntries(List.of(row.id()), Correction.COST, "Ledger correction"));
@@ -53,8 +53,8 @@ public class AteCorrectionTest
         var engine = ReviewFixesTest.engine();
         engine.startCustom("Ate", NOW);
         engine.setBaseline(new Snapshot(Map.of(995, 1_000_000L)));
-        var row = new Transaction(NOW - 60_000L, TransactionType.CONSUMPTION, Context.GENERIC, "", "Ate",
-            true, List.of(new Flow(24592, "Blighted anglerfish", -1, 55, -55, PriceSource.GRAND_EXCHANGE)),
+        var row = new Transaction(NOW - 60_000L, Kind.CONSUMPTION, Context.GENERIC, "", "Ate",
+            true, List.of(new Flow(24592, "Blighted anglerfish", -1, 55, -55, Quote.GRAND_EXCHANGE)),
             Confidence.UNCERTAIN, "", null);
         engine.session().addTransaction(row, 500, false);
         var flowsBefore = flowSignature(row);
@@ -74,8 +74,8 @@ public class AteCorrectionTest
         assertEquals("Net is unchanged", netBefore, engine.metrics(NOW).net);
         assertTrue("the correction is saved", saves.get() > 0);
 
-        var opened = SwingTestSupport.onEdt(() -> LedgerData.capture(engine, NOW,
-            new LedgerData.Entry(LedgerData.Scope.CURRENT_GRIND, null, null)
+        var opened = SwingTestSupport.onEdt(() -> Ledger.capture(engine, NOW,
+            new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null)
                 .withSelection(row.id(), null, null)));
         assertNotNull("the opened receipt is selected", opened.detail);
         assertNotNull("the opened receipt is the food receipt", opened.detail.exact);
@@ -83,8 +83,8 @@ public class AteCorrectionTest
 
         assertTrue("one Undo restores the prior decision", engine.undoEdit());
         assertEquals("the prior reason is restored", "", row.correctionReason());
-        var undone = SwingTestSupport.onEdt(() -> LedgerData.capture(engine, NOW,
-            new LedgerData.Entry(LedgerData.Scope.CURRENT_GRIND, null, null)
+        var undone = SwingTestSupport.onEdt(() -> Ledger.capture(engine, NOW,
+            new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null)
                 .withSelection(row.id(), null, null)));
         assertNotNull("the receipt is still open after Undo", undone.detail.exact);
         assertNotEquals("the receipt no longer reads Ate", "Ate", undone.detail.exact.verb);
@@ -104,8 +104,8 @@ public class AteCorrectionTest
             row.correctionReason().endsWith(": ATE"));
         assertTrue("the correction is saved", saves.get() > 0);
 
-        var data = SwingTestSupport.onEdt(() -> LedgerData.capture(engine, NOW,
-            new LedgerData.Entry(LedgerData.Scope.CURRENT_GRIND, null, null)));
+        var data = SwingTestSupport.onEdt(() -> Ledger.capture(engine, NOW,
+            new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null)));
         assertTrue("the cost row reads Ate",
             data.cost.groups.stream().anyMatch(group -> "Blighted anglerfish".equals(group.name)
                 && group.context.contains("Ate")));
@@ -115,8 +115,8 @@ public class AteCorrectionTest
     /** The verb on the receipt opened from its selection; the fix must let ATE win it. */
     private static String openedVerb(Engine engine, Transaction row) throws Exception
     {
-        var opened = SwingTestSupport.onEdt(() -> LedgerData.capture(engine, NOW,
-            new LedgerData.Entry(LedgerData.Scope.CURRENT_GRIND, null, null)
+        var opened = SwingTestSupport.onEdt(() -> Ledger.capture(engine, NOW,
+            new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null)
                 .withSelection(row.id(), null, null)));
         assertNotNull("the opened receipt is selected", opened.detail);
         assertNotNull("the opened receipt is the corrected receipt", opened.detail.exact);
@@ -132,14 +132,14 @@ public class AteCorrectionTest
         return signature;
     }
 
-    private static SidebarPanel panel(Engine engine, AtomicInteger saves) throws Exception
+    private static Sidebar panel(Engine engine, AtomicInteger saves) throws Exception
     {
         var storage = new Persistence(null, null, null, null, engine) {
             @Override boolean scheduleSave() { saves.incrementAndGet(); return true; }
-            @Override SaveStatus saveStatus() { return SaveStatus.neverSaved(); }
+            @Override Status saveStatus() { return Status.neverSaved(); }
         };
         return SwingTestSupport.onEdt(() -> {
-            var panel = new SidebarPanel(engine, new GpManagerConfig() {}, null, null, storage);
+            var panel = new Sidebar(engine, new GpManagerConfig() {}, null, null, storage);
             panel.mutationOwner = Runnable::run;
             return panel;
         });

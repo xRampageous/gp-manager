@@ -46,11 +46,11 @@ public class EthereumChargeTest
     {
         // RuneLite's ItemMapping carries no bracelet entry; the charged form prices from the
         // uncharged form's live quote (Muse review 2026-10-12).
-        Valuation valuation = ModelProbe.valuation(new GpManagerConfig() { }, EthereumChargeTest::composition,
+        Prices valuation = ModelProbe.valuation(new GpManagerConfig() { }, EthereumChargeTest::composition,
             id -> id == ItemID.WILD_CAVE_BRACELET_UNCHARGED ? 40_000 : 0);
         Flow bracelet = valuation.valueComponent(ItemID.WILD_CAVE_BRACELET_CHARGED, 1L, 0L);
         assertEquals(40_000, bracelet.unitPrice);
-        assertSame(PriceSource.GRAND_EXCHANGE, bracelet.source());
+        assertSame(Quote.GRAND_EXCHANGE, bracelet.source());
         assertEquals("the uncharged keeps its own quote",
             40_000, valuation.valueComponent(ItemID.WILD_CAVE_BRACELET_UNCHARGED, 1L, 0L).unitPrice);
     }
@@ -63,15 +63,15 @@ public class EthereumChargeTest
         engine.ensureSession(start);
         engine.setBaseline(snapshot(ItemID.WILD_CAVE_SHARD, 30L));
 
-        assertTrue(engine.markChargeLoad(ChargeCheck.ChargedItem.ETHEREUM, ItemID.WILD_CAVE_SHARD,
+        assertTrue(engine.markChargeLoad(Charges.Charge.ETHEREUM, ItemID.WILD_CAVE_SHARD,
             "Revenant ether", BRACELET, 8));
         engine.markDirty();
         Transaction load = settle(engine, snapshot(ItemID.WILD_CAVE_SHARD, 25L), start + 600L);
 
-        assertEquals(TransactionType.CONSUMPTION, load.original());
+        assertEquals(Kind.CONSUMPTION, load.original());
         assertTrue(load.counts());
         assertEquals(GameData.msg("committedLoad") + "Bracelet of ethereum", load.note());
-        assertEquals(ActionKind.SUPPLIES, load.action());
+        assertEquals(Verb.SUPPLIES, load.action());
         assertEquals(-1_250L, load.net());
         assertEquals(1_250L, engine.metrics(start + 2_400L).cost);
     }
@@ -158,7 +158,7 @@ public class EthereumChargeTest
         settle(engine, snapshot(mapOf(995, 59_750L, ItemID.WILD_CAVE_BRACELET_UNCHARGED, 1L,
             ItemID.WILD_CAVE_SHARD, 1L)), start + 1_400L);
 
-        engine.markChargeLoad(ChargeCheck.ChargedItem.ETHEREUM, ItemID.WILD_CAVE_SHARD,
+        engine.markChargeLoad(Charges.Charge.ETHEREUM, ItemID.WILD_CAVE_SHARD,
             "Revenant ether", BRACELET, 8);
         engine.markDirty();
         settle(engine, snapshot(mapOf(995, 59_750L, ItemID.WILD_CAVE_BRACELET_CHARGED, 1L)), start + 2_200L);
@@ -189,7 +189,7 @@ public class EthereumChargeTest
         Transaction wipe = settle(engine, FixtureReads.empty(), start + 3_000L);
 
         assertNotNull(wipe);
-        assertEquals(TransactionType.TRANSFER, wipe.type());
+        assertEquals(Kind.TRANSFER, wipe.type());
         assertFalse(wipe.counts());
         assertEquals(0L, engine.metrics(start + 6_000L).net);
         for (Transaction row : engine.session().transactions())

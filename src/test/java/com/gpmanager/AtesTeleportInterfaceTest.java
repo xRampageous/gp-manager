@@ -1,11 +1,11 @@
 package com.gpmanager;
+import static net.runelite.api.EquipmentInventorySlot.*;
 
 import java.lang.reflect.Proxy;
 import java.util.HashMap;
 import java.util.List;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
-import net.runelite.api.EquipmentInventorySlot;
 import net.runelite.api.Item;
 import net.runelite.api.ItemComposition;
 import net.runelite.api.ItemContainer;
@@ -47,7 +47,7 @@ public class AtesTeleportInterfaceTest
     public void aDestinationClickBooksOneTearFromTheWornPendant()
     {
         Harness h = new Harness(
-            container(EquipmentInventorySlot.AMULET.getSlotIdx(), PENDANT), emptyContainer());
+            container(AMULET.getSlotIdx(), PENDANT), emptyContainer());
         h.intake.onMenuClick(
             ChargeLoadAnyItemTest.click(MenuAction.CC_OP, "kastori",
                 ChargeLoadAnyItemTest.widget(0, InterfaceID.PendantOfAtes.TELEPORT_AUBURN, -1)),
@@ -55,7 +55,7 @@ public class AtesTeleportInterfaceTest
         List<Transaction> rows = h.engine.session().transactions();
         assertEquals(rows.toString(), 1, rows.size());
         assertEquals(1L, rows.get(0).quantity(TEAR, false));
-        assertEquals(ActionKind.SUPPLIES, rows.get(0).action());
+        assertEquals(Verb.SUPPLIES, rows.get(0).action());
     }
 
     @Test
@@ -84,7 +84,7 @@ public class AtesTeleportInterfaceTest
     public void closeAndOtherComponentsBookNothing()
     {
         Harness h = new Harness(
-            container(EquipmentInventorySlot.AMULET.getSlotIdx(), PENDANT), emptyContainer());
+            container(AMULET.getSlotIdx(), PENDANT), emptyContainer());
         h.intake.onMenuClick(
             ChargeLoadAnyItemTest.click(MenuAction.CC_OP, "close",
                 ChargeLoadAnyItemTest.widget(0, InterfaceID.PendantOfAtes.CLOSE, -1)),
@@ -111,7 +111,7 @@ public class AtesTeleportInterfaceTest
         // Owner 1.3.4 live capture: "Nemus Retreat" on the worn pendant arrived as
         // CC_OP_LOW_PRIORITY with itemId -1 and the worn-amulet widget.
         Harness h = new Harness(
-            container(EquipmentInventorySlot.AMULET.getSlotIdx(), PENDANT), emptyContainer());
+            container(AMULET.getSlotIdx(), PENDANT), emptyContainer());
         h.intake.onMenuClick(
             ChargeLoadAnyItemTest.click(MenuAction.CC_OP_LOW_PRIORITY, "nemus retreat",
                 ChargeLoadAnyItemTest.widget(-1, InterfaceID.Wornitems.UNIVERSE, -1)),
@@ -125,7 +125,7 @@ public class AtesTeleportInterfaceTest
     public void aMemoirsLocationWithoutAnItemIdNeverBooksATear()
     {
         Harness h = new Harness(
-            container(EquipmentInventorySlot.AMULET.getSlotIdx(), PENDANT), emptyContainer());
+            container(AMULET.getSlotIdx(), PENDANT), emptyContainer());
         h.intake.onMenuClick(
             ChargeLoadAnyItemTest.click(MenuAction.CC_OP_LOW_PRIORITY, "the fisher's flute",
                 ChargeLoadAnyItemTest.widget(-1, InterfaceID.Wornitems.UNIVERSE, -1)),
@@ -169,7 +169,7 @@ public class AtesTeleportInterfaceTest
     {
         // Owner live 2026-10-12: "already at that location" booked no charge.
         Harness h = new Harness(
-            container(EquipmentInventorySlot.AMULET.getSlotIdx(), PENDANT), emptyContainer());
+            container(AMULET.getSlotIdx(), PENDANT), emptyContainer());
         h.intake.onMenuClick(
             ChargeLoadAnyItemTest.click(MenuAction.CC_OP_LOW_PRIORITY, "nemus retreat",
                 ChargeLoadAnyItemTest.widget(-1, InterfaceID.Wornitems.UNIVERSE, -1)),
@@ -187,7 +187,7 @@ public class AtesTeleportInterfaceTest
     public void aRefusalCancelsOnlyTheNewestClick()
     {
         Harness h = new Harness(
-            container(EquipmentInventorySlot.AMULET.getSlotIdx(), PENDANT), emptyContainer());
+            container(AMULET.getSlotIdx(), PENDANT), emptyContainer());
         for (String option : new String[] {"nemus retreat", "kastori"})
         {
             h.intake.onMenuClick(
@@ -218,7 +218,7 @@ public class AtesTeleportInterfaceTest
             for (String apostrophe : new String[] {"'", "\u2019"})
             {
                 Harness h = new Harness(
-                    container(EquipmentInventorySlot.AMULET.getSlotIdx(), PENDANT), emptyContainer());
+                    container(AMULET.getSlotIdx(), PENDANT), emptyContainer());
                 h.intake.onMenuClick(
                     ChargeLoadAnyItemTest.click(MenuAction.CC_OP_LOW_PRIORITY, "nemus retreat",
                         ChargeLoadAnyItemTest.widget(-1, InterfaceID.Wornitems.UNIVERSE, -1)),
@@ -252,7 +252,7 @@ public class AtesTeleportInterfaceTest
             none.engine.session().transactions().size());
 
         Harness h = new Harness(
-            container(EquipmentInventorySlot.AMULET.getSlotIdx(), PENDANT), emptyContainer());
+            container(AMULET.getSlotIdx(), PENDANT), emptyContainer());
         h.intake.onMenuClick(
             ChargeLoadAnyItemTest.click(MenuAction.CC_OP_LOW_PRIORITY, "kastori",
                 ChargeLoadAnyItemTest.widget(-1, InterfaceID.Wornitems.UNIVERSE, -1)),
@@ -299,7 +299,7 @@ public class AtesTeleportInterfaceTest
 
         Harness(ItemContainer worn, ItemContainer inventory)
         {
-            Valuation valuation = ModelProbe.valuation(CONFIG, AtesTeleportInterfaceTest::compositionOf,
+            Prices valuation = ModelProbe.valuation(CONFIG, AtesTeleportInterfaceTest::compositionOf,
                 id -> id == TEAR ? 1_000 : 0);
             engine = new Engine(valuation, new TransactionClassifier(), CONFIG);
             engine.startCustom("Ates", T0);

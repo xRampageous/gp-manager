@@ -29,7 +29,7 @@ public class HerbBoxTest
     {
         List<Flow> flows = new ArrayList<>();
         deltas.forEach((id, quantity) -> flows.add(id == ItemID.NZONE_HERBBOX
-            ? new Flow(id, "Herb box", quantity, 0, 0L, PriceSource.DEFERRED_CLAIM, 0L)
+            ? new Flow(id, "Herb box", quantity, 0, 0L, Quote.DEFERRED_CLAIM, 0L)
             : new Flow(id, "Grimy marrentill", quantity, 228, quantity * 228)));
         return flows;
     };
@@ -38,7 +38,7 @@ public class HerbBoxTest
     public void theBoxIsAClaimUntilOpened()
     {
         assertTrue(GameData.pattern("clue").matcher("herb box").matches());
-        assertTrue(ActionReader.isClaim("Herb box"));
+        assertTrue(Verbs.isClaim("Herb box"));
     }
 
     @Test
@@ -47,8 +47,8 @@ public class HerbBoxTest
         Engine engine = new Engine(valuator, new TransactionClassifier(), CONFIG);
         engine.ensureSession(1_000L);
         engine.setBaseline(snapshot(1L, 0L));
-        assertEquals(TransactionType.GAIN, settle(engine, snapshot(1L, 1L), 1_600L).type());
-        assertEquals("the last herb empties the box", TransactionType.GAIN, settle(engine, snapshot(0L, 2L), 6_000L).type());
+        assertEquals(Kind.GAIN, settle(engine, snapshot(1L, 1L), 1_600L).type());
+        assertEquals("the last herb empties the box", Kind.GAIN, settle(engine, snapshot(0L, 2L), 6_000L).type());
         assertEquals(456L, engine.metrics(20_000L).net);
         assertEquals(0, engine.getReviewRows().size());
     }

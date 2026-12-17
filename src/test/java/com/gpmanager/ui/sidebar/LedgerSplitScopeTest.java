@@ -162,7 +162,7 @@ public class LedgerSplitScopeTest
     private static final class Fixture
     {
         final Engine engine;
-        final SidebarPanel panel;
+        final Sidebar panel;
         final LedgerController controller;
 
         Fixture() throws Exception
@@ -175,7 +175,7 @@ public class LedgerSplitScopeTest
         {
             this.engine = engine;
             JsonCodec.bind(new com.google.gson.Gson());
-            panel = onEdt(() -> new SidebarPanel(engine, new GpManagerConfig() {}, null, null, null));
+            panel = onEdt(() -> new Sidebar(engine, new GpManagerConfig() {}, null, null, null));
             controller = new LedgerController(panel);
             engine.startCustom("Vorkath", NOW);
         }
@@ -187,13 +187,13 @@ public class LedgerSplitScopeTest
 
         Transaction book(Flow... flows)
         {
-            Transaction transaction = new Transaction(NOW + 1_000L, TransactionType.LOOT, Context.LOOT, "", "Vorkath", true,
+            Transaction transaction = new Transaction(NOW + 1_000L, Kind.LOOT, Context.LOOT, "", "Vorkath", true,
                 Arrays.asList(flows), Confidence.CONFIRMED, "fixture", null);
             engine.session().addTransaction(transaction, 2_000, false);
             return transaction;
         }
 
-        LedgerData.CorrectionPreview previewed;
+        Ledger.CorrectionPreview previewed;
         long[] pending;
         boolean confirm = true;
 

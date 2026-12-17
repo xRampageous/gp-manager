@@ -41,21 +41,21 @@ public class MovedTablesTest
         for (int id = ItemID.PICKPOCKET_COIN_POUCH_CITIZEN - 2; id <= ItemID.PICKPOCKET_COIN_POUCH_ELF + 2; id++)
         {
             boolean old = id >= ItemID.PICKPOCKET_COIN_POUCH_CITIZEN && id <= ItemID.PICKPOCKET_COIN_POUCH_ELF;
-            assertEquals(String.valueOf(id), old, DeferredClaims.POUCHES.contains(id));
+            assertEquals(String.valueOf(id), old, GameData.byId("coin_pouches").keySet().contains(id));
         }
         for (int id : new int[] {ItemID.PICKPOCKET_COIN_POUCH_VYRE, ItemID.PICKPOCKET_COIN_POUCH_VARLAMORE_WEALTHY,
             ItemID.PICKPOCKET_COIN_POUCH_PIRATE, ItemID.GOTR_INTRICATE_POUCH, ItemID.SOUL_WARS_SPOILS, 34791})
         {
             assertEquals(String.valueOf(id), true, DeferredClaims.of(id));
         }
-        assertEquals(24, DeferredClaims.POUCHES.size());
+        assertEquals(24, GameData.byId("coin_pouches").keySet().size());
     }
 
     @Test
     public void karamjaGlovesAreTheFourTiers()
     {
         assertEquals(Set.of(ItemID.ATJUN_GLOVES_EASY, ItemID.ATJUN_GLOVES_MED, ItemID.ATJUN_GLOVES_HARD,
-            ItemID.ATJUN_GLOVES_ELITE), GpManagerPlugin.KARAMJA_GLOVES);
+            ItemID.ATJUN_GLOVES_ELITE), GameData.byId("karamja_gloves").keySet());
     }
 
     @Test
@@ -63,11 +63,11 @@ public class MovedTablesTest
     {
         for (int region : new int[] {9520, 8237, 8493, 8749, 9552, 13658})
         {
-            assertEquals(String.valueOf(region), true, PvpContext.isSafeArenaRegion(region));
+            assertEquals(String.valueOf(region), true, Pvp.isSafeArenaRegion(region));
         }
         for (int region : new int[] {0, -1, 7512, 10588, 12850})
         {
-            assertEquals(String.valueOf(region), false, PvpContext.isSafeArenaRegion(region));
+            assertEquals(String.valueOf(region), false, Pvp.isSafeArenaRegion(region));
         }
     }
 
@@ -78,9 +78,9 @@ public class MovedTablesTest
             MarketRows.Lifecycle.EXECUTED_UNSETTLED, MarketRows.Lifecycle.PARTIALLY_REALIZED);
         for (var lifecycle : MarketRows.Lifecycle.values())
         {
-            assertEquals(lifecycle.name(), pending.contains(lifecycle), LedgerData.isPending(lifecycle));
+            assertEquals(lifecycle.name(), pending.contains(lifecycle), Ledger.isPending(lifecycle));
         }
-        assertEquals(false, LedgerData.isPending(null));
+        assertEquals(false, Ledger.isPending(null));
     }
 
     @Test
@@ -94,7 +94,7 @@ public class MovedTablesTest
         assertEquals(java.util.List.of(Shell.LIVE + "=Live", Shell.LEDGER + "=Ledger", Shell.GRINDS + "=Grinds",
             Shell.RAIDS + "=Raids"), tabs);
         assertEquals(java.util.Arrays.toString(new int[] {10000, 1000, 250, 100, 25, 5, 4, 3, 2}),
-            java.util.Arrays.toString(HudBuilder.STACKS));
+            java.util.Arrays.toString(Builder.STACKS));
     }
 
     @Test
@@ -160,10 +160,10 @@ public class MovedTablesTest
     public void enumLabelsRemainExactlyTheSame()
     {
         assertEquals("[manual, currency proxy, RuneLite market, face value, high alchemy, Claim on open, no value, unpriced, unknown]",
-            java.util.Arrays.toString(PriceSource.values()));
-        assertEquals("[Current Grind, Runs today, Recent Grind]", java.util.Arrays.toString(LedgerData.Scope.values()));
-        assertEquals("[All, Supplies, Items, Charges]", java.util.Arrays.toString(LedgerData.CostView.values()));
-        assertEquals("[Review, Corrected]", java.util.Arrays.toString(LedgerData.Audit.values()));
+            java.util.Arrays.toString(Quote.values()));
+        assertEquals("[Current Grind, Runs today, Recent Grind]", java.util.Arrays.toString(Ledger.Scope.values()));
+        assertEquals("[All, Supplies, Items, Charges]", java.util.Arrays.toString(Ledger.CostView.values()));
+        assertEquals("[Review, Corrected]", java.util.Arrays.toString(Ledger.Audit.values()));
         var labels = new java.util.ArrayList<String>();
         for (var table : Semantics.Table.values()) labels.add(table.label);
         assertEquals(java.util.List.of("GAINS", "SUPPLY", "LOSS", "TRADE", "Review", "DEATH", "KILLS"), labels);
@@ -176,7 +176,7 @@ public class MovedTablesTest
             Context.PK_LOOT, "matched-stock", Context.PK_DEATH, "inventory-equipment");
         Engine engine = ReviewFixesTest.engine();
         expected.forEach((context, key) -> {
-            for (var type : TransactionType.values())
+            for (var type : Kind.values())
                 for (boolean counted : new boolean[] {false, true})
                     assertEquals(context.name(), GameData.msg(key), engine.explain(context, type, counted));
         });

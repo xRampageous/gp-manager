@@ -13,6 +13,6 @@ final class AccountingInvariants
         {
             return true;
         }
-        return tx.type() != TransactionType.TRANSFER || !tx.counts();
+        return tx.type() != Kind.TRANSFER || !tx.counts();
     }
 }

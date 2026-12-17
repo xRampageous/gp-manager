@@ -23,14 +23,14 @@ public class LedgerResizeScrollTest
         engine.startCustom("Vorkath", now);
         for (int i = 0; i < 30; i++)
         {
-            engine.session().addTransaction(Tx.of(now + i, TransactionType.LOOT, Context.GENERIC, "", true,
+            engine.session().addTransaction(Tx.of(now + i, Kind.LOOT, Context.GENERIC, "", true,
                 Collections.singletonList(new Flow(536 + i * 2, "Item " + i, 1, 2_000 + i, 2_000L + i))), 2_000, false);
         }
-        SidebarPanel[] holder = new SidebarPanel[1];
+        Sidebar[] holder = new Sidebar[1];
         JFrame[] frame = new JFrame[1];
         SwingUtilities.invokeAndWait(() ->
         {
-            holder[0] = new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null);
+            holder[0] = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             holder[0].active = true;
             holder[0].shell.show(Shell.LEDGER);
             holder[0].refreshNow();

@@ -16,7 +16,7 @@ public class LiveRateTest {
         engine.startCustom("Rate", START);
         Session session = engine.session();
         for (long at : new long[] {START + 30_000L, START + 240_000L}) {
-            session.addTransaction(Tx.of(at, TransactionType.GAIN, Context.GENERIC, "Gain", true,
+            session.addTransaction(Tx.of(at, Kind.GAIN, Context.GENERIC, "Gain", true,
                 Collections.singletonList(new Flow(995, "Coins", 1_000L, 1, 1_000L))), 100, false);
         }
         return engine;
@@ -25,8 +25,8 @@ public class LiveRateTest {
     @Test public void liveGrindsAndClosedRunsShareTheWholeRunRate() {
         Engine engine = engine();
         String id = engine.session().id();
-        LiveSnapshot live = LiveSnapshot.capture(engine, NOW, null);
-        GrindsData grinds = GrindsData.capture(engine, NOW);
+        Live live = Live.capture(engine, NOW, null);
+        Grinds grinds = Grinds.capture(engine, NOW);
         assertEquals(24_000L, live.rate);
         assertEquals(live.rate, grinds.rate);
         assertEquals(Long.valueOf(live.rate),

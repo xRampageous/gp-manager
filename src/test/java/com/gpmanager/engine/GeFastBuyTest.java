@@ -34,7 +34,7 @@ public class GeFastBuyTest
     {
         Map<Integer, Long> inventory = new HashMap<>(Map.of(COINS, 1_000_000L));
         Engine engine = engine(inventory);
-        OfferSlots ledger = new OfferSlots();
+        Slots ledger = new Slots();
         long t = T0 + 10_000L;
         offer(engine, ledger, 3, BUYING, ItemID.WILD_CAVE_SHARD, 1200, 344, 0, 0, t);
         offer(engine, ledger, 3, BOUGHT, ItemID.WILD_CAVE_SHARD, 1200, 344, 1200, 211_200, t + 50L);
@@ -45,7 +45,7 @@ public class GeFastBuyTest
         settle(engine, inventory, t + 200L);
 
         assertEquals("no coin row in Review", 0, reviewRows(engine));
-        assertTrue(engine.session().transactions().stream().anyMatch(row -> row.original() == TransactionType.TRADE));
+        assertTrue(engine.session().transactions().stream().anyMatch(row -> row.original() == Kind.TRADE));
         assertEquals("buying is Net-neutral", 0L, engine.metrics(t + 1_000L).net);
     }
 
@@ -54,7 +54,7 @@ public class GeFastBuyTest
     {
         Map<Integer, Long> inventory = new HashMap<>(Map.of(COINS, 1_000_000L));
         Engine engine = engine(inventory);
-        OfferSlots ledger = new OfferSlots();
+        Slots ledger = new Slots();
         long t = T0 + 10_000L;
         offer(engine, ledger, 3, BUYING, ItemID.WILD_CAVE_BRACELET_UNCHARGED, 2, 45_000, 0, 0, t);
         inventory.put(COINS, 1_000_000L - 90_000L);
@@ -68,7 +68,7 @@ public class GeFastBuyTest
         settle(engine, inventory, t + 200L);
 
         assertEquals("no Review for the reused slot", 0, reviewRows(engine));
-        assertTrue(engine.session().transactions().stream().anyMatch(row -> row.original() == TransactionType.TRADE));
+        assertTrue(engine.session().transactions().stream().anyMatch(row -> row.original() == Kind.TRADE));
     }
 
     private static int reviewRows(Engine engine)
@@ -84,10 +84,10 @@ public class GeFastBuyTest
         return count;
     }
 
-    private static void offer(Engine engine, OfferSlots ledger, int slot, GrandExchangeOfferState state, int itemId,
+    private static void offer(Engine engine, Slots ledger, int slot, GrandExchangeOfferState state, int itemId,
         int total, int price, int traded, int spent, long at)
     {
-        ledger.observe(new OfferSlots.Slot(slot, state, itemId, total, traded, price, spent))
+        ledger.observe(new Slots.Slot(slot, state, itemId, total, traded, price, spent))
             .ifPresent(transition -> engine.noteGeOffer(transition, "Item " + itemId, at));
     }
 
@@ -109,7 +109,7 @@ public class GeFastBuyTest
                 int id = delta.getKey();
                 long unit = id == COINS ? 1L : 176L;
                 flows.add(new Flow(id, id == COINS ? "Coins" : "Item " + id, delta.getValue(), (int) unit,
-                    delta.getValue() * unit, id == COINS ? PriceSource.FACE_VALUE : PriceSource.GRAND_EXCHANGE));
+                    delta.getValue() * unit, id == COINS ? Quote.FACE_VALUE : Quote.GRAND_EXCHANGE));
             }
             return flows;
         }, new TransactionClassifier(), new GpManagerConfig()

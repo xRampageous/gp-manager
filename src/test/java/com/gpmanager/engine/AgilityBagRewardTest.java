@@ -56,7 +56,7 @@ public class AgilityBagRewardTest
         engine.settle(new Snapshot(Map.of(MANTA, 1L, TICKET, 1L)), T0 + 2_000L, published::add);
         List<Transaction> rows = engine.session().transactions();
         Transaction bag = rows.stream().filter(row -> msg("bag-reward").equals(row.note())).findFirst().orElseThrow();
-        assertEquals(TransactionType.LOOT, bag.type());
+        assertEquals(Kind.LOOT, bag.type());
         assertTrue("HUD+'s tray hears about it like any other booking", published.contains(bag));
         assertEquals(2, bag.flows().size());
         assertEquals(3L, quantity(bag, ANGLERFISH));
@@ -86,7 +86,7 @@ public class AgilityBagRewardTest
         Transaction bag = engine.session().transactions().stream()
             .filter(row -> msg("bag-reward").equals(row.note())).findFirst().orElseThrow(
                 () -> new AssertionError("a chat-proven award must never vanish"));
-        assertEquals(TransactionType.LOOT, bag.type());
+        assertEquals(Kind.LOOT, bag.type());
         assertEquals(3L, quantity(bag, ANGLERFISH));
         assertEquals(1L, quantity(bag, MED_HELM));
         assertEquals("the award books at the ordinary observed prices", 400L, bag.net());
@@ -157,7 +157,7 @@ public class AgilityBagRewardTest
         {
             List<Flow> flows = new java.util.ArrayList<>();
             deltas.forEach((id, quantity) -> flows.add(id == TICKET
-                ? new Flow(id, "Ticket", quantity, 0, 0, PriceSource.UNPRICED)
+                ? new Flow(id, "Ticket", quantity, 0, 0, Quote.UNPRICED)
                 : new Flow(id, "Item " + id, quantity, 100, quantity * 100)));
             return flows;
         }, new TransactionClassifier(), config);
@@ -196,11 +196,11 @@ public class AgilityBagRewardTest
         List<Transaction> rows = engine.session().transactions();
         assertTrue("an unrelated bite must not turn the award into Review: " + rows,
             engine.getReviewRows().isEmpty());
-        Transaction gain = rows.stream().filter(row -> row.type() == TransactionType.GAIN
+        Transaction gain = rows.stream().filter(row -> row.type() == Kind.GAIN
             && quantity(row, ANGLERFISH) == 1L).findFirst().orElseThrow(
                 () -> new AssertionError("the award keeps its own gain: " + rows));
         assertTrue("the chat-proven award counts", gain.counts());
-        Transaction bite = rows.stream().filter(row -> row.type() == TransactionType.CONSUMPTION
+        Transaction bite = rows.stream().filter(row -> row.type() == Kind.CONSUMPTION
             && quantity(row, MANTA) == -1L).findFirst().orElseThrow(
                 () -> new AssertionError("the bite keeps its own cost: " + rows));
         assertTrue("the bite counts as a supply", bite.counts());

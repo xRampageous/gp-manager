@@ -51,8 +51,8 @@ public class RewardContainerOpeningTest {
     }
     private Engine engine() {
         JsonCodec.bind(new com.google.gson.Gson());
-        var values = new Valuation(new GpManagerConfig(){}, this::definition, (id,active) -> id == REWARD ? 50 : 0,
-                id -> Valuation.hasUnsupportedMapping(ItemMapping.map(id)), Valuation.Economy.NORMAL);
+        var values = new Prices(new GpManagerConfig(){}, this::definition, (id,active) -> id == REWARD ? 50 : 0,
+                id -> Prices.hasUnsupportedMapping(ItemMapping.map(id)), Prices.Economy.NORMAL);
         var engine = new Engine(values,new TransactionClassifier(),new GpManagerConfig(){
             @Override public int stabilizationTicks(){return 0;}
         });

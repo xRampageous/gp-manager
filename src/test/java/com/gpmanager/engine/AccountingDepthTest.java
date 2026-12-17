@@ -17,13 +17,13 @@ public class AccountingDepthTest
     public void transferNeverCountsInvariant()
     {
         Transaction honest = new Transaction(
-            1L, TransactionType.TRANSFER, Context.TRANSFER,
+            1L, Kind.TRANSFER, Context.TRANSFER,
             "Seed vault transfer", "Transfer", false,
             Collections.singletonList(new Flow(995, "Coins", -100L, 1, -100L)),
             null, "", null);
         assertTrue(AccountingInvariants.transferNeverCounts(honest));
         Transaction wronglyCounted = new Transaction(
-            1L, TransactionType.TRANSFER, Context.TRANSFER,
+            1L, Kind.TRANSFER, Context.TRANSFER,
             "Seed vault transfer", "Transfer", true,
             Collections.singletonList(new Flow(995, "Coins", -100L, 1, -100L)),
             null, "", null);
@@ -35,13 +35,13 @@ public class AccountingDepthTest
     {
         // Band 3 C2 stopped synthetic GE tax booking. A historical row that carries the retired
         // tax flow stays readable, keeps its typed loss category and keeps its observed cost.
-        Transaction legacyTax = Tx.of(1L, null, TransactionType.ADJUSTMENT,
+        Transaction legacyTax = Tx.of(1L, null, Kind.ADJUSTMENT,
             Context.GENERIC, "GE sell tax", "GE", true,
             Collections.singletonList(new Flow(-99502, "GE sell tax", -1L, 160,
-                -160L, PriceSource.GRAND_EXCHANGE)));
+                -160L, Quote.GRAND_EXCHANGE)));
         assertEquals(CostKind.LOSS, CostKind.of(legacyTax, legacyTax.flows().get(0)));
 
-        Session session = new Session("Legacy", 0L, SessionMode.GENERAL);
+        Session session = new Session("Legacy", 0L, Mode.GENERAL);
         session.addTransaction(legacyTax, 100, false);
         assertEquals(160L, session.metrics(1_000L).cost);
     }
@@ -57,17 +57,18 @@ public class AccountingDepthTest
         assertTrue(RewardChestCatalogue.isRewardChest("Corrupted Gauntlet"));
         assertTrue(RewardChestCatalogue.isRewardChest("Tempoross"));
         assertTrue(RewardChestCatalogue.isRewardChest("Wintertodt"));
+        assertTrue(RewardChestCatalogue.isRewardChest("Doom of Mokhaiotl"));
         // GOTR rewards arrive as received loot (no held window): they ride the tray as loot, not
         // the claim path (owner 2026-10-13).
         assertFalse(RewardChestCatalogue.isRewardChest("Guardians of the Rift"));
         assertFalse(RewardChestCatalogue.isRewardChest("Goblin"));
 
-        assertEquals(GameData.msg("seed-vault"), NeutralTransfers.storage("Seed vault"));
-        assertEquals(GameData.msg("toolLeprechaun"), NeutralTransfers.storage("Tool Leprechaun"));
-        assertEquals(GameData.msg("motherlode-hopper"), NeutralTransfers.storage("Motherlode hopper"));
-        assertEquals(GameData.msg("nmz-coffer"), NeutralTransfers.storage("NMZ coffer"));
+        assertEquals(GameData.msg("seed-vault"), Neutral.storage("Seed vault"));
+        assertEquals(GameData.msg("toolLeprechaun"), Neutral.storage("Tool Leprechaun"));
+        assertEquals(GameData.msg("motherlode-hopper"), Neutral.storage("Motherlode hopper"));
+        assertEquals(GameData.msg("nmz-coffer"), Neutral.storage("NMZ coffer"));
         assertEquals(GameData.msg("deposit-pool"),
-            NeutralTransfers.storage("Deposit-runes Deposit Pool"));
+            Neutral.storage("Deposit-runes Deposit Pool"));
 
         assertTrue(RewardChestCatalogue.isRewardChest("Bird house"));
         assertTrue(RewardChestCatalogue.isRewardChest("Herbiboar"));
@@ -78,48 +79,48 @@ public class AccountingDepthTest
     public void utilityContainersAndDepositBoxEmpty()
     {
         assertEquals("forestry_kit",
-            ContainerCatalogue.familyFor("Forestry kit"));
+            Containers.familyFor("Forestry kit"));
         assertEquals("plank_sack",
-            ContainerCatalogue.familyFor("Plank sack"));
+            Containers.familyFor("Plank sack"));
         assertEquals("silk_lined_herb_sack",
-            ContainerCatalogue.familyFor("Silk-lined herb sack"));
+            Containers.familyFor("Silk-lined herb sack"));
         assertEquals("pre_pot_device",
-            ContainerCatalogue.familyFor("Pre-pot device"));
+            Containers.familyFor("Pre-pot device"));
         assertEquals("pre_pot_device",
-            ContainerCatalogue.familyFor("Filled Pre-pot device"));
-        assertTrue(ContainerCatalogue.isNeutral(
-            ContainerCatalogue.classify("Fill", false)));
-        assertTrue(ContainerCatalogue.isNeutral(
-            ContainerCatalogue.classify("Empty", false)));
-        assertEquals(ContainerCatalogue.Kind.EMPTY_TO_BANK,
-            ContainerCatalogue.classify("Empty", true));
-        assertTrue(ContainerCatalogue.isNeutral(
-            ContainerCatalogue.Kind.EMPTY_TO_BANK));
+            Containers.familyFor("Filled Pre-pot device"));
+        assertTrue(Containers.isNeutral(
+            Containers.classify("Fill", false)));
+        assertTrue(Containers.isNeutral(
+            Containers.classify("Empty", false)));
+        assertEquals(Containers.Kind.EMPTY_TO_BANK,
+            Containers.classify("Empty", true));
+        assertTrue(Containers.isNeutral(
+            Containers.Kind.EMPTY_TO_BANK));
         // Wiki storage items added from the 2026-09-13 research pass.
-        assertEquals("bolt_pouch", ContainerCatalogue.familyFor("Bolt pouch"));
-        assertEquals("tackle_box", ContainerCatalogue.familyFor("Tackle box"));
-        assertEquals("reagent_pouch", ContainerCatalogue.familyFor("Reagent pouch"));
-        assertEquals("huntsmans_kit", ContainerCatalogue.familyFor("Huntsman's kit"));
-        assertEquals("meat_pouch", ContainerCatalogue.familyFor("Large meat pouch"));
-        assertEquals("fur_pouch", ContainerCatalogue.familyFor("Small fur pouch"));
+        assertEquals("bolt_pouch", Containers.familyFor("Bolt pouch"));
+        assertEquals("tackle_box", Containers.familyFor("Tackle box"));
+        assertEquals("reagent_pouch", Containers.familyFor("Reagent pouch"));
+        assertEquals("huntsmans_kit", Containers.familyFor("Huntsman's kit"));
+        assertEquals("meat_pouch", Containers.familyFor("Large meat pouch"));
+        assertEquals("fur_pouch", Containers.familyFor("Small fur pouch"));
         // 2026 container families found by the gap pass (owner 2026-10-13): the gem
         // pouch/satchel/tote/sack chain and the upgraded baskets.
-        assertEquals("gem_pouch", ContainerCatalogue.familyFor("Gem pouch"));
-        assertEquals("gem_satchel", ContainerCatalogue.familyFor("Gem satchel"));
-        assertEquals("gem_tote", ContainerCatalogue.familyFor("Gem tote"));
-        assertEquals("gem_sack", ContainerCatalogue.familyFor("Gem sack"));
-        assertEquals("forestry_basket", ContainerCatalogue.familyFor("Forestry basket"));
-        assertEquals("fish_sack_barrel", ContainerCatalogue.familyFor("Fish sack barrel"));
+        assertEquals("gem_pouch", Containers.familyFor("Gem pouch"));
+        assertEquals("gem_satchel", Containers.familyFor("Gem satchel"));
+        assertEquals("gem_tote", Containers.familyFor("Gem tote"));
+        assertEquals("gem_sack", Containers.familyFor("Gem sack"));
+        assertEquals("forestry_basket", Containers.familyFor("Forestry basket"));
+        assertEquals("fish_sack_barrel", Containers.familyFor("Fish sack barrel"));
         // The rune pouch is normally tracked through its varbits; its custody options must stay
         // neutral regardless, so an untracked pouch cannot book revenue or cost.
-        assertEquals("rune_pouch", ContainerCatalogue.familyFor("Rune pouch"));
-        assertEquals("rune_pouch", ContainerCatalogue.familyFor("Divine rune pouch"));
-        assertTrue(ContainerCatalogue.isCustodyOption("Empty"));
-        assertTrue(ContainerCatalogue.isCustodyOption("Use"));
-        assertTrue(ContainerCatalogue.isCustodyOption("Store"));
-        assertTrue(ContainerCatalogue.isCustodyOption("Remove-1"));
-        assertTrue(ContainerCatalogue.isCustodyOption("Withdraw-5"));
-        assertFalse(ContainerCatalogue.isCustodyOption("Drop"));
+        assertEquals("rune_pouch", Containers.familyFor("Rune pouch"));
+        assertEquals("rune_pouch", Containers.familyFor("Divine rune pouch"));
+        assertTrue(Containers.isCustodyOption("Empty"));
+        assertTrue(Containers.isCustodyOption("Use"));
+        assertTrue(Containers.isCustodyOption("Store"));
+        assertTrue(Containers.isCustodyOption("Remove-1"));
+        assertTrue(Containers.isCustodyOption("Withdraw-5"));
+        assertFalse(Containers.isCustodyOption("Drop"));
     }
 
     @Test
@@ -135,10 +136,10 @@ public class AccountingDepthTest
     @Test
     public void lmsRaidGimNeutral()
     {
-        assertEquals(GameData.msg("lms-invent-wipe"), NeutralTransfers.minigame("LMS enter loadout", -1));
+        assertEquals(GameData.msg("lms-invent-wipe"), Neutral.minigame("LMS enter loadout", -1));
         assertEquals(GameData.msg("gim-shared-storage"),
-            NeutralTransfers.minigame("GIM shared storage deposit", -1));
-        assertEquals(GameData.msg("raid-bag"), NeutralTransfers.minigame("raid bag clear", -1));
-        assertNull("an LMS region-only phrase needs the LMS region", NeutralTransfers.minigame("enter", -1));
+            Neutral.minigame("GIM shared storage deposit", -1));
+        assertEquals(GameData.msg("raid-bag"), Neutral.minigame("raid bag clear", -1));
+        assertNull("an LMS region-only phrase needs the LMS region", Neutral.minigame("enter", -1));
     }
 }

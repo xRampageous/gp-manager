@@ -40,7 +40,7 @@ public class BondPouchTest
         {
             List<Flow> flows = new ArrayList<>();
             deltas.forEach((id, quantity) -> flows.add(new Flow(id, "Old school bond", quantity, 1_200_000,
-                quantity * 1_200_000, PriceSource.GRAND_EXCHANGE)));
+                quantity * 1_200_000, Quote.GRAND_EXCHANGE)));
             return flows;
         }, new TransactionClassifier(), new GpManagerConfig()
         {
@@ -65,7 +65,7 @@ public class BondPouchTest
             if (method.equals("getTickCount")) return 100;
             return null;
         });
-        plugin.containers = new SnapshotFactory(plugin.client, null);
+        plugin.containers = new Snapshots(plugin.client, null);
         return plugin;
     }
 

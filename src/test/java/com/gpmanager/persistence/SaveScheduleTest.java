@@ -16,8 +16,8 @@ import static org.junit.Assert.*;
 public class SaveScheduleTest {
     @Rule public TemporaryFolder temporary=new TemporaryFolder();
 
-    static SavedState named(String name,long revision){
-        var state=new SavedState(new Session(name,1_000L,SessionMode.GENERAL),null,Collections.emptyList());
+    static Save named(String name,long revision){
+        var state=new Save(new Session(name,1_000L,Mode.GENERAL),null,Collections.emptyList());
         state.setRevision(revision);return state;
     }
 
@@ -26,7 +26,7 @@ public class SaveScheduleTest {
         var storage=new Persistence(null,null,null,null,engine){
             boolean accepted;
             @Override boolean scheduleSave(){return accepted;}
-            @Override SaveStatus saveStatus(){return SaveStatus.neverSaved();}
+            @Override Status saveStatus(){return Status.neverSaved();}
         };
         var plugin=new GpManagerPlugin();plugin.engine=engine;plugin.storage=storage;plugin.savedRevision=-1;
         plugin.persist();assertEquals(-1,plugin.savedRevision);
@@ -38,7 +38,7 @@ public class SaveScheduleTest {
 
     @Test public void writerReturnsTrueForCoveredAndFalseForStaleGeneration() throws Exception {
         Path directory=temporary.newFolder().toPath();
-        SessionRepository repository=new SessionRepository(new Gson(),FilepathTestSupport.root(directory),false);
+        Repository repository=new Repository(new Gson(),FilepathTestSupport.root(directory),false);
         var writer=new PersistenceWriter(repository,rejecting());
         long gen=repository.generation;
         writer.merged.set(new PersistenceWriter.PendingWrite(new WriteIntent(null,gen,0L,named("Pending",9L),null)));
@@ -52,7 +52,7 @@ public class SaveScheduleTest {
 
     @Test public void writerRefusesStoppedConflictedAndRejectedWork() throws Exception {
         Path directory=temporary.newFolder().toPath();
-        SessionRepository repository=new SessionRepository(new Gson(),FilepathTestSupport.root(directory),false);
+        Repository repository=new Repository(new Gson(),FilepathTestSupport.root(directory),false);
         var executor=PersistenceWriter.daemonExecutor("save-schedule-test");
         var writer=new PersistenceWriter(repository,executor);
         try{

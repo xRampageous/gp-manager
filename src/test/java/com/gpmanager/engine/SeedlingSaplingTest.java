@@ -62,7 +62,7 @@ public class SeedlingSaplingTest {
             });
             plugin.engine = engine;
             plugin.config = ReviewFixesTest.CONFIG;
-            plugin.containers = new SnapshotFactory(plugin.client, null);
+            plugin.containers = new Snapshots(plugin.client, null);
             plugin.targets = GpManagerPluginProbe.tracker(plugin.client, engine, plugin.config);
             plugin.charges = new ChargeIntake(plugin.client, null, plugin.config, engine, null);
             plugin.activity = new ActivityDetector(plugin.config, engine);
@@ -106,10 +106,10 @@ public class SeedlingSaplingTest {
 
             assertEquals(f.rows().toString(), 1, f.rows().size());
             Transaction sown = f.rows().get(0);
-            assertEquals(TransactionType.PROCESSING, sown.type());
+            assertEquals(Kind.PROCESSING, sown.type());
             assertTrue(sown.counts());
             assertEquals("Sowing", sown.note());
-            assertEquals("the HUD+ tray never says Harvested", "Sowed", HudTray.labelFor(sown.note()));
+            assertEquals("the HUD+ tray never says Harvested", "Sowed", Tray.labelFor(sown.note()));
             assertEquals("the seedling is its sapling", 1L, sown.quantity(SAPLING, true));
             assertEquals(1L, sown.quantity(SEED, false));
             assertEquals(1L, sown.quantity(POT, false));
@@ -139,6 +139,6 @@ public class SeedlingSaplingTest {
         Fixture f = new Fixture(Map.of(SEED, 2L, POT, 2L, TROWEL, 1L));
         f.become(Map.of(SEED, 1L, POT, 1L, TROWEL, 1L, SEEDLING, 1L));
         assertEquals(f.rows().toString(), 1, f.rows().size());
-        assertEquals(TransactionType.UNCERTAIN, f.rows().get(0).type());
+        assertEquals(Kind.UNCERTAIN, f.rows().get(0).type());
     }
 }

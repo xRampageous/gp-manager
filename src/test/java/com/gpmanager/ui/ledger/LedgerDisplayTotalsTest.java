@@ -11,13 +11,13 @@ public class LedgerDisplayTotalsTest {
     private static final long NOW=1_000_000, UNIT=4_000_000_000_000_000_000L;
 
     private static Flow priced(int id,String name,long quantity,long unit) {
-        return new Flow(id,name,quantity,unit,SafeMath.multiply(quantity,unit),PriceSource.MANUAL_OVERRIDE);
+        return new Flow(id,name,quantity,unit,SafeMath.multiply(quantity,unit),Quote.MANUAL_OVERRIDE);
     }
 
     private static Transaction peaches(long at,List<Flow> flows) {
-        var row=Tx.of(at,TransactionType.CONSUMPTION,Context.GENERIC,"",true,flows);
-        row.setAction(ActionKind.CAST);
-        row.setActionLabel(ActionLabel.of("Bones to Peaches"));
+        var row=Tx.of(at,Kind.CONSUMPTION,Context.GENERIC,"",true,flows);
+        row.setAction(Verb.CAST);
+        row.setActionLabel(Label.of("Bones to Peaches"));
         return row;
     }
 
@@ -35,8 +35,8 @@ public class LedgerDisplayTotalsTest {
         engine.startCustom("Independent values",NOW);
         for(int index=0;index<values.length;index++) {
             long value=values[index];
-            engine.session().addTransaction(Tx.of(NOW+index,value<0?TransactionType.CONSUMPTION:
-                    TransactionType.GAIN,Context.GENERIC,"",true,
+            engine.session().addTransaction(Tx.of(NOW+index,value<0?Kind.CONSUMPTION:
+                    Kind.GAIN,Context.GENERIC,"",true,
                     List.of(priced(10_000+index,"Resource "+index,value<0?-1:1,Math.abs(value)))),2000,false);
         }
         return engine;
@@ -50,7 +50,7 @@ public class LedgerDisplayTotalsTest {
         engine.startCustom("Realized results",NOW);
         for(int index=0;index<values.length;index++) {
             long value=values[index];int item=10_000+index;
-            var receipt=Tx.of(NOW+index,value<0?TransactionType.CONSUMPTION:TransactionType.GAIN,
+            var receipt=Tx.of(NOW+index,value<0?Kind.CONSUMPTION:Kind.GAIN,
                     Context.MARKET,"",true,List.of(priced(item,"Market item "+index,value<0?-1:1,Math.abs(value))));
             engine.session().addTransaction(receipt,2000,false);
             var row=LiveCategoryLayoutTest.marketRow(engine);
@@ -63,7 +63,7 @@ public class LedgerDisplayTotalsTest {
         return engine;
     }
 
-    private static String recentTotal(LiveSnapshot snapshot) throws Exception {
+    private static String recentTotal(Live snapshot) throws Exception {
         return SwingTestSupport.onEdt(()->{
             var page=new LivePage(ReviewFixesTest.proxy(LivePage.Actions.class,Map.of()),id->null);
             page.apply(snapshot);
@@ -71,7 +71,7 @@ public class LedgerDisplayTotalsTest {
         });
     }
 
-    private static String tradeTotal(LedgerData data) throws Exception {
+    private static String tradeTotal(Ledger data) throws Exception {
         return SwingTestSupport.onEdt(()->{
             var page=new LedgerPage(ReviewFixesTest.proxy(LedgerPage.Actions.class,Map.of()),id->null);
             page.apply(data);
@@ -128,7 +128,7 @@ public class LedgerDisplayTotalsTest {
             engine.startCustom("Large exchanges",NOW);
             int[] ids={555,556,557};String[] names={"Water rune","Air rune","Earth rune"};
             for(int index=0;index<3;index++) {
-                var receipt=Tx.of(NOW+index,TransactionType.GAIN,Context.MARKET,"",true,
+                var receipt=Tx.of(NOW+index,Kind.GAIN,Context.MARKET,"",true,
                         List.of(priced(ids[index],names[index],1,4_000_000_000_000_000_000L)));
                 engine.session().addTransaction(receipt,2000,false);
                 var market=LiveCategoryLayoutTest.marketRow(engine);
@@ -138,7 +138,7 @@ public class LedgerDisplayTotalsTest {
                 market.cashGp=market.realizedResultGp;market.basisUsed=0;
                 markets.add(market);
             }
-            var data=FixtureReads.ledger(engine,NOW+1000,LedgerData.Entry.current());
+            var data=FixtureReads.ledger(engine,NOW+1000,Ledger.Entry.current());
             var page=new LedgerPage(ReviewFixesTest.proxy(LedgerPage.Actions.class,Map.of()),id->null);
             page.apply(data);
             System.out.println("market canonical="+engine.metrics(NOW+1000).net+" model="+data.market.total
@@ -155,9 +155,9 @@ public class LedgerDisplayTotalsTest {
             var engine=ReviewFixesTest.engine();engine.startCustom("Large independent gains",NOW);
             int[] ids={555,556,557};String[] names={"Water rune","Air rune","Earth rune"};
             for(int index=0;index<3;index++)engine.session().addTransaction(Tx.of(NOW+index,
-                    TransactionType.GAIN,Context.GENERIC,"",true,
+                    Kind.GAIN,Context.GENERIC,"",true,
                     List.of(priced(ids[index],names[index],1,4_000_000_000_000_000_000L))),2000,false);
-            var snapshot=LiveSnapshot.capture(engine,NOW+1000,LiveContext.NONE);
+            var snapshot=Live.capture(engine,NOW+1000,LiveContext.NONE);
             assertEquals(3,snapshot.recent.size());
             var page=new LivePage(ReviewFixesTest.proxy(LivePage.Actions.class,Map.of()),id->null);
             page.apply(snapshot);
@@ -174,27 +174,27 @@ public class LedgerDisplayTotalsTest {
         assertEquals(1,projection.groups.size());
         assertEquals(0,engine.metrics(NOW+100).net);
         assertEquals(0,FixtureReads.summarize(projection.groups).net());
-        assertEquals(0,LedgerData.tableData(projection.groups,false).total);
+        assertEquals(0,Ledger.tableData(projection.groups,false).total);
     }
 
     @Test public void recentKeepsGrossBucketsWhenAZeroNetGroupHasAnAdditionalGain() throws Exception {
         var engine=groupedSpells();
-        engine.session().addTransaction(Tx.of(NOW+10,TransactionType.GAIN,Context.GENERIC,"",true,
+        engine.session().addTransaction(Tx.of(NOW+10,Kind.GAIN,Context.GENERIC,"",true,
                 List.of(priced(526,"Bones",1,300))),2000,false);
-        var snapshot=LiveSnapshot.capture(engine,NOW+100,LiveContext.NONE);
+        var snapshot=Live.capture(engine,NOW+100,LiveContext.NONE);
         assertEquals(2,snapshot.recent.size());
         assertEquals(0,snapshot.net);
         assertEquals(Fmt.signed(0),recentTotal(snapshot));
-        var data=FixtureReads.ledger(engine,NOW+100,LedgerData.Entry.current());
+        var data=FixtureReads.ledger(engine,NOW+100,Ledger.Entry.current());
         assertEquals(0,data.total.net());
         assertTrue(data.balanced);
     }
 
     @Test public void negativeSpellHeadlineClampsAtTheCanonicalCostMagnitude() {
-        var row=Tx.of(NOW,TransactionType.CONSUMPTION,Context.GENERIC,"",true,List.of(
+        var row=Tx.of(NOW,Kind.CONSUMPTION,Context.GENERIC,"",true,List.of(
                 priced(560,"Death rune",-1,UNIT),priced(565,"Blood rune",-1,UNIT),
                 priced(555,"Water rune",-1,UNIT)));
-        row.setAction(ActionKind.CAST);row.setActionLabel(ActionLabel.of("Ice Barrage"));
+        row.setAction(Verb.CAST);row.setActionLabel(Label.of("Ice Barrage"));
         var group=SemanticProbe.capture(List.of(row),List.of(),"",null).groups.get(0);
         assertEquals(-Long.MAX_VALUE,row.net());
         assertEquals(row.net(),group.value);
@@ -203,7 +203,7 @@ public class LedgerDisplayTotalsTest {
 
     @Test public void negativeRecentSubtotalClampsInsteadOfWrapping() throws Exception {
         var engine=independent(-UNIT,-UNIT,-UNIT);
-        var snapshot=LiveSnapshot.capture(engine,NOW+100,LiveContext.NONE);
+        var snapshot=Live.capture(engine,NOW+100,LiveContext.NONE);
         assertEquals(-Long.MAX_VALUE,snapshot.net);
         assertEquals(Fmt.signed(snapshot.net),recentTotal(snapshot));
     }
@@ -212,14 +212,14 @@ public class LedgerDisplayTotalsTest {
         for(var values:new long[][]{{UNIT,UNIT,UNIT,-300},{-300,UNIT,UNIT,UNIT},
                 {-UNIT,-UNIT,-UNIT,300},{300,-UNIT,-UNIT,-UNIT}}) {
             var engine=independent(values);
-            var snapshot=LiveSnapshot.capture(engine,NOW+100,LiveContext.NONE);
+            var snapshot=Live.capture(engine,NOW+100,LiveContext.NONE);
             assertEquals(Fmt.signed(engine.metrics(NOW+100).net),recentTotal(snapshot));
         }
     }
 
     @Test public void tradeNegativeSubtotalUsesTheCorrectCostMagnitude() throws Exception {
         var engine=market(-UNIT,-UNIT,-UNIT);
-        var data=FixtureReads.ledger(engine,NOW+100,LedgerData.Entry.current());
+        var data=FixtureReads.ledger(engine,NOW+100,Ledger.Entry.current());
         assertEquals(-Long.MAX_VALUE,engine.metrics(NOW+100).net);
         assertEquals(-Long.MAX_VALUE,data.market.total);
         assertEquals(Fmt.signed(-Long.MAX_VALUE),tradeTotal(data));
@@ -229,7 +229,7 @@ public class LedgerDisplayTotalsTest {
         for(var values:new long[][]{{UNIT,UNIT,UNIT,-300},{-300,UNIT,UNIT,UNIT},
                 {-UNIT,-UNIT,-UNIT,300},{300,-UNIT,-UNIT,-UNIT}}) {
             var engine=market(values);
-            var data=FixtureReads.ledger(engine,NOW+100,LedgerData.Entry.current());
+            var data=FixtureReads.ledger(engine,NOW+100,Ledger.Entry.current());
             assertEquals(engine.metrics(NOW+100).net,data.market.total);
             assertEquals(Fmt.signed(data.market.total),tradeTotal(data));
             assertEquals(data.net,data.total.net());
@@ -238,8 +238,8 @@ public class LedgerDisplayTotalsTest {
 
     @Test public void tradeSearchAndFocusedCategoryKeepOnlyTheirChosenRows() throws Exception {
         var engine=market(UNIT,UNIT,UNIT,-300);
-        for(var entry:List.of(LedgerData.Entry.current().withSearch("Market item 1"),
-                LedgerData.Entry.current().live(Semantics.Table.MARKET).withSearch("Market item 1"))) {
+        for(var entry:List.of(Ledger.Entry.current().withSearch("Market item 1"),
+                Ledger.Entry.current().live(Semantics.Table.MARKET).withSearch("Market item 1"))) {
             var data=FixtureReads.ledger(engine,NOW+100,entry);
             assertEquals(1,data.market.groups.size());
             assertEquals(UNIT,data.market.total);
@@ -249,7 +249,7 @@ public class LedgerDisplayTotalsTest {
 
     @Test public void aNarrowedRecentListKeepsItsOwnSubtotal() throws Exception {
         var engine=independent(UNIT,UNIT,UNIT,-300);
-        var snapshot=LiveSnapshot.capture(engine,NOW+100,LiveContext.NONE);
+        var snapshot=Live.capture(engine,NOW+100,LiveContext.NONE);
         snapshot.recent=snapshot.recent.stream().filter(row->row.name.equals("Resource 1"))
                 .collect(java.util.stream.Collectors.toList());
         assertEquals(1,snapshot.recent.size());
@@ -262,7 +262,7 @@ public class LedgerDisplayTotalsTest {
         var row=engine.marketRows().get(0);
         row.coverage=MarketRows.Coverage.FULLY_UNKNOWN;
         row.realizedResultGp=0;row.resultKnown=false;row.cashGp=500;
-        var snapshot=LiveSnapshot.capture(engine,NOW+100,LiveContext.NONE);
+        var snapshot=Live.capture(engine,NOW+100,LiveContext.NONE);
         assertEquals(1,snapshot.recent.size());
         assertTrue(snapshot.recent.get(0).amount);
         assertEquals(0,snapshot.recent.get(0).net());
@@ -295,7 +295,7 @@ public class LedgerDisplayTotalsTest {
         session.retainedCosts=300;
         session.compactedTransactionCount=1;
         long revision=engine.revision();
-        var data=FixtureReads.ledger(engine,NOW+100,LedgerData.Entry.current());
+        var data=FixtureReads.ledger(engine,NOW+100,Ledger.Entry.current());
         assertEquals(Long.MAX_VALUE-320,engine.metrics(NOW+100).net);
         assertEquals(engine.metrics(NOW+100).net,data.net);
         assertTrue(data.compacted);
@@ -308,7 +308,7 @@ public class LedgerDisplayTotalsTest {
         var engine=groupedSpells();
         engine.finishCustom(NOW+1000);
         engine.startCustom("Second run",NOW+2000);
-        engine.session().addTransaction(Tx.of(NOW+2100,TransactionType.GAIN,Context.GENERIC,"",true,
+        engine.session().addTransaction(Tx.of(NOW+2100,Kind.GAIN,Context.GENERIC,"",true,
                 List.of(priced(526,"Bones",1,300))),2000,false);
         long revision=engine.revision();
         var scope=engine.summary().scope(engine.sessions());

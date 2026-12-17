@@ -1,6 +1,6 @@
 package com.gpmanager;
 
-import com.gpmanager.SavedState.*;
+import com.gpmanager.Save.*;
 import java.util.*;
 import java.util.function.LongSupplier;
 import net.runelite.api.*;
@@ -77,7 +77,7 @@ public class PlatinumCustodyTest {
         Engine engine = engine(); var state = engine.savedState();
         state.pendingDeathReclaim = new PendingDeath(List.of(new DeathItem(TOKENS, 2)),
                 List.of(new DeathItem(TOKENS, 1)), 8, 0);
-        engine.restore(state, NOW); engine.resume(NOW, PauseReason.IDLE, PauseReason.RECOVERY);
+        engine.restore(state, NOW); engine.resume(NOW, Pause.IDLE, Pause.RECOVERY);
         engine.setBaseline(cash(1));
         settle(engine, cash(0), NOW + 600);
         assertEquals(0, engine.metrics(NOW + 10_000).cost);
@@ -93,7 +93,7 @@ public class PlatinumCustodyTest {
         var plugin = new GpManagerPlugin(); plugin.engine = engine;
         plugin.client = LootingBagMovementTest.proxy(Client.class, (method, args) ->
                 method.equals("getTickCount") ? tick[0] : method.equals("getItemContainer") ? contents[0] : null);
-        plugin.containers = new SnapshotFactory(plugin.client, null);
+        plugin.containers = new Snapshots(plugin.client, null);
         plugin.bankAll(539); contents[0] = box(0, 0); tick[0]++;
         plugin.chestChanged(581, contents[0]); plugin.chestChanged(581, contents[0]);
         assertEquals(2007, engine.metrics(NOW + 10_000).income);
@@ -110,7 +110,7 @@ public class PlatinumCustodyTest {
             fixture.containers.put(AllRaidChestMatrixTest.INV[kind], box(0, 0));
             fixture.nativeRaids.container(AllRaidChestMatrixTest.INV[kind], box(0, 0));
             if (!bank) fixture.inv();
-            var row = fixture.row(COINS, 2000, 1, TransactionType.LOOT); nativeRaid.booked(row, bank);
+            var row = fixture.row(COINS, 2000, 1, Kind.LOOT); nativeRaid.booked(row, bank);
             assertEquals("raid " + kind, nativeRaid.run, row.flows().get(0).raid);
             assertEquals(2000, nativeRaid.all());
         }
@@ -133,10 +133,10 @@ public class PlatinumCustodyTest {
 
     @Test public void previouslyBookedRawTokenHistoryKeepsItsFrozenUnitsAndPrice() {
         Engine engine = engine();
-        var old = new Transaction(NOW, TransactionType.LOOT, Context.LOOT, "Old receipt", "General", true,
+        var old = new Transaction(NOW, Kind.LOOT, Context.LOOT, "Old receipt", "General", true,
                 List.of(new Flow(TOKENS, "Platinum token", 2, 987, 1974)), Confidence.CONFIRMED, "", null);
         engine.add(old, false);
-        var persisted = JsonCodec.gson().fromJson(JsonCodec.gson().toJson(engine.savedState()), SavedState.class);
+        var persisted = JsonCodec.gson().fromJson(JsonCodec.gson().toJson(engine.savedState()), Save.class);
         engine.restore(persisted, NOW);
         var retained = engine.session().transactions().get(0).flows().get(0);
         assertEquals(TOKENS, retained.item);

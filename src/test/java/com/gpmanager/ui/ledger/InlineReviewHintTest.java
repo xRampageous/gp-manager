@@ -8,15 +8,15 @@ import static org.junit.Assert.*;
 public class InlineReviewHintTest {
     private static final long NOW = ReviewFixesTest.T0 + 1000;
 
-    private static Transaction book(Engine engine, TransactionType type, boolean counted, Flow... flows) {
+    private static Transaction book(Engine engine, Kind type, boolean counted, Flow... flows) {
         var row = Tx.of(NOW, type, Context.GENERIC, "", counted, List.of(flows));
-        row.confidence = type == TransactionType.UNCERTAIN ? Confidence.UNCERTAIN : Confidence.CONFIRMED;
+        row.confidence = type == Kind.UNCERTAIN ? Confidence.UNCERTAIN : Confidence.CONFIRMED;
         engine.session().addTransaction(row, 2000, false);
         return row;
     }
 
     private static void matchesApplied(Engine engine, Transaction target, Correction correction, long expected) {
-        var untouched = book(engine, TransactionType.UNCERTAIN, false, new Flow(4, "Other review", 1, 400, 400));
+        var untouched = book(engine, Kind.UNCERTAIN, false, new Flow(4, "Other review", 1, 400, 400));
         String saved = JsonCodec.gson().toJson(engine.session());
         long revision = engine.revision();
         var row = Engine.reviewRow(engine.session(), target);
@@ -37,8 +37,8 @@ public class InlineReviewHintTest {
 
     private static void mixed(boolean counted, Correction decision, boolean balanced) {
         var engine = ReviewFixesTest.engine();
-        book(engine, TransactionType.GAIN, true, new Flow(1, "Prior gain", 1, 500, 500));
-        var target = book(engine, TransactionType.UNCERTAIN, counted,
+        book(engine, Kind.GAIN, true, new Flow(1, "Prior gain", 1, 500, 500));
+        var target = book(engine, Kind.UNCERTAIN, counted,
                 new Flow(2, "Gain", 1, balanced ? 100 : 300, balanced ? 100 : 300),
                 new Flow(3, "Cost", -1, 100, -100));
         long gross = balanced ? 200 : 400;
@@ -54,46 +54,46 @@ public class InlineReviewHintTest {
 
     @Test public void gainSaturatesInsteadOfWrapping() {
         var engine = ReviewFixesTest.engine();
-        book(engine, TransactionType.GAIN, true, new Flow(1, "Prior gain", 1, Long.MAX_VALUE - 100, Long.MAX_VALUE - 100));
-        var target = book(engine, TransactionType.UNCERTAIN, false, new Flow(2, "Gain", 1, 200, 200));
+        book(engine, Kind.GAIN, true, new Flow(1, "Prior gain", 1, Long.MAX_VALUE - 100, Long.MAX_VALUE - 100));
+        var target = book(engine, Kind.UNCERTAIN, false, new Flow(2, "Gain", 1, 200, 200));
         matchesApplied(engine, target, Correction.REVENUE, Long.MAX_VALUE);
     }
 
     @Test public void costSaturatesInsteadOfWrapping() {
         var engine = ReviewFixesTest.engine();
-        book(engine, TransactionType.CONSUMPTION, true,
+        book(engine, Kind.CONSUMPTION, true,
                 new Flow(1, "Prior cost", -1, Long.MAX_VALUE - 100, -Long.MAX_VALUE + 100));
-        var target = book(engine, TransactionType.UNCERTAIN, false, new Flow(2, "Gain", 1, 200, 200));
+        var target = book(engine, Kind.UNCERTAIN, false, new Flow(2, "Gain", 1, 200, 200));
         matchesApplied(engine, target, Correction.COST, -Long.MAX_VALUE);
     }
 
     @Test public void saturatedIncomeBesideACostUsesSeparateCanonicalTotals() {
         var engine = ReviewFixesTest.engine();
-        book(engine, TransactionType.GAIN, true, new Flow(1, "Prior gain", 1, Long.MAX_VALUE - 100, Long.MAX_VALUE - 100));
-        book(engine, TransactionType.CONSUMPTION, true, new Flow(3, "Prior cost", -1, 50, -50));
-        var target = book(engine, TransactionType.UNCERTAIN, false, new Flow(2, "Gain", 1, 200, 200));
+        book(engine, Kind.GAIN, true, new Flow(1, "Prior gain", 1, Long.MAX_VALUE - 100, Long.MAX_VALUE - 100));
+        book(engine, Kind.CONSUMPTION, true, new Flow(3, "Prior cost", -1, 50, -50));
+        var target = book(engine, Kind.UNCERTAIN, false, new Flow(2, "Gain", 1, 200, 200));
         matchesApplied(engine, target, Correction.REVENUE, Long.MAX_VALUE - 50);
     }
 
     @Test public void compactedMoneyRemainsInTheHint() {
         var engine = ReviewFixesTest.engine();
-        book(engine, TransactionType.GAIN, true, new Flow(1, "Prior gain", 1, Long.MAX_VALUE - 100, Long.MAX_VALUE - 100));
+        book(engine, Kind.GAIN, true, new Flow(1, "Prior gain", 1, Long.MAX_VALUE - 100, Long.MAX_VALUE - 100));
         engine.session().compactBefore(NOW + 1, null);
-        var target = book(engine, TransactionType.UNCERTAIN, false, new Flow(2, "Gain", 1, 200, 200));
+        var target = book(engine, Kind.UNCERTAIN, false, new Flow(2, "Gain", 1, 200, 200));
         matchesApplied(engine, target, Correction.REVENUE, Long.MAX_VALUE);
     }
 
     @Test public void missingAndAlreadyDecidedRowsHaveNoHint() {
         var engine = ReviewFixesTest.engine();
         assertTrue(engine.reviewNets("missing").isEmpty());
-        var target = book(engine, TransactionType.UNCERTAIN, false, new Flow(2, "Gain", 1, 200, 200));
+        var target = book(engine, Kind.UNCERTAIN, false, new Flow(2, "Gain", 1, 200, 200));
         assertTrue(engine.correctEntries(List.of(target.id()), Correction.IGNORE));
         assertTrue(engine.reviewNets(target.id()).isEmpty());
     }
 
     @Test public void unpricedRowsHaveNoForecast() {
         var engine = ReviewFixesTest.engine();
-        var target = book(engine, TransactionType.UNCERTAIN, false, new Flow(2, "Unknown price", 1, 0, 0));
+        var target = book(engine, Kind.UNCERTAIN, false, new Flow(2, "Unknown price", 1, 0, 0));
         var row = Engine.reviewRow(engine.session(), target);
         assertTrue(engine.reviewNets(target.id()).isEmpty());
         assertEquals("", LedgerPage.netPreview(row, engine.reviewNets(target.id())));
@@ -101,7 +101,7 @@ public class InlineReviewHintTest {
 
     @Test public void anOldRunCannotForecastAgainstTheNewRun() {
         var engine = ReviewFixesTest.engine();
-        var target = book(engine, TransactionType.UNCERTAIN, false, new Flow(2, "Gain", 1, 200, 200));
+        var target = book(engine, Kind.UNCERTAIN, false, new Flow(2, "Gain", 1, 200, 200));
         assertFalse(engine.reviewNets(target.id()).isEmpty());
         engine.startCustom("New run", NOW + 1);
         assertTrue(engine.reviewNets(target.id()).isEmpty());
@@ -116,13 +116,13 @@ public class InlineReviewHintTest {
 
     @Test public void theSelectedPanelUsesTheControllersCanonicalQuery() throws Exception {
         var engine = ReviewFixesTest.engine();
-        book(engine, TransactionType.GAIN, true, new Flow(1, "Prior gain", 1, 500, 500));
-        var target = book(engine, TransactionType.UNCERTAIN, false,
+        book(engine, Kind.GAIN, true, new Flow(1, "Prior gain", 1, 500, 500));
+        var target = book(engine, Kind.UNCERTAIN, false,
                 new Flow(2, "Gain", 1, 300, 300), new Flow(3, "Cost", -1, 100, -100));
         var storage = new Persistence(null, null, null, null, engine) {
-            @Override SaveStatus saveStatus() { return SaveStatus.neverSaved(); }
+            @Override Status saveStatus() { return Status.neverSaved(); }
         };
-        var panel = SwingTestSupport.onEdt(() -> new SidebarPanel(engine, new GpManagerConfig() {},
+        var panel = SwingTestSupport.onEdt(() -> new Sidebar(engine, new GpManagerConfig() {},
                 null, null, storage));
         var row = Engine.reviewRow(engine.session(), target);
         String saved = JsonCodec.gson().toJson(engine.session());

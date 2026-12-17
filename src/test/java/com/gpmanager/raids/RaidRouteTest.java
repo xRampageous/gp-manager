@@ -6,7 +6,7 @@ public class RaidRouteTest {
     RaidHistoryTest f=new RaidHistoryTest();
     void remaining(long qty) {f.containers.put(811,f.chest(qty));f.nativeRaids.container(811,f.containers.get(811));}
     Transaction row(long qty,boolean bank) {
-        var row=f.row(565,qty,100,TransactionType.LOOT);f.nativeRaids.booked(row,bank,bank?811:0);return row;
+        var row=f.row(565,qty,100,Kind.LOOT);f.nativeRaids.booked(row,bank,bank?811:0);return row;
     }
     void start() {f.start();f.complete();f.take();}
     @Test public void takeThenBankRetainsBothReceipts() {
@@ -59,7 +59,7 @@ public class RaidRouteTest {
     }
     @Test public void allFourRaidsAndBothReceiptOrdersKeepBothRoutes() {
         for(int kind=0;kind<4;kind++)for(boolean bankFirst:new boolean[]{true,false}){
-            f=new RaidHistoryTest();var rule=RaidHistory.RULES.get(kind);
+            f=new RaidHistoryTest();var rule=Raids.RULES.get(kind);
             int chest=Integer.parseInt(rule[2]),group=Integer.parseInt(rule[3]),flag=Integer.parseInt(rule[4]);
             f.bits.put(flag,1);if(kind==0){f.bits.put(5432,1);f.bits.put(5424,1);}
             f.widgets.add(group<<16);f.containers.put(chest,f.chest(50));
@@ -67,7 +67,7 @@ public class RaidRouteTest {
             // The next menu must checkpoint the visible remainder even if its callback was missed.
             f.containers.put(chest,f.chest(30));
             f.nativeRaids.menu(RewardChestDispositionTest.menu("Bank-all",group),f.now());
-            var bank=f.row(565,30,100,TransactionType.LOOT);var take=f.row(565,20,100,TransactionType.LOOT);
+            var bank=f.row(565,30,100,Kind.LOOT);var take=f.row(565,20,100,Kind.LOOT);
             if(bankFirst)f.nativeRaids.booked(bank,true,chest);
             else f.nativeRaids.booked(take,false,0);
             f.containers.put(chest,f.chest(0));f.nativeRaids.container(chest,f.containers.get(chest));
@@ -95,8 +95,8 @@ public class RaidRouteTest {
     @Test public void sharedPositiveCopyKeepsAllRaidInputGuardsAndIsDetached() {
         var source=new LinkedHashMap<Integer,Long>();source.put(null,1L);source.put(-1,5L);source.put(0,2L);
         source.put(565,50L);source.put(560,null);source.put(554,-2L);source.put(555,0L);
-        var copy=RaidHistory.positive(source);assertEquals(Map.of(565,50L),copy);
+        var copy=Raids.positive(source);assertEquals(Map.of(565,50L),copy);
         copy.put(565,20L);assertEquals(Long.valueOf(50),source.get(565));
-        RaidHistory.positive(null).put(565,1L);
+        Raids.positive(null).put(565,1L);
     }
 }

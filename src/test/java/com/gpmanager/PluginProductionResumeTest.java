@@ -37,7 +37,7 @@ public class PluginProductionResumeTest
         harness.inventory = new Snapshot(Map.of(LOG, 5L, BOW, 10L)); // Churn while disabled is baseline material.
         harness.enable(T0 + 3_000L);
         Transaction after = harness.make(Skill.FLETCHING, T0 + 3_600L);
-        assertEquals(TransactionType.PROCESSING, after.type());
+        assertEquals(Kind.PROCESSING, after.type());
         assertTrue(after.counts());
         assertTrue("already booked history is preserved", harness.plugin.engine.current.transactions().contains(before));
         assertEquals(2, harness.plugin.engine.current.transactions().size());
@@ -53,7 +53,7 @@ public class PluginProductionResumeTest
             harness.plugin.activity.armProduction(skill.getName(), T0 - 60_000L);
             harness.enable(T0);
             Transaction row = harness.make(skill, T0 + 600L);
-            assertEquals(skill.getName(), TransactionType.PROCESSING, row.type());
+            assertEquals(skill.getName(), Kind.PROCESSING, row.type());
             assertTrue(row.counts());
             assertEquals(60L, harness.plugin.engine.metrics(T0 + 3_000L).net);
         }
@@ -68,7 +68,7 @@ public class PluginProductionResumeTest
         harness.at(T0 + 60_000L);
         harness.plugin.ready = true;
         harness.plugin.initLoggedIn();
-        assertEquals(TransactionType.PROCESSING, harness.make(Skill.FLETCHING, T0 + 60_600L).type());
+        assertEquals(Kind.PROCESSING, harness.make(Skill.FLETCHING, T0 + 60_600L).type());
         assertEquals(60L, harness.plugin.engine.metrics(T0 + 63_000L).net);
     }
 
@@ -79,7 +79,7 @@ public class PluginProductionResumeTest
         harness.plugin.onStatChanged(new StatChanged(Skill.FLETCHING, 1_000, 1, 1));
         harness.plugin.onStatChanged(new StatChanged(Skill.FLETCHING, 999, 1, 1));
         Transaction row = harness.change(T0 + 600L);
-        assertEquals(TransactionType.UNCERTAIN, row.type());
+        assertEquals(Kind.UNCERTAIN, row.type());
         assertFalse(row.counts());
         assertEquals(0L, harness.plugin.engine.metrics(T0 + 3_000L).net);
     }
@@ -91,7 +91,7 @@ public class PluginProductionResumeTest
             Harness harness = new Harness();
             harness.enable(T0);
             Transaction row = harness.make(skill, T0 + 600L);
-            assertEquals(skill.getName(), TransactionType.UNCERTAIN, row.type());
+            assertEquals(skill.getName(), Kind.UNCERTAIN, row.type());
             assertFalse(row.counts());
         }
     }
@@ -100,7 +100,7 @@ public class PluginProductionResumeTest
     {
         Harness harness = new Harness();
         harness.enable(T0);
-        assertEquals(TransactionType.UNCERTAIN, harness.make(Skill.FLETCHING, T0 + 31_000L).type());
+        assertEquals(Kind.UNCERTAIN, harness.make(Skill.FLETCHING, T0 + 31_000L).type());
     }
 
     @Test public void anOrdinaryProfileResumeCannotRenewTheEnableWindow()
@@ -109,20 +109,20 @@ public class PluginProductionResumeTest
         harness.enable(T0);
         harness.at(T0 + 60_000L);
         harness.plugin.initLoggedIn();
-        assertEquals(TransactionType.UNCERTAIN, harness.make(Skill.FLETCHING, T0 + 60_600L).type());
+        assertEquals(Kind.UNCERTAIN, harness.make(Skill.FLETCHING, T0 + 60_600L).type());
     }
 
     @Test public void aManualPauseStaysHeldThroughToggleAndProductionXp()
     {
         Harness harness = new Harness();
         harness.enable(T0);
-        harness.plugin.engine.current.pause(T0 + 600L, PauseReason.MANUAL);
+        harness.plugin.engine.current.pause(T0 + 600L, Pause.MANUAL);
         harness.disable(T0 + 1_200L);
         harness.enable(T0 + 1_800L);
         harness.at(T0 + 2_400L);
         harness.xp.put(Skill.FLETCHING, 1_100);
         harness.plugin.onStatChanged(new StatChanged(Skill.FLETCHING, 1_100, 1, 1));
-        assertEquals(PauseReason.MANUAL, harness.plugin.engine.current.pauseReason());
+        assertEquals(Pause.MANUAL, harness.plugin.engine.current.pauseReason());
         assertNull(harness.plugin.engine.processIfDirty(new Snapshot(Map.of(BOW, 1L)), T0 + 3_000L, null));
         assertTrue(harness.plugin.engine.current.transactions().isEmpty());
     }
@@ -152,7 +152,7 @@ public class PluginProductionResumeTest
             {
                 @Override public int stabilizationTicks() { return 0; }
             };
-            plugin.valuation = new Valuation(new GpManagerConfig() {}, id -> null, (id, active) -> 0, id -> false, Valuation.Economy.UNKNOWN);
+            plugin.valuation = new Prices(new GpManagerConfig() {}, id -> null, (id, active) -> 0, id -> false, Prices.Economy.UNKNOWN);
             plugin.engine = new Engine(deltas ->
             {
                 List<Flow> flows = new ArrayList<>();
@@ -183,7 +183,7 @@ public class PluginProductionResumeTest
             {
                 @Override public void invokeLater(Runnable task) { callbacks.add(task); }
             };
-            plugin.containers = new SnapshotFactory(plugin.client, null)
+            plugin.containers = new Snapshots(plugin.client, null)
             {
                 @Override Snapshot capture(boolean equipment, boolean pouch) { return inventory; }
             };
@@ -193,7 +193,7 @@ public class PluginProductionResumeTest
                 @Override void initAsync(Runnable task) { }
                 @Override void shutdown() { fence(); }
             };
-            plugin.offers = new OfferSlots();
+            plugin.offers = new Slots();
             plugin.activity = new ActivityDetector(plugin.config, plugin.engine);
             plugin.targets = GpManagerPluginProbe.tracker(plugin.client, plugin.engine, plugin.config);
             plugin.idle = new CharacterIdleTracker(plugin.client, new CharacterIdleModel());

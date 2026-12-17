@@ -58,7 +58,7 @@ public class RepeatedSameItemDropClickTest
         {
             List<Flow> flows = new ArrayList<>();
             deltas.forEach((id, quantity) -> flows.add(new Flow(id, "Logs", quantity, UNIT,
-                quantity * UNIT, PriceSource.GRAND_EXCHANGE)));
+                quantity * UNIT, Quote.GRAND_EXCHANGE)));
             return flows;
         }, new TransactionClassifier(), config);
         engine.ensureSession(now);
@@ -128,7 +128,7 @@ public class RepeatedSameItemDropClickTest
     private static long unlabelledConsumption(Engine engine)
     {
         return engine.session().transactions().stream()
-            .filter(t -> t.type() == TransactionType.CONSUMPTION
+            .filter(t -> t.type() == Kind.CONSUMPTION
                 && !"Dropped".equals(t.note()) && !"Destroyed".equals(t.note()))
             .count();
     }
@@ -143,7 +143,7 @@ public class RepeatedSameItemDropClickTest
     {
         List<Transaction> rows = new ArrayList<>();
         for (Transaction row : engine.session().transactions())
-            if (row.type() == TransactionType.TRANSFER) rows.add(row);
+            if (row.type() == Kind.TRANSFER) rows.add(row);
         return rows;
     }
 

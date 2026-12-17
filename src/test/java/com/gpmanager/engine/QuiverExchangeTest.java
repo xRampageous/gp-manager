@@ -29,7 +29,7 @@ public class QuiverExchangeTest
     {
         List<Flow> flows = new ArrayList<>();
         deltas.forEach((id, quantity) -> flows.add(new Flow(id, NAMES.get(id), quantity, PRICES.get(id),
-            quantity * PRICES.get(id), PriceSource.GRAND_EXCHANGE)));
+            quantity * PRICES.get(id), Quote.GRAND_EXCHANGE)));
         return flows;
     }, new TransactionClassifier(), new GpManagerConfig()
     {
@@ -71,7 +71,7 @@ public class QuiverExchangeTest
         start();
         talking();
         Transaction swap = change(QUIVER, -1L, SPLINTERS, 4_000L);
-        assertSame(TransactionType.TRADE, swap.type());
+        assertSame(Kind.TRADE, swap.type());
         assertEquals("Exchanged", swap.note());
         assertTrue(swap.counts());
         assertFalse("not Review", ReviewRules.needsReview(swap));

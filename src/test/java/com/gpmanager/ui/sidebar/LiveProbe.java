@@ -11,17 +11,17 @@ public final class LiveProbe
     }
 
     /** The bounded Live preview for these receipts. */
-    public static List<LiveSnapshot.Recent> recent(List<Transaction> transactions, LiveContext ctx)
+    public static List<Live.Recent> recent(List<Transaction> transactions, LiveContext ctx)
     {
         LiveContext context = ctx == null ? LiveContext.NONE : ctx;
-        return LiveSnapshot.recentRows(SemanticProbe.capture(transactions, Collections.emptyList(),
+        return Live.recentRows(SemanticProbe.capture(transactions, Collections.emptyList(),
             "", context::flowVisible), Collections.emptyMap(), context.filter);
     }
 
     /** The first Live row one receipt produces; null when it produces none. */
-    public static LiveSnapshot.Recent toRecent(Transaction transaction)
+    public static Live.Recent toRecent(Transaction transaction)
     {
-        List<LiveSnapshot.Recent> rows = recent(Collections.singletonList(transaction), LiveContext.NONE);
+        List<Live.Recent> rows = recent(Collections.singletonList(transaction), LiveContext.NONE);
         return rows.isEmpty() ? null : rows.get(0);
     }
 }

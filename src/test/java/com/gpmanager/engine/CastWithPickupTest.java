@@ -61,7 +61,7 @@ public class CastWithPickupTest
                 booked.add(settled);
             }
         }
-        Transaction cast = booked.stream().filter(t -> t.action() == ActionKind.CAST).findFirst().orElse(null);
+        Transaction cast = booked.stream().filter(t -> t.action() == Verb.CAST).findFirst().orElse(null);
         assertNotNull("the runes book as a Cast: " + booked, cast);
         assertEquals("Ice Barrage", cast.spellName());
         assertEquals(3, cast.flows().size());
@@ -72,19 +72,19 @@ public class CastWithPickupTest
     @Test
     public void aQueuedClickNeverRenamesTheSpellItsRunesPaid()
     {
-        Transaction barrage = new Transaction(T0, TransactionType.CONSUMPTION, Context.GENERIC,
+        Transaction barrage = new Transaction(T0, Kind.CONSUMPTION, Context.GENERIC,
             "", "Nechryael", true, Arrays.asList(new Flow(560, "Death rune", -4L, 187, -748L),
                 new Flow(565, "Blood rune", -2L, 341, -682L), new Flow(555, "Water rune", -6L, 5, -30L)),
             Confidence.CONFIRMED, "fixture", null);
-        barrage.setAction(ActionKind.CAST);
-        barrage.setActionLabel(ActionLabel.of("Ice Burst"));
+        barrage.setAction(Verb.CAST);
+        barrage.setActionLabel(Label.of("Ice Burst"));
         assertEquals("Ice Barrage", barrage.spellName());
 
-        Transaction alch = new Transaction(T0, TransactionType.CONSUMPTION, Context.GENERIC,
+        Transaction alch = new Transaction(T0, Kind.CONSUMPTION, Context.GENERIC,
             "", "Magic", true, Arrays.asList(new Flow(561, "Nature rune", -1L, 100, -100L),
                 new Flow(554, "Fire rune", -5L, 5, -25L)), Confidence.CONFIRMED, "fixture", null);
-        alch.setAction(ActionKind.CAST);
-        alch.setActionLabel(ActionLabel.of("High Level Alchemy"));
+        alch.setAction(Verb.CAST);
+        alch.setActionLabel(Label.of("High Level Alchemy"));
         assertEquals("a spell outside the combat table keeps its click", "High Level Alchemy", alch.spellName());
     }
 
@@ -95,12 +95,12 @@ public class CastWithPickupTest
         engine.startCustom("Nechryael", T0);
         engine.setBaseline(new Snapshot(new HashMap<>(Map.of(
             562, 100L, 560, 100L, 555, 100L, 2434, 1L))));
-        engine.noteConsume(2434, 10, false, ActionKind.DRINK, null);
+        engine.noteConsume(2434, 10, false, Verb.DRINK, null);
         List<Transaction> booked = settle(engine, Map.of(562, 96L, 560, 98L, 555, 96L, 139, 1L));
         assertEquals("the drink and cast are separate", 2, booked.size());
-        Transaction cast = booked.stream().filter(t -> t.action() == ActionKind.CAST)
+        Transaction cast = booked.stream().filter(t -> t.action() == Verb.CAST)
             .findFirst().orElseThrow(AssertionError::new);
-        Transaction drink = booked.stream().filter(t -> t.action() == ActionKind.DRINK)
+        Transaction drink = booked.stream().filter(t -> t.action() == Verb.DRINK)
             .findFirst().orElseThrow(AssertionError::new);
         assertEquals("Ice Burst", cast.spellName());
         assertEquals(3, cast.flows().size());
@@ -120,9 +120,9 @@ public class CastWithPickupTest
         engine.markLoot(Map.of(1359, 1L), 30, "Loot from Greater Nechryael", "Greater Nechryael");
         List<Transaction> booked = settle(engine, Map.of(562, 96L, 560, 98L, 555, 96L, 808, 97L, 1359, 1L));
         assertEquals(3, booked.size());
-        assertEquals(1L, booked.stream().filter(t -> t.action() == ActionKind.CAST).count());
-        assertEquals(1L, booked.stream().filter(t -> t.action() == ActionKind.FIRE).count());
-        Transaction loot = booked.stream().filter(t -> t.type() == TransactionType.LOOT)
+        assertEquals(1L, booked.stream().filter(t -> t.action() == Verb.CAST).count());
+        assertEquals(1L, booked.stream().filter(t -> t.action() == Verb.FIRE).count());
+        Transaction loot = booked.stream().filter(t -> t.type() == Kind.LOOT)
             .findFirst().orElseThrow(AssertionError::new);
         assertEquals("loot owns no supply legs", 1, loot.flows().size());
         assertEquals(6_190L, booked.stream().mapToLong(Transaction::net).sum());
@@ -137,7 +137,7 @@ public class CastWithPickupTest
         engine.setBaseline(new Snapshot(new HashMap<>(Map.of(562, 100L, 560, 100L, 555, 100L))));
         List<Transaction> booked = settle(engine, Map.of(562, 146L, 560, 98L, 555, 96L));
         assertEquals(2, booked.size());
-        Transaction cast = booked.stream().filter(t -> t.action() == ActionKind.CAST)
+        Transaction cast = booked.stream().filter(t -> t.action() == Verb.CAST)
             .findFirst().orElseThrow(AssertionError::new);
         assertEquals("incomplete spell evidence stays generic", "", cast.spellName());
         assertEquals("measured gain, without invented missing rune costs", 46L, booked.stream()
@@ -152,7 +152,7 @@ public class CastWithPickupTest
         Engine engine = engine();
         engine.startCustom("Alchemy", T0);
         engine.setBaseline(new Snapshot(new HashMap<>(Map.of(561, 100L, 554, 100L, 808, 100L))));
-        engine.noteConsume(808, 10, false, ActionKind.CAST, ActionLabel.of("High Level Alchemy"));
+        engine.noteConsume(808, 10, false, Verb.CAST, Label.of("High Level Alchemy"));
         List<Transaction> booked = settle(engine, Map.of(561, 99L, 554, 95L, 808, 99L, 995, 6L));
         assertEquals("the dart was alched, never fired", 1, booked.size());
         assertEquals("High Level Alchemy", booked.get(0).spellName());
@@ -171,7 +171,7 @@ public class CastWithPickupTest
             else engine.noteDrop(560, 10);
             List<Transaction> booked = settle(engine, Map.of(562, 96L, 560, 98L, 555, 96L, 1359, 1L));
             assertTrue("stronger evidence prevents an automatic Cast", booked.stream()
-                .noneMatch(t -> t.action() == ActionKind.CAST || t.action() == ActionKind.FIRE));
+                .noneMatch(t -> t.action() == Verb.CAST || t.action() == Verb.FIRE));
         }
     }
 
@@ -184,7 +184,7 @@ public class CastWithPickupTest
         engine.setBaseline(new Snapshot(new HashMap<>(Map.of(555, 100L))));
         List<Transaction> booked = settle(engine, Map.of(555, 78L, 4698, 24L));
         assertEquals(1, booked.size());
-        assertTrue(booked.stream().noneMatch(t -> t.action() == ActionKind.CAST));
+        assertTrue(booked.stream().noneMatch(t -> t.action() == Verb.CAST));
     }
 
     private static List<Transaction> settle(Engine engine, Map<Integer, Long> after)
@@ -226,7 +226,7 @@ public class CastWithPickupTest
                 int unit = delta.getKey() == 1359 ? 7_202 : delta.getKey() == 2434 ? 400
                     : delta.getKey() == 139 ? 300 : delta.getKey() == 808 ? 4 : delta.getKey() == 995 ? 1 : 100;
                 flows.add(new Flow(delta.getKey(), NAMES.get(delta.getKey()), delta.getValue(), unit,
-                    delta.getValue() * unit, PriceSource.GRAND_EXCHANGE));
+                    delta.getValue() * unit, Quote.GRAND_EXCHANGE));
             }
             return flows;
         }, new TransactionClassifier(), config);

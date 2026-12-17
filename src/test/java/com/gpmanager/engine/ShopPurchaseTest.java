@@ -45,8 +45,8 @@ public class ShopPurchaseTest
             int unit = PRICES.getOrDefault(id, 0);
             flows.add(new Flow(id, NAMES.getOrDefault(id, "Item " + id), quantity, unit,
                 quantity * unit,
-                id == COINS ? PriceSource.FACE_VALUE
-                    : id == BOOK ? PriceSource.UNPRICED : PriceSource.GRAND_EXCHANGE));
+                id == COINS ? Quote.FACE_VALUE
+                    : id == BOOK ? Quote.UNPRICED : Quote.GRAND_EXCHANGE));
         });
         return flows;
     }, new TransactionClassifier(), new GpManagerConfig()
@@ -68,7 +68,7 @@ public class ShopPurchaseTest
         start();
         engine.events.put(Inbox.DIALOGUE, 0, 1L, 4, null);
         Transaction bought = change(COINS, -2L, BOOK, 1L);
-        assertSame(TransactionType.TRADE, bought.type());
+        assertSame(Kind.TRADE, bought.type());
         assertEquals("Bought", bought.note());
         assertTrue(bought.counts());
         assertFalse("not Review", ReviewRules.needsReview(bought));
@@ -81,7 +81,7 @@ public class ShopPurchaseTest
         start();
         engine.events.put(Inbox.DIALOGUE, 0, 1L, 4, null);
         Transaction bought = change(COINS, -2_000L, JAR, 1L);
-        assertSame(TransactionType.TRADE, bought.type());
+        assertSame(Kind.TRADE, bought.type());
         assertEquals("Bought", bought.note());
         assertTrue(bought.counts());
         assertFalse("not Review", ReviewRules.needsReview(bought));
@@ -96,7 +96,7 @@ public class ShopPurchaseTest
 
         engine.events.put(Inbox.DIALOGUE, 0, 1L, 4, null);
         Transaction sold = change(PLATEBODY, -1L, COINS, 38_000L);
-        assertSame(TransactionType.TRADE, sold.type());
+        assertSame(Kind.TRADE, sold.type());
         assertSame(Context.MARKET, sold.context());
         assertEquals("Sold", sold.note());
         assertTrue(sold.counts());
@@ -110,7 +110,7 @@ public class ShopPurchaseTest
         engine.events.put(Inbox.DIALOGUE, 0, 1L, 4, null);
         engine.markContext(Context.MARKET, 4, "buy 1 Impling jar");
         Transaction bought = change(COINS, -290L, JAR, 1L);
-        assertSame(TransactionType.TRADE, bought.type());
+        assertSame(Kind.TRADE, bought.type());
         assertEquals("a coin shop keeps its own verb", "Traded", Semantics.verbOf(bought));
         assertEquals("Bought Impling jar",
             tradedItems(bought, contributionOf(bought, COINS)));
@@ -119,7 +119,7 @@ public class ShopPurchaseTest
 
         engine.markContext(Context.MARKET, 4, "buy 50 Death rune");
         Transaction exchanged = change(TOKKUL, -14_550L, DEATH_RUNE, 50L);
-        assertSame(TransactionType.TRADE, exchanged.type());
+        assertSame(Kind.TRADE, exchanged.type());
         assertEquals("a non-coin currency shop reads Exchanged", "Exchanged",
             Semantics.verbOf(exchanged));
         assertEquals("Bought Death rune ×50",
@@ -129,7 +129,7 @@ public class ShopPurchaseTest
 
         engine.markContext(Context.MARKET, 4, "sell 1 Rune platebody");
         Transaction sold = change(PLATEBODY, -1L, COINS, 380L);
-        assertSame(TransactionType.TRADE, sold.type());
+        assertSame(Kind.TRADE, sold.type());
         assertEquals("Traded", Semantics.verbOf(sold));
         assertEquals("Sold Rune platebody",
             tradedItems(sold, contributionOf(sold, COINS)));
@@ -147,7 +147,7 @@ public class ShopPurchaseTest
 
         engine.markContext(Context.MARKET, 4, "sell 1 Rune platebody");
         Transaction sold = change(PLATEBODY, -1L, TOKKUL, 380L);
-        assertSame(TransactionType.TRADE, sold.type());
+        assertSame(Kind.TRADE, sold.type());
         assertSame(Context.MARKET, sold.context());
         assertEquals("a non-coin currency shop reads Exchanged", "Exchanged", Semantics.verbOf(sold));
         assertTrue(sold.counts());

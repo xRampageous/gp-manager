@@ -76,7 +76,7 @@ public class BeyondMaxCashTest
         market.settle();
 
         assertEquals("no Review", 0, market.reviews());
-        assertTrue(market.transactions().stream().anyMatch(row -> row.original() == TransactionType.TRADE));
+        assertTrue(market.transactions().stream().anyMatch(row -> row.original() == Kind.TRADE));
         assertEquals("a purchase at the market price is Net-neutral", 0L, market.net());
     }
 
@@ -137,13 +137,13 @@ public class BeyondMaxCashTest
                         return null;
                 }
             });
-        return new SnapshotFactory(client, null).capture(true, false);
+        return new Snapshots(client, null).capture(true, false);
     }
 
     private static final class Market
     {
         final Engine engine;
-        final OfferSlots ledger = new OfferSlots();
+        final Slots ledger = new Slots();
         final Map<Integer, Long> inventory = new HashMap<>();
         long now = T0;
 
@@ -157,7 +157,7 @@ public class BeyondMaxCashTest
                     int id = delta.getKey();
                     long unit = id == COINS ? 1L : PRICE;
                     flows.add(new Flow(id, id == COINS ? "Coins" : "Obligator", delta.getValue(), unit,
-                        delta.getValue() * unit, id == COINS ? PriceSource.FACE_VALUE : PriceSource.GRAND_EXCHANGE));
+                        delta.getValue() * unit, id == COINS ? Quote.FACE_VALUE : Quote.GRAND_EXCHANGE));
                 }
                 return flows;
             }, new TransactionClassifier(), new GpManagerConfig()
@@ -175,7 +175,7 @@ public class BeyondMaxCashTest
         void offer(int slot, GrandExchangeOfferState state, int item, int total, int traded, long price, long spent)
         {
             now += 5_000L;
-            ledger.observe(new OfferSlots.Slot(slot, state, item, total, traded, price, spent))
+            ledger.observe(new Slots.Slot(slot, state, item, total, traded, price, spent))
                 .ifPresent(transition -> engine.noteGeOffer(transition, "Obligator", now));
         }
 

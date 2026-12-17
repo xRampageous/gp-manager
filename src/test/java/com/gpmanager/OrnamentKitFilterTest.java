@@ -271,8 +271,8 @@ public class OrnamentKitFilterTest
         };
         for (int kit : kits)
         {
-            assertFalse("zero-valued kit " + kit, Valuation.WORTHLESS.contains(kit));
-            assertFalse("non-GP kit " + kit, Valuation.NON_GP.contains(kit));
+            assertFalse("zero-valued kit " + kit, Prices.WORTHLESS.contains(kit));
+            assertFalse("non-GP kit " + kit, Prices.NON_GP.contains(kit));
         }
     }
 

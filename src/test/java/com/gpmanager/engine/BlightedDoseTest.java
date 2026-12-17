@@ -10,7 +10,7 @@ public class BlightedDoseTest {
     static final int[] RESTORE = {24605, 24603, 24601, 24598};
     static final int[] OVERLOAD = {29640, 29637, 29634, 29631};
 
-    static Valuation service(int[] ids, String name, int price, String manual) {
+    static Prices service(int[] ids, String name, int price, String manual) {
         Map<Integer, String> names = new HashMap<>();
         for (int i = 0; i < ids.length; i++) names.put(ids[i], name + "(" + (i + 1) + ")");
         return ModelProbe.valuation(new GpManagerConfig() {
@@ -20,18 +20,18 @@ public class BlightedDoseTest {
                         "isTradeable", true)), id -> id == ids[3] ? price : 0);
     }
 
-    static List<Transaction> drinks(Valuation value, int[] ids) {
+    static List<Transaction> drinks(Prices value, int[] ids) {
         var rows = new ArrayList<Transaction>();
         for (int i = 3; i >= 0; i--) {
             Map<Integer, Long> deltas = new LinkedHashMap<>();
             deltas.put(ids[i], -1L);
             if (i > 0) deltas.put(ids[i - 1], 1L);
             var raw = value.value(deltas, 1000);
-            var normalized = value.normalizeConsumedFlows(raw, ActionKind.DRINK, 1000);
+            var normalized = value.normalizeConsumedFlows(raw, Verb.DRINK, 1000);
             assertNotNull("one dose must have an authoritative price", normalized);
-            var row = new Transaction(1000 + i, TransactionType.CONSUMPTION, Context.GENERIC,
+            var row = new Transaction(1000 + i, Kind.CONSUMPTION, Context.GENERIC,
                     "", "PKing", true, normalized, Confidence.LIKELY, "recorded sip", null);
-            row.setAction(ActionKind.DRINK);
+            row.setAction(Verb.DRINK);
             rows.add(row);
         }
         return rows;
@@ -53,9 +53,9 @@ public class BlightedDoseTest {
         assertEquals(-2324, result.groups.get(0).value);
         for (var row : rows) {
             assertEquals(-581, row.flows().stream().mapToLong(flow -> flow.value).sum());
-            for (var flow : row.flows()) assertEquals(PriceSource.GRAND_EXCHANGE, flow.source());
+            for (var flow : row.flows()) assertEquals(Quote.GRAND_EXCHANGE, flow.source());
         }
-        Session session = new Session("PKing", 0, SessionMode.GENERAL);
+        Session session = new Session("PKing", 0, Mode.GENERAL);
         rows.forEach(row -> session.addTransaction(row, 100, false));
         assertEquals(0, session.metrics(5000).income);
         assertEquals(2324, session.metrics(5000).supplies);
@@ -64,13 +64,13 @@ public class BlightedDoseTest {
     @Test public void manualFullQuoteRemainsAuthoritative() {
         var rows = drinks(service(RESTORE, "Blighted super restore", 2324, "24598=4000"), RESTORE);
         assertEquals(-4000, rows.stream().flatMap(row -> row.flows().stream()).mapToLong(flow -> flow.value).sum());
-        for (var row : rows) for (var flow : row.flows()) assertEquals(PriceSource.MANUAL_OVERRIDE, flow.source());
+        for (var row : rows) for (var flow : row.flows()) assertEquals(Quote.MANUAL_OVERRIDE, flow.source());
     }
 
     @Test public void missingFamilyQuoteCannotTurnAlchFallbackIntoMarketAuthority() {
         var value = service(RESTORE, "Blighted super restore", 0, "");
         assertNull(value.normalizeConsumedFlows(value.value(Map.of(24598, -1L, 24601, 1L), 1000),
-                ActionKind.DRINK, 1000));
+                Verb.DRINK, 1000));
     }
 
     @Test public void blightedAndOrdinaryRestoresNeverMerge() {

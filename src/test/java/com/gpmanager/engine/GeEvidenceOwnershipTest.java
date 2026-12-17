@@ -41,7 +41,7 @@ public class GeEvidenceOwnershipTest
         engine.startCustom("Trading", now);
         engine.setBaseline(new Snapshot(inventory(COINS, 100_000L)));
 
-        OfferSlots ledger = new OfferSlots();
+        Slots ledger = new Slots();
         noteGe(engine, ledger, 0, BUYING, SHARK, 5, 0, 800, 0, now);
         noteGe(engine, ledger, 0, BOUGHT, SHARK, 5, 5, 800, 4_000, now + 600L);
 
@@ -50,7 +50,7 @@ public class GeEvidenceOwnershipTest
 
         assertNotNull(loot);
         assertEquals("real loot owns its delta over a recent GE buy of the same item",
-            TransactionType.LOOT, loot.type());
+            Kind.LOOT, loot.type());
         assertEquals("Loot from Goblin", loot.note());
     }
 
@@ -62,14 +62,14 @@ public class GeEvidenceOwnershipTest
         engine.startCustom("Trading", now);
         engine.setBaseline(new Snapshot(inventory(COINS, 100_000L)));
 
-        OfferSlots ledger = new OfferSlots();
+        Slots ledger = new Slots();
         noteGe(engine, ledger, 0, BUYING, SHARK, 5, 0, 800, 0, now);
         noteGe(engine, ledger, 0, BUYING, SHARK, 5, 2, 800, 1_600, now + 600L);
 
         Transaction gain = settle(engine, inventory(COINS, 100_000L, LOGS, 1L), now + 1_200L);
 
         assertNotNull(gain);
-        assertEquals(TransactionType.GAIN, gain.type());
+        assertEquals(Kind.GAIN, gain.type());
     }
 
     @Test
@@ -80,7 +80,7 @@ public class GeEvidenceOwnershipTest
         engine.startCustom("Trading", now);
         engine.setBaseline(new Snapshot(inventory(COINS, 100_000L)));
 
-        OfferSlots ledger = new OfferSlots();
+        Slots ledger = new Slots();
         noteGe(engine, ledger, 0, BUYING, SHARK, 5, 0, 800, 0, now);
         noteGe(engine, ledger, 0, BUYING, SHARK, 5, 2, 800, 1_600, now + 600L);
 
@@ -88,7 +88,7 @@ public class GeEvidenceOwnershipTest
 
         assertNotNull(gain);
         assertEquals("unsettled progress cannot make a same-item gain look like a collection",
-            TransactionType.GAIN, gain.type());
+            Kind.GAIN, gain.type());
     }
 
     @Test
@@ -99,7 +99,7 @@ public class GeEvidenceOwnershipTest
         engine.startCustom("Trading", now);
         engine.setBaseline(new Snapshot(inventory(COINS, 100_000L)));
 
-        OfferSlots ledger = new OfferSlots();
+        Slots ledger = new Slots();
         noteGe(engine, ledger, 0, BUYING, SHARK, 5, 0, 800, 0, now);
         noteGe(engine, ledger, 0, BUYING, SHARK, 5, 2, 800, 1_600, now + 600L);
 
@@ -107,7 +107,7 @@ public class GeEvidenceOwnershipTest
         Transaction purchase = settle(engine, inventory(COINS, 99_200L, SHARK, 1L), now + 1_200L);
 
         assertNotNull(purchase);
-        assertEquals(TransactionType.UNCERTAIN, purchase.type());
+        assertEquals(Kind.UNCERTAIN, purchase.type());
     }
 
     @Test
@@ -118,14 +118,14 @@ public class GeEvidenceOwnershipTest
         engine.startCustom("Trading", now);
         engine.setBaseline(new Snapshot(inventory(COINS, 100_000L, SHARK, 5L)));
 
-        OfferSlots ledger = new OfferSlots();
+        Slots ledger = new Slots();
         noteGe(engine, ledger, 1, CANCELLED_SELL, SHARK, 5, 0, 800, 0, now);
 
         Transaction loss = settle(engine, inventory(COINS, 100_000L, SHARK, 4L), now + 600L);
 
         assertNotNull(loss);
         assertEquals("a cancelled sell returns items; it cannot explain a later loss",
-            TransactionType.CONSUMPTION, loss.type());
+            Kind.CONSUMPTION, loss.type());
     }
 
     @Test
@@ -136,14 +136,14 @@ public class GeEvidenceOwnershipTest
         engine.startCustom("Trading", now);
         engine.setBaseline(new Snapshot(inventory(COINS, 100_000L)));
 
-        OfferSlots ledger = new OfferSlots();
+        Slots ledger = new Slots();
         noteGe(engine, ledger, 2, CANCELLED_BUY, SHARK, 5, 0, 800, 0, now);
 
         Transaction loss = settle(engine, inventory(COINS, 99_000L), now + 600L);
 
         assertNotNull(loss);
         assertEquals("a cancelled buy refunds coins; it cannot explain a later coin loss",
-            TransactionType.CONSUMPTION, loss.type());
+            Kind.CONSUMPTION, loss.type());
     }
 
     @Test
@@ -154,11 +154,11 @@ public class GeEvidenceOwnershipTest
         engine.startCustom("Trading", now);
         engine.setBaseline(new Snapshot(inventory(COINS, 100_000L)));
 
-        OfferSlots ledger = new OfferSlots();
+        Slots ledger = new Slots();
         noteGe(engine, ledger, 0, BUYING, SHARK, 5, 0, 800, 0, now);
         noteGe(engine, ledger, 0, BOUGHT, SHARK, 5, 5, 800, 4_000, now + 600L);
 
-        engine.restoreProfile("rsprofile.ge-audit-b", new SavedState(), now + 600L);
+        engine.restoreProfile("rsprofile.ge-audit-b", new Save(), now + 600L);
         engine.startCustom("Trading", now + 700L);
         engine.setBaseline(new Snapshot(inventory(COINS, 100_000L)));
 
@@ -166,7 +166,7 @@ public class GeEvidenceOwnershipTest
 
         assertNotNull(gain);
         assertEquals("the previous owner's GE evidence must not classify the new owner's delta",
-            TransactionType.GAIN, gain.type());
+            Kind.GAIN, gain.type());
         assertTrue("the previous owner's custody lifecycles never leak across profiles",
             engine.exchange.records().isEmpty());
     }
@@ -179,7 +179,7 @@ public class GeEvidenceOwnershipTest
         engine.startCustom("Trading", now);
         engine.setBaseline(new Snapshot(inventory(COINS, 100_000L)));
 
-        OfferSlots ledger = new OfferSlots();
+        Slots ledger = new Slots();
         noteGe(engine, ledger, 0, BUYING, SHARK, 5, 0, 800, 0, now);
         noteGe(engine, ledger, 0, BOUGHT, SHARK, 5, 5, 800, 4_000, now + 600L);
 
@@ -191,7 +191,7 @@ public class GeEvidenceOwnershipTest
 
         assertNotNull(gain);
         assertEquals("cleared GE evidence must not reappear after a destructive reset",
-            TransactionType.GAIN, gain.type());
+            Kind.GAIN, gain.type());
         assertTrue("destructive reset clears schema-104 custody state",
             engine.exchange.records().isEmpty());
     }
@@ -204,14 +204,14 @@ public class GeEvidenceOwnershipTest
         engine.startCustom("Trading", now);
         engine.setBaseline(new Snapshot(inventory(COINS, 100_000L, SHARK, 5L)));
 
-        OfferSlots ledger = new OfferSlots();
+        Slots ledger = new Slots();
         noteGe(engine, ledger, 3, SELLING, SHARK, 5, 0, 800, 0, now);
 
         Transaction trade = settle(engine, inventory(COINS, 100_000L, SHARK, 4L), now + 600L);
 
         assertNotNull(trade);
         assertEquals("a proven placement principal is custody, not finalized economics",
-            TransactionType.TRANSFER, trade.type());
+            Kind.TRANSFER, trade.type());
         assertEquals(Context.TRANSFER, trade.context());
         assertEquals("pending SELL custody never changes canonical Net",
             0L, engine.metrics(now + 1_200L).net);
@@ -226,14 +226,14 @@ public class GeEvidenceOwnershipTest
         engine.startCustom("Trading", now);
         engine.setBaseline(new Snapshot(inventory(COINS, 100_000L)));
 
-        OfferSlots ledger = new OfferSlots();
+        Slots ledger = new Slots();
         noteGe(engine, ledger, 4, BUYING, SHARK, 5, 0, 800, 0, now);
 
         Transaction trade = settle(engine, inventory(COINS, 96_000L), now + 600L);
 
         assertNotNull(trade);
         assertEquals("an observed buy reserve is custody, not finalized economics",
-            TransactionType.TRANSFER, trade.type());
+            Kind.TRANSFER, trade.type());
         assertEquals(Context.TRANSFER, trade.context());
         assertEquals("pending BUY reserve never changes canonical Net",
             0L, engine.metrics(now + 1_200L).net);
@@ -247,7 +247,7 @@ public class GeEvidenceOwnershipTest
         engine.startCustom("Trading", now);
         engine.setBaseline(new Snapshot(inventory(COINS, 100_000L)));
 
-        OfferSlots ledger = new OfferSlots();
+        Slots ledger = new Slots();
         noteGe(engine, ledger, 0, BUYING, SHARK, 5, 0, 800, 0, now);
         noteGe(engine, ledger, 0, BOUGHT, SHARK, 5, 5, 800, 4_000, now + 600L);
 
@@ -257,7 +257,7 @@ public class GeEvidenceOwnershipTest
 
     private static void noteGe(
         Engine engine,
-        OfferSlots ledger,
+        Slots ledger,
         int slot,
         GrandExchangeOfferState state,
         int itemId,
@@ -267,8 +267,8 @@ public class GeEvidenceOwnershipTest
         int spent,
         long at)
     {
-        OfferSlots.Transition transition = ledger.observe(
-            new OfferSlots.Slot(slot, state, itemId, totalQuantity, quantityTraded, price, spent))
+        Slots.Transition transition = ledger.observe(
+            new Slots.Slot(slot, state, itemId, totalQuantity, quantityTraded, price, spent))
             .orElse(null);
         if (transition != null)
         {
@@ -326,7 +326,7 @@ public class GeEvidenceOwnershipTest
             {
                 int id = delta.getKey();
                 flows.add(new Flow(id, name(id), delta.getValue(), price(id), delta.getValue() * price(id),
-                    id == COINS ? PriceSource.FACE_VALUE : PriceSource.GRAND_EXCHANGE));
+                    id == COINS ? Quote.FACE_VALUE : Quote.GRAND_EXCHANGE));
             }
             return flows;
         }, new TransactionClassifier(), config);

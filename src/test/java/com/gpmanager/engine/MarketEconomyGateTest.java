@@ -34,19 +34,19 @@ public class MarketEconomyGateTest
     @Test
     public void ordinaryMainGameModifiersAllowAutomaticQuotes()
     {
-        assertState(Valuation.Economy.NORMAL);
-        assertState(Valuation.Economy.NORMAL, WorldType.MEMBERS);
-        assertState(Valuation.Economy.NORMAL, WorldType.PVP);
-        assertState(Valuation.Economy.NORMAL, WorldType.HIGH_RISK);
-        assertState(Valuation.Economy.NORMAL, WorldType.BOUNTY);
-        assertState(Valuation.Economy.NORMAL, WorldType.SKILL_TOTAL);
-        assertState(Valuation.Economy.NORMAL, WorldType.MEMBERS, WorldType.PVP,
+        assertState(Prices.Economy.NORMAL);
+        assertState(Prices.Economy.NORMAL, WorldType.MEMBERS);
+        assertState(Prices.Economy.NORMAL, WorldType.PVP);
+        assertState(Prices.Economy.NORMAL, WorldType.HIGH_RISK);
+        assertState(Prices.Economy.NORMAL, WorldType.BOUNTY);
+        assertState(Prices.Economy.NORMAL, WorldType.SKILL_TOTAL);
+        assertState(Prices.Economy.NORMAL, WorldType.MEMBERS, WorldType.PVP,
             WorldType.HIGH_RISK, WorldType.BOUNTY, WorldType.SKILL_TOTAL);
         // Owner 2026-09-28: LMS, PvP Arena and every other main-game world share the Grand Exchange.
         for (WorldType shared : new WorldType[] {WorldType.LAST_MAN_STANDING, WorldType.PVP_ARENA,
             WorldType.FRESH_START_WORLD, WorldType.LEGACY_ONLY, WorldType.EOC_ONLY})
         {
-            assertState(Valuation.Economy.NORMAL, shared);
+            assertState(Prices.Economy.NORMAL, shared);
         }
     }
 
@@ -58,22 +58,22 @@ public class MarketEconomyGateTest
             WorldType.QUEST_SPEEDRUNNING, WorldType.BETA_WORLD, WorldType.NOSAVE_MODE,
             WorldType.TOURNAMENT_WORLD})
         {
-            assertState(Valuation.Economy.UNSUPPORTED_SPECIAL, blocked);
+            assertState(Prices.Economy.UNSUPPORTED_SPECIAL, blocked);
         }
         // Owner 2026-11-07: Hardcore Worlds are their own characters and economy, priced by their own fills.
-        assertState(Valuation.Economy.HARDCORE,
+        assertState(Prices.Economy.HARDCORE,
             WorldType.MEMBERS, WorldType.HARDCORE_MAIN);
-        assertState(Valuation.Economy.UNSUPPORTED_SPECIAL,
+        assertState(Prices.Economy.UNSUPPORTED_SPECIAL,
             WorldType.MEMBERS, WorldType.DEADMAN);
     }
 
     @Test
     public void unknownEconomyFailsClosed()
     {
-        assertEquals(Valuation.Economy.UNKNOWN,
-            Valuation.economyFor(null));
-        assertEquals(Valuation.Economy.UNKNOWN,
-            Valuation.economyFor(Collections.singletonList(null)));
+        assertEquals(Prices.Economy.UNKNOWN,
+            Prices.economyFor(null));
+        assertEquals(Prices.Economy.UNKNOWN,
+            Prices.economyFor(Collections.singletonList(null)));
     }
 
     // ── the gate on real flows ─────────────────────────────────────────────────────────────────
@@ -82,9 +82,9 @@ public class MarketEconomyGateTest
     public void unsupportedWorldLeavesItemsUnpricedWithoutReviewFlood() throws Exception
     {
         Seam seam = new Seam();
-        Valuation service = new Valuation(new GpManagerConfig() {}, id -> null,
+        Prices service = new Prices(new GpManagerConfig() {}, id -> null,
             (id, active) -> seam.quote, id -> false,
-            Valuation.Economy.UNSUPPORTED_SPECIAL);
+            Prices.Economy.UNSUPPORTED_SPECIAL);
         Engine engine = new Engine(service, new TransactionClassifier(), config());
         engine.ensureSession(T0);
 
@@ -93,10 +93,10 @@ public class MarketEconomyGateTest
             int itemId = 2_000 + i;
             Flow flow = service.value(Collections.singletonMap(itemId, 1L), T0 + i).get(0);
             assertEquals("special economies keep unknown honest, never zero truth",
-                PriceSource.UNPRICED, flow.source());
+                Quote.UNPRICED, flow.source());
             assertEquals(0L, flow.value);
             engine.session().addTransaction(new Transaction(T0 + i,
-                TransactionType.GAIN, Context.GENERIC, "", "Item " + itemId, true,
+                Kind.GAIN, Context.GENERIC, "", "Item " + itemId, true,
                 Collections.singletonList(flow), Confidence.CONFIRMED, "", null), 200, false);
         }
 
@@ -105,7 +105,7 @@ public class MarketEconomyGateTest
             0, engine.getReviewRows().size());
         assertEquals(0L, engine.metrics(T0 + 200L).net);
 
-        assertEquals(0, LiveSnapshot.capture(engine, T0 + 200L, null).reviews);
+        assertEquals(0, Live.capture(engine, T0 + 200L, null).reviews);
     }
 
     @Test
@@ -118,37 +118,37 @@ public class MarketEconomyGateTest
                 return "560=150";
             }
         };
-        Valuation service = new Valuation(config, id -> null,
+        Prices service = new Prices(config, id -> null,
             (id, active) -> 500, id -> false,
-            Valuation.Economy.UNSUPPORTED_SPECIAL);
+            Prices.Economy.UNSUPPORTED_SPECIAL);
 
         Flow overridden = service.value(Collections.singletonMap(560, 2L), T0).get(0);
-        assertEquals(PriceSource.MANUAL_OVERRIDE, overridden.source());
+        assertEquals(Quote.MANUAL_OVERRIDE, overridden.source());
         assertEquals(300L, overridden.value);
 
         Flow coins = service.value(Collections.singletonMap(995, 5L), T0).get(0);
-        assertEquals(PriceSource.FACE_VALUE, coins.source());
+        assertEquals(Quote.FACE_VALUE, coins.source());
         assertEquals(5L, coins.value);
 
         Flow ordinary = service.value(Collections.singletonMap(561, 1L), T0).get(0);
-        assertEquals(PriceSource.UNPRICED, ordinary.source());
+        assertEquals(Quote.UNPRICED, ordinary.source());
         assertEquals("unknown on a special world is not zero truth", 0L, ordinary.value);
-        assertFalse(service.getEconomyState() == Valuation.Economy.NORMAL || service.hardcore());
+        assertFalse(service.getEconomyState() == Prices.Economy.NORMAL || service.hardcore());
     }
 
     @Test
     public void unknownEconomyAlsoFailsClosedUntilTheWorldIsKnown()
     {
-        Valuation service = new Valuation(new GpManagerConfig() {}, id -> null,
-            (id, active) -> 100, id -> false, Valuation.Economy.UNKNOWN);
+        Prices service = new Prices(new GpManagerConfig() {}, id -> null,
+            (id, active) -> 100, id -> false, Prices.Economy.UNKNOWN);
         Engine engine = new Engine(service, new TransactionClassifier(), config());
         engine.ensureSession(T0);
-        assertEquals(PriceSource.UNPRICED,
+        assertEquals(Quote.UNPRICED,
             service.value(Collections.singletonMap(560, 1L), T0).get(0).source());
 
-        service.setEconomy(Valuation.Economy.NORMAL);
-        assertTrue(service.getEconomyState() == Valuation.Economy.NORMAL || service.hardcore());
-        assertEquals(PriceSource.GRAND_EXCHANGE,
+        service.setEconomy(Prices.Economy.NORMAL);
+        assertTrue(service.getEconomyState() == Prices.Economy.NORMAL || service.hardcore());
+        assertEquals(Quote.GRAND_EXCHANGE,
             service.value(Collections.singletonMap(560, 1L), T0).get(0).source());
     }
 
@@ -158,27 +158,27 @@ public class MarketEconomyGateTest
     public void pluginRefreshSeamTracksLoginWorldHopAndLogout() throws Exception
     {
         GpManagerPlugin plugin = new GpManagerPlugin();
-        Valuation service = new Valuation(new GpManagerConfig() {}, id -> null,
-            (id, active) -> 100, id -> false, Valuation.Economy.UNKNOWN);
+        Prices service = new Prices(new GpManagerConfig() {}, id -> null,
+            (id, active) -> 100, id -> false, Prices.Economy.UNKNOWN);
         set(plugin, "valuation", service);
 
         set(plugin, "client", client(GameState.LOGGED_IN, EnumSet.of(WorldType.DEADMAN)));
         refresh(plugin);
-        assertEquals(Valuation.Economy.UNSUPPORTED_SPECIAL, service.getEconomyState());
+        assertEquals(Prices.Economy.UNSUPPORTED_SPECIAL, service.getEconomyState());
 
         set(plugin, "client", client(GameState.LOGGED_IN, EnumSet.of(WorldType.MEMBERS)));
         refresh(plugin);
-        assertEquals(Valuation.Economy.NORMAL, service.getEconomyState());
+        assertEquals(Prices.Economy.NORMAL, service.getEconomyState());
 
         set(plugin, "client", client(GameState.LOGIN_SCREEN, EnumSet.noneOf(WorldType.class)));
         refresh(plugin);
-        assertEquals("logout clears the snapshot to UNKNOWN", Valuation.Economy.UNKNOWN,
+        assertEquals("logout clears the snapshot to UNKNOWN", Prices.Economy.UNKNOWN,
             service.getEconomyState());
 
         set(plugin, "client", client(GameState.HOPPING, EnumSet.of(WorldType.DEADMAN)));
         refresh(plugin);
         assertEquals("a hop has no world identity until login",
-            Valuation.Economy.UNKNOWN, service.getEconomyState());
+            Prices.Economy.UNKNOWN, service.getEconomyState());
     }
 
     // ── fixtures ───────────────────────────────────────────────────────────────────────────────
@@ -189,9 +189,9 @@ public class MarketEconomyGateTest
         int quote = 100;
     }
 
-    private static void assertState(Valuation.Economy expected, WorldType... types)
+    private static void assertState(Prices.Economy expected, WorldType... types)
     {
-        assertEquals(expected, Valuation.economyFor(
+        assertEquals(expected, Prices.economyFor(
             types.length == 0 ? EnumSet.noneOf(WorldType.class) : EnumSet.copyOf(
                 java.util.Arrays.asList(types))));
     }

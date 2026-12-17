@@ -12,13 +12,13 @@ public class RaidInlineLootTest {
         var run = fixture.engine.raids.start(kind, "Normal", fixture.now(), false);
         var flow = new Flow(item, "Item " + item, quantity, 100, quantity * 100);
         flow.raid = run.id;
-        var row = new Transaction(fixture.now(), TransactionType.LOOT, Context.GENERIC, "", "General",
+        var row = new Transaction(fixture.now(), Kind.LOOT, Context.GENERIC, "", "General",
                 true, List.of(flow), Confidence.CONFIRMED, "", null);
         fixture.engine.add(row, false);
         fixture.engine.raids.received(run.id, fixture.engine.session(), fixture.now());
         return row;
     }
-    static SidebarPanel overview(RaidHistoryTest fixture) {
+    static Sidebar overview(RaidHistoryTest fixture) {
         var panel = new RaidHistoryUiTest().panel(fixture.engine);
         panel.refreshNow();
         panel.shell.show(Shell.RAIDS);
@@ -39,7 +39,7 @@ public class RaidInlineLootTest {
             assertNull(RaidHistoryUiTest.button(panel.raids.body, "View all receipts"));
             assertNotNull(panel.raids.ledger.data);
             assertEquals("raid:all", panel.raids.ledger.data.entry.session);
-            assertTrue(LedgerData.readOnly(panel.engine, panel.raids.ledger.data.entry));
+            assertTrue(Ledger.readOnly(panel.engine, panel.raids.ledger.data.entry));
             assertTrue(SwingUtilities.isDescendingFrom(panel.raids.ledger.income, panel.raids.overview));
             assertTrue(panel.raids.body.getComponentZOrder(panel.raids.overview)
                     < panel.raids.body.getComponentZOrder(panel.raids.history));
@@ -102,7 +102,7 @@ public class RaidInlineLootTest {
             assertEquals(selected.key, panel.raids.ledger.data.detail.group.id);
             assertEquals("raid:all", panel.raids.entry.session);
             assertEquals(Shell.RAIDS, panel.shell.current);
-            assertTrue(LedgerData.readOnly(panel.engine, panel.raids.entry));
+            assertTrue(Ledger.readOnly(panel.engine, panel.raids.entry));
             assertEquals(before, RaidHistoryUiTest.graph(fixture.engine));
         });
     }
@@ -131,7 +131,7 @@ public class RaidInlineLootTest {
             var panel = overview(fixture);
             var oldOpen = panel.raids.ledger.income.rows.get(0).open;
             panel.suspend();
-            fixture.engine.restoreProfile("second", new SavedState(), fixture.now());
+            fixture.engine.restoreProfile("second", new Save(), fixture.now());
             book(fixture, 0, 565, 7);
             panel.resume();
             panel.refreshNow();

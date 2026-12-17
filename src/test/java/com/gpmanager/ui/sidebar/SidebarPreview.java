@@ -80,29 +80,29 @@ public final class SidebarPreview
         Engine pickups = PresentationLifecycleTest.engine();
         long at = SafeMath.now() - 60_000L;
         pickups.startCustom("Greater Nechryael", at);
-        pickups.session().addTransaction(RecentSupplyAndPickupTest.item(TransactionType.GAIN, null,
+        pickups.session().addTransaction(RecentSupplyAndPickupTest.item(Kind.GAIN, null,
             565, "Blood rune", 200L, 344, at + 1L), 2000, false);
-        pickups.session().addTransaction(RecentSupplyAndPickupTest.item(TransactionType.LOOT, null,
+        pickups.session().addTransaction(RecentSupplyAndPickupTest.item(Kind.LOOT, null,
             1359, "Rune axe", 10L, 7060, at + 2L), 2000, false);
-        pickups.session().addTransaction(RecentSupplyAndPickupTest.item(TransactionType.LOOT, null,
+        pickups.session().addTransaction(RecentSupplyAndPickupTest.item(Kind.LOOT, null,
             565, "Blood rune", 120L, 344, at + 3L), 2000, false);
         liveShot(out, "f6-live-combined-blood-pickups.png", pickups, PvpState.NONE);
         for (String title : new String[]{"Wilderness Agility Course", "Chambers of Xeric: Challenge Mode"}) {
             Engine activity = PresentationLifecycleTest.engine();
             activity.ensureSession(at);
             activity.session().setActivityHint(title);
-            SidebarPanel panel = panel(activity, PvpState.NONE);
+            Sidebar panel = panel(activity, PvpState.NONE);
             paint(panel,new File(out,"header-"+title.substring(0,title.indexOf(' ')).toLowerCase()+".png"));
             if (title.equals("Wilderness Agility Course")) {
-                activity.session().pause(SafeMath.now(), PauseReason.IDLE);
+                activity.session().pause(SafeMath.now(), Pause.IDLE);
                 liveShot(out, "header-wilderness-away.png", activity, PvpState.NONE);
-                activity.resume(SafeMath.now(), PauseReason.IDLE);
+                activity.resume(SafeMath.now(), Pause.IDLE);
                 liveShot(out, "header-wilderness-calibrating.png", activity, PvpState.NONE);
             }
         }
         Engine loading = PresentationLifecycleTest.engine();
         loading.startCustom("Previous account", at);
-        SidebarPanel switching = panel(loading, PvpState.NONE);
+        Sidebar switching = panel(loading, PvpState.NONE);
         SidebarPanelProbe.refresh(switching);
         switching.suspend();
         paint(switching, new File(out, "profile-loading.png"));
@@ -165,14 +165,14 @@ public final class SidebarPreview
         TargetFreshStartTest.coins(engine, now - 3_600_000L + 5L, 500_000L);
         engine.newLive(now - 60_000L);
         TargetFreshStartTest.coins(engine, now - 59_995L, 25_000L);
-        SidebarPanel ended = panel(engine, PvpState.NONE);
+        Sidebar ended = panel(engine, PvpState.NONE);
         new GrindsController(ended).endFreePlay();
         SidebarPanelProbe.disposeFrame(ended);
         String id = engine.saved.get(0).id;
-        SidebarPanel list = panel(engine, PvpState.NONE);
+        Sidebar list = panel(engine, PvpState.NONE);
         list.shell.show(Shell.GRINDS);
         paint(list, new File(out, "saved-sessions-grinds.png"));
-        SidebarPanel ledger = panel(engine, PvpState.NONE);
+        Sidebar ledger = panel(engine, PvpState.NONE);
         ledger.actions.openLedger(id);
         paint(ledger, new File(out, "saved-session-ledger.png"));
     }
@@ -185,18 +185,18 @@ public final class SidebarPreview
         engine.ensureSession(now - hour);
         engine.session().setActivityHint("Wilderness Agility Course");
         TargetFreshStartTest.coins(engine, now - hour + 5L, 500_000L);
-        SidebarPanel controls = panel(engine, PvpState.NONE);
+        Sidebar controls = panel(engine, PvpState.NONE);
         new GrindsController(controls).newSession();
         paint(controls, new File(out, "session-controls.png"));
         for (int width : new int[]{213, 225, 300}) {
-            SidebarPanel sized = panel(engine, PvpState.NONE);
+            Sidebar sized = panel(engine, PvpState.NONE);
             new GrindsController(sized).newSession();
             java.awt.Window frame = SwingUtilities.getWindowAncestor(sized);
             frame.setSize(width, frame.getHeight());
             frame.validate();
             paint(sized, new File(out, "session-controls-" + width + ".png"));
         }
-        SidebarPanel restarted = panel(engine, PvpState.NONE);
+        Sidebar restarted = panel(engine, PvpState.NONE);
         java.util.function.LongSupplier savedClock = SafeMath.clock;
         try {
             SafeMath.clock = () -> now - hour / 2L;
@@ -214,13 +214,13 @@ public final class SidebarPreview
         }
         engine.pauseForLifecycle(now);
         liveShot(out, "status-logged-out.png", engine, PvpState.NONE);
-        SidebarPanel reconnecting = panel(engine, PvpState.NONE);
+        Sidebar reconnecting = panel(engine, PvpState.NONE);
         reconnecting.bindHopping(() -> true);
         paint(reconnecting, new File(out, "status-reconnecting.png"));
         Engine resuming = PresentationLifecycleTest.engine();
         resuming.startAt = now + 3_000L;
         liveShot(out, "status-resuming.png", resuming, PvpState.NONE);
-        SidebarPanel deletion = panel(engine, PvpState.NONE);
+        Sidebar deletion = panel(engine, PvpState.NONE);
         new GrindsController(deletion).factoryReset();
         paint(deletion, new File(out, "delete-profile-choices.png"));
     }
@@ -230,7 +230,7 @@ public final class SidebarPreview
         Engine engine = PresentationLifecycleTest.engine();
         engine.ensureSession(SafeMath.now() - 60_000L);
         for (int i = 0; i < 8; i++) engine.saveGrind("Saved route " + i, null, null, false);
-        SidebarPanel panel = panel(engine, PvpState.NONE);
+        Sidebar panel = panel(engine, PvpState.NONE);
         GrindsController controls = new GrindsController(panel);
         controls.newGrind();
         ShellProbe.pressSheet(panel.shell, "›");
@@ -254,23 +254,23 @@ public final class SidebarPreview
     {
         Engine engine = PresentationLifecycleTest.engine();
         String name = "Wilderness Agility Course & a long northern expedition";
-        SavedState.SavedGrind plan = engine.saveGrind(name, null, null, true);
+        Save.SavedGrind plan = engine.saveGrind(name, null, null, true);
         engine.startGrind(name, plan.id(), null, null, at);
         String id = engine.session().id();
         engine.session().addTransaction(booked(at + 1L, "Blood rune", 565, 200, 344, 68_800L), 2_000, false);
-        SidebarPanel grinds = panel(engine, PvpState.NONE);
+        Sidebar grinds = panel(engine, PvpState.NONE);
         grinds.shell.show(Shell.GRINDS);
         paint(grinds, new File(out, "direct-grinds-long-name.png"));
         for (int width : new int[]{213, 225, 300})
             paint(grinds, width, new File(out, "direct-grinds-long-name-" + width + ".png"));
         engine.finishCustom(at + 10_000L);
-        SidebarPanel ledger = panel(engine, PvpState.NONE);
-        ledger.scope = new LedgerData.Entry(LedgerData.Scope.HISTORY, id, name);
+        Sidebar ledger = panel(engine, PvpState.NONE);
+        ledger.scope = new Ledger.Entry(Ledger.Scope.HISTORY, id, name);
         ledger.shell.show(Shell.LEDGER);
         paint(ledger, new File(out, "direct-ledger-long-scope.png"));
         Engine review = PresentationLifecycleTest.engine();
         review.startCustom("Zulrah", at);
-        review.session().addTransaction(new Transaction(at + 1L, TransactionType.UNCERTAIN, Context.GENERIC,
+        review.session().addTransaction(new Transaction(at + 1L, Kind.UNCERTAIN, Context.GENERIC,
             "", "Zulrah", false, java.util.List.of(new Flow(995, "Coins", -500L, 1, -500L)), Confidence.UNCERTAIN,
             "Unconfirmed movement.", null), 2_000, false);
         liveShot(out, "direct-live-review.png", review, PvpState.NONE);
@@ -334,7 +334,7 @@ public final class SidebarPreview
         engine.session().addTransaction(booked(now + 4_000L, "Nature rune", 561, 33, 199, 6_567L), 2_000, false);
         // Vials of blood charge the scythe: a charge component, booked under Supplies (owner
         // live 2026-10-13: as a bare consumption the engine honestly called it a loss).
-        engine.bookEstimatedCharge("worn:scythe", "Scythe of vitur", ActionKind.SUPPLIES,
+        engine.bookEstimatedCharge("worn:scythe", "Scythe of vitur", Verb.SUPPLIES,
             java.util.List.of(new Flow(22446, "Vial of blood", -4L, 8_600, -34_400L)), now + 5_000L);
         liveShot(out, "e-live-raid-tob.png", engine, PvpState.NONE);
     }
@@ -417,7 +417,7 @@ public final class SidebarPreview
         engine.session().addTransaction(bag,2000,false); engine.session().addTransaction(gear,2000,false);
         liveShot(out,"death-recent.png",engine,PvpState.NONE);
         for (boolean contents : new boolean[]{false,true}) {
-            SidebarPanel panel=panel(engine,PvpState.NONE);panel.shell.show(Shell.LEDGER);
+            Sidebar panel=panel(engine,PvpState.NONE);panel.shell.show(Shell.LEDGER);
             LedgerPageProbe.select(panel.ledger,gear.id()); SidebarPanelProbe.refresh(panel);
             if(contents) panel.ledger.items(panel.ledger.data.detail.group).stream()
                     .filter(row->row.name.equals("Looting bag")).findFirst().orElseThrow().open.run();
@@ -440,7 +440,7 @@ public final class SidebarPreview
             {
                 spent.add(new Flow(22446, "Vial of blood", -1L, 8_600, -8_600L));
             }
-            Transaction booked = engine.bookEstimatedCharge("worn:scythe", "Scythe of vitur", ActionKind.SUPPLIES, spent, now + hit * 2_400L);
+            Transaction booked = engine.bookEstimatedCharge("worn:scythe", "Scythe of vitur", Verb.SUPPLIES, spent, now + hit * 2_400L);
             first = first == null ? booked : first;
         }
         ledgerShot(out, "led-f-ledger-charge-used.png", engine, first == null ? null : first.id(), null);
@@ -452,7 +452,7 @@ public final class SidebarPreview
         Engine engine = engine();
         long now = SafeMath.now() - 5 * 60_000L;
         engine.startCustom("Theatre of Blood", now);
-        Transaction hit = engine.bookEstimatedCharge("worn:scythe", "Scythe of vitur", ActionKind.SUPPLIES,
+        Transaction hit = engine.bookEstimatedCharge("worn:scythe", "Scythe of vitur", Verb.SUPPLIES,
             java.util.List.of(new Flow(565, "Blood rune", -2L, 339, -678L)), now);
         ledgerShot(out, "led-g-ledger-charge-one-hit.png", engine, hit == null ? null : hit.id(), null);
     }
@@ -498,7 +498,7 @@ public final class SidebarPreview
         long now = SafeMath.now();
         engine.startCustom("Vorkath", now - 20_000L);
         engine.session().addTransaction(booked(now - 15_000L, "Dragon bones", 536, 1, 3_930, 3_930), 2_000, false);
-        SidebarPanel panel = panel(engine, PvpState.NONE);
+        Sidebar panel = panel(engine, PvpState.NONE);
         panel.shell.show(Shell.GRINDS);
         paint(panel, new File(out, "r31-b-grinds-no-targets.png"));
     }
@@ -511,7 +511,7 @@ public final class SidebarPreview
         engine.startCustom("Vorkath", now - 20_000L);
         engine.session().addTransaction(booked(now - 15_000L, "Dragon bones", 536, 1, 3_930, 3_930), 2_000, false);
         engine.session().setNetTarget(5_000_000L, 0, 0);
-        SidebarPanel panel = panel(engine, PvpState.NONE);
+        Sidebar panel = panel(engine, PvpState.NONE);
         panel.shell.show(Shell.GRINDS);
         paint(panel, new File(out, "r31-c-grinds-target-calculating.png"));
         panel.shell.show(Shell.LIVE);
@@ -524,7 +524,7 @@ public final class SidebarPreview
     private static void r4GrindDetailComplete(File out) throws IOException
     {
         Engine engine = insightsFixture();
-        SidebarPanel panel = panel(engine, PvpState.NONE);
+        Sidebar panel = panel(engine, PvpState.NONE);
         panel.actions.openLedger(latestSessionNamed(engine, "Vorkath"));
         paint(panel, new File(out, "r4-e-grind-ledger-complete.png"));
     }
@@ -535,7 +535,7 @@ public final class SidebarPreview
         Engine engine = engine();
         long now = SafeMath.now();
         finishedGrind(engine, "Muspah", now - 3 * 3_600_000L, 612_000L);
-        SidebarPanel panel = panel(engine, PvpState.NONE);
+        Sidebar panel = panel(engine, PvpState.NONE);
         panel.actions.openLedger(latestSessionNamed(engine, "Muspah"));
         paint(panel, new File(out, "r4-f-grind-ledger-no-previous.png"));
     }
@@ -547,7 +547,7 @@ public final class SidebarPreview
         long now = SafeMath.now();
         finishedLinked(engine, "Vorkath", now - 4 * 3_600_000L, 3_600_000L, 400_000L, 3 * 3_600_000L);
         engine.history().get(0).compactBefore(now - 2 * 3_600_000L, transaction -> false);
-        SidebarPanel panel = panel(engine, PvpState.NONE);
+        Sidebar panel = panel(engine, PvpState.NONE);
         panel.actions.openLedger(latestSessionNamed(engine, "Vorkath"));
         paint(panel, new File(out, "r4-g-grind-ledger-compacted.png"));
     }
@@ -566,8 +566,8 @@ public final class SidebarPreview
     private static void finishedLinked(Engine engine, String name, long startedAt, long gain, long cost,
         long activeMillis)
     {
-        SavedState.SavedGrind definition = null;
-        for (SavedState.SavedGrind saved : engine.plans(true))
+        Save.SavedGrind definition = null;
+        for (Save.SavedGrind saved : engine.plans(true))
         {
             if (name.equals(saved.name()))
             {
@@ -583,7 +583,7 @@ public final class SidebarPreview
             (int) gain, gain), 2_000, false);
         Transaction supply = consumed(startedAt + 2_000L, "Prayer potion(4)", 2434, -1,
             (int) Math.max(1L, cost / 3L), -cost);
-        supply.setAction(ActionKind.DRINK);
+        supply.setAction(Verb.DRINK);
         engine.session().addTransaction(supply, 2_000, false);
         engine.finishCustom(startedAt + activeMillis);
     }
@@ -614,14 +614,14 @@ public final class SidebarPreview
         engine.startCustom("Vorkath", now);
         engine.session().addTransaction(booked(now + 1_000L, "Cooked chicken", 2140, 1, 62, 62L), 2_000, false);
         Transaction drink = consumed(now + 2_000L, "Super attack potion(4)", 3, -1, 2_400, -2_400L);
-        drink.setAction(ActionKind.DRINK);
+        drink.setAction(Verb.DRINK);
         engine.session().addTransaction(drink, 2_000, false);
-        engine.session().addTransaction(new Transaction(now + 3_000L, TransactionType.GAIN,
+        engine.session().addTransaction(new Transaction(now + 3_000L, Kind.GAIN,
             Context.GENERIC, "", "Wilderness Agility", true,
             Collections.singletonList(new Flow(1,
                 "Extremely long ancient item name for width", 1, 99_900_000, 99_900_000L)),
             Confidence.LIKELY, "Preview sample.", null), 2_000, false);
-        SidebarPanel panel = panel(engine, PvpState.NONE);
+        Sidebar panel = panel(engine, PvpState.NONE);
         panel.shell.show(Shell.LEDGER);
         paint(panel, new File(out, "r41-f-ledger-long-row.png"));
     }
@@ -641,7 +641,7 @@ public final class SidebarPreview
     /** A. Ledger with a real dummy icon, long item/source and a large positive value. */
     private static void r41aLedgerIconPositive(File out) throws IOException
     {
-        SidebarPanel panel = panel(ledgerIconEngine(99_900_000L), PvpState.NONE);
+        Sidebar panel = panel(ledgerIconEngine(99_900_000L), PvpState.NONE);
         SidebarPanelProbe.bindSprites(panel, SidebarPreview::previewSprite);
         panel.shell.show(Shell.LEDGER);
         paint(panel, new File(out, "r41a-a-ledger-icon-positive.png"));
@@ -650,7 +650,7 @@ public final class SidebarPreview
     /** B. Ledger with a real dummy icon, long item/source and a large negative value. */
     private static void r41aLedgerIconNegative(File out) throws IOException
     {
-        SidebarPanel panel = panel(ledgerIconEngine(-99_900_000L), PvpState.NONE);
+        Sidebar panel = panel(ledgerIconEngine(-99_900_000L), PvpState.NONE);
         SidebarPanelProbe.bindSprites(panel, SidebarPreview::previewSprite);
         panel.shell.show(Shell.LEDGER);
         paint(panel, new File(out, "r41a-b-ledger-icon-negative.png"));
@@ -664,7 +664,7 @@ public final class SidebarPreview
         engine.session().addTransaction(consumed(now + 1_000L, "Cooked chicken", 2140, 1, 62, -62L),
             2_000, false);
         engine.session().addTransaction(new Transaction(now + 2_000L,
-            longValue >= 0L ? TransactionType.GAIN : TransactionType.CONSUMPTION, Context.GENERIC, "",
+            longValue >= 0L ? Kind.GAIN : Kind.CONSUMPTION, Context.GENERIC, "",
             "Extremely Long Wilderness Activity Name", true,
             Collections.singletonList(new Flow(1, "Extremely long ancient item name for width", 1,
                 (int) Math.abs(longValue), longValue)),
@@ -684,8 +684,8 @@ public final class SidebarPreview
     private static void longNameLinked(Engine engine, long start, long end, long net)
     {
         String name = "Extremely Long Vorkath V With A Very Long Suffix";
-        SavedState.SavedGrind definition = null;
-        for (SavedState.SavedGrind saved : engine.plans(true))
+        Save.SavedGrind definition = null;
+        for (Save.SavedGrind saved : engine.plans(true))
         {
             if (name.equals(saved.name()))
             {
@@ -747,7 +747,7 @@ public final class SidebarPreview
     private static void grindsCurrent(File out) throws IOException
     {
         Engine engine = grindsFixture();
-        SidebarPanel panel = panel(engine, PvpState.NONE);
+        Sidebar panel = panel(engine, PvpState.NONE);
         panel.shell.show(Shell.GRINDS);
         paint(panel, new File(out, "g-a-grinds-current.png"));
     }
@@ -755,7 +755,7 @@ public final class SidebarPreview
     private static void grindsMy(File out) throws IOException
     {
         Engine engine = grindsFixture();
-        SidebarPanel panel = panel(engine, PvpState.NONE);
+        Sidebar panel = panel(engine, PvpState.NONE);
         panel.shell.show(Shell.GRINDS);
         paint(panel, new File(out, "g-b-my-grinds.png"));
     }
@@ -768,7 +768,7 @@ public final class SidebarPreview
         finishedGrind(engine, "Vorkath", now - day, 2_840_000L);
         finishedGrind(engine, "Zulrah", now - 2 * day, -412_000L);
         finishedGrind(engine, "Muspah", now - 3 * day, 612_000L);
-        SidebarPanel panel = panel(engine, PvpState.NONE);
+        Sidebar panel = panel(engine, PvpState.NONE);
         panel.shell.show(Shell.GRINDS);
         paint(panel, new File(out, "g-c-recent-grinds.png"));
     }
@@ -787,13 +787,13 @@ public final class SidebarPreview
     private static void grindsRuns(File out) throws IOException
     {
         Engine engine = grindsFixture();
-        SidebarPanel panel = panel(engine, PvpState.NONE);
+        Sidebar panel = panel(engine, PvpState.NONE);
         panel.shell.show(Shell.GRINDS);
         SidebarPanelProbe.refresh(panel);
         paint(panel, new File(out, "g-m-grinds-runs.png"));
         for (int width : new int[]{213, 225, 300})
         {
-            SidebarPanel sized = panel(engine, PvpState.NONE);
+            Sidebar sized = panel(engine, PvpState.NONE);
             sized.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(sized);
             paint(sized, width, new File(out, "g-m-grinds-runs-" + width + ".png"));
@@ -807,13 +807,13 @@ public final class SidebarPreview
         long now = SafeMath.now();
         engine.ensureSession(now - 3L * 3_600_000L);
         TargetFreshStartTest.coins(engine, now - 2L * 3_600_000L, 400_000L);
-        SavedState.SavedGrind plan = engine.saveGrind("Vorkath", null, null, false);
+        Save.SavedGrind plan = engine.saveGrind("Vorkath", null, null, false);
         engine.startGrind("Vorkath", plan.id(), null, null, now - 60L * 60_000L);
         TargetFreshStartTest.coins(engine, now - 50L * 60_000L, 600_000L);
         engine.finishCustom(now - 30L * 60_000L);
         for (int width : new int[]{0, 213, 225, 300})
         {
-            SidebarPanel panel = panel(engine, PvpState.NONE);
+            Sidebar panel = panel(engine, PvpState.NONE);
             panel.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(panel);
             paint(panel, width, new File(out, (width == 0 ? "g-p-grinds-free-play-live"
@@ -828,7 +828,7 @@ public final class SidebarPreview
         long now = SafeMath.now();
         engine.ensureSession(now - 3L * 3_600_000L);
         TargetFreshStartTest.coins(engine, now - 2L * 3_600_000L, 250_000L);
-        SavedState.SavedGrind plan = engine.saveGrind("Test", null, null, false);
+        Save.SavedGrind plan = engine.saveGrind("Test", null, null, false);
         engine.startGrind("Test", plan.id(), null, null, now - 2L * 3_600_000L);
         TargetFreshStartTest.coins(engine, now - 3_600_000L, 1_790_000L);
         String saved = EngineProbe.saveLiveSession(engine, engine.session(), null, now - 60L * 60_000L);
@@ -836,13 +836,13 @@ public final class SidebarPreview
         engine.finishCustom(now - 30L * 60_000L);
         for (int width : new int[]{0, 213, 225, 300})
         {
-            SidebarPanel panel = panel(engine, PvpState.NONE);
+            Sidebar panel = panel(engine, PvpState.NONE);
             panel.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(panel);
             String file = (width == 0 ? "g-r-grinds-saved-test" : "g-r-grinds-saved-test-" + width) + ".png";
             if (width == 0) paint(panel, new File(out, file)); else paint(panel, width, new File(out, file));
         }
-        SidebarPanel expanded = panel(engine, PvpState.NONE);
+        Sidebar expanded = panel(engine, PvpState.NONE);
         expanded.shell.show(Shell.GRINDS); SidebarPanelProbe.refresh(expanded);
         Table.Row group = TableRows.row(expanded.plans.previous, "", "group:Test");
         if (group != null) group.open.run();
@@ -854,13 +854,13 @@ public final class SidebarPreview
     {
         Engine engine = engine();
         engine.saveGrind("Muspah", null, null, false);
-        SidebarPanel panel = panel(engine, PvpState.NONE);
+        Sidebar panel = panel(engine, PvpState.NONE);
         panel.shell.show(Shell.GRINDS);
         SidebarPanelProbe.refresh(panel);
         paint(panel, new File(out, "g-n-grinds-runs-empty.png"));
         for (int width : new int[]{213, 225, 300})
         {
-            SidebarPanel sized = panel(engine, PvpState.NONE);
+            Sidebar sized = panel(engine, PvpState.NONE);
             sized.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(sized);
             paint(sized, width, new File(out, "g-n-grinds-runs-empty-" + width + ".png"));
@@ -871,12 +871,12 @@ public final class SidebarPreview
     private static void grindsActivitiesEmpty(File out) throws IOException
     {
         Engine engine = engine();
-        SidebarPanel panel = panel(engine, PvpState.NONE);
+        Sidebar panel = panel(engine, PvpState.NONE);
         panel.shell.show(Shell.GRINDS);
         paint(panel, new File(out, "g-o-grinds-activities-empty.png"));
         for (int width : new int[]{213, 225, 300})
         {
-            SidebarPanel sized = panel(engine, PvpState.NONE);
+            Sidebar sized = panel(engine, PvpState.NONE);
             sized.shell.show(Shell.GRINDS);
             paint(sized, width, new File(out, "g-o-grinds-activities-empty-" + width + ".png"));
         }
@@ -889,11 +889,11 @@ public final class SidebarPreview
         long now = SafeMath.now();
         engine.startCustom("Vorkath", now - 60L * 60_000L);
         TargetFreshStartTest.coins(engine, now - 59L * 60_000L, 500_000L);
-        SidebarPanel sheet = panel(engine, PvpState.NONE);
+        Sidebar sheet = panel(engine, PvpState.NONE);
         new GrindsController(sheet).newSession();
         paint(sheet, new File(out, "grind-controls.png"));
         for (int width : new int[]{213, 225, 300}) {
-            SidebarPanel sized = panel(engine, PvpState.NONE);
+            Sidebar sized = panel(engine, PvpState.NONE);
             new GrindsController(sized).newSession();
             java.awt.Window frame = SwingUtilities.getWindowAncestor(sized);
             frame.setSize(width, frame.getHeight());
@@ -912,24 +912,24 @@ public final class SidebarPreview
         engine.newLive(now - 2L * 60_000L);
         TargetFreshStartTest.coins(engine, now - 60_000L, 25_000L);
         for (int width : new int[]{213, 225, 300}) {
-            SidebarPanel panel = panel(engine, PvpState.NONE);
+            Sidebar panel = panel(engine, PvpState.NONE);
             panel.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(panel);
             paint(panel, width, new File(out, "g-a2-grinds-free-play-current-" + width + ".png"));
         }
         engine.togglePause(now);
         for (int width : new int[]{213, 225, 300}) {
-            SidebarPanel panel = panel(engine, PvpState.NONE);
+            Sidebar panel = panel(engine, PvpState.NONE);
             panel.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(panel);
             paint(panel, width, new File(out, "g-a3-grinds-free-play-paused-" + width + ".png"));
         }
         engine.togglePause(now);
-        SidebarPanel active = panel(engine, PvpState.NONE);
+        Sidebar active = panel(engine, PvpState.NONE);
         new GrindsController(active).newSession();
         paint(active, new File(out, "session-controls-active.png"));
         for (int width : new int[]{213, 225, 300}) {
-            SidebarPanel sized = panel(engine, PvpState.NONE);
+            Sidebar sized = panel(engine, PvpState.NONE);
             new GrindsController(sized).newSession();
             java.awt.Window frame = SwingUtilities.getWindowAncestor(sized);
             frame.setSize(width, frame.getHeight());
@@ -944,7 +944,7 @@ public final class SidebarPreview
         Engine engine = grindsFixture();
         for (int width : new int[]{213, 225, 300})
         {
-            SidebarPanel panel = panel(engine, PvpState.NONE);
+            Sidebar panel = panel(engine, PvpState.NONE);
             panel.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(panel);
             paint(panel, width, new File(out, "g-a-grinds-activities-" + width + ".png"));
@@ -966,7 +966,7 @@ public final class SidebarPreview
         TargetFreshStartTest.coins(engine, now - 60L * 60_000L, 500_000L);
         engine.newLive(now - 30L * 60_000L);
         TargetFreshStartTest.coins(engine, now - 20L * 60_000L, 250_000L);
-        SidebarPanel panel = panel(engine, PvpState.NONE, false);
+        Sidebar panel = panel(engine, PvpState.NONE, false);
         panel.shell.show(Shell.GRINDS);
         paint(panel, new File(out, "public-grinds.png"));
     }
@@ -975,7 +975,7 @@ public final class SidebarPreview
     {
         Engine engine = grindsFixture();
         String historyId = engine.history().isEmpty() ? null : engine.history().get(0).id();
-        SidebarPanel panel = panel(engine, PvpState.NONE);
+        Sidebar panel = panel(engine, PvpState.NONE);
         if (historyId != null)
         {
             panel.actions.openLedger(historyId);
@@ -995,7 +995,7 @@ public final class SidebarPreview
             Engine engine = grindsFixture();
             engine.finishCustom(SafeMath.now());
             engine.setActivity(doing);
-            SidebarPanel panel = panel(engine, PvpState.NONE);
+            Sidebar panel = panel(engine, PvpState.NONE);
             panel.shell.show(Shell.GRINDS);
             new GrindsController(panel).newGrind();
             paint(panel, new File(out, "g-e-start-grind-" + doing.toLowerCase() + ".png"));
@@ -1005,7 +1005,7 @@ public final class SidebarPreview
     private static void grindsDataMenu(File out) throws IOException
     {
         Engine engine = grindsFixture();
-        SidebarPanel panel = panel(engine, PvpState.NONE);
+        Sidebar panel = panel(engine, PvpState.NONE);
         panel.shell.show(Shell.GRINDS);
         javax.swing.JPopupMenu menu = SidebarPanelProbe.dataMenu(panel);
         SidebarPanelProbe.disposeFrame(panel);
@@ -1020,17 +1020,17 @@ public final class SidebarPreview
     {
         Engine free = engine();
         free.ensureSession(SafeMath.now() - 60_000L);
-        SidebarPanel fresh = panel(free, PvpState.NONE);
+        Sidebar fresh = panel(free, PvpState.NONE);
         new GrindsController(fresh).newSession();
         paint(fresh, new File(out, "g-h-reset-session.png"));
-        SidebarPanel over = panel(grindsFixture(), PvpState.NONE);
+        Sidebar over = panel(grindsFixture(), PvpState.NONE);
         new GrindsController(over).startFreePlayOver();
         paint(over, new File(out, "g-h2-free-play-over.png"));
         // Owner 1.5.2: FREE PLAY lists the current run and a past one to restore.
         Engine freePlay = grindsFixture();
         freePlay.finishCustom(SafeMath.now() - 60_000L);
         freePlay.startFreePlayOver(SafeMath.now() - 30_000L);
-        SidebarPanel freePlayPanel = panel(freePlay, PvpState.NONE);
+        Sidebar freePlayPanel = panel(freePlay, PvpState.NONE);
         freePlayPanel.shell.show(Shell.GRINDS);
         paint(freePlayPanel, new File(out, "g-l2-grinds-free-play.png"));
         Engine pastFree = engine();
@@ -1039,14 +1039,14 @@ public final class SidebarPreview
         Session pastRun = pastFree.freePlay();
         pastRun.addTransaction(booked(pastStart + 1_000L, "Zulrah's scales", 12934, 4_000, 210, 840_000L), 2_000, false);
         pastFree.startFreePlayOver(SafeMath.now() - 60_000L);
-        SidebarPanel pastPanel = panel(pastFree, PvpState.NONE);
+        Sidebar pastPanel = panel(pastFree, PvpState.NONE);
         pastPanel.shell.show(Shell.GRINDS);
         new GrindsController(pastPanel).openLedger(pastRun.id());
         paint(pastPanel, new File(out, "g-l3-free-play-ledger.png"));
-        SidebarPanel reset = panel(grindsFixture(), PvpState.NONE);
+        Sidebar reset = panel(grindsFixture(), PvpState.NONE);
         new GrindsController(reset).factoryReset();
         paint(reset, new File(out, "g-i-factory-reset.png"));
-        SidebarPanel targets = panel(grindsFixture(), PvpState.NONE);
+        Sidebar targets = panel(grindsFixture(), PvpState.NONE);
         new GrindsController(targets).openTargets();
         paint(targets, new File(out, "g-j-targets.png"));
         // Owner 1.5.2: Free play's Targets add the milestone; a target starts Live fresh.
@@ -1055,7 +1055,7 @@ public final class SidebarPreview
         play.ensureSession(start);
         play.session().addTransaction(booked(start + 1_000L, "Zulrah's scales", 12934, 2_000_000, 210, 420_000_000L), 2_000, false);
         play.setMilestone(1_000_000_000L);
-        SidebarPanel playTargets = panel(play, PvpState.NONE);
+        Sidebar playTargets = panel(play, PvpState.NONE);
         new GrindsController(playTargets).openTargets();
         paint(playTargets, new File(out, "g-l-targets-free-play.png"));
         play.setTargets(5_000_000L, null, SafeMath.now() - 20L * 60_000L);
@@ -1077,7 +1077,7 @@ public final class SidebarPreview
         wild.session().addTransaction(booked(SafeMath.now() - 5L * 60_000L, "Zulrah's scales", 12934, 2_000, 210, 420_000L), 2_000, false);
         liveShot(out, "f8-live-long-name-both-targets.png", wild, new PvpState(true, true, false, 12_400_000L));
         Engine saved = grindsFixture();
-        SidebarPanel edit = panel(saved, PvpState.NONE);
+        Sidebar edit = panel(saved, PvpState.NONE);
         new GrindsController(edit).editSavedGrind(saved.plans(false).get(0).grindId);
         paint(edit, new File(out, "g-k-edit-grind.png"));
     }
@@ -1087,7 +1087,7 @@ public final class SidebarPreview
     {
         for (int width : new int[]{213, 225, 300})
         {
-            SidebarPanel panel = panel(grindsFixture(), PvpState.NONE);
+            Sidebar panel = panel(grindsFixture(), PvpState.NONE);
             panel.shell.show(Shell.GRINDS);
             panel.shell.notify("Profile reset", GameData.msg("freshProfile"), false,
                 GameData.msg("copyPath"), () -> { });
@@ -1138,7 +1138,7 @@ public final class SidebarPreview
 
     private static void liveShot(File out, String name, Engine engine, PvpState pvp) throws IOException
     {
-        SidebarPanel panel = panel(engine, pvp);
+        Sidebar panel = panel(engine, pvp);
         panel.shell.show(Shell.LIVE);
         SidebarPanelProbe.refresh(panel);
         paint(panel, new File(out, name));
@@ -1147,7 +1147,7 @@ public final class SidebarPreview
     private static void ledgerShot(File out, String name, Engine engine, @Nullable String transactionId,
         @Nullable Correction correction) throws IOException
     {
-        SidebarPanel panel = panel(engine, PvpState.NONE);
+        Sidebar panel = panel(engine, PvpState.NONE);
         panel.shell.show(Shell.LEDGER);
         SidebarPanelProbe.refresh(panel);
         if (transactionId != null && !transactionId.isEmpty())
@@ -1155,7 +1155,7 @@ public final class SidebarPreview
             LedgerPageProbe.select(SidebarPanelProbe.ledgerPage(panel), transactionId);
             if (correction != null)
             {
-                LedgerPageProbe.preview(SidebarPanelProbe.ledgerPage(panel), LedgerData.preview(engine, transactionId,
+                LedgerPageProbe.preview(SidebarPanelProbe.ledgerPage(panel), Ledger.preview(engine, transactionId,
                     correction, SafeMath.now()), correction);
             }
             SidebarPanelProbe.refresh(panel);
@@ -1163,17 +1163,17 @@ public final class SidebarPreview
         paint(panel, new File(out, name));
     }
 
-    private static SidebarPanel panel(Engine engine, PvpState pvp)
+    private static Sidebar panel(Engine engine, PvpState pvp)
     {
         return panel(engine, pvp, true);
     }
 
-    private static SidebarPanel panel(Engine engine, PvpState pvp, boolean dev)
+    private static Sidebar panel(Engine engine, PvpState pvp, boolean dev)
     {
         JFrame frame = new JFrame("GP Manager preview");
         frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         frame.setLayout(new BorderLayout());
-        SidebarPanel panel = new SidebarPanel(engine, config(), null, null, null);
+        Sidebar panel = new Sidebar(engine, config(), null, null, null);
         if (dev) DevBadge.apply(panel, BuildInfo.of("1.2.0", "1.2.0-dev", "108",
             "2026-10-06T07:57:00Z", "preview", "1.13.1", true));
         panel.bindPvp(() -> pvp);
@@ -1189,7 +1189,7 @@ public final class SidebarPreview
         return panel;
     }
 
-    private static void paint(SidebarPanel panel, File file) throws IOException
+    private static void paint(Sidebar panel, File file) throws IOException
     {
         SidebarPanelProbe.refresh(panel);
         panel.validate();
@@ -1218,7 +1218,7 @@ public final class SidebarPreview
     }
 
     /** Paint the panel at a sidebar content width (the frame is 12 px wider). */
-    private static void paint(SidebarPanel panel, int width, File file) throws IOException
+    private static void paint(Sidebar panel, int width, File file) throws IOException
     {
         JFrame frame = (JFrame) SwingUtilities.getWindowAncestor(panel);
         frame.setSize(width + 12, 760);
@@ -1231,7 +1231,7 @@ public final class SidebarPreview
 
     private static Transaction booked(long at, String name, int itemId, long quantity, int unitPrice, long value)
     {
-        return new Transaction(at, TransactionType.LOOT, Context.LOOT, "Loot from Vorkath", "Vorkath", true,
+        return new Transaction(at, Kind.LOOT, Context.LOOT, "Loot from Vorkath", "Vorkath", true,
             Collections.singletonList(new Flow(itemId, name, quantity, unitPrice, value)),
             Confidence.LIKELY, "Preview sample.", null);
     }
@@ -1242,22 +1242,22 @@ public final class SidebarPreview
         {
             // A potion is drunk a dose at a time: each sip turns a (4) into a (3), as in game.
             int left = unitPrice * 3 / 4;
-            Transaction sips = new Transaction(at, TransactionType.CONSUMPTION, Context.GENERIC,
+            Transaction sips = new Transaction(at, Kind.CONSUMPTION, Context.GENERIC,
                 "", "Vorkath", true, java.util.Arrays.asList(
                     new Flow(itemId, name, quantity, unitPrice, quantity * unitPrice),
                     new Flow(itemId + 10_000, name.replace("(4)", "(3)"), -quantity, left, -quantity * left)),
                 Confidence.LIKELY, "Preview sample.", null);
-            sips.setAction(ActionKind.DRINK);
+            sips.setAction(Verb.DRINK);
             return sips;
         }
-        return new Transaction(at, TransactionType.CONSUMPTION, Context.GENERIC, "", "Vorkath",
+        return new Transaction(at, Kind.CONSUMPTION, Context.GENERIC, "", "Vorkath",
             true, Collections.singletonList(new Flow(itemId, name, quantity, unitPrice, value)),
             Confidence.LIKELY, "Preview sample.", null);
     }
 
     private static Transaction pkDeath(long at)
     {
-        return new Transaction(at, TransactionType.PK_DEATH_LOSS, Context.PK_LOOT, "Death: Rival",
+        return new Transaction(at, Kind.PK_DEATH_LOSS, Context.PK_LOOT, "Death: Rival",
             "Wilderness", true, Collections.singletonList(new Flow(536, "Dragon bones", -1, 3_930, -3_930L)),
             Confidence.LIKELY, "Preview sample.", null);
     }
@@ -1265,7 +1265,7 @@ public final class SidebarPreview
     /** The kill's direct loot; the key arrives as a claim and books when it is opened. */
     private static Transaction pkKill(long at)
     {
-        return new Transaction(at, TransactionType.PK_LOOT, Context.PK_LOOT, "Kill: Rival",
+        return new Transaction(at, Kind.PK_LOOT, Context.PK_LOOT, "Kill: Rival",
             "Wilderness", true,
             Collections.singletonList(new Flow(536, "Dragon bones", 1, 3_930, 3_930L)),
             Confidence.LIKELY, "Preview sample.", PkTally.KILL + "preview");
@@ -1277,10 +1277,10 @@ public final class SidebarPreview
      */
     private static Transaction keyClaim(long at)
     {
-        return new Transaction(at, TransactionType.PK_LOOT, Context.PK_LOOT, "Looted key",
+        return new Transaction(at, Kind.PK_LOOT, Context.PK_LOOT, "Looted key",
             "Wilderness", true,
             java.util.Arrays.asList(
-                new Flow(26651, "Loot key", -1, 0, 0L, PriceSource.DEFERRED_CLAIM),
+                new Flow(26651, "Loot key", -1, 0, 0L, Quote.DEFERRED_CLAIM),
                 new Flow(26219, "Osmumten's fang", 1, 16_472_410, 16_472_410L),
                 new Flow(6737, "Berserker ring", 1, 3_667_795, 3_667_795L)),
             Confidence.LIKELY, "Claimed at the chest \u2014 the setup it held.",

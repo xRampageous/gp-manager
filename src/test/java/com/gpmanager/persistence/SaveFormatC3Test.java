@@ -30,8 +30,8 @@ import static org.junit.Assert.assertTrue;
 public class SaveFormatC3Test
 {
     private static final long NOW = System.currentTimeMillis();
-    private static final TrackingIdentity ALICE = new TrackingIdentity("rsprofile.c3-a", 33);
-    private static final TrackingIdentity BOB = new TrackingIdentity("rsprofile.c3-b", 66);
+    private static final Identity ALICE = new Identity("rsprofile.c3-a", 33);
+    private static final Identity BOB = new Identity("rsprofile.c3-b", 66);
 
     @Rule public TemporaryFolder temporary = new TemporaryFolder();
 
@@ -50,22 +50,22 @@ public class SaveFormatC3Test
         }, new TransactionClassifier(), new GpManagerConfig() {});
     }
 
-    private static SavedState state(String name)
+    private static Save state(String name)
     {
-        Session session = new Session(name, NOW, SessionMode.GENERAL);
-        session.addTransaction(Tx.of(NOW + 1_000L, TransactionType.LOOT, Context.LOOT, "Save format", true,
+        Session session = new Session(name, NOW, Mode.GENERAL);
+        session.addTransaction(Tx.of(NOW + 1_000L, Kind.LOOT, Context.LOOT, "Save format", true,
             Collections.singletonList(new Flow(536, "Dragon bones", 2L, 1_000, 2_000L))), 2_000, false);
-        return new SavedState(null, session, Collections.emptyList());
+        return new Save(null, session, Collections.emptyList());
     }
 
-    private static SessionRepository repository(Path directory)
+    private static Repository repository(Path directory)
     {
-        return new SessionRepository(new Gson(), FilepathTestSupport.root(directory), true);
+        return new Repository(new Gson(), FilepathTestSupport.root(directory), true);
     }
 
     private static void seed(Path directory) throws IOException
     {
-        SessionRepository repository = repository(directory);
+        Repository repository = repository(directory);
         repository.bindIdentity(ALICE);
         assertTrue(repository.save(new WriteIntent(ALICE, repository.generation, repository.revision,
             state("Older"), null)));
@@ -73,9 +73,9 @@ public class SaveFormatC3Test
             state("Alice"), null)));
     }
 
-    private static SavedState boundLoad(Path directory)
+    private static Save boundLoad(Path directory)
     {
-        SessionRepository repository = repository(directory);
+        Repository repository = repository(directory);
         repository.bindIdentity(ALICE);
         return repository.load();
     }
@@ -88,7 +88,7 @@ public class SaveFormatC3Test
         }
     }
 
-    private static Path primary(Path directory, TrackingIdentity identity)
+    private static Path primary(Path directory, Identity identity)
     {
         return FilepathTestSupport.path(repository(directory).scopeDir(identity)).resolve("sessions.json");
     }
@@ -127,8 +127,8 @@ public class SaveFormatC3Test
             assertFalse(loaded.engine.readOnly());
             assertTrue(loaded.disk.saveNow());
         }
-        assertEquals(SavedState.CURRENT_FORMAT_VERSION, json(primary).get("formatVersion").getAsInt());
-        SessionRepository reload = repository(directory);
+        assertEquals(Save.CURRENT_FORMAT_VERSION, json(primary).get("formatVersion").getAsInt());
+        Repository reload = repository(directory);
         reload.bindIdentity(ALICE);
         assertEquals("Alice", reload.load().customSession.name());
     }
@@ -139,7 +139,7 @@ public class SaveFormatC3Test
         Path directory = temporary.newFolder().toPath();
         seed(directory);
         Path primary = file(directory, "sessions.json");
-        assertEquals(SavedState.CURRENT_FORMAT_VERSION, json(primary).get("formatVersion").getAsInt());
+        assertEquals(Save.CURRENT_FORMAT_VERSION, json(primary).get("formatVersion").getAsInt());
 
         try (Loaded loaded = new Loaded(directory))
         {
@@ -148,7 +148,7 @@ public class SaveFormatC3Test
             assertTrue(loaded.engine.correctEntries(Collections.singletonList(row.id()), Correction.IGNORE));
             assertTrue(loaded.disk.saveNow());
         }
-        SavedState saved = boundLoad(directory);
+        Save saved = boundLoad(directory);
         assertEquals(Correction.IGNORE, saved.customSession.transactions().get(0).correction());
     }
 
@@ -158,7 +158,7 @@ public class SaveFormatC3Test
         Path directory = temporary.newFolder().toPath();
         seed(directory);
         Path primary = file(directory, "sessions.json");
-        patch(primary, "formatVersion", new com.google.gson.JsonPrimitive(SavedState.CURRENT_FORMAT_VERSION + 1));
+        patch(primary, "formatVersion", new com.google.gson.JsonPrimitive(Save.CURRENT_FORMAT_VERSION + 1));
         byte[] primaryBytes = Files.readAllBytes(primary);
         Path backup = file(directory, "sessions.backup.json");
         byte[] backupBytes = Files.readAllBytes(backup);
@@ -168,7 +168,7 @@ public class SaveFormatC3Test
             assertEquals("the newer save is displayed", "Alice", loaded.engine.session().name());
             assertEquals(1, loaded.engine.session().transactions().size());
             assertTrue("a newer format is display-only", loaded.engine.readOnly());
-            SaveStatus status = loaded.disk.saveStatus();
+            Status status = loaded.disk.saveStatus();
             assertTrue(status.isFailure());
             assertTrue(status.detail, status.detail.contains("newer"));
             assertFalse("no write may be attempted", loaded.disk.saveNow());
@@ -179,9 +179,9 @@ public class SaveFormatC3Test
         assertArrayEquals("the newer primary is untouched", primaryBytes, Files.readAllBytes(primary));
         assertArrayEquals("its backup is untouched", backupBytes, Files.readAllBytes(backup));
 
-        SessionRepository writer = repository(directory);
+        Repository writer = repository(directory);
         writer.bindIdentity(ALICE);
-        assertEquals(SessionRepository.ReplaceOutcome.Kind.FAILED_UNCHANGED,
+        assertEquals(Repository.Outcome.Kind.FAILED_UNCHANGED,
             writer.commit(new WriteIntent(ALICE, writer.generation, writer.revision, state("Must not land"),
                 null), false).kind);
     }
@@ -193,7 +193,7 @@ public class SaveFormatC3Test
         seed(directory);
         Path backup = file(directory, "sessions.backup.json");
         JsonObject payload = json(backup);
-        payload.addProperty("formatVersion", SavedState.CURRENT_FORMAT_VERSION + 1);
+        payload.addProperty("formatVersion", Save.CURRENT_FORMAT_VERSION + 1);
         payload.getAsJsonObject("customSession").addProperty("name", "From backup");
         Files.writeString(backup, new Gson().toJson(payload), StandardCharsets.UTF_8);
         byte[] backupBytes = Files.readAllBytes(backup);
@@ -209,9 +209,9 @@ public class SaveFormatC3Test
         assertArrayEquals("the newer backup is untouched", backupBytes, Files.readAllBytes(backup));
         assertFalse("no primary was created over the newer backup", Files.exists(primary));
 
-        SessionRepository writer = repository(directory);
+        Repository writer = repository(directory);
         writer.bindIdentity(ALICE);
-        assertEquals(SessionRepository.ReplaceOutcome.Kind.FAILED_UNCHANGED,
+        assertEquals(Repository.Outcome.Kind.FAILED_UNCHANGED,
             writer.commit(new WriteIntent(ALICE, writer.generation, writer.revision, state("Must not land"),
                 null), false).kind);
     }
@@ -223,7 +223,7 @@ public class SaveFormatC3Test
         seed(directory);
         Path primary = file(directory, "sessions.json");
         JsonObject payload = json(primary);
-        payload.addProperty("formatVersion", SavedState.CURRENT_FORMAT_VERSION + 1);
+        payload.addProperty("formatVersion", Save.CURRENT_FORMAT_VERSION + 1);
         payload.addProperty("savedSessions", "damaged optional list");
         Files.writeString(primary, new Gson().toJson(payload), StandardCharsets.UTF_8);
         byte[] primaryBytes = Files.readAllBytes(primary);
@@ -252,7 +252,7 @@ public class SaveFormatC3Test
         Path directory = temporary.newFolder().toPath();
         seed(directory);
         Path primary = file(directory, "sessions.json");
-        patch(primary, "schemaVersion", new com.google.gson.JsonPrimitive(SavedState.CURRENT_SCHEMA_VERSION + 1));
+        patch(primary, "schemaVersion", new com.google.gson.JsonPrimitive(Save.CURRENT_SCHEMA_VERSION + 1));
         byte[] primaryBytes = Files.readAllBytes(primary);
 
         try (Loaded loaded = new Loaded(directory))
@@ -276,12 +276,12 @@ public class SaveFormatC3Test
     {
         Path directory = temporary.newFolder().toPath();
         seed(directory);
-        SessionRepository bob = repository(directory);
+        Repository bob = repository(directory);
         bob.bindIdentity(BOB);
         assertTrue(bob.save(new WriteIntent(BOB, bob.generation, bob.revision, state("Bob"), null)));
 
         Path primary = primary(directory, ALICE);
-        patch(primary, "schemaVersion", new com.google.gson.JsonPrimitive(SavedState.CURRENT_SCHEMA_VERSION + 1));
+        patch(primary, "schemaVersion", new com.google.gson.JsonPrimitive(Save.CURRENT_SCHEMA_VERSION + 1));
         byte[] primaryBytes = Files.readAllBytes(primary);
 
         try (Loaded loaded = new Loaded(directory))
@@ -317,7 +317,7 @@ public class SaveFormatC3Test
             assertFalse("an equal format stays writable around an unknown field", loaded.engine.readOnly());
             assertTrue(loaded.disk.saveNow());
         }
-        SavedState saved = boundLoad(directory);
+        Save saved = boundLoad(directory);
         assertNotNull(saved.customSession);
         assertEquals("Alice", saved.customSession.name());
         assertEquals(1, saved.customSession.transactions().size());
@@ -326,12 +326,12 @@ public class SaveFormatC3Test
     @Test
     public void theFormatScaleIsAdditiveAndOnlyANewerValueLocks()
     {
-        SavedState state = new SavedState();
+        Save state = new Save();
         state.setFormatVersion(0);
         assertTrue("absent is the older additive form", state.isSupportedFormat());
-        state.setFormatVersion(SavedState.CURRENT_FORMAT_VERSION);
+        state.setFormatVersion(Save.CURRENT_FORMAT_VERSION);
         assertTrue(state.isSupportedFormat());
-        state.setFormatVersion(SavedState.CURRENT_FORMAT_VERSION + 1);
+        state.setFormatVersion(Save.CURRENT_FORMAT_VERSION + 1);
         assertFalse(state.isSupportedFormat());
     }
 
@@ -339,7 +339,7 @@ public class SaveFormatC3Test
     private static final class Loaded implements AutoCloseable
     {
         final Engine engine = engine();
-        final SessionRepository repository;
+        final Repository repository;
         final PersistenceWriter writer;
         final Persistence disk;
 

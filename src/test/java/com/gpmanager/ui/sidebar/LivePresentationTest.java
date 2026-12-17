@@ -28,15 +28,15 @@ public class LivePresentationTest
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now);
         Transaction cast = new Transaction(now + 1_000L,
-            TransactionType.CONSUMPTION, Context.GENERIC, "Cast Ice Burst", "Vorkath", true,
+            Kind.CONSUMPTION, Context.GENERIC, "Cast Ice Burst", "Vorkath", true,
             List.of(new Flow(1, "Death rune", -1, 400, -400L),
                 new Flow(2, "Chaos rune", -1, 300, -300L),
                 new Flow(3, "Water rune", -1, 124, -124L)),
             Confidence.CONFIRMED, "Cast evidence.", null);
-        cast.setAction(ActionKind.CAST);
+        cast.setAction(Verb.CAST);
         engine.session().addTransaction(cast, 2_000, false);
 
-        LiveSnapshot.Recent live = LiveProbe.toRecent(cast);
+        Live.Recent live = LiveProbe.toRecent(cast);
         assertEquals("Cast", live.name);
         assertEquals("3 rune types", live.qty);
         assertEquals(-824L, live.value);
@@ -50,7 +50,7 @@ public class LivePresentationTest
         engine.startCustom("Vorkath", now);
         engine.session().addTransaction(booked(now + 1_000L, "Dragon bones", 1, 2, 3_200, 6_400), 2_000, false);
         engine.session().setNetTarget(1_000_000L, 0, 0);
-        LiveSnapshot snapshot = LiveSnapshot.capture(engine, now + 60_000L, LiveContext.NONE);
+        Live snapshot = Live.capture(engine, now + 60_000L, LiveContext.NONE);
 
         assertTrue(snapshot.present);
         assertFalse(snapshot.general);
@@ -66,6 +66,24 @@ public class LivePresentationTest
     }
 
     @Test
+    public void recentRowTooltipAddsThePerItemHourlyRate() throws Exception
+    {
+        Engine engine = PresentationLifecycleTest.engine();
+        long now = System.currentTimeMillis() - 600_000L;
+        engine.startCustom("Vorkath", now);
+        engine.session().addTransaction(booked(now + 1_000L, "Dragon bones", 1, 2, 3_200, 6_400), 2_000, false);
+        Live snapshot = Live.capture(engine, now + 600_000L, LiveContext.NONE);
+        onEdt(() ->
+        {
+            LivePage page = MilestoneTest.page();
+            page.apply(snapshot);
+            assertTrue("the item row tooltip includes its GP/h contribution",
+                tips(page.recent.body).stream().anyMatch(tip -> tip.contains("Dragon bones") && tip.contains("38.4k/h")));
+            return null;
+        });
+    }
+
+    @Test
     public void repeatedEquivalentChangesCoalesceIntoOneTruthfulRow() throws Exception
     {
         Engine engine = PresentationLifecycleTest.engine();
@@ -74,10 +92,10 @@ public class LivePresentationTest
         engine.session().addTransaction(booked(now + 1_000L, "Dragon bones", 1, 1, 3_200, 3_200), 2_000, false);
         engine.session().addTransaction(booked(now + 2_000L, "Dragon bones", 1, 1, 3_200, 3_200), 2_000, false);
         engine.session().addTransaction(booked(now + 3_000L, "Dragon bones", 1, 1, 3_200, 3_200), 2_000, false);
-        LiveSnapshot snapshot = LiveSnapshot.capture(engine, now + 4_000L, LiveContext.NONE);
+        Live snapshot = Live.capture(engine, now + 4_000L, LiveContext.NONE);
 
         assertEquals("three equivalent receipts render as one row", 1, snapshot.recent.size());
-        LiveSnapshot.Recent row = snapshot.recent.get(0);
+        Live.Recent row = snapshot.recent.get(0);
         assertEquals("Dragon bones", row.name);
         assertEquals("the row counts the receipts it speaks for", 3, row.entries);
         assertEquals("quantity is summed truthfully", "\u00d73", row.qty);
@@ -98,15 +116,15 @@ public class LivePresentationTest
         engine.session().addTransaction(booked(now + 3_000L, "Unidentified mineral", 4, 1, 50, 50), 2_000, false);
         engine.session().addTransaction(unpriced(now + 4_000L, "Unidentified mineral", 4), 2_000, false);
         engine.session().addTransaction(review(now + 5_000L, "Unidentified mineral", 4, 1L), 2_000, false);
-        LiveSnapshot snapshot = LiveSnapshot.capture(engine, now + 6_000L, LiveContext.NONE);
+        Live snapshot = Live.capture(engine, now + 6_000L, LiveContext.NONE);
 
         assertEquals("the three priced rows stay separate while unpriced rows wait in Ledger", 3, snapshot.recent.size());
-        var ledger = LedgerData.capture(engine, now + 6_000L, LedgerData.Entry.current());
+        var ledger = Ledger.capture(engine, now + 6_000L, Ledger.Entry.current());
         assertEquals("the classification decision remains in Review", 1, ledger.review.rows.size());
         assertTrue("the unpriced acquisition remains in Ledger", ledger.income.groups.stream().anyMatch(Semantics.Group::incomplete));
         assertEquals(5, engine.session().transactions().size());
         long valueSum = 0L;
-        for (LiveSnapshot.Recent row : snapshot.recent)
+        for (Live.Recent row : snapshot.recent)
         {
             assertEquals("every visible row is a single receipt", 1, row.entries);
             valueSum += row.value;
@@ -121,13 +139,13 @@ public class LivePresentationTest
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now);
         engine.session().addTransaction(unpriced(now + 1_000L, "Unidentified mineral", 8), 2_000, false);
-        LiveSnapshot snapshot = LiveSnapshot.capture(engine, now + 2_000L, LiveContext.NONE);
+        Live snapshot = Live.capture(engine, now + 2_000L, LiveContext.NONE);
 
         assertTrue("unloaded prices wait outside Recent", snapshot.recent.isEmpty());
         var flow = engine.session().transactions().get(0).flows().get(0);
         assertEquals("the booked value stays unknown", 0L, flow.value);
-        assertEquals("the legacy source is unchanged", PriceSource.UNKNOWN, flow.source());
-        assertTrue(LedgerData.capture(engine, now + 2000, LedgerData.Entry.current()).income.groups.get(0).incomplete());
+        assertEquals("the legacy source is unchanged", Quote.UNKNOWN, flow.source());
+        assertTrue(Ledger.capture(engine, now + 2000, Ledger.Entry.current()).income.groups.get(0).incomplete());
     }
 
     @Test
@@ -137,11 +155,11 @@ public class LivePresentationTest
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now);
         engine.session().addTransaction(review(now + 1_000L, "Unidentified mineral", 8, 1L), 2_000, false);
-        LiveSnapshot snapshot = LiveSnapshot.capture(engine, now + 2_000L, LiveContext.NONE);
+        Live snapshot = Live.capture(engine, now + 2_000L, LiveContext.NONE);
 
         assertEquals(1, snapshot.reviews);
         assertTrue("an unpriced Review waits outside Recent", snapshot.recent.isEmpty());
-        assertEquals(1, LedgerData.capture(engine, now + 2_000L, LedgerData.Entry.current()).review.rows.size());
+        assertEquals(1, Ledger.capture(engine, now + 2_000L, Ledger.Entry.current()).review.rows.size());
     }
 
     @Test
@@ -209,9 +227,9 @@ public class LivePresentationTest
 
         Engine engine = PresentationLifecycleTest.engine();
         engine.ensureSession(System.currentTimeMillis());
-        SidebarPanel panel = onEdt(() ->
+        Sidebar panel = onEdt(() ->
         {
-            SidebarPanel created = new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null);
+            Sidebar created = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             SidebarPanelProbe.refresh(created);
             return created;
         });
@@ -232,9 +250,9 @@ public class LivePresentationTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", System.currentTimeMillis());
-        SidebarPanel panel = onEdt(() ->
+        Sidebar panel = onEdt(() ->
         {
-            SidebarPanel created = new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null);
+            Sidebar created = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             SidebarPanelProbe.refresh(created);
             return created;
         });
@@ -290,7 +308,7 @@ public class LivePresentationTest
             TargetFreshStartTest.coins(engine, TargetFreshStartTest.MINUTE + 5L, 500L);
             Long started = engine.session().sessionStartAt;
             assertNotNull("a goal opens a session window", started);
-            SidebarPanel panel = RateRestartTest.panel(engine);
+            Sidebar panel = RateRestartTest.panel(engine);
             LivePage page = (LivePage) SidebarPanelProbe.livePage(panel);
             onEdt(() ->
             {
@@ -352,7 +370,7 @@ public class LivePresentationTest
                 TargetFreshStartTest.MINUTE));
             TargetFreshStartTest.coins(engine, TargetFreshStartTest.MINUTE + 5L, 500L);
             Long started = engine.session().sessionStartAt;
-            SidebarPanel panel = RateRestartTest.panel(engine);
+            Sidebar panel = RateRestartTest.panel(engine);
             LivePage page = (LivePage) SidebarPanelProbe.livePage(panel);
             onEdt(() ->
             {
@@ -414,7 +432,7 @@ public class LivePresentationTest
         {
             Engine engine = TargetFreshStartTest.engine();
             TargetFreshStartTest.coins(engine, 5L, 1_000L);
-            SidebarPanel panel = RateRestartTest.panel(engine);
+            Sidebar panel = RateRestartTest.panel(engine);
             LivePage page = (LivePage) SidebarPanelProbe.livePage(panel);
             onEdt(() ->
             {
@@ -447,7 +465,7 @@ public class LivePresentationTest
         {
             Engine engine = TargetFreshStartTest.engine();
             TargetFreshStartTest.coins(engine, 5L, 1_000L);
-            SidebarPanel panel = RateRestartTest.panel(engine);
+            Sidebar panel = RateRestartTest.panel(engine);
             LivePage page = (LivePage) SidebarPanelProbe.livePage(panel);
             onEdt(() ->
             {
@@ -474,7 +492,7 @@ public class LivePresentationTest
             assertNull("a milestone alone sets no Net target", engine.session().targetGp());
             assertNull("a milestone alone sets no Time target", engine.session().timeTargetMillis());
             assertNull("a milestone alone opens no window", engine.session().sessionStartAt);
-            LiveSnapshot live = TargetFreshStartTest.live(engine, 2L * TargetFreshStartTest.MINUTE);
+            Live live = TargetFreshStartTest.live(engine, 2L * TargetFreshStartTest.MINUTE);
             assertNotNull("the milestone surfaces as the Live goal", live.goal);
             assertEquals(500_000L, live.goal.target);
             assertEquals("it counts the whole run", 1_000L, live.goal.current);
@@ -501,7 +519,7 @@ public class LivePresentationTest
             Engine engine = TargetFreshStartTest.engine();
             TargetFreshStartTest.coins(engine, 5L, 1_000L);
             engine.setMilestone(500_000L);
-            SidebarPanel panel = RateRestartTest.panel(engine);
+            Sidebar panel = RateRestartTest.panel(engine);
             LivePage page = (LivePage) SidebarPanelProbe.livePage(panel);
             onEdt(() ->
             {
@@ -524,7 +542,7 @@ public class LivePresentationTest
             assertNull("the milestone ends", engine.freePlay().milestoneGp);
             assertNull("no return window is opened", engine.session().sessionStartAt);
             assertTrue("End goal on a milestone saves no copy", engine.saved.isEmpty());
-            LiveSnapshot live = TargetFreshStartTest.live(engine, 2L * TargetFreshStartTest.MINUTE);
+            Live live = TargetFreshStartTest.live(engine, 2L * TargetFreshStartTest.MINUTE);
             assertNull("no goal remains", live.goal);
             assertEquals("the run is intact", 1_000L, live.net);
             assertTrue("Set goal returns", labels(page).contains("Set goal"));
@@ -549,14 +567,14 @@ public class LivePresentationTest
             engine.setMilestone(500_000L);
             engine.setTargets(5_000_000L, null, TargetFreshStartTest.MINUTE);
             TargetFreshStartTest.coins(engine, TargetFreshStartTest.MINUTE + 5L, 500L);
-            SidebarPanel panel = RateRestartTest.panel(engine);
+            Sidebar panel = RateRestartTest.panel(engine);
             LivePage page = (LivePage) SidebarPanelProbe.livePage(panel);
             onEdt(() ->
             {
                 SidebarPanelProbe.refresh(panel);
                 return null;
             });
-            LiveSnapshot top = TargetFreshStartTest.live(engine, 2L * TargetFreshStartTest.MINUTE);
+            Live top = TargetFreshStartTest.live(engine, 2L * TargetFreshStartTest.MINUTE);
             assertEquals("the top target wins", 5_000_000L, top.goal.target);
             assertEquals("the top counts fresh", 500L, top.goal.current);
             onEdt(() ->
@@ -576,7 +594,7 @@ public class LivePresentationTest
                 engine.freePlay().milestoneGp);
             assertNull("the window returns to the whole run", engine.session().sessionStartAt);
             assertTrue("no window copy is saved", engine.saved.isEmpty());
-            LiveSnapshot live = TargetFreshStartTest.live(engine, 2L * TargetFreshStartTest.MINUTE);
+            Live live = TargetFreshStartTest.live(engine, 2L * TargetFreshStartTest.MINUTE);
             assertEquals("the milestone surfaces next", 500_000L, live.goal.target);
             assertEquals("counting the whole run", 1_500L, live.goal.current);
             assertEquals(1_500L, live.net);
@@ -603,7 +621,7 @@ public class LivePresentationTest
             assertTrue(engine.startGrind("Vorkath", null, 5_000_000L, 2L * 3_600_000L,
                 TargetFreshStartTest.MINUTE));
             TargetFreshStartTest.coins(engine, TargetFreshStartTest.MINUTE + 5L, 500L);
-            SidebarPanel panel = RateRestartTest.panel(engine);
+            Sidebar panel = RateRestartTest.panel(engine);
             LivePage page = (LivePage) SidebarPanelProbe.livePage(panel);
             onEdt(() ->
             {
@@ -630,7 +648,7 @@ public class LivePresentationTest
             assertEquals(Long.valueOf(2L * 3_600_000L), finished.timeTargetMillis());
             assertEquals(Long.valueOf(5_000_000L), engine.grindNamed("Vorkath").targetGp());
             assertEquals(Long.valueOf(2_000L), engine.freePlay().milestoneGp);
-            LiveSnapshot live = TargetFreshStartTest.live(engine, 2L * TargetFreshStartTest.MINUTE);
+            Live live = TargetFreshStartTest.live(engine, 2L * TargetFreshStartTest.MINUTE);
             assertEquals("Free play is retained whole", 1_000L, live.net);
             assertEquals("its pre-set milestone surfaces", 2_000L, live.goal.target);
             assertEquals("counting Free play whole", 1_000L, live.goal.current);
@@ -653,9 +671,9 @@ public class LivePresentationTest
         engine.session().addTransaction(booked(now - 15L * 60_000L, "Dragon bones", 1, 2,
             100_000, 200_000L), 2_000, false);
         engine.session().setTimeTarget(5L * 3_600_000L, System.currentTimeMillis());
-        SidebarPanel panel = onEdt(() ->
+        Sidebar panel = onEdt(() ->
         {
-            SidebarPanel created = new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null);
+            Sidebar created = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             SidebarPanelProbe.refresh(created);
             return created;
         });
@@ -697,9 +715,9 @@ public class LivePresentationTest
         // The Timer window is the run's last 20m: the count starts when the target is set.
         engine.session().activeTimeTargetSetMillis =
             engine.session().elapsed(System.currentTimeMillis()) - 20L * 60_000L;
-        SidebarPanel panel = onEdt(() ->
+        Sidebar panel = onEdt(() ->
         {
-            SidebarPanel created = new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null);
+            Sidebar created = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             SidebarPanelProbe.refresh(created);
             return created;
         });
@@ -733,9 +751,9 @@ public class LivePresentationTest
         engine.session().profitTargetSetNet = 0L;
         engine.session().sessionStartAt = null;
         engine.session().profitTargetSetActiveMillis = 0L;
-        SidebarPanel panel = onEdt(() ->
+        Sidebar panel = onEdt(() ->
         {
-            SidebarPanel created = new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null);
+            Sidebar created = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             SidebarPanelProbe.refresh(created);
             return created;
         });
@@ -753,9 +771,9 @@ public class LivePresentationTest
         fresh.session().profitTargetSetNet = 0L;
         fresh.session().sessionStartAt = null;
         fresh.session().profitTargetSetActiveMillis = 0L;
-        SidebarPanel freshPanel = onEdt(() ->
+        Sidebar freshPanel = onEdt(() ->
         {
-            SidebarPanel created = new SidebarPanel(fresh, PresentationLifecycleTest.config(), null, null, null);
+            Sidebar created = new Sidebar(fresh, PresentationLifecycleTest.config(), null, null, null);
             SidebarPanelProbe.refresh(created);
             return created;
         });
@@ -775,9 +793,9 @@ public class LivePresentationTest
             booked(now - 15L * 60_000L, "Dragon bones", 1, 1, 100_000, 100_000L), 2_000, false);
         long set = System.currentTimeMillis();
         engine.setTargets(200_000L, null, set);
-        SidebarPanel panel = onEdt(() ->
+        Sidebar panel = onEdt(() ->
         {
-            SidebarPanel created = new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null);
+            Sidebar created = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             SidebarPanelProbe.refresh(created);
             return created;
         });
@@ -806,9 +824,9 @@ public class LivePresentationTest
         engine.startCustom("Vorkath", now - 5L * 60_000L);
         engine.session().addTransaction(booked(now - 4L * 60_000L, "Dragon bones", 1, 2,
             100_000, 200_000L), 2_000, false);
-        SidebarPanel panel = onEdt(() ->
+        Sidebar panel = onEdt(() ->
         {
-            SidebarPanel created = new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null);
+            Sidebar created = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             SidebarPanelProbe.refresh(created);
             return created;
         });
@@ -833,9 +851,9 @@ public class LivePresentationTest
         LivePage before = page(engine);
         assertTrue("no offers, no GE icon", onEdt(() -> tips(before.recent.header).stream().noneMatch(tip -> tip.contains("Grand Exchange"))));
 
-        OfferSlots ledger = new OfferSlots();
-        ledger.observe(new OfferSlots.Slot(0, net.runelite.api.GrandExchangeOfferState.EMPTY, 0, 0, 0, 0, 0));
-        engine.noteGeOffer(ledger.observe(new OfferSlots.Slot(0,
+        Slots ledger = new Slots();
+        ledger.observe(new Slots.Slot(0, net.runelite.api.GrandExchangeOfferState.EMPTY, 0, 0, 0, 0, 0));
+        engine.noteGeOffer(ledger.observe(new Slots.Slot(0,
             net.runelite.api.GrandExchangeOfferState.SELLING, 560, 100, 0, 180, 0)).get(), "Death rune", now + 2_000L);
         LivePage open = page(engine);
         assertTrue("the GE icon's tooltip names the offer", onEdt(() -> tips(open.recent.header).stream()
@@ -879,9 +897,9 @@ public class LivePresentationTest
 
     private static LivePage page(Engine engine) throws Exception
     {
-        SidebarPanel panel = onEdt(() ->
+        Sidebar panel = onEdt(() ->
         {
-            SidebarPanel created = new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null);
+            Sidebar created = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             SidebarPanelProbe.refresh(created);
             return created;
         });
@@ -918,18 +936,18 @@ public class LivePresentationTest
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now);
         engine.pauseForLifecycle(now + 1_000L);
-        SidebarPanel panel = onEdt(() ->
+        Sidebar panel = onEdt(() ->
         {
-            SidebarPanel created = new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null);
+            Sidebar created = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             SidebarPanelProbe.refresh(created);
             return created;
         });
-        LiveSnapshot out = SidebarPanelProbe.live(panel);
+        Live out = SidebarPanelProbe.live(panel);
         assertTrue(out.offline);
         assertEquals("LOGGED OUT", LivePage.wordOf(out));
         assertTrue(LivePage.statusTooltip(out).startsWith("Logged out"));
 
-        engine.resume(now + 2_000L, PauseReason.LIFECYCLE);
+        engine.resume(now + 2_000L, Pause.LIFECYCLE);
         onEdt(() ->
         {
             SidebarPanelProbe.refresh(panel);
@@ -946,13 +964,13 @@ public class LivePresentationTest
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now);
         engine.resetData(now + 1_000L);
-        SidebarPanel panel = onEdt(() ->
+        Sidebar panel = onEdt(() ->
         {
-            SidebarPanel created = new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null);
+            Sidebar created = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             SidebarPanelProbe.refresh(created);
             return created;
         });
-        LiveSnapshot fresh = SidebarPanelProbe.live(panel);
+        Live fresh = SidebarPanelProbe.live(panel);
         assertFalse("no session after a reset", fresh.present);
         assertTrue("a reset shows the pending resume countdown",
             LivePage.wordOf(fresh).startsWith("RESUMING"));
@@ -977,9 +995,9 @@ public class LivePresentationTest
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now);
         engine.togglePause(now + 1_000L);
-        SidebarPanel panel = onEdt(() ->
+        Sidebar panel = onEdt(() ->
         {
-            SidebarPanel created = new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null);
+            Sidebar created = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             SidebarPanelProbe.refresh(created);
             return created;
         });
@@ -1005,15 +1023,15 @@ public class LivePresentationTest
 
         LiveContext target = new LiveContext(false, null, 0L, PvpState.NONE, "Woodcutting", false, "Goblin", false);
         assertEquals("the named run, never the activity", "Vorkath",
-            LivePage.identityOf(LiveSnapshot.capture(engine, now + 1_000L, target)));
+            LivePage.identityOf(Live.capture(engine, now + 1_000L, target)));
 
         Engine free = PresentationLifecycleTest.engine();
         free.ensureSession(now);
         // Owner live 2026-10-14: free play shows the detected activity label ("Trade").
         LiveContext trade = new LiveContext(false, null, 0L, PvpState.NONE, "Trade", false, "", false);
-        assertEquals("Trade", LivePage.identityOf(LiveSnapshot.capture(free, now + 1_000L, trade)));
+        assertEquals("Trade", LivePage.identityOf(Live.capture(free, now + 1_000L, trade)));
         LiveContext quiet = new LiveContext(false, null, 0L, PvpState.NONE, "", false, "", false);
-        assertEquals("", LivePage.identityOf(LiveSnapshot.capture(free, now + 1_000L, quiet)));
+        assertEquals("", LivePage.identityOf(Live.capture(free, now + 1_000L, quiet)));
     }
 
     @Test
@@ -1022,20 +1040,20 @@ public class LivePresentationTest
         Engine engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now);
-        SidebarPanel panel = onEdt(() ->
+        Sidebar panel = onEdt(() ->
         {
-            SidebarPanel created = new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null);
+            Sidebar created = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             SidebarPanelProbe.refresh(created);
             return created;
         });
         assertEquals("plain running shows no status word", "", LivePage.wordOf(SidebarPanelProbe.live(panel)));
-        engine.session().pause(now + 1_000L, PauseReason.IDLE);
+        engine.session().pause(now + 1_000L, Pause.IDLE);
         onEdt(() ->
         {
             SidebarPanelProbe.refresh(panel);
             return null;
         });
-        LiveSnapshot idle = SidebarPanelProbe.live(panel);
+        Live idle = SidebarPanelProbe.live(panel);
         assertTrue(idle.idle);
         assertEquals("AWAY", LivePage.wordOf(idle));
         assertEquals("idle never destroys the grind identity", "Vorkath", LivePage.identityOf(idle));
@@ -1047,7 +1065,7 @@ public class LivePresentationTest
     {
         LivePage page = onEdt(() ->
         {
-            SidebarPanel panel = new SidebarPanel(PresentationLifecycleTest.engine(),
+            Sidebar panel = new Sidebar(PresentationLifecycleTest.engine(),
                 PresentationLifecycleTest.config(), null, null, null);
             SidebarPanelProbe.refresh(panel);
             return (LivePage) SidebarPanelProbe.livePage(panel);
@@ -1067,7 +1085,7 @@ public class LivePresentationTest
     {
         LivePage page = onEdt(() ->
         {
-            SidebarPanel panel = new SidebarPanel(PresentationLifecycleTest.engine(),
+            Sidebar panel = new Sidebar(PresentationLifecycleTest.engine(),
                 PresentationLifecycleTest.config(), null, null, null);
             panel.bindLoggedIn(() -> false);
             SidebarPanelProbe.refresh(panel);
@@ -1088,14 +1106,14 @@ public class LivePresentationTest
         engine.session().addTransaction(booked(now + 1_000L, "Dragon bones", 1, 1, 3_200, 3_200), 2_000, false);
         engine.session().addEncounter(false);
 
-        SidebarPanel panel = onEdt(() -> new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null));
+        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
         onEdt(() ->
         {
             panel.bindPvp(() -> new PvpState(true, true, true, 0L));
             SidebarPanelProbe.refresh(panel);
             return null;
         });
-        LiveSnapshot dangerous = SidebarPanelProbe.live(panel);
+        Live dangerous = SidebarPanelProbe.live(panel);
         assertTrue("client-thread sample reaches presentation", dangerous.skulled);
         assertTrue(dangerous.protectItem);
         assertTrue("a session with a fight keeps its PvP grind context", dangerous.pvp);
@@ -1107,7 +1125,7 @@ public class LivePresentationTest
             SidebarPanelProbe.refresh(panel);
             return null;
         });
-        LiveSnapshot safe = SidebarPanelProbe.live(panel);
+        Live safe = SidebarPanelProbe.live(panel);
         assertFalse(safe.skulled);
         assertTrue("entering a safe boundary never reclassifies the grind", safe.pvp);
         assertEquals("net is stable across the boundary", dangerous.net, safe.net);
@@ -1139,9 +1157,9 @@ public class LivePresentationTest
         {
             engine.session().addTransaction(review(now + 3_000L, "Unidentified mineral", 8, 1L), 2_000, false);
         }
-        SidebarPanel panel = onEdt(() ->
+        Sidebar panel = onEdt(() ->
         {
-            SidebarPanel created = new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null);
+            Sidebar created = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             SidebarPanelProbe.refresh(created);
             return created;
         });
@@ -1151,28 +1169,28 @@ public class LivePresentationTest
 
     private static Transaction booked(long at, String name, int itemId, long quantity, int unitPrice, long value)
     {
-        return new Transaction(at, TransactionType.GAIN, Context.GENERIC, "", "Vorkath", true,
+        return new Transaction(at, Kind.GAIN, Context.GENERIC, "", "Vorkath", true,
             Collections.singletonList(new Flow(itemId, name, quantity, unitPrice, value)),
             Confidence.LIKELY, "Test sample.", null);
     }
 
     private static Transaction consumed(long at, String name, int itemId, long quantity, int unitPrice, long value)
     {
-        return new Transaction(at, TransactionType.CONSUMPTION, Context.GENERIC, "", "Vorkath",
+        return new Transaction(at, Kind.CONSUMPTION, Context.GENERIC, "", "Vorkath",
             true, Collections.singletonList(new Flow(itemId, name, quantity, unitPrice, value)),
             Confidence.LIKELY, "Test sample.", null);
     }
 
     private static Transaction review(long at, String name, int itemId, long quantity)
     {
-        return new Transaction(at, TransactionType.UNCERTAIN, Context.GENERIC, "", "Vorkath",
+        return new Transaction(at, Kind.UNCERTAIN, Context.GENERIC, "", "Vorkath",
             true, Collections.singletonList(new Flow(itemId, name, quantity, 0, 0L)),
             Confidence.UNCERTAIN, "Test sample: awaiting a decision.", null);
     }
 
     private static Transaction unpriced(long at, String name, int itemId)
     {
-        return new Transaction(at, TransactionType.GAIN, Context.GENERIC, "", "Vorkath", true,
+        return new Transaction(at, Kind.GAIN, Context.GENERIC, "", "Vorkath", true,
             Collections.singletonList(new Flow(itemId, name, 8, 0, 0L)),
             Confidence.LIKELY, "Test sample.", null);
     }
@@ -1384,7 +1402,7 @@ public class LivePresentationTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.ensureSession(1_000L);
-        SidebarPanel panel = onEdt(() -> new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null));
+        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
         engine.setActivity("Magic");
         assertEquals("", onEdt(panel::activityLabel));
         for (String name : List.of("Woodcutting", "Fishing", "Mining", "Vorkath", "Theatre of Blood"))
@@ -1393,6 +1411,6 @@ public class LivePresentationTest
             assertEquals("keep generic skills and named activities", name, onEdt(panel::activityLabel));
         }
         engine.startCustom("Magic", 3_000L);
-        assertEquals("Magic", LivePage.identityOf(LiveSnapshot.capture(engine, 4_000L, null)));
+        assertEquals("Magic", LivePage.identityOf(Live.capture(engine, 4_000L, null)));
     }
 }

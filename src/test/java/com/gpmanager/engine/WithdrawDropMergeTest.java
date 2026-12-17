@@ -72,7 +72,7 @@ public class WithdrawDropMergeTest
         {
             List<Flow> flows = new ArrayList<>();
             deltas.forEach((id, quantity) -> flows.add(new Flow(id, name(id), quantity, UNIT,
-                quantity * UNIT, PriceSource.GRAND_EXCHANGE)));
+                quantity * UNIT, Quote.GRAND_EXCHANGE)));
             return flows;
         }, new TransactionClassifier(), config);
         engine.ensureSession(now);
@@ -149,7 +149,7 @@ public class WithdrawDropMergeTest
     {
         List<Transaction> rows = new ArrayList<>();
         for (Transaction row : engine.session().transactions())
-            if (row.type() == TransactionType.TRANSFER) rows.add(row);
+            if (row.type() == Kind.TRANSFER) rows.add(row);
         return rows;
     }
 

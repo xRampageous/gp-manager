@@ -52,9 +52,9 @@ public class IconFitTest
                 @Override public boolean hudHideWhenIdle() { return false; }
                 @Override public boolean showItemIcons() { return show; }
             };
-            HudBuilder builder = new HudBuilder(config, (id, quantity) -> sprite(2, 2, 20, 20));
+            Builder builder = new Builder(config, (id, quantity) -> sprite(2, 2, 20, 20));
             builder.update(HudBuilderTest.grind(1_000L, null), f -> true, NOW);
-            builder.tray.booked(receipt(NOW + 1L, TransactionType.LOOT, flow(1420, "Iron mace", 1L, 42)), NOW + 1L, NOW + 1L);
+            builder.tray.booked(receipt(NOW + 1L, Kind.LOOT, flow(1420, "Iron mace", 1L, 42)), NOW + 1L, NOW + 1L);
             HudFrame s = builder.update(HudBuilderTest.grind(1_042L, null), f -> true, NOW + 2L);
             if (show) assertNotNull(s.rows.get(0).icon);
             else assertNull("item icons off", s.rows.get(0).icon);

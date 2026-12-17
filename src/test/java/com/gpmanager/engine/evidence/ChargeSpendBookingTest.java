@@ -13,9 +13,9 @@ import static org.junit.Assert.assertTrue;
 
 public class ChargeSpendBookingTest
 {
-    private static ChargeDelta observe(
+    private static Delta observe(
         MeasuredChargeReadTracker tracker,
-        ChargeCheck read)
+        Charges read)
     {
         return tracker.observe(read, "single-target", System.currentTimeMillis());
     }
@@ -24,14 +24,14 @@ public class ChargeSpendBookingTest
     public void booksOnlyCompleteExactBlowpipeMeasurement()
     {
         MeasuredChargeReadTracker tracker = new MeasuredChargeReadTracker();
-        assertEquals(ChargeDelta.CheckResult.SEED, observe(tracker, blowpipe(100, 1_000)).result);
-        ChargeDelta delta = observe(tracker, blowpipe(96, 997));
+        assertEquals(Delta.Check.SEED, observe(tracker, blowpipe(100, 1_000)).result);
+        Delta delta = observe(tracker, blowpipe(96, 997));
 
         long result = tryBook(
             delta, "Toxic blowpipe", priced(
-                new Flow(12934, "Zulrah's scales", -4L, 2, -8L, PriceSource.GRAND_EXCHANGE),
+                new Flow(12934, "Zulrah's scales", -4L, 2, -8L, Quote.GRAND_EXCHANGE),
                 new Flow(ItemID.ADAMANT_DART, "Adamant dart", -3L, 100, -300L,
-                    PriceSource.GRAND_EXCHANGE)));
+                    Quote.GRAND_EXCHANGE)));
         assertTrue(result > 0L);
         assertEquals(308L, result);
     }
@@ -41,22 +41,22 @@ public class ChargeSpendBookingTest
     {
         MeasuredChargeReadTracker tracker = new MeasuredChargeReadTracker();
         observe(tracker, blowpipe(100, 1_000));
-        ChargeDelta delta = observe(tracker, blowpipe(96, 997));
+        Delta delta = observe(tracker, blowpipe(96, 997));
 
         assertNoCost(tryBook(delta, "Toxic blowpipe", Collections.singletonList(
-            new Flow(12934, "Zulrah's scales", -4L, 2, -8L, PriceSource.GRAND_EXCHANGE))));
+            new Flow(12934, "Zulrah's scales", -4L, 2, -8L, Quote.GRAND_EXCHANGE))));
         assertNoCost(tryBook(delta, "Toxic blowpipe", priced(
-            new Flow(12934, "Zulrah's scales", -5L, 2, -10L, PriceSource.GRAND_EXCHANGE),
+            new Flow(12934, "Zulrah's scales", -5L, 2, -10L, Quote.GRAND_EXCHANGE),
             new Flow(ItemID.ADAMANT_DART, "Adamant dart", -3L, 100, -300L,
-                PriceSource.GRAND_EXCHANGE))));
+                Quote.GRAND_EXCHANGE))));
         assertNoCost(tryBook(delta, "Toxic blowpipe", priced(
-            new Flow(12934, "Zulrah's scales", -4L, 2, -8L, PriceSource.GRAND_EXCHANGE),
+            new Flow(12934, "Zulrah's scales", -4L, 2, -8L, Quote.GRAND_EXCHANGE),
             new Flow(ItemID.ADAMANT_DART, "Adamant dart", -3L, 100, -299L,
-                PriceSource.GRAND_EXCHANGE))));
+                Quote.GRAND_EXCHANGE))));
         assertNoCost(tryBook(delta, "Toxic blowpipe", priced(
-            new Flow(12934, "Zulrah's scales", -4L, 2, -8L, PriceSource.GRAND_EXCHANGE),
+            new Flow(12934, "Zulrah's scales", -4L, 2, -8L, Quote.GRAND_EXCHANGE),
             new Flow(ItemID.ADAMANT_DART, "Adamant dart", -3L, 0, 0L,
-                PriceSource.UNPRICED))));
+                Quote.UNPRICED))));
     }
 
 
@@ -64,17 +64,17 @@ public class ChargeSpendBookingTest
     public void aggregateCostOverflowFailsClosedAtBookingBoundary()
     {
         MeasuredChargeReadTracker tracker = new MeasuredChargeReadTracker();
-        observe(tracker, ChargeCheck.parse(
+        observe(tracker, Charges.parse(
             "Darts: Adamant dart x 4,000,000,000,000,000,000. "
                 + "Scales: 4,000,000,000,000,000,000 (1.0%)."));
-        ChargeDelta delta = observe(tracker, ChargeCheck.parse(
+        Delta delta = observe(tracker, Charges.parse(
             "Darts: Adamant dart x 0. Scales: 0 (0.0%)."));
 
         long result = tryBook(delta, "Toxic blowpipe", priced(
             new Flow(12934, "Zulrah's scales", -4_000_000_000_000_000_000L,
-                2, -8_000_000_000_000_000_000L, PriceSource.GRAND_EXCHANGE),
+                2, -8_000_000_000_000_000_000L, Quote.GRAND_EXCHANGE),
             new Flow(ItemID.ADAMANT_DART, "Adamant dart", -4_000_000_000_000_000_000L,
-                2, -8_000_000_000_000_000_000L, PriceSource.GRAND_EXCHANGE)));
+                2, -8_000_000_000_000_000_000L, Quote.GRAND_EXCHANGE)));
 
         assertNoCost(result);
     }
@@ -83,15 +83,15 @@ public class ChargeSpendBookingTest
     public void tridentRecipeComesFromMeasuredChargeDifferenceAndCoinsUseFaceValue()
     {
         MeasuredChargeReadTracker tracker = new MeasuredChargeReadTracker();
-        observe(tracker, ChargeCheck.parse("Your Trident of the seas has 10 charges."));
-        ChargeDelta delta = observe(tracker,
-            ChargeCheck.parse("Your Trident of the seas has 8 charges."));
+        observe(tracker, Charges.parse("Your Trident of the seas has 10 charges."));
+        Delta delta = observe(tracker,
+            Charges.parse("Your Trident of the seas has 8 charges."));
 
         long result = tryBook(delta, "Trident of the seas", priced(
-            new Flow(560, "Death rune", -2L, 100, -200L, PriceSource.GRAND_EXCHANGE),
-            new Flow(562, "Chaos rune", -2L, 90, -180L, PriceSource.GRAND_EXCHANGE),
-            new Flow(554, "Fire rune", -10L, 5, -50L, PriceSource.GRAND_EXCHANGE),
-            new Flow(995, "Coins", -20L, 1, -20L, PriceSource.FACE_VALUE)));
+            new Flow(560, "Death rune", -2L, 100, -200L, Quote.GRAND_EXCHANGE),
+            new Flow(562, "Chaos rune", -2L, 90, -180L, Quote.GRAND_EXCHANGE),
+            new Flow(554, "Fire rune", -10L, 5, -50L, Quote.GRAND_EXCHANGE),
+            new Flow(995, "Coins", -20L, 1, -20L, Quote.FACE_VALUE)));
         assertTrue(result > 0L);
         assertEquals(450L, result);
     }
@@ -104,33 +104,33 @@ public class ChargeSpendBookingTest
         engine.ensureSession(1_000L);
         MeasuredChargeReadTracker tracker = new MeasuredChargeReadTracker();
         observe(tracker, blowpipe(100, 1_000));
-        ChargeDelta delta = observe(tracker, blowpipe(96, 997));
+        Delta delta = observe(tracker, blowpipe(96, 997));
 
         Transaction transaction = engine.bookChargeSpend(
             delta,
             "Toxic blowpipe",
             priced(
-                new Flow(12934, "Zulrah's scales", -4L, 2, -8L, PriceSource.GRAND_EXCHANGE),
+                new Flow(12934, "Zulrah's scales", -4L, 2, -8L, Quote.GRAND_EXCHANGE),
                 new Flow(ItemID.ADAMANT_DART, "Adamant dart", -3L, 100, -300L,
-                    PriceSource.GRAND_EXCHANGE)),
+                    Quote.GRAND_EXCHANGE)),
             1_200L, null);
 
         assertNotNull(transaction);
-        assertEquals(TransactionType.CONSUMPTION, transaction.type());
+        assertEquals(Kind.CONSUMPTION, transaction.type());
         assertTrue(transaction.counts());
-        assertEquals(ActionKind.FIRE, transaction.action());
+        assertEquals(Verb.FIRE, transaction.action());
         assertEquals(-308L, transaction.net());
     }
 
     @Test
     public void manualOverrideIsAValidChargeComponentSource()
     {
-        ChargeDelta delta = tridentDelta();
+        Delta delta = tridentDelta();
         long result = tryBook(delta, "Trident of the seas", priced(
-            new Flow(560, "Death rune", -2L, 150, -300L, PriceSource.MANUAL_OVERRIDE),
-            new Flow(562, "Chaos rune", -2L, 90, -180L, PriceSource.GRAND_EXCHANGE),
-            new Flow(554, "Fire rune", -10L, 5, -50L, PriceSource.GRAND_EXCHANGE),
-            new Flow(995, "Coins", -20L, 1, -20L, PriceSource.FACE_VALUE)));
+            new Flow(560, "Death rune", -2L, 150, -300L, Quote.MANUAL_OVERRIDE),
+            new Flow(562, "Chaos rune", -2L, 90, -180L, Quote.GRAND_EXCHANGE),
+            new Flow(554, "Fire rune", -10L, 5, -50L, Quote.GRAND_EXCHANGE),
+            new Flow(995, "Coins", -20L, 1, -20L, Quote.FACE_VALUE)));
 
         assertTrue("a manual override is a valid shared-policy valuation", result > 0L);
         assertEquals(550L, result);
@@ -139,52 +139,52 @@ public class ChargeSpendBookingTest
     @Test
     public void unpricedUnknownAndRetiredSourcesFailClosed()
     {
-        ChargeDelta delta = tridentDelta();
-        for (PriceSource source : new PriceSource[] {
-            PriceSource.UNPRICED, PriceSource.UNKNOWN, PriceSource.DEFERRED_CLAIM,
-            PriceSource.CURRENCY_PROXY, PriceSource.HIGH_ALCHEMY})
+        Delta delta = tridentDelta();
+        for (Quote source : new Quote[] {
+            Quote.UNPRICED, Quote.UNKNOWN, Quote.DEFERRED_CLAIM,
+            Quote.CURRENCY_PROXY, Quote.HIGH_ALCHEMY})
         {
-            int unit = source == PriceSource.UNPRICED ? 0 : 100;
+            int unit = source == Quote.UNPRICED ? 0 : 100;
             assertNoCost(tryBook(delta, "Trident of the seas", priced(
                 new Flow(560, "Death rune", -2L, unit, -2L * unit, source),
-                new Flow(562, "Chaos rune", -2L, 90, -180L, PriceSource.GRAND_EXCHANGE),
-                new Flow(554, "Fire rune", -10L, 5, -50L, PriceSource.GRAND_EXCHANGE),
-                new Flow(995, "Coins", -20L, 1, -20L, PriceSource.FACE_VALUE))));
+                new Flow(562, "Chaos rune", -2L, 90, -180L, Quote.GRAND_EXCHANGE),
+                new Flow(554, "Fire rune", -10L, 5, -50L, Quote.GRAND_EXCHANGE),
+                new Flow(995, "Coins", -20L, 1, -20L, Quote.FACE_VALUE))));
         }
     }
 
     @Test
     public void coinComponentsRequireFaceValueUnitOne()
     {
-        ChargeDelta delta = tridentDelta();
+        Delta delta = tridentDelta();
         assertNoCost(tryBook(delta, "Trident of the seas", priced(
-            new Flow(560, "Death rune", -2L, 100, -200L, PriceSource.GRAND_EXCHANGE),
-            new Flow(562, "Chaos rune", -2L, 90, -180L, PriceSource.GRAND_EXCHANGE),
-            new Flow(554, "Fire rune", -10L, 5, -50L, PriceSource.GRAND_EXCHANGE),
-            new Flow(995, "Coins", -20L, 1, -20L, PriceSource.GRAND_EXCHANGE))));
+            new Flow(560, "Death rune", -2L, 100, -200L, Quote.GRAND_EXCHANGE),
+            new Flow(562, "Chaos rune", -2L, 90, -180L, Quote.GRAND_EXCHANGE),
+            new Flow(554, "Fire rune", -10L, 5, -50L, Quote.GRAND_EXCHANGE),
+            new Flow(995, "Coins", -20L, 1, -20L, Quote.GRAND_EXCHANGE))));
         assertNoCost(tryBook(delta, "Trident of the seas", priced(
-            new Flow(560, "Death rune", -2L, 100, -200L, PriceSource.GRAND_EXCHANGE),
-            new Flow(562, "Chaos rune", -2L, 90, -180L, PriceSource.GRAND_EXCHANGE),
-            new Flow(554, "Fire rune", -10L, 5, -50L, PriceSource.GRAND_EXCHANGE),
-            new Flow(995, "Coins", -20L, 2, -40L, PriceSource.FACE_VALUE))));
+            new Flow(560, "Death rune", -2L, 100, -200L, Quote.GRAND_EXCHANGE),
+            new Flow(562, "Chaos rune", -2L, 90, -180L, Quote.GRAND_EXCHANGE),
+            new Flow(554, "Fire rune", -10L, 5, -50L, Quote.GRAND_EXCHANGE),
+            new Flow(995, "Coins", -20L, 2, -40L, Quote.FACE_VALUE))));
         assertTrue(tryBook(delta, "Trident of the seas", priced(
-            new Flow(560, "Death rune", -2L, 100, -200L, PriceSource.GRAND_EXCHANGE),
-            new Flow(562, "Chaos rune", -2L, 90, -180L, PriceSource.GRAND_EXCHANGE),
-            new Flow(554, "Fire rune", -10L, 5, -50L, PriceSource.GRAND_EXCHANGE),
-            new Flow(995, "Coins", -20L, 1, -20L, PriceSource.FACE_VALUE))) > 0L);
+            new Flow(560, "Death rune", -2L, 100, -200L, Quote.GRAND_EXCHANGE),
+            new Flow(562, "Chaos rune", -2L, 90, -180L, Quote.GRAND_EXCHANGE),
+            new Flow(554, "Fire rune", -10L, 5, -50L, Quote.GRAND_EXCHANGE),
+            new Flow(995, "Coins", -20L, 1, -20L, Quote.FACE_VALUE))) > 0L);
     }
 
-    private static ChargeDelta tridentDelta()
+    private static Delta tridentDelta()
     {
         MeasuredChargeReadTracker tracker = new MeasuredChargeReadTracker();
-        observe(tracker, ChargeCheck.parse("Your Trident of the seas has 10 charges."));
+        observe(tracker, Charges.parse("Your Trident of the seas has 10 charges."));
         return observe(tracker,
-            ChargeCheck.parse("Your Trident of the seas has 8 charges."));
+            Charges.parse("Your Trident of the seas has 8 charges."));
     }
 
-    private static ChargeCheck blowpipe(long scales, long darts)
+    private static Charges blowpipe(long scales, long darts)
     {
-        return ChargeCheck.parse(
+        return Charges.parse(
             "Darts: Adamant dart x " + darts + ". Scales: " + scales + " (1.0%).");
     }
 
@@ -200,7 +200,7 @@ public class ChargeSpendBookingTest
         assertEquals(0L, cost);
     }
 
-    private static long tryBook(ChargeDelta delta, String weapon, List<Flow> losses)
+    private static long tryBook(Delta delta, String weapon, List<Flow> losses)
     {
         return delta.exactCost(losses);
     }

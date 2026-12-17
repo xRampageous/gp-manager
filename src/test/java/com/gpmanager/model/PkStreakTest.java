@@ -9,7 +9,7 @@ public class PkStreakTest
     @Test
     public void bestStreakKeepsTheLongestRunAndCurrentResetsOnDeath()
     {
-        Session session = new Session("PK", 0L, SessionMode.AUTO);
+        Session session = new Session("PK", 0L, Mode.AUTO);
         boolean[] kills = {true, true, true, false, true};
         for (boolean kill : kills)
         {

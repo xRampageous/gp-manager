@@ -1,6 +1,6 @@
 package com.gpmanager;
 
-import com.gpmanager.ChargeCheck.ChargedItem;
+import com.gpmanager.Charges.Charge;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -46,50 +46,50 @@ public class ChargeCatalogueTest
     @Test
     public void everyRowMatchesRuneLiteConstants()
     {
-        List<ChargedItem> checked = new ArrayList<>();
-        row(checked, ChargedItem.TRIDENT_SEAS, "Trident of the Seas", true, "TRIDENT", ActionKind.CAST, 1,
+        List<Charge> checked = new ArrayList<>();
+        row(checked, Charge.TRIDENT_SEAS, "Trident of the Seas", true, "TRIDENT", Verb.CAST, 1,
             ints(SpotanimID.SLAYER_TOTS_CASTING), NONE, SEAS, null,
             List.of("trident of the seas (full)", "uncharged trident"),
             ints(ItemID.TOTS, ItemID.TOTS_CHARGED, ItemID.TOTS_UNCHARGED, ItemID.TOTS_CHARGED_ORN, ItemID.TOTS_ORN,
                 ItemID.TOTS_UNCHARGED_ORN));
-        row(checked, ChargedItem.TRIDENT_SWAMP, "Trident of the Swamp", true, "TRIDENT", ActionKind.CAST, 1,
+        row(checked, Charge.TRIDENT_SWAMP, "Trident of the Swamp", true, "TRIDENT", Verb.CAST, 1,
             ints(SpotanimID.TOXIC_TOTS_CASTING), NONE, SWAMP, null, List.of("uncharged toxic trident"),
             ints(ItemID.TOXIC_TOTS_CHARGED, ItemID.TOXIC_TOTS_UNCHARGED, ItemID.TOXIC_TOTS_CHARGED_ORN,
                 ItemID.TOXIC_TOTS_UNCHARGED_ORN));
-        row(checked, ChargedItem.TRIDENT_SWAMP_ENHANCED, "Trident of the Swamp (e)", true, "TRIDENT", ActionKind.CAST, 1,
+        row(checked, Charge.TRIDENT_SWAMP_ENHANCED, "Trident of the Swamp (e)", true, "TRIDENT", Verb.CAST, 1,
             ints(SpotanimID.TOXIC_TOTS_CASTING), NONE, SWAMP, null, List.of("uncharged toxic trident (e)"),
             ints(ItemID.TOXIC_TOTS_I_CHARGED, ItemID.TOXIC_TOTS_I_UNCHARGED, ItemID.TOXIC_TOTS_I_CHARGED_ORN,
                 ItemID.TOXIC_TOTS_I_UNCHARGED_ORN));
-        row(checked, ChargedItem.TRIDENT_SEAS_ENHANCED, "Trident of the Seas (e)", true, "TRIDENT", ActionKind.CAST, 1,
+        row(checked, Charge.TRIDENT_SEAS_ENHANCED, "Trident of the Seas (e)", true, "TRIDENT", Verb.CAST, 1,
             ints(SpotanimID.SLAYER_TOTS_CASTING), NONE, SEAS, null, List.of("uncharged trident (e)"),
             ints(ItemID.TOTS_I_CHARGED, ItemID.TOTS_I_UNCHARGED, ItemID.TOTS_I_CHARGED_ORN,
                 ItemID.TOTS_I_UNCHARGED_ORN));
-        row(checked, ChargedItem.BLOWPIPE, "Toxic blowpipe", true, "BLOWPIPE", ActionKind.CAST, 1, NONE, NONE, new Object[0],
+        row(checked, Charge.BLOWPIPE, "Toxic blowpipe", true, "BLOWPIPE", Verb.CAST, 1, NONE, NONE, new Object[0],
             new long[]{ItemID.SNAKEBOSS_SCALE, 2L, 3L}, List.of(),
             ints(ItemID.TOXIC_BLOWPIPE, ItemID.TOXIC_BLOWPIPE_LOADED, ItemID.TOXIC_BLOWPIPE_ORNAMENT,
                 ItemID.TOXIC_BLOWPIPE_LOADED_ORNAMENT));
-        row(checked, ChargedItem.SHADOW, "Tumeken's shadow", true, "CHARGES", ActionKind.CAST, 1,
+        row(checked, Charge.SHADOW, "Tumeken's shadow", true, "CHARGES", Verb.CAST, 1,
             ints(SpotanimID.TUMEKENS_SHADOW_CASTING), NONE, new Object[]{ItemID.SOULRUNE, 2L, ItemID.CHAOSRUNE, 5L},
             null, List.of(), ints(ItemID.TUMEKENS_SHADOW, ItemID.TUMEKENS_SHADOW_UNCHARGED));
         int[] sanguinesti = ints(SpotanimID.SANGUINESTI_STAFF_CASTING, SpotanimID.SANGUINESTI_STAFF_CASTING_JUSTICIAR);
-        row(checked, ChargedItem.SANGUINESTI, "Sanguinesti staff", true, "CHARGES", ActionKind.CAST, 1, sanguinesti, NONE,
+        row(checked, Charge.SANGUINESTI, "Sanguinesti staff", true, "CHARGES", Verb.CAST, 1, sanguinesti, NONE,
             new Object[]{ItemID.BLOODRUNE, 2L}, null, List.of(),
             ints(ItemID.SANGUINESTI_STAFF, ItemID.SANGUINESTI_STAFF_UNCHARGED));
-        row(checked, ChargedItem.SANGUINESTI_HOLY, "Holy sanguinesti staff", true, "CHARGES", ActionKind.CAST, 1, sanguinesti, NONE,
+        row(checked, Charge.SANGUINESTI_HOLY, "Holy sanguinesti staff", true, "CHARGES", Verb.CAST, 1, sanguinesti, NONE,
             new Object[]{ItemID.BLOODRUNE, 2L}, null, List.of(),
             ints(ItemID.SANGUINESTI_STAFF_OR, ItemID.SANGUINESTI_STAFF_UNCHARGED_OR));
-        row(checked, ChargedItem.WARPED, "Warped sceptre", true, "CHARGES", ActionKind.CAST, 1, ints(SpotanimID.VFX_WARPED_SCEPTRE_CAST),
+        row(checked, Charge.WARPED, "Warped sceptre", true, "CHARGES", Verb.CAST, 1, ints(SpotanimID.VFX_WARPED_SCEPTRE_CAST),
             NONE, new Object[]{ItemID.CHAOSRUNE, 2L, ItemID.EARTHRUNE, 5L}, null, List.of(),
             ints(ItemID.WARPED_SCEPTRE, ItemID.WARPED_SCEPTRE_UNCHARGED));
-        row(checked, ChargedItem.VENATOR, "Venator bow", true, "CHARGES", ActionKind.FIRE, 1, ints(SpotanimID.ARROW_VENATOR01_LAUNCH01),
+        row(checked, Charge.VENATOR, "Venator bow", true, "CHARGES", Verb.FIRE, 1, ints(SpotanimID.ARROW_VENATOR01_LAUNCH01),
             NONE, new Object[]{ItemID.ANCIENT_ESSENCE, 1L}, null, List.of(),
             ints(ItemID.VENATOR_BOW, ItemID.VENATOR_BOW_UNCHARGED));
-        row(checked, ChargedItem.VENATOR_ECHO, "Echo venator bow", true, "CHARGES", ActionKind.FIRE, 1,
+        row(checked, Charge.VENATOR_ECHO, "Echo venator bow", true, "CHARGES", Verb.FIRE, 1,
             ints(SpotanimID.ARROW_VENATOR01_LAUNCH01), NONE, new Object[]{ItemID.ANCIENT_ESSENCE, 1L}, null, List.of(),
             ints(ItemID.VENATOR_BOW_ORNAMENT, ItemID.VENATOR_BOW_ORNAMENT_UNCHARGED));
-        row(checked, ChargedItem.EYE_OF_AYAK, "Eye of Ayak", true, "EYE", ActionKind.CAST, 1, NONE, NONE,
+        row(checked, Charge.EYE_OF_AYAK, "Eye of Ayak", true, "EYE", Verb.CAST, 1, NONE, NONE,
             new Object[]{ItemID.DEMON_TEAR, 1L}, null, List.of(), ints(ItemID.EYE_OF_AYAK, ItemID.EYE_OF_AYAK_UNCHARGED));
-        row(checked, ChargedItem.ZORYA, "Zorya's tome", true, "TOME", ActionKind.CAST, 1,
+        row(checked, Charge.ZORYA, "Zorya's tome", true, "TOME", Verb.CAST, 1,
             ints(SpotanimID.VFX_ZORYA_TOME_STANDARD_SPOTANIM, SpotanimID.VFX_ZORYA_TOME_STANDARD_SPOTANIM_FEMALE,
                 SpotanimID.VFX_ZORYA_TOME_SPEC_SPOTANIM, SpotanimID.VFX_ZORYA_TOME_SPEC_SPOTANIM_FEMALE),
             ints(AnimationID.TFA_HUMAN_ZORYA_TOME_ATTACK, AnimationID.TFA_HUMAN_ZORYA_TOME_ATTACK_FEMALE,
@@ -97,74 +97,74 @@ public class ChargeCatalogueTest
                 AnimationID.TFA_HUMAN_ZORYA_TOME_SPECIAL_ATTACK_FEMALE),
             new Object[]{ItemID.ASTRALRUNE, 3L, ItemID.NATURERUNE, 2L}, null, List.of(),
             ints(ItemID.ZORYAS_TOME, ItemID.ZORYAS_TOME_UNCHARGED));
-        row(checked, ChargedItem.SCYTHE, "Scythe of vitur", true, "NONE", ActionKind.SUPPLIES, 1, NONE, NONE,
+        row(checked, Charge.SCYTHE, "Scythe of vitur", true, "NONE", Verb.SUPPLIES, 1, NONE, NONE,
             new Object[]{ItemID.BLOODRUNE, 2L}, new long[]{ItemID.VIAL_BLOOD, 1L, 100L}, List.of(),
             ints(ItemID.SCYTHE_OF_VITUR, ItemID.SCYTHE_OF_VITUR_UNCHARGED, ItemID.SCYTHE_OF_VITUR_OR,
                 ItemID.SCYTHE_OF_VITUR_UNCHARGED_OR, ItemID.SCYTHE_OF_VITUR_BL, ItemID.SCYTHE_OF_VITUR_UNCHARGED_BL));
-        row(checked, ChargedItem.ATES, "Pendant of Ates", true, "ATES", ActionKind.CAST, 1, NONE, NONE,
+        row(checked, Charge.ATES, "Pendant of Ates", true, "ATES", Verb.CAST, 1, NONE, NONE,
             new Object[]{ItemID.FROZEN_TEAR, 1L}, null, List.of(),
             ints(ItemID.PENDANT_OF_ATES, ItemID.PENDANT_OF_ATES_EMPTY));
-        row(checked, ChargedItem.SAILORS_AMULET, "Sailors' amulet", true, "AMULET", ActionKind.CAST, 10, NONE, NONE,
+        row(checked, Charge.SAILORS_AMULET, "Sailors' amulet", true, "AMULET", Verb.CAST, 10, NONE, NONE,
             new Object[]{ItemID.LAWRUNE, 1L, ItemID.WATERRUNE, 10L}, null, List.of(),
             ints(ItemID.SAILORS_AMULET, ItemID.SAILORS_AMULET_EMPTY));
-        row(checked, ChargedItem.TOME_OF_FIRE, "Tome of fire", true, "TOME", ActionKind.CAST, 20, NONE, NONE,
+        row(checked, Charge.TOME_OF_FIRE, "Tome of fire", true, "TOME", Verb.CAST, 20, NONE, NONE,
             new Object[]{ItemID.WINT_BURNT_PAGE, 1L}, null, List.of(),
             ints(ItemID.TOME_OF_FIRE, ItemID.TOME_OF_FIRE_UNCHARGED));
         Object[] shard = {ItemID.PRIF_CRYSTAL_SHARD, 1L};
-        row(checked, ChargedItem.CRYSTAL_BOW, "Crystal bow", true, "CRYSTAL", ActionKind.FIRE, 100, NONE, ints(AnimationID.HUMAN_BOW),
+        row(checked, Charge.CRYSTAL_BOW, "Crystal bow", true, "CRYSTAL", Verb.FIRE, 100, NONE, ints(AnimationID.HUMAN_BOW),
             shard, null, List.of(), ints(ItemID.CRYSTAL_BOW, ItemID.CRYSTAL_BOW_INACTIVE, ItemID.CRYSTAL_BOW_2500));
-        row(checked, ChargedItem.CRYSTAL_HALBERD, "Crystal halberd", true, "CRYSTAL", ActionKind.SUPPLIES, 100, NONE,
+        row(checked, Charge.CRYSTAL_HALBERD, "Crystal halberd", true, "CRYSTAL", Verb.SUPPLIES, 100, NONE,
             ints(AnimationID.HUMAN_SPEAR_SPIKE, AnimationID.HUMAN_SCYTHE_SWEEP, AnimationID.DRAGON_HALBERD_SPECIAL_ATTACK),
             shard, null, List.of(),
             ints(ItemID.CRYSTAL_HALBERD, ItemID.CRYSTAL_HALBERD_INACTIVE, ItemID.CRYSTAL_HALBERD_2500));
-        row(checked, ChargedItem.BOWFA, "Bow of Faerdhinen", true, "CRYSTAL", ActionKind.FIRE, 100,
+        row(checked, Charge.BOWFA, "Bow of Faerdhinen", true, "CRYSTAL", Verb.FIRE, 100,
             ints(SpotanimID.SP_ATTACK_ARROW_LAUNCH_FAERDHINEN), NONE, shard, null, List.of(),
             ints(ItemID.BOW_OF_FAERDHINEN, ItemID.BOW_OF_FAERDHINEN_INACTIVE));
-        row(checked, ChargedItem.SAELDOR, "Blade of Saeldor", true, "CRYSTAL", ActionKind.SUPPLIES, 100, NONE,
+        row(checked, Charge.SAELDOR, "Blade of Saeldor", true, "CRYSTAL", Verb.SUPPLIES, 100, NONE,
             ints(AnimationID.HUMAN_SWORD_SLASH, AnimationID.HUMAN_SWORD_LUNGE), shard, null, List.of(),
             ints(ItemID.BLADE_OF_SAELDOR, ItemID.BLADE_OF_SAELDOR_INACTIVE));
-        row(checked, ChargedItem.BLOOD_FURY, "Blood fury", true, "FURY", ActionKind.SUPPLIES, 10_000, NONE, NONE,
+        row(checked, Charge.BLOOD_FURY, "Blood fury", true, "FURY", Verb.SUPPLIES, 10_000, NONE, NONE,
             new Object[]{ItemID.BLOOD_SHARD, 1L}, null, List.of(), ints(ItemID.BLOOD_AMULET));
         Object[] ether = {ItemID.WILD_CAVE_SHARD, 1L};
         int[] casts = ints(AnimationID.HUMAN_CASTSTRIKE_STAFF, AnimationID.HUMAN_CASTWAVE_STAFF,
             AnimationID.HUMAN_CASTWAVE_STAFF_WALKMERGE, AnimationID.HUMAN_CASTING, AnimationID.ZAROS_CASTING,
             AnimationID.ZAROS_VERTICAL_CASTING, AnimationID.HUMAN_CAST_SURGE);
-        row(checked, ChargedItem.CRAW, "Craw's bow", true, "REVENANT", ActionKind.FIRE, 1, NONE, ints(AnimationID.HUMAN_BOW), ether, null,
+        row(checked, Charge.CRAW, "Craw's bow", true, "REVENANT", Verb.FIRE, 1, NONE, ints(AnimationID.HUMAN_BOW), ether, null,
             List.of("craw's bow (u)"), ints(ItemID.WILD_CAVE_BOW_CHARGED, ItemID.WILD_CAVE_BOW_UNCHARGED));
-        row(checked, ChargedItem.WEBWEAVER, "Webweaver bow", true, "REVENANT", ActionKind.FIRE, 1, NONE,
+        row(checked, Charge.WEBWEAVER, "Webweaver bow", true, "REVENANT", Verb.FIRE, 1, NONE,
             ints(AnimationID.HUMAN_BOW, AnimationID.HUMAN_SPECIAL01_WEBWEAVER), ether, null, List.of("webweaver bow (u)"),
             ints(ItemID.WILD_CAVE_WEBWEAVER_CHARGED, ItemID.WILD_CAVE_WEBWEAVER_UNCHARGED));
-        row(checked, ChargedItem.VIGGORA, "Viggora's chainmace", true, "REVENANT", ActionKind.SUPPLIES, 1, NONE,
+        row(checked, Charge.VIGGORA, "Viggora's chainmace", true, "REVENANT", Verb.SUPPLIES, 1, NONE,
             ints(AnimationID.WILD_CAVE_CHAINMACE_CRUSH), ether, null, List.of("viggora's chainmace (u)"),
             ints(ItemID.WILD_CAVE_CHAINMACE_CHARGED, ItemID.WILD_CAVE_CHAINMACE_UNCHARGED));
-        row(checked, ChargedItem.URSINE, "Ursine chainmace", true, "REVENANT", ActionKind.SUPPLIES, 1, NONE,
+        row(checked, Charge.URSINE, "Ursine chainmace", true, "REVENANT", Verb.SUPPLIES, 1, NONE,
             ints(AnimationID.WILD_CAVE_CHAINMACE_CRUSH, AnimationID.HUMAN_SPECIAL02_URSINE), ether, null,
             List.of("ursine chainmace (u)"), ints(ItemID.WILD_CAVE_URSINE_CHARGED, ItemID.WILD_CAVE_URSINE_UNCHARGED));
-        row(checked, ChargedItem.THAMMARON, "Thammaron's sceptre", true, "REVENANT", ActionKind.CAST, 1, NONE, casts, ether, null,
+        row(checked, Charge.THAMMARON, "Thammaron's sceptre", true, "REVENANT", Verb.CAST, 1, NONE, casts, ether, null,
             List.of("thammaron's sceptre (u)", "thammaron's sceptre (a)", "thammaron's sceptre (au)"),
             ints(ItemID.WILD_CAVE_SCEPTRE_CHARGED, ItemID.WILD_CAVE_SCEPTRE_UNCHARGED,
                 ItemID.WILD_CAVE_SCEPTRE_CHARGED_RECOL, ItemID.WILD_CAVE_SCEPTRE_UNCHARGED_RECOL));
         int[] accursed = java.util.Arrays.copyOf(casts, casts.length + 1);
         accursed[casts.length] = AnimationID.HUMAN_SPECIAL_ACCURSED;
-        row(checked, ChargedItem.ACCURSED, "Accursed sceptre", true, "REVENANT", ActionKind.CAST, 1, NONE, accursed, ether, null,
+        row(checked, Charge.ACCURSED, "Accursed sceptre", true, "REVENANT", Verb.CAST, 1, NONE, accursed, ether, null,
             List.of("accursed sceptre (u)", "accursed sceptre (a)", "accursed sceptre (au)"),
             ints(ItemID.WILD_CAVE_ACCURSED_CHARGED, ItemID.WILD_CAVE_ACCURSED_UNCHARGED,
                 ItemID.WILD_CAVE_ACCURSED_CHARGED_RECOL, ItemID.WILD_CAVE_ACCURSED_UNCHARGED_RECOL));
-        row(checked, ChargedItem.MEMOIRS, "Kharedst's memoirs", true, "MEMOIRS", ActionKind.CAST, 1, NONE, NONE,
+        row(checked, Charge.MEMOIRS, "Kharedst's memoirs", true, "MEMOIRS", Verb.CAST, 1, NONE, NONE,
             new Object[]{ItemID.LAWRUNE, 1L, ItemID.BODYRUNE, 1L, ItemID.MINDRUNE, 1L, ItemID.SOULRUNE, 1L}, null,
             List.of("book of the dead"), ints(ItemID.VEOS_KHAREDSTS_MEMOIRS, ItemID.BOOK_OF_THE_DEAD));
-        row(checked, ChargedItem.BRYOPHYTA, "Bryophyta's staff", true, "CHARGES", ActionKind.CAST, 1,
+        row(checked, Charge.BRYOPHYTA, "Bryophyta's staff", true, "CHARGES", Verb.CAST, 1,
             ints(SpotanimID.LOWLVLALCHEMY_CASTING, SpotanimID.HIGHLVLALCHEMY_CASTING, SpotanimID.SUPERHEATITEM_CASTING,
                 SpotanimID.SPOTANIM_CASTLOWLVLALCHEMY_FIRE, SpotanimID.SPOTANIM_CASTHIGHLVLALCHEMY_FIRE),
             NONE, new Object[]{ItemID.NATURERUNE, 1L}, null, List.of(),
             ints(ItemID.NATURE_STAFF_UNCHARGED, ItemID.NATURE_STAFF_CHARGED));
-        row(checked, ChargedItem.TOXIC_STAFF, "Toxic staff of the dead", true, "SCALES", ActionKind.CAST, 1, NONE, NONE,
+        row(checked, Charge.TOXIC_STAFF, "Toxic staff of the dead", true, "SCALES", Verb.CAST, 1, NONE, NONE,
             new Object[]{ItemID.SNAKEBOSS_SCALE, 1L}, null, List.of(), ints(ItemID.TOXIC_SOTD_CHARGED, ItemID.TOXIC_SOTD));
-        row(checked, ChargedItem.SERPENTINE_HELM, "Serpentine helm", true, "SCALES", ActionKind.SUPPLIES, 1, NONE, NONE,
+        row(checked, Charge.SERPENTINE_HELM, "Serpentine helm", true, "SCALES", Verb.SUPPLIES, 1, NONE, NONE,
             new Object[]{ItemID.SNAKEBOSS_SCALE, 1L}, null, List.of("tanzanite helm", "magma helm"),
             ints(ItemID.SERPENTINE_HELM_CHARGED, ItemID.SERPENTINE_HELM, ItemID.SERPENTINE_HELM_CHARGED_CYAN,
                 ItemID.SERPENTINE_HELM_CYAN, ItemID.SERPENTINE_HELM_CHARGED_RED, ItemID.SERPENTINE_HELM_RED));
-        row(checked, ChargedItem.CRYSTAL_HELM, "Crystal helm", true, "CRYSTAL", ActionKind.SUPPLIES, 100, NONE, NONE,
+        row(checked, Charge.CRYSTAL_HELM, "Crystal helm", true, "CRYSTAL", Verb.SUPPLIES, 100, NONE, NONE,
             shard, null, List.of(),
             ints(ItemID.CRYSTAL_HELMET, ItemID.CRYSTAL_HELMET_INACTIVE, ItemID.CRYSTAL_HELMET_HEFIN,
                 ItemID.CRYSTAL_HELMET_INACTIVE_HEFIN, ItemID.CRYSTAL_HELMET_ITHELL, ItemID.CRYSTAL_HELMET_INACTIVE_ITHELL,
@@ -172,7 +172,7 @@ public class ChargeCatalogueTest
                 ItemID.CRYSTAL_HELMET_INACTIVE_TRAHAEARN, ItemID.CRYSTAL_HELMET_CADARN, ItemID.CRYSTAL_HELMET_INACTIVE_CADARN,
                 ItemID.CRYSTAL_HELMET_CRWYS, ItemID.CRYSTAL_HELMET_INACTIVE_CRWYS, ItemID.CRYSTAL_HELMET_AMLODD,
                 ItemID.CRYSTAL_HELMET_INACTIVE_AMLODD));
-        row(checked, ChargedItem.CRYSTAL_BODY, "Crystal body", true, "CRYSTAL", ActionKind.SUPPLIES, 100, NONE, NONE,
+        row(checked, Charge.CRYSTAL_BODY, "Crystal body", true, "CRYSTAL", Verb.SUPPLIES, 100, NONE, NONE,
             shard, null, List.of(),
             ints(ItemID.CRYSTAL_CHESTPLATE, ItemID.CRYSTAL_CHESTPLATE_INACTIVE, ItemID.CRYSTAL_CHESTPLATE_HEFIN,
                 ItemID.CRYSTAL_CHESTPLATE_INACTIVE_HEFIN, ItemID.CRYSTAL_CHESTPLATE_ITHELL,
@@ -182,7 +182,7 @@ public class ChargeCatalogueTest
                 ItemID.CRYSTAL_CHESTPLATE_INACTIVE_CADARN, ItemID.CRYSTAL_CHESTPLATE_CRWYS,
                 ItemID.CRYSTAL_CHESTPLATE_INACTIVE_CRWYS, ItemID.CRYSTAL_CHESTPLATE_AMLODD,
                 ItemID.CRYSTAL_CHESTPLATE_INACTIVE_AMLODD));
-        row(checked, ChargedItem.CRYSTAL_LEGS, "Crystal legs", true, "CRYSTAL", ActionKind.SUPPLIES, 100, NONE, NONE,
+        row(checked, Charge.CRYSTAL_LEGS, "Crystal legs", true, "CRYSTAL", Verb.SUPPLIES, 100, NONE, NONE,
             shard, null, List.of(),
             ints(ItemID.CRYSTAL_PLATELEGS, ItemID.CRYSTAL_PLATELEGS_INACTIVE, ItemID.CRYSTAL_PLATELEGS_HEFIN,
                 ItemID.CRYSTAL_PLATELEGS_INACTIVE_HEFIN, ItemID.CRYSTAL_PLATELEGS_ITHELL,
@@ -192,74 +192,74 @@ public class ChargeCatalogueTest
                 ItemID.CRYSTAL_PLATELEGS_INACTIVE_CADARN, ItemID.CRYSTAL_PLATELEGS_CRWYS,
                 ItemID.CRYSTAL_PLATELEGS_INACTIVE_CRWYS, ItemID.CRYSTAL_PLATELEGS_AMLODD,
                 ItemID.CRYSTAL_PLATELEGS_INACTIVE_AMLODD));
-        row(checked, ChargedItem.CRYSTAL_SHIELD, "Crystal shield", true, "CRYSTAL", ActionKind.SUPPLIES, 100, NONE, NONE,
+        row(checked, Charge.CRYSTAL_SHIELD, "Crystal shield", true, "CRYSTAL", Verb.SUPPLIES, 100, NONE, NONE,
             shard, null, List.of(),
             ints(ItemID.CRYSTAL_SHIELD, ItemID.CRYSTAL_SHIELD_INACTIVE, ItemID.CRYSTAL_SHIELD_2500));
-        row(checked, ChargedItem.SUFFERING, "Ring of suffering", true, "SUFFERING", ActionKind.SUPPLIES, 40, NONE, NONE,
+        row(checked, Charge.SUFFERING, "Ring of suffering", true, "SUFFERING", Verb.SUPPLIES, 40, NONE, NONE,
             new Object[]{ItemID.RING_OF_RECOIL, 1L}, null, List.of(),
             ints(ItemID.ZENYTE_RING_ENCHANTED, ItemID.ZENYTE_RING_ENCHANTED_RECOIL,
                 ItemID.NZONE_ZENYTE_RING_ENCHANTED, ItemID.NZONE_ZENYTE_RING_ENCHANTED_RECOIL,
                 ItemID.SW_ZENYTE_RING_ENCHANTED, ItemID.SW_ZENYTE_RING_ENCHANTED_RECOIL,
                 ItemID.PVPA_ZENYTE_RING_ENCHANTED, ItemID.PVPA_ZENYTE_RING_ENCHANTED_RECOIL));
-        row(checked, ChargedItem.TONALZTICS, "Tonalztics of Ralos", true, "CHARGES", ActionKind.FIRE, 1, NONE, NONE,
+        row(checked, Charge.TONALZTICS, "Tonalztics of Ralos", true, "CHARGES", Verb.FIRE, 1, NONE, NONE,
             new Object[]{ItemID.SUNFIRESPLINTER, 1L}, null, List.of(),
             ints(ItemID.TONALZTICS_OF_RALOS_UNCHARGED, ItemID.TONALZTICS_OF_RALOS_CHARGED));
-        row(checked, ChargedItem.TOME_OF_WATER, "Tome of Water", true, "TOME", ActionKind.CAST, 20, NONE, NONE,
+        row(checked, Charge.TOME_OF_WATER, "Tome of Water", true, "TOME", Verb.CAST, 20, NONE, NONE,
             new Object[]{ItemID.SOAKED_PAGE, 1L}, null, List.of(),
             ints(ItemID.TOME_OF_WATER, ItemID.TOME_OF_WATER_UNCHARGED));
-        row(checked, ChargedItem.TOME_OF_EARTH, "Tome of Earth", true, "TOME", ActionKind.CAST, 20, NONE, NONE,
+        row(checked, Charge.TOME_OF_EARTH, "Tome of Earth", true, "TOME", Verb.CAST, 20, NONE, NONE,
             new Object[]{ItemID.SOILED_PAGE, 1L}, null, List.of(),
             ints(ItemID.TOME_OF_EARTH, ItemID.TOME_OF_EARTH_UNCHARGED));
-        row(checked, ChargedItem.ETHEREUM, "Bracelet of ethereum", true, "ETHEREUM", ActionKind.SUPPLIES, 1, NONE, NONE,
+        row(checked, Charge.ETHEREUM, "Bracelet of ethereum", true, "ETHEREUM", Verb.SUPPLIES, 1, NONE, NONE,
             new Object[]{ItemID.WILD_CAVE_SHARD, 1L}, null, List.of(),
             ints(ItemID.WILD_CAVE_BRACELET_CHARGED, ItemID.WILD_CAVE_BRACELET_UNCHARGED));
-        row(checked, ChargedItem.BONE_STAFF, "Bone staff", true, "CHARGES", ActionKind.CAST, 1, NONE, casts,
+        row(checked, Charge.BONE_STAFF, "Bone staff", true, "CHARGES", Verb.CAST, 1, NONE, casts,
             new Object[]{ItemID.CHAOSRUNE, 1L}, null, List.of(), ints(ItemID.RAT_BONE_STAFF));
-        row(checked, ChargedItem.CRYSTAL_AXE, "Crystal axe", true, "CRYSTAL", ActionKind.SUPPLIES, 100, NONE, NONE,
+        row(checked, Charge.CRYSTAL_AXE, "Crystal axe", true, "CRYSTAL", Verb.SUPPLIES, 100, NONE, NONE,
             shard, null, List.of(),
             ints(ItemID.CRYSTAL_AXE, ItemID.CRYSTAL_AXE_INACTIVE, ItemID.CRYSTAL_AXE_2H,
                 ItemID.CRYSTAL_AXE_2H_INACTIVE));
-        row(checked, ChargedItem.CRYSTAL_PICKAXE, "Crystal pickaxe", true, "CRYSTAL", ActionKind.SUPPLIES, 100, NONE, NONE,
+        row(checked, Charge.CRYSTAL_PICKAXE, "Crystal pickaxe", true, "CRYSTAL", Verb.SUPPLIES, 100, NONE, NONE,
             shard, null, List.of(), ints(ItemID.CRYSTAL_PICKAXE, ItemID.CRYSTAL_PICKAXE_INACTIVE));
-        row(checked, ChargedItem.CRYSTAL_HARPOON, "Crystal harpoon", true, "CRYSTAL", ActionKind.SUPPLIES, 100, NONE, NONE,
+        row(checked, Charge.CRYSTAL_HARPOON, "Crystal harpoon", true, "CRYSTAL", Verb.SUPPLIES, 100, NONE, NONE,
             shard, null, List.of(), ints(ItemID.CRYSTAL_HARPOON, ItemID.CRYSTAL_HARPOON_INACTIVE));
-        row(checked, ChargedItem.ECHO_BOOTS, "Echo boots", true, "ECHO", ActionKind.SUPPLIES, 6000, NONE, NONE,
+        row(checked, Charge.ECHO_BOOTS, "Echo boots", true, "ECHO", Verb.SUPPLIES, 6000, NONE, NONE,
             new Object[]{ItemID.ECHO_CRYSTAL, 1L}, null, List.of(),
             ints(ItemID.ECHO_BOOTS, ItemID.GUARDIAN_BOOTS));
-        row(checked, ChargedItem.SLAYER_STAFF_E, "Slayer's staff (e)", true, "SLAYER", ActionKind.SUPPLIES, 2500, NONE, NONE,
+        row(checked, Charge.SLAYER_STAFF_E, "Slayer's staff (e)", true, "SLAYER", Verb.SUPPLIES, 2500, NONE, NONE,
             new Object[]{ItemID.SLAYER_ENCHANTMENT, 1L}, null, List.of(),
             ints(ItemID.SLAYER_STAFF_ENCHANTED, ItemID.SLAYER_STAFF));
-        row(checked, ChargedItem.INFERNAL_AXE, "Infernal axe", true, "INFERNAL", ActionKind.SUPPLIES, 5000, NONE, NONE,
+        row(checked, Charge.INFERNAL_AXE, "Infernal axe", true, "INFERNAL", Verb.SUPPLIES, 5000, NONE, NONE,
             new Object[]{ItemID.SMOULDERING_STONE, 1L, ItemID.DRAGON_AXE, 1L}, null, List.of(),
             ints(ItemID.INFERNAL_AXE, ItemID.INFERNAL_AXE_EMPTY));
-        row(checked, ChargedItem.INFERNAL_PICKAXE, "Infernal pickaxe", true, "INFERNAL", ActionKind.SUPPLIES, 5000, NONE, NONE,
+        row(checked, Charge.INFERNAL_PICKAXE, "Infernal pickaxe", true, "INFERNAL", Verb.SUPPLIES, 5000, NONE, NONE,
             new Object[]{ItemID.SMOULDERING_STONE, 1L, ItemID.DRAGON_PICKAXE, 1L}, null, List.of(),
             ints(ItemID.INFERNAL_PICKAXE, ItemID.INFERNAL_PICKAXE_EMPTY));
-        row(checked, ChargedItem.INFERNAL_HARPOON, "Infernal harpoon", true, "INFERNAL", ActionKind.SUPPLIES, 5000, NONE, NONE,
+        row(checked, Charge.INFERNAL_HARPOON, "Infernal harpoon", true, "INFERNAL", Verb.SUPPLIES, 5000, NONE, NONE,
             new Object[]{ItemID.SMOULDERING_STONE, 1L, ItemID.DRAGON_HARPOON, 1L}, null, List.of(),
             ints(ItemID.INFERNAL_HARPOON, ItemID.INFERNAL_HARPOON_EMPTY));
-        row(checked, ChargedItem.DIZANAS, "Dizana's quiver", true, "CHARGES", ActionKind.FIRE, 1, NONE, NONE,
+        row(checked, Charge.DIZANAS, "Dizana's quiver", true, "CHARGES", Verb.FIRE, 1, NONE, NONE,
             new Object[]{ItemID.SUNFIRESPLINTER, 1L}, null,
             List.of("dizana's quiver (l)", "dizana's quiver (uncharged)", "dizana's quiver (l) (uncharged)"),
             ints(ItemID.DIZANAS_QUIVER_UNCHARGED, ItemID.DIZANAS_QUIVER_UNCHARGED_TROUVER,
                 ItemID.DIZANAS_QUIVER_CHARGED, ItemID.DIZANAS_QUIVER_CHARGED_TROUVER));
-        row(checked, ChargedItem.ENDURANCE, "Ring of endurance", true, "ENDURANCE", ActionKind.SUPPLIES, 1, NONE, NONE,
+        row(checked, Charge.ENDURANCE, "Ring of endurance", true, "ENDURANCE", Verb.SUPPLIES, 1, NONE, NONE,
             new Object[]{ItemID._4DOSESTAMINA, 1L, ItemID._3DOSESTAMINA, 1L, ItemID._2DOSESTAMINA, 1L,
                 ItemID._1DOSESTAMINA, 1L, ItemID._4DOSE2STAMINA, 1L, ItemID._3DOSE2STAMINA, 1L,
                 ItemID._2DOSE2STAMINA, 1L, ItemID._1DOSE2STAMINA, 1L, ItemID.BRUTAL_2DOSESTAMINA, 1L,
                 ItemID.BRUTAL_1DOSESTAMINA, 1L}, null, List.of("ring of endurance (uncharged)"),
             ints(ItemID.RING_OF_ENDURANCE, ItemID.RING_OF_ENDURANCE_NOCHARGES));
-        assertEquals("every family has exactly one checked row", Arrays.asList(ChargedItem.values()), checked);
+        assertEquals("every family has exactly one checked row", Arrays.asList(Charge.values()), checked);
     }
 
     @Test
     public void checkShapesFollowTheFamily()
     {
-        for (ChargedItem variant : ChargedItem.values())
+        for (Charge variant : Charge.values())
         {
-            boolean special = variant == ChargedItem.BLOWPIPE
-                || variant == ChargedItem.EYE_OF_AYAK
-                || variant == ChargedItem.ZORYA
+            boolean special = variant == Charge.BLOWPIPE
+                || variant == Charge.EYE_OF_AYAK
+                || variant == Charge.ZORYA
                 || variant.isCommittedLoad();
             if (special)
             {
@@ -276,23 +276,23 @@ public class ChargeCatalogueTest
     @Test
     public void committedLoadsAreExactlyTheRefundlessLoads()
     {
-        for (ChargedItem variant : ChargedItem.values())
+        for (Charge variant : Charge.values())
         {
-            boolean expected = variant == ChargedItem.CRYSTAL_HELM
-                || variant == ChargedItem.CRYSTAL_BODY
-                || variant == ChargedItem.CRYSTAL_LEGS
-                || variant == ChargedItem.CRYSTAL_SHIELD
-                || variant == ChargedItem.SUFFERING
-                || variant == ChargedItem.ENDURANCE
-                || variant == ChargedItem.ETHEREUM
-                || variant == ChargedItem.CRYSTAL_AXE
-                || variant == ChargedItem.CRYSTAL_PICKAXE
-                || variant == ChargedItem.CRYSTAL_HARPOON
-                || variant == ChargedItem.ECHO_BOOTS
-                || variant == ChargedItem.SLAYER_STAFF_E
-                || variant == ChargedItem.INFERNAL_AXE
-                || variant == ChargedItem.INFERNAL_PICKAXE
-                || variant == ChargedItem.INFERNAL_HARPOON;
+            boolean expected = variant == Charge.CRYSTAL_HELM
+                || variant == Charge.CRYSTAL_BODY
+                || variant == Charge.CRYSTAL_LEGS
+                || variant == Charge.CRYSTAL_SHIELD
+                || variant == Charge.SUFFERING
+                || variant == Charge.ENDURANCE
+                || variant == Charge.ETHEREUM
+                || variant == Charge.CRYSTAL_AXE
+                || variant == Charge.CRYSTAL_PICKAXE
+                || variant == Charge.CRYSTAL_HARPOON
+                || variant == Charge.ECHO_BOOTS
+                || variant == Charge.SLAYER_STAFF_E
+                || variant == Charge.INFERNAL_AXE
+                || variant == Charge.INFERNAL_PICKAXE
+                || variant == Charge.INFERNAL_HARPOON;
             assertEquals(variant.name(), expected, variant.isCommittedLoad());
         }
     }
@@ -309,7 +309,7 @@ public class ChargeCatalogueTest
     public void everyCatalogueRowIsCompleteAndMirrorsTheEnum() throws ReflectiveOperationException
     {
         List<String[]> rows = GameData.rows("charged_items");
-        assertEquals("one row per enum constant", ChargedItem.values().length, rows.size());
+        assertEquals("one row per enum constant", Charge.values().length, rows.size());
         Set<String> keys = new HashSet<>(), names = new HashSet<>();
         Set<Integer> itemIds = new HashSet<>();
         for (int index = 0; index < rows.size(); index++)
@@ -317,7 +317,7 @@ public class ChargeCatalogueTest
             String[] fields = rows.get(index);
             String at = "row " + (index + 1);
             assertEquals(at + " has 13 columns", 13, fields.length);
-            ChargedItem variant = Arrays.stream(ChargedItem.values())
+            Charge variant = Arrays.stream(Charge.values())
                 .filter(value -> value.name().equals(fields[0]))
                 .findFirst().orElseThrow(() -> new AssertionError(at + " has no enum constant " + fields[0]));
             assertTrue(at + " key syntax", fields[0].matches("[A-Z][A-Z0-9_]*"));
@@ -328,7 +328,7 @@ public class ChargeCatalogueTest
             assertTrue(at + " implemented literal", fields[2].equals("true") || fields[2].equals("false"));
             assertEquals(at + " implemented", Boolean.parseBoolean(fields[2]), variant.isImplemented());
             assertFalse(at + " family", fields[3].trim().isEmpty());
-            assertEquals(at + " action", ActionKind.valueOf(fields[4]), variant.getAction());
+            assertEquals(at + " action", Verb.valueOf(fields[4]), variant.getAction());
             assertTrue(at + " units", Integer.parseInt(fields[5]) > 0);
             assertEquals(at + " units", Integer.parseInt(fields[5]), variant.getUnits());
             checkPattern(fields[6], at);
@@ -348,24 +348,24 @@ public class ChargeCatalogueTest
             assertEquals(at + " aliases", aliases(fields[11], at), variant.getAliases());
             for (String alias : variant.getAliases())
             {
-                assertEquals(at + " resolves alias " + alias, variant, ChargeCheck.supportedForName(alias));
+                assertEquals(at + " resolves alias " + alias, variant, Charges.supportedForName(alias));
             }
             List<Integer> declared = assertNamedIds(ItemID.class, fields[12], at + " item ids");
             assertFalse(at + " has an item id", declared.isEmpty());
             for (int id : declared)
             {
                 assertTrue(at + " unique item id " + id, itemIds.add(id));
-                assertEquals(at + " resolves item id " + id, variant, ChargeCheck.supported(id));
+                assertEquals(at + " resolves item id " + id, variant, Charges.supported(id));
             }
-            assertEquals(at + " resolves its name", variant, ChargeCheck.supportedForName(fields[1]));
-            assertEquals(at + " names its variant", variant, ChargeCheck.namedVariant(fields[1]));
+            assertEquals(at + " resolves its name", variant, Charges.supportedForName(fields[1]));
+            assertEquals(at + " names its variant", variant, Charges.namedVariant(fields[1]));
             if (variant.isImplemented() && !variant.isCommittedLoad() && variant.getCheck() == null
                 && variant.getGraphics().length == 0 && variant.getAnimations().length == 0)
             {
                 // The two code-learned exceptions: the blowpipe's shot animation and the eye's
                 // same-tick magic-XP cast trigger are pinned in ChargeIntake, not the table.
                 assertTrue(at + " must name a count source",
-                    variant == ChargedItem.BLOWPIPE || variant == ChargedItem.EYE_OF_AYAK);
+                    variant == Charge.BLOWPIPE || variant == Charge.EYE_OF_AYAK);
             }
             if (!variant.isImplemented())
             {
@@ -375,15 +375,15 @@ public class ChargeCatalogueTest
                 assertTrue(at + " unimplemented recipe", variant.getRecipe().isEmpty());
                 assertNull(at + " unimplemented fraction", variant.getFraction());
                 assertFalse(at + " unimplemented committed load", variant.isCommittedLoad());
-                assertNull(at + " unimplemented menu identity", ChargeCheck.supportedForName(fields[1]));
+                assertNull(at + " unimplemented menu identity", Charges.supportedForName(fields[1]));
                 for (String alias : variant.getAliases())
                 {
-                    assertNull(at + " unimplemented alias identity " + alias, ChargeCheck.supportedForName(alias));
+                    assertNull(at + " unimplemented alias identity " + alias, Charges.supportedForName(alias));
                 }
             }
         }
         Set<String> constants = new HashSet<>();
-        for (ChargedItem variant : ChargedItem.values())
+        for (Charge variant : Charge.values())
         {
             constants.add(variant.name());
         }
@@ -399,9 +399,9 @@ public class ChargeCatalogueTest
     @Test
     public void companionRowsAgreeWithTheCatalogue() throws ReflectiveOperationException
     {
-        Map<String, ChargedItem> byKey = new LinkedHashMap<>();
-        Map<Integer, ChargedItem> byId = new LinkedHashMap<>();
-        for (ChargedItem variant : ChargedItem.values())
+        Map<String, Charge> byKey = new LinkedHashMap<>();
+        Map<Integer, Charge> byId = new LinkedHashMap<>();
+        for (Charge variant : Charge.values())
         {
             byKey.put(variant.name(), variant);
             for (int id : variant.getItemIds())
@@ -414,7 +414,7 @@ public class ChargeCatalogueTest
         for (String[] row : GameData.rows("committed_loads"))
         {
             assertEquals("committed_loads row shape", 1, row.length);
-            ChargedItem variant = byKey.get(row[0]);
+            Charge variant = byKey.get(row[0]);
             assertNotNull("unknown committed load " + row[0], variant);
             assertTrue(row[0] + " must be implemented", variant.isImplemented());
             assertTrue(row[0] + " is listed twice", committed.add(row[0]));
@@ -424,7 +424,7 @@ public class ChargeCatalogueTest
             assertTrue(row[0] + " must load a component",
                 !variant.getRecipe().isEmpty() || variant.getFraction() != null);
         }
-        for (ChargedItem variant : ChargedItem.values())
+        for (Charge variant : Charge.values())
         {
             assertEquals(variant.name(), committed.contains(variant.name()), variant.isCommittedLoad());
         }
@@ -439,7 +439,7 @@ public class ChargeCatalogueTest
             {
                 continue;
             }
-            ChargedItem variant = byId.get(item);
+            Charge variant = byId.get(item);
             long perSet = Long.parseLong(row[2]);
             Map<Integer, Long> expected = new LinkedHashMap<>();
             for (int i = 3; i + 1 < row.length; i += 2)
@@ -460,20 +460,20 @@ public class ChargeCatalogueTest
             }
             int id = Integer.parseInt(row[1].substring(1));
             assertTrue(row[0] + " names a real item id", id > 0);
-            ChargedItem variant = ChargeCheck.supported(id);
+            Charge variant = Charges.supported(id);
             if (variant != null)
             {
                 assertEquals(row[0] + " is the catalogue item", variant.getDisplayName(), row[0]);
             }
         }
 
-        Map<String, Set<ChargedItem>> pieces = new LinkedHashMap<>();
+        Map<String, Set<Charge>> pieces = new LinkedHashMap<>();
         Map<String, List<String>> states = new LinkedHashMap<>();
         for (String[] row : GameData.rows("wear_gear"))
         {
             int id = Integer.parseInt(row[0]);
             assertEquals(row[0] + " names " + row[2], id, ItemID.class.getField(row[2]).getInt(null));
-            ChargedItem variant = byId.get(id);
+            Charge variant = byId.get(id);
             if (variant == null)
             {
                 continue;
@@ -525,12 +525,12 @@ public class ChargeCatalogueTest
     {
         Map<String, String> register = custodyRegister();
         Set<String> catalogue = new LinkedHashSet<>();
-        for (ChargedItem variant : ChargedItem.values())
+        for (Charge variant : Charge.values())
         {
             catalogue.add(variant.name());
         }
         assertEquals("one custody decision per catalogue row", catalogue, register.keySet());
-        for (ChargedItem variant : ChargedItem.values())
+        for (Charge variant : Charge.values())
         {
             String decision = register.get(variant.name());
             assertNotNull(variant.name() + " has no custody decision", decision);
@@ -713,7 +713,7 @@ public class ChargeCatalogueTest
         return aliases;
     }
 
-    private static void row(List<ChargedItem> checked, ChargedItem variant, String name, boolean implemented, String family, ActionKind action,
+    private static void row(List<Charge> checked, Charge variant, String name, boolean implemented, String family, Verb action,
         int units, int[] graphics, int[] animations, Object[] recipe, long[] fraction, List<String> aliases,
         int[] items)
     {

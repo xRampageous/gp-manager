@@ -40,11 +40,11 @@ public class HiddenItemsFilterTest
         book(engine, T0 + 3_000L, new Flow(5319, "Onion seed", 4L, 3, 12L));
         LiveContext context = context("Bones", "", 0L);
 
-        LiveSnapshot snapshot = LiveSnapshot.capture(engine, T0 + 4_000L, context);
+        Live snapshot = Live.capture(engine, T0 + 4_000L, context);
 
         assertEquals(List.of("Onion seed", "Iron mace"), names(snapshot.recent));
         assertEquals("hidden rows still count in Net", 424L, engine.metrics(T0 + 4_000L).net);
-        var ledger = LedgerData.capture(engine, T0 + 4_000L, LedgerData.Entry.current());
+        var ledger = Ledger.capture(engine, T0 + 4_000L, Ledger.Entry.current());
         assertTrue("the Ledger keeps the booking",
             ledger.income.groups.stream().anyMatch(group -> "Bones".equals(group.name)));
         assertTrue("a wildcard hides a family", ItemFilter.matches("Bone*", "Bones"));
@@ -69,7 +69,7 @@ public class HiddenItemsFilterTest
         return new LiveContext(false, filter(hidden, always), minimum, PvpState.NONE, "", false, "", false);
     }
 
-    private static List<String> names(List<LiveSnapshot.Recent> rows)
+    private static List<String> names(List<Live.Recent> rows)
     {
         var out = new ArrayList<String>();
         for (var row : rows) out.add(row.name);
@@ -78,7 +78,7 @@ public class HiddenItemsFilterTest
 
     private static void book(Engine engine, long at, Flow flow)
     {
-        engine.session().addTransaction(Tx.of(at, TransactionType.LOOT, Context.LOOT,
+        engine.session().addTransaction(Tx.of(at, Kind.LOOT, Context.LOOT,
             "Loot from Guard", true, Collections.singletonList(flow)), 2_000, false);
     }
 }

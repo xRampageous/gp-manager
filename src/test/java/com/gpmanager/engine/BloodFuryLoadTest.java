@@ -29,7 +29,7 @@ public class BloodFuryLoadTest
 
         Transaction settled = settle(engine, attached, T0);
         assertNotNull(settled);
-        assertEquals("a mixed attach with no context stays uncertain", TransactionType.UNCERTAIN,
+        assertEquals("a mixed attach with no context stays uncertain", Kind.UNCERTAIN,
             settled.type());
         assertFalse("the default never counts an uncertain mixed change", settled.counts());
         assertEquals("Net stays 0 until a read measures hits used", 0L,
@@ -45,12 +45,12 @@ public class BloodFuryLoadTest
         held.put(ItemID.BLOOD_SHARD, 1L);
         engine.setBaseline(new Snapshot(held));
         engine.markDirty();
-        assertTrue(engine.markChargeLoad(ChargeCheck.ChargedItem.BLOOD_FURY, ItemID.BLOOD_SHARD, "Blood shard",
+        assertTrue(engine.markChargeLoad(Charges.Charge.BLOOD_FURY, ItemID.BLOOD_SHARD, "Blood shard",
             "149:2:0:" + ItemID.BLOOD_AMULET + ":BLOOD_FURY", 6));
 
         Transaction load = settle(engine, new HashMap<>(), T0);
         assertNotNull(load);
-        assertEquals("value moved into charges, never a cost", TransactionType.TRANSFER, load.original());
+        assertEquals("value moved into charges, never a cost", Kind.TRANSFER, load.original());
         assertFalse(load.counts());
         assertEquals(0L, engine.metrics(T0 + 2_400L).net);
     }
@@ -86,7 +86,7 @@ public class BloodFuryLoadTest
                 int unit = prices.getOrDefault(delta.getKey(), 0);
                 flows.add(new Flow(delta.getKey(),
                     names.getOrDefault(delta.getKey(), "Item " + delta.getKey()),
-                    delta.getValue(), unit, delta.getValue() * unit, PriceSource.GRAND_EXCHANGE));
+                    delta.getValue(), unit, delta.getValue() * unit, Quote.GRAND_EXCHANGE));
             }
             return flows;
         }, new TransactionClassifier(), new GpManagerConfig()

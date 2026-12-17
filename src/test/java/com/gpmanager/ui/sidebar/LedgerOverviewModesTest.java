@@ -182,17 +182,17 @@ public class LedgerOverviewModesTest
 
         onEdt(() ->
         {
-            harness.costViewChanged(LedgerData.CostView.LOSS);
+            harness.costViewChanged(Ledger.CostView.LOSS);
             return null;
         });
-        assertEquals(LedgerData.CostView.LOSS, onEdt(() -> LedgerPageProbe.data(page).entry.view));
+        assertEquals(Ledger.CostView.LOSS, onEdt(() -> LedgerPageProbe.data(page).entry.view));
         onEdt(() ->
         {
             harness.auz(groupId);
             return null;
         });
         assertTrue(onEdt(() -> clickButton(page.body(), "\u2039 Ledger")));
-        assertEquals("Back restores the exact prior subfilter", LedgerData.CostView.LOSS,
+        assertEquals("Back restores the exact prior subfilter", Ledger.CostView.LOSS,
             onEdt(() -> LedgerPageProbe.data(page).entry.view));
     }
 
@@ -300,7 +300,7 @@ public class LedgerOverviewModesTest
     public void aShopExchangeSettlesIntoMarketNotPending() throws Exception
     {
         Engine engine = session();
-        Transaction trade = new Transaction(T0 + 1_000L, TransactionType.TRADE, Context.MARKET,
+        Transaction trade = new Transaction(T0 + 1_000L, Kind.TRADE, Context.MARKET,
             "buy 5 death rune", "Market", true, Arrays.asList(
                 new Flow(6529, "Tokkul", -1_942L, 10, -19_420L),
                 new Flow(560, "Death rune", 5L, 201, 1_005L)),
@@ -324,15 +324,15 @@ public class LedgerOverviewModesTest
         engine.session().addTransaction(
             shopTrade(T0 + 2_000L, "buy 50 chaos rune", 562, 50L, 1_350L), 2_000, false);
 
-        LiveSnapshot snapshot = LiveSnapshot.capture(engine, T0 + 50_000L, LiveContext.NONE);
-        LiveSnapshot.Recent row = snapshot.recent.stream()
+        Live snapshot = Live.capture(engine, T0 + 50_000L, LiveContext.NONE);
+        Live.Recent row = snapshot.recent.stream()
             .filter(candidate -> "Tokkul".equals(candidate.name))
             .findFirst().orElseThrow(AssertionError::new);
         assertEquals("both shop spends coalesce into one Recent row", 2, row.entries);
 
         LedgerHarness harness = new LedgerHarness(engine, T0 + 50_000L, LivePage.entryFor(row));
         LedgerPage page = onEdt(() -> harness.attach(new LedgerPage(harness, id -> null)));
-        LedgerData data = harness.data();
+        Ledger data = harness.data();
         assertNotNull("the Recent row opens its group", data.detail);
         assertEquals("the click lands on the tokkul side, not one rune",
             "Tokkul", data.detail.group.name);
@@ -345,7 +345,7 @@ public class LedgerOverviewModesTest
 
     private static Transaction shopTrade(long at, String note, int runeId, long runeQty, long tokkulQty)
     {
-        return new Transaction(at, TransactionType.TRADE, Context.MARKET, note, "Market", true,
+        return new Transaction(at, Kind.TRADE, Context.MARKET, note, "Market", true,
             Arrays.asList(
                 new Flow(6529, "Tokkul", -tokkulQty, 10, -tokkulQty * 10L),
                 new Flow(runeId, runeId == 560 ? "Death rune" : "Chaos rune", runeQty, 201, runeQty * 201L)),
@@ -374,7 +374,7 @@ public class LedgerOverviewModesTest
             onEdt(() -> labels(quietPage.body())).contains("Nothing corrected in this scope"));
 
         Engine engine = session();
-        Transaction uncertain = new Transaction(T0 + 1_000L, TransactionType.UNCERTAIN,
+        Transaction uncertain = new Transaction(T0 + 1_000L, Kind.UNCERTAIN,
             Context.GENERIC, "", "Vorkath", true,
             java.util.Collections.singletonList(new Flow(777, "Unknown rune", -1L, 0, 0L)),
             Confidence.UNCERTAIN, "Awaiting a decision", null);
@@ -406,7 +406,7 @@ public class LedgerOverviewModesTest
         }
         LedgerHarness harness = new LedgerHarness(engine, T0 + 50_000L, entry());
         LedgerPage page = onEdt(() -> harness.attach(new LedgerPage(harness, id -> null)));
-        LedgerData data = harness.data();
+        Ledger data = harness.data();
         assertEquals(5, onEdt(() -> LedgerPageProbe.overviewRows(page, LedgerPageProbe.FinancialTable.GAINS)).size());
         // The canonical scope Net survives the removed bar line: the tables page, the Net does not.
         assertEquals("the scope Net is canonical, not the visible page sum", 700L, data.net);
@@ -457,40 +457,40 @@ public class LedgerOverviewModesTest
         return engine;
     }
 
-    private static LedgerData.Entry entry()
+    private static Ledger.Entry entry()
     {
-        return new LedgerData.Entry(LedgerData.Scope.CURRENT_GRIND, null, null,
-            LedgerData.CostView.SUPPLIES, "", null, null, null, null);
+        return new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null,
+            Ledger.CostView.SUPPLIES, "", null, null, null, null);
     }
 
     private static Transaction gain(long at, String name, int itemId, long quantity,
         int unitPrice, long value)
     {
-        return new Transaction(at, TransactionType.GAIN, Context.GENERIC, "", "Vorkath",
+        return new Transaction(at, Kind.GAIN, Context.GENERIC, "", "Vorkath",
             true, java.util.Collections.singletonList(new Flow(itemId, name, quantity, unitPrice, value,
-                PriceSource.GRAND_EXCHANGE)), Confidence.LIKELY, "Test gain", null);
+                Quote.GRAND_EXCHANGE)), Confidence.LIKELY, "Test gain", null);
     }
 
     private static Transaction food(long at, String name, int itemId, long value)
     {
-        Transaction transaction = new Transaction(at, TransactionType.CONSUMPTION,
+        Transaction transaction = new Transaction(at, Kind.CONSUMPTION,
             Context.GENERIC, "", "Vorkath", true,
             java.util.Collections.singletonList(new Flow(itemId, name, -1L, (int) value, -value,
-                PriceSource.GRAND_EXCHANGE)), Confidence.CONFIRMED, "Test food", null);
-        transaction.setAction(ActionKind.EAT);
+                Quote.GRAND_EXCHANGE)), Confidence.CONFIRMED, "Test food", null);
+        transaction.setAction(Verb.EAT);
         return transaction;
     }
 
     private static Transaction iceBurst(long at)
     {
-        Transaction transaction = new Transaction(at, TransactionType.CONSUMPTION,
+        Transaction transaction = new Transaction(at, Kind.CONSUMPTION,
             Context.GENERIC, "", "Vorkath", true, Arrays.asList(
-                new Flow(562, "Chaos rune", -4L, 106, -424L, PriceSource.GRAND_EXCHANGE),
-                new Flow(560, "Death rune", -2L, 188, -376L, PriceSource.GRAND_EXCHANGE),
-                new Flow(555, "Water rune", -4L, 5, -20L, PriceSource.GRAND_EXCHANGE)),
+                new Flow(562, "Chaos rune", -4L, 106, -424L, Quote.GRAND_EXCHANGE),
+                new Flow(560, "Death rune", -2L, 188, -376L, Quote.GRAND_EXCHANGE),
+                new Flow(555, "Water rune", -4L, 5, -20L, Quote.GRAND_EXCHANGE)),
             Confidence.CONFIRMED, "Exact fixture", null);
-        transaction.setAction(ActionKind.CAST);
-        transaction.setActionLabel(ActionLabel.of("Ice Burst"));
+        transaction.setAction(Verb.CAST);
+        transaction.setActionLabel(Label.of("Ice Burst"));
         return transaction;
     }
 
@@ -498,7 +498,7 @@ public class LedgerOverviewModesTest
     private static final class MarketFixture
     {
         final Engine engine;
-        final OfferSlots ledger = new OfferSlots();
+        final Slots ledger = new Slots();
         final Map<Integer, Long> inventory = new HashMap<>();
         long now = T0;
 
@@ -516,8 +516,8 @@ public class LedgerOverviewModesTest
                 {
                     int id = delta.getKey();
                     int unit = id == COINS ? 1 : 7;
-                    PriceSource source = id == COINS ? PriceSource.FACE_VALUE
-                        : PriceSource.GRAND_EXCHANGE;
+                    Quote source = id == COINS ? Quote.FACE_VALUE
+                        : Quote.GRAND_EXCHANGE;
                     flows.add(new Flow(id, marketName(id), delta.getValue(), unit,
                         delta.getValue() * unit, source));
                 }
@@ -576,8 +576,8 @@ public class LedgerOverviewModesTest
         private void observe(int slot, GrandExchangeOfferState state, int item, int total, int traded,
             int price, int spent)
         {
-            OfferSlots.Transition transition = ledger.observe(
-                new OfferSlots.Slot(slot, state, item, total, traded, price, spent)).orElse(null);
+            Slots.Transition transition = ledger.observe(
+                new Slots.Slot(slot, state, item, total, traded, price, spent)).orElse(null);
             if (transition != null)
             {
                 engine.noteGeOffer(transition, marketName(transition.current.item),
@@ -596,10 +596,10 @@ public class LedgerOverviewModesTest
     {
         private final Engine engine;
         private final long now;
-        private LedgerData.Entry entry;
+        private Ledger.Entry entry;
         private LedgerPage page;
 
-        LedgerHarness(Engine engine, long now, LedgerData.Entry entry)
+        LedgerHarness(Engine engine, long now, Ledger.Entry entry)
         {
             this.engine = engine;
             this.now = now;
@@ -613,9 +613,9 @@ public class LedgerOverviewModesTest
             return created;
         }
 
-        LedgerData data()
+        Ledger data()
         {
-            return LedgerData.capture(engine, now, entry);
+            return Ledger.capture(engine, now, entry);
         }
 
         void auz(String groupId)
@@ -631,7 +631,7 @@ public class LedgerOverviewModesTest
         }
 
         @Override
-        public void costViewChanged(LedgerData.CostView view)
+        public void costViewChanged(Ledger.CostView view)
         {
             entry = entry.withCostView(view);
             page.apply(data());
@@ -648,7 +648,7 @@ public class LedgerOverviewModesTest
         @Override public void openScopeMenu(JComponent anchor) { }
 
         @Override
-        public LedgerData.CorrectionPreview preview(String id, Correction correction)
+        public Ledger.CorrectionPreview preview(String id, Correction correction)
         {
             return null;
         }
@@ -660,7 +660,7 @@ public class LedgerOverviewModesTest
             return LedgerPage.CorrectionOutcome.REFUSED;
         }
 
-        @Override public void split(String id, java.util.function.BiConsumer<long[], LedgerData.CorrectionPreview> previewed) { }
+        @Override public void split(String id, java.util.function.BiConsumer<long[], Ledger.CorrectionPreview> previewed) { }
 
         @Override public void undoEdit() { }
 

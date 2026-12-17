@@ -16,14 +16,14 @@ import static org.junit.Assert.*;
 public class GeRecentHeaderTest {
     private static final long NOW=1_700_000_000_000L;
 
-    private static LiveSnapshot offers() {
+    private static Live offers() {
         var engine=ReviewFixesTest.engine();
         engine.startCustom("Header offers",NOW);
-        var slots=new OfferSlots();
-        slots.observe(new OfferSlots.Slot(0,GrandExchangeOfferState.EMPTY,0,0,0,0,0));
-        engine.noteGeOffer(slots.observe(new OfferSlots.Slot(0,
+        var slots=new Slots();
+        slots.observe(new Slots.Slot(0,GrandExchangeOfferState.EMPTY,0,0,0,0,0));
+        engine.noteGeOffer(slots.observe(new Slots.Slot(0,
                 GrandExchangeOfferState.SELLING,560,100,0,180,0)).get(),"Death rune",NOW+600);
-        return LiveSnapshot.capture(engine,NOW+1000,LiveContext.NONE);
+        return Live.capture(engine,NOW+1000,LiveContext.NONE);
     }
 
     private static LivePage page() {
@@ -61,10 +61,10 @@ public class GeRecentHeaderTest {
 
     @Test public void aFoldedRecentTableKeepsTheOfferShortcutAndItsNavigation() throws Exception {
         SwingTestSupport.onEdt(()->{
-            var opened=new AtomicReference<LedgerData.Entry>();
+            var opened=new AtomicReference<Ledger.Entry>();
             var actions=(LivePage.Actions)java.lang.reflect.Proxy.newProxyInstance(LivePage.Actions.class.getClassLoader(),
                     new Class<?>[]{LivePage.Actions.class},(proxy,method,args)->{
-                        if(method.getName().equals("openLedger"))opened.set((LedgerData.Entry)args[0]);
+                        if(method.getName().equals("openLedger"))opened.set((Ledger.Entry)args[0]);
                         return method.getReturnType()==boolean.class?false:null;
                     });
             var page=new LivePage(actions,id->null);page.apply(offers());
@@ -74,7 +74,7 @@ public class GeRecentHeaderTest {
             assertFalse(page.recent.body.isVisible());
             ((JButton)page.recent.picker).doClick();
             assertNotNull(opened.get());
-            assertEquals(LedgerData.Scope.CURRENT_GRIND,opened.get().scope);
+            assertEquals(Ledger.Scope.CURRENT_GRIND,opened.get().scope);
             return null;
         });
     }

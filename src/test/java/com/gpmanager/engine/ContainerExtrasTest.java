@@ -62,6 +62,6 @@ public class ContainerExtrasTest
                 }
                 return null;
             });
-        return new SnapshotFactory(client, null).capture(true, false);
+        return new Snapshots(client, null).capture(true, false);
     }
 }

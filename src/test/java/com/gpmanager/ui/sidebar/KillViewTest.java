@@ -14,19 +14,19 @@ public class KillViewTest {
     @After public void restoreClock(){SafeMath.clock=previous;}
     static Semantics.Table kills(){return Semantics.Table.valueOf("KILL");}
     static Transaction loot(Engine engine,String encounter,int item,long gp,long at){
-        var row=Tx.of(at,TransactionType.PK_LOOT,Context.PK_LOOT,"PK loot",true,
-                List.of(new Flow(item,"Loot "+item,1,gp,gp,PriceSource.GRAND_EXCHANGE)));
+        var row=Tx.of(at,Kind.PK_LOOT,Context.PK_LOOT,"PK loot",true,
+                List.of(new Flow(item,"Loot "+item,1,gp,gp,Quote.GRAND_EXCHANGE)));
         engine.session().addTransaction(row,2000,false);engine.session().attachToEncounter(row.id(),encounter,false);
         return row;
     }
     static Transaction claim(Engine engine,String claimId,long gp,long at){
-        var row=Tx.of(at,TransactionType.GAIN,Context.GENERIC,"Claimed loot",true,
-                List.of(new Flow(995,"Coins",gp,1,gp,PriceSource.FACE_VALUE)));
+        var row=Tx.of(at,Kind.GAIN,Context.GENERIC,"Claimed loot",true,
+                List.of(new Flow(995,"Coins",gp,1,gp,Quote.FACE_VALUE)));
         row.setSourceClaimId(claimId);engine.session().addTransaction(row,2000,false);return row;
     }
     static Transaction key(Engine engine,String encounter,int... items){
         var flows=new ArrayList<Flow>();for(int item:items)
-            flows.add(new Flow(item,"Loot key",1,0,0,PriceSource.DEFERRED_CLAIM));
+            flows.add(new Flow(item,"Loot key",1,0,0,Quote.DEFERRED_CLAIM));
         return engine.recordKeyAudit(flows,encounter,3000);
     }
     static Engine populated(){
@@ -34,11 +34,11 @@ public class KillViewTest {
         var first=engine.session().addEncounter(true);
         loot(engine,first,526,100,1000);loot(engine,first,536,200,1100);
         var second=engine.session().addEncounter(true);loot(engine,second,11212,400,2000);
-        engine.session().addTransaction(Tx.of(2500,TransactionType.LOOT,Context.LOOT,"PvM loot",true,
+        engine.session().addTransaction(Tx.of(2500,Kind.LOOT,Context.LOOT,"PvM loot",true,
                 List.of(new Flow(4151,"Abyssal whip",1,9000,9000))),2000,false);
         var death=engine.session().addEncounter(false);
-        var deathRow=Tx.of(1500,TransactionType.PK_DEATH_LOSS,Context.PK_DEATH,"Death",true,
-                List.of(new Flow(10004,"Lost",-1,500000,-500000,PriceSource.GRAND_EXCHANGE)));
+        var deathRow=Tx.of(1500,Kind.PK_DEATH_LOSS,Context.PK_DEATH,"Death",true,
+                List.of(new Flow(10004,"Lost",-1,500000,-500000,Quote.GRAND_EXCHANGE)));
         engine.session().addTransaction(deathRow,2000,false);engine.session().attachToEncounter(deathRow.id(),death,false);
         return engine;
     }
@@ -60,41 +60,41 @@ public class KillViewTest {
     }
     @Test public void oneKillKeepsSplitPickupsTogetherAndExcludesPvmSuppliesAndDeaths(){
         var engine=populated();String before=new Gson().toJson(engine.exportState());
-        var data=LedgerData.capture(engine,NOW,category(kills()));
+        var data=Ledger.capture(engine,NOW,category(kills()));
         assertEquals(2,data.income.groups.size());assertEquals(700,data.income.total);
         var first=data.income.groups.stream().filter(group->group.value==300).findFirst().orElseThrow();
         assertEquals(2,first.ids.size());assertEquals(2,first.entries.size());
         assertEquals(9700,engine.metrics(NOW).income);assertEquals(before,new Gson().toJson(engine.exportState()));
-        var detail=LedgerData.capture(engine,NOW,category(kills()).withSelection(null,null,first.id));
+        var detail=Ledger.capture(engine,NOW,category(kills()).withSelection(null,null,first.id));
         assertEquals(2,detail.detail.entries.size());
     }
     @Test public void aRecordedPvpDeathNeverAppearsInKills(){
         var engine=populated();
-        var death=engine.session().transactions().stream().filter(t->t.original()==TransactionType.PK_DEATH_LOSS).findFirst().orElseThrow();
-        var data=LedgerData.capture(engine,NOW,category(kills()));
+        var death=engine.session().transactions().stream().filter(t->t.original()==Kind.PK_DEATH_LOSS).findFirst().orElseThrow();
+        var data=Ledger.capture(engine,NOW,category(kills()));
         assertEquals(2,data.income.groups.size());assertEquals(700,data.income.total);
         assertTrue(data.income.groups.stream().flatMap(group->group.entries.stream())
                 .noneMatch(entry->entry.transaction.equals(death.id())));
     }
     @Test public void transferCorrectionRemovesTheReceiptFromKillsButNotTheRestOfGains(){
         var engine=populated();
-        var corrected=engine.session().transactions().stream().filter(t->t.original()==TransactionType.PK_LOOT).findFirst().orElseThrow();
+        var corrected=engine.session().transactions().stream().filter(t->t.original()==Kind.PK_LOOT).findFirst().orElseThrow();
         FixtureReads.correct(engine, corrected.id(),Correction.TRANSFER,"Owner choice");
-        var kills=LedgerData.capture(engine,NOW,category(kills()));
+        var kills=Ledger.capture(engine,NOW,category(kills()));
         assertEquals(2,kills.income.groups.size());assertEquals(600,kills.income.total);
         assertTrue(kills.income.groups.stream().flatMap(group->group.entries.stream())
                 .noneMatch(entry->entry.transaction.equals(corrected.id())));
         assertEquals(9600,engine.metrics(NOW).income);
-        assertEquals(9600,LedgerData.capture(engine,NOW,category(Semantics.Table.GAINS)).income.total);
+        assertEquals(9600,Ledger.capture(engine,NOW,category(Semantics.Table.GAINS)).income.total);
     }
     @Test public void keyContentsJoinTheirKillAfterClaimWithoutCountingTheKeyAsIncome(){
         var engine=StoredChargeFixture.engine();var encounter=engine.session().addEncounter(true);
         var audit=key(engine,encounter,ItemID.WILDY_LOOT_KEY0);loot(engine,encounter,526,100,3100);
-        var pending=LedgerData.capture(engine,NOW,category(kills()));
+        var pending=Ledger.capture(engine,NOW,category(kills()));
         assertEquals(1,pending.income.groups.size());assertTrue(pending.income.groups.get(0).incomplete());
         assertEquals(100,pending.income.total);
         engine.claims.settle(audit.id(),1);claim(engine,audit.id(),700,5000);
-        var collected=LedgerData.capture(engine,NOW,category(kills()));
+        var collected=Ledger.capture(engine,NOW,category(kills()));
         assertEquals(1,collected.income.groups.size());assertFalse(collected.income.groups.get(0).incomplete());
         assertEquals(800,collected.income.total);assertEquals(800,engine.metrics(NOW).income);
         assertEquals(1,engine.session().pk().kills);
@@ -104,10 +104,10 @@ public class KillViewTest {
         var engine=StoredChargeFixture.engine();var encounter=engine.session().addEncounter(true);
         var audit=key(engine,encounter,ItemID.WILDY_LOOT_KEY0,ItemID.WILDY_LOOT_KEY1);
         engine.claims.settle(audit.id()+"#1",1);claim(engine,audit.id()+"#1",300,5000);
-        assertTrue(LedgerData.capture(engine,NOW,category(kills())).income.groups.get(0).incomplete());
+        assertTrue(Ledger.capture(engine,NOW,category(kills())).income.groups.get(0).incomplete());
         engine.claims.settle(audit.id()+"#2",1);claim(engine,audit.id()+"#2",500,6000);
         claim(engine,"unrelated-non-pvp-key",9000,7000);
-        var data=LedgerData.capture(engine,NOW,category(kills()));
+        var data=Ledger.capture(engine,NOW,category(kills()));
         assertEquals(1,data.income.groups.size());assertEquals(800,data.income.total);
         assertFalse(data.income.groups.get(0).incomplete());assertEquals(9800,engine.metrics(NOW).income);
     }
@@ -115,9 +115,9 @@ public class KillViewTest {
         var engine=StoredChargeFixture.engine();var encounter=engine.session().addEncounter(true);
         var audit=key(engine,encounter,ItemID.WILDY_LOOT_KEY0,ItemID.WILDY_LOOT_KEY0);
         claim(engine,audit.id()+"#1",100,5000);
-        assertTrue(LedgerData.capture(engine,NOW,category(kills())).income.groups.get(0).incomplete());
+        assertTrue(Ledger.capture(engine,NOW,category(kills())).income.groups.get(0).incomplete());
         claim(engine,audit.id()+"#2",100,6000);
-        var data=LedgerData.capture(engine,NOW,category(kills()));
+        var data=Ledger.capture(engine,NOW,category(kills()));
         assertFalse(data.income.groups.get(0).incomplete());assertEquals(200,data.income.total);
         assertEquals(200,engine.metrics(NOW).income);
     }
@@ -144,28 +144,28 @@ public class KillViewTest {
     }
     @Test public void liveClockResetReloadAndOwnerChangePreserveTheGrindScope(){
         var engine=populated();engine.newLive(60000);
-        var saved=new Gson().fromJson(new Gson().toJson(engine.savedState()),SavedState.class);
+        var saved=new Gson().fromJson(new Gson().toJson(engine.savedState()),Save.class);
         var restored=StoredChargeFixture.engine();restored.restore(saved,NOW);
-        var data=LedgerData.capture(restored,NOW,category(kills()));
+        var data=Ledger.capture(restored,NOW,category(kills()));
         assertEquals(2,data.income.groups.size());assertEquals(700,data.income.total);
         restored.restoreProfile("rsprofile.other",null,NOW);
-        assertTrue(LedgerData.capture(restored,NOW,category(kills())).income.groups.isEmpty());
+        assertTrue(Ledger.capture(restored,NOW,category(kills())).income.groups.isEmpty());
     }
     @Test public void correctedAndUnpricedLootRetainTheirOriginalReceipts(){
         var engine=populated();var loot=engine.session().transactions().get(0);
         FixtureReads.correct(engine, loot.id(),Correction.IGNORE,"Owner choice");
         var encounter=engine.session().addEncounter(true);
-        var unknown=Tx.of(8000,TransactionType.PK_LOOT,Context.PK_LOOT,"PK loot",true,
-                List.of(new Flow(999999,"Unpriced loot",1,0,0,PriceSource.UNPRICED)));
+        var unknown=Tx.of(8000,Kind.PK_LOOT,Context.PK_LOOT,"PK loot",true,
+                List.of(new Flow(999999,"Unpriced loot",1,0,0,Quote.UNPRICED)));
         engine.session().addTransaction(unknown,2000,false);engine.session().attachToEncounter(unknown.id(),encounter,false);
-        var data=LedgerData.capture(engine,NOW,category(kills()));
+        var data=Ledger.capture(engine,NOW,category(kills()));
         assertEquals(3,data.income.groups.size());assertEquals(600,data.income.total);
         assertTrue(data.income.groups.stream().anyMatch(Semantics.Group::incomplete));
         assertTrue(data.income.groups.stream().flatMap(group->group.entries.stream())
                 .noneMatch(entry->entry.transaction.equals(loot.id())));
         assertTrue(data.corrected.stream().anyMatch(entry->entry.transaction.equals(loot.id())));
         assertTrue(engine.undoEdit());
-        assertEquals(700,LedgerData.capture(engine,NOW,category(kills())).income.total);
+        assertEquals(700,Ledger.capture(engine,NOW,category(kills())).income.total);
     }
     @Test public void keyOnlyKillStaysVisibleAndOpensItsExactNeutralReceipt()throws Exception{
         MilestoneTest.onEdt(()->{
@@ -186,13 +186,13 @@ public class KillViewTest {
         for(int initial:new int[]{1,2}){
         var engine=nativeEngine();int key=ItemID.WILDY_LOOT_KEY0;
         engine.markPkLoot(Map.of(key,(long)initial),50,1100);settle(engine,Map.of(key,(long)initial),1600);
-        var pending=LedgerData.capture(engine,NOW,category(kills()));
+        var pending=Ledger.capture(engine,NOW,category(kills()));
         assertEquals(1,pending.income.groups.size());assertTrue(pending.income.groups.get(0).incomplete());
         assertEquals(1,engine.session().pk().kills);
         for(int claimed=1;claimed<=initial;claimed++){
             engine.claims.setLootChestVisible(true);engine.claims.observeKeyContents(key,Map.of(526,1L));
             engine.claims.observeKeyContents(key,Map.of());settle(engine,Map.of(key,(long)initial-claimed,526,(long)claimed),1600+1000*claimed);
-            var data=LedgerData.capture(engine,NOW,category(kills()));
+            var data=Ledger.capture(engine,NOW,category(kills()));
             // Production intentionally writes sourceClaimId only when the claim closes.
             // Never assign earlier ordinary GAINS by time, item or guessed encounter.
             assertEquals(1,data.income.groups.size());assertEquals(claimed==initial?100:0,data.income.total);
@@ -206,11 +206,11 @@ public class KillViewTest {
         engine.markPkLoot(Map.of(key,1L),50,1100);settle(engine,Map.of(key,1L),1600);
         engine.claims.setLootChestVisible(true);engine.claims.observeKeyContents(key,Map.of(526,2L,554,1L));
         engine.claims.observeKeyContents(key,Map.of());settle(engine,Map.of(key,1L,526,1L),2600);
-        assertTrue(LedgerData.capture(engine,NOW,category(kills())).income.groups.get(0).incomplete());
-        assertEquals(0,LedgerData.capture(engine,NOW,category(kills())).income.total);
+        assertTrue(Ledger.capture(engine,NOW,category(kills())).income.groups.get(0).incomplete());
+        assertEquals(0,Ledger.capture(engine,NOW,category(kills())).income.total);
         assertEquals(100,engine.metrics(NOW).income);
         settle(engine,Map.of(526,2L,554,1L),3600);
-        var data=LedgerData.capture(engine,NOW,category(kills()));
+        var data=Ledger.capture(engine,NOW,category(kills()));
         assertEquals(1,data.income.groups.size());assertEquals(200,data.income.total);
         assertEquals(300,engine.metrics(NOW).income);assertTrue(engine.pendingClaims().isEmpty());
     }
@@ -245,7 +245,7 @@ public class KillViewTest {
         }
         }finally{SafeMath.clock=clock;}
     }
-    static void shot(SidebarPanel panel,java.io.File out,String name,int width)throws java.io.IOException{
+    static void shot(Sidebar panel,java.io.File out,String name,int width)throws java.io.IOException{
         var image=new java.awt.image.BufferedImage(width,760,java.awt.image.BufferedImage.TYPE_INT_RGB);
         var graphics=image.createGraphics();panel.printAll(graphics);graphics.dispose();
         javax.imageio.ImageIO.write(image,"png",new java.io.File(out,name+".png"));

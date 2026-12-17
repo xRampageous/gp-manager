@@ -64,8 +64,8 @@ public class BasisDeltaTrimContractTest {
         var engine = PreEpochReceiptRestoreTest.engine();
         long at = 1_700_000_000_001L;
         for (int id : new int[]{1203, 882})
-            engine.session().addTransaction(Tx.of(at++, TransactionType.GAIN, Context.GENERIC,
-                    "", true, List.of(new Flow(id, "Item", 1, 100, 100, PriceSource.MANUAL_OVERRIDE))), 2000, false);
+            engine.session().addTransaction(Tx.of(at++, Kind.GAIN, Context.GENERIC,
+                    "", true, List.of(new Flow(id, "Item", 1, 100, 100, Quote.MANUAL_OVERRIDE))), 2000, false);
         var rows = new ArrayList<>(engine.session().transactions());
         assertTrue(engine.correctEntries(List.of(rows.get(0).id(), rows.get(1).id()), Correction.COST));
         engine.session().transactions.remove(rows.get(0));

@@ -70,12 +70,12 @@ public class CodexResearchFixesTest
     {
         Engine e = engine();
         String target = "same-staff";
-        e.observeCheck(ChargeCheck.parse("Your Trident of the seas has 100 charges."), target, T0);
-        e.bookEstimatedCharge(target, ChargeCheck.ChargedItem.TRIDENT_SEAS.getDisplayName(), ActionKind.CAST,
-            List.of(new Flow(ItemID.DEATHRUNE, "Death rune", -1, 100, -100, PriceSource.GRAND_EXCHANGE)), T0 + 1_000L);
+        e.observeCheck(Charges.parse("Your Trident of the seas has 100 charges."), target, T0);
+        e.bookEstimatedCharge(target, Charges.Charge.TRIDENT_SEAS.getDisplayName(), Verb.CAST,
+            List.of(new Flow(ItemID.DEATHRUNE, "Death rune", -1, 100, -100, Quote.GRAND_EXCHANGE)), T0 + 1_000L);
         assertTrue(e.metrics(T0 + 1_500L).cost > 0L);
         ReviewFixesTest.Plugin p = plugin(e, new int[]{100});
-        p.charges.startCheck(ChargeCheck.ChargedItem.TRIDENT_SEAS, target, 100, 2);
+        p.charges.startCheck(Charges.Charge.TRIDENT_SEAS, target, 100, 2);
         assertTrue(p.charges.observeCheck("Your Trident of the seas has 100 charges.", T0 + 2_000L));
         assertEquals("the matching Check proves no charge was used", 0L, e.metrics(T0 + 5_000L).cost);
     }
@@ -85,10 +85,10 @@ public class CodexResearchFixesTest
     public void checkingOneStaffKeepsTheOtherStaffsEstimates()
     {
         Engine e = engine();
-        String family = ChargeCheck.ChargedItem.TRIDENT_SEAS.getDisplayName();
-        List<Flow> use = List.of(new Flow(ItemID.DEATHRUNE, "Death rune", -1, 100, -100, PriceSource.GRAND_EXCHANGE));
-        e.bookEstimatedCharge("staff-a", family, ActionKind.CAST, use, T0 + 1_000L);
-        e.bookEstimatedCharge("staff-b", family, ActionKind.CAST, use, T0 + 1_001L);
+        String family = Charges.Charge.TRIDENT_SEAS.getDisplayName();
+        List<Flow> use = List.of(new Flow(ItemID.DEATHRUNE, "Death rune", -1, 100, -100, Quote.GRAND_EXCHANGE));
+        e.bookEstimatedCharge("staff-a", family, Verb.CAST, use, T0 + 1_000L);
+        e.bookEstimatedCharge("staff-b", family, Verb.CAST, use, T0 + 1_001L);
         e.clearPendingEstimates("staff-a", java.util.Collections.emptySet());
         String session = e.session().id();
         assertTrue(e.estimate.receiptsFor(session, "staff-a").isEmpty());

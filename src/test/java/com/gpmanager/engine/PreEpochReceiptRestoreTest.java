@@ -14,22 +14,22 @@ public class PreEpochReceiptRestoreTest {
         var result = new Engine(changes -> {
             var flows = new ArrayList<Flow>();
             changes.forEach((id, qty) -> flows.add(new Flow(id, "Iron dagger", qty, 100, qty * 100,
-                    PriceSource.GRAND_EXCHANGE)));
+                    Quote.GRAND_EXCHANGE)));
             return flows;
         }, new TransactionClassifier(), ReviewFixesTest.CONFIG);
         result.startCustom("Epoch restore review", NOW - 2000);
         return result;
     }
 
-    private static Transaction add(Engine engine, long timestamp, long quantity, long value, PriceSource source) {
-        var row = Tx.of(timestamp, quantity > 0 ? TransactionType.GAIN : TransactionType.CONSUMPTION,
+    private static Transaction add(Engine engine, long timestamp, long quantity, long value, Quote source) {
+        var row = Tx.of(timestamp, quantity > 0 ? Kind.GAIN : Kind.CONSUMPTION,
                 Context.GENERIC, "", true,
                 List.of(new Flow(ITEM, "Iron dagger", quantity, Math.abs(value), value, source)));
         engine.session().addTransaction(row, 2000, false);
         return row;
     }
 
-    private static Engine legacy(long quantity, long value, PriceSource source) {
+    private static Engine legacy(long quantity, long value, Quote source) {
         var original = engine();
         add(original, NOW - 1000, quantity, value, source);
         var state = Copy.copy(original.savedState());
@@ -42,7 +42,7 @@ public class PreEpochReceiptRestoreTest {
     }
 
     private static void restoreOldGain(boolean reload) {
-        var engine = legacy(1, 100, PriceSource.GRAND_EXCHANGE);
+        var engine = legacy(1, 100, Quote.GRAND_EXCHANGE);
         String id = engine.session().transactions().get(0).id();
         assertEquals(100, engine.metrics(NOW + 1).net);
         assertNotNull(engine.undoTransaction());
@@ -69,7 +69,7 @@ public class PreEpochReceiptRestoreTest {
     }
 
     @Test public void oldKnownZeroReceiptHistoryMustRemainRestorableWithoutCoverage() {
-        var engine = legacy(1, 0, PriceSource.NO_VALUE);
+        var engine = legacy(1, 0, Quote.NO_VALUE);
         assertNotNull(engine.undoTransaction());
         assertNotNull(engine.restoreUndo());
         assertEquals(1, engine.session().transactions().size());
@@ -78,7 +78,7 @@ public class PreEpochReceiptRestoreTest {
     }
 
     @Test public void aPreEpochExpenseControlRestoresWithoutCoverage() {
-        var engine = legacy(-1, -100, PriceSource.GRAND_EXCHANGE);
+        var engine = legacy(-1, -100, Quote.GRAND_EXCHANGE);
         assertNotNull(engine.undoTransaction());
         assertNotNull(engine.restoreUndo());
         assertEquals(-100, engine.metrics(NOW + 2).net);
@@ -87,7 +87,7 @@ public class PreEpochReceiptRestoreTest {
 
     @Test public void aCurrentGainControlRestoresItsOwnCoverage() {
         var engine = engine();
-        add(engine, NOW, 1, 100, PriceSource.GRAND_EXCHANGE);
+        add(engine, NOW, 1, 100, Quote.GRAND_EXCHANGE);
         assertNotNull(engine.undoTransaction());
         assertNotNull(engine.restoreUndo());
         assertEquals(100, engine.metrics(NOW + 2).net);
@@ -96,9 +96,9 @@ public class PreEpochReceiptRestoreTest {
     }
 
     @Test public void restoringOldReceiptLeavesNewReservedAndFencedStockUntouched() {
-        var engine = legacy(1, 100, PriceSource.GRAND_EXCHANGE);
+        var engine = legacy(1, 100, Quote.GRAND_EXCHANGE);
         assertNotNull(engine.undoTransaction());
-        add(engine, NOW + 1, 5, 500, PriceSource.GRAND_EXCHANGE);
+        add(engine, NOW + 1, 5, 500, Quote.GRAND_EXCHANGE);
         engine.basis.reserve(ITEM, 4);
         engine.basis.fenceRealized(ITEM, NOW + 2);
         engine.basis.reservationLookup = id -> NOW + 2;
@@ -107,14 +107,14 @@ public class PreEpochReceiptRestoreTest {
         var restored = engine.restoreUndo();
         assertNotNull(restored);
         assertEquals(100, restored.flows().get(0).unitPrice);
-        assertEquals(PriceSource.GRAND_EXCHANGE, restored.flows().get(0).source());
+        assertEquals(Quote.GRAND_EXCHANGE, restored.flows().get(0).source());
         assertEquals(600, engine.metrics(NOW + 3).net);
         assertEquals(before, gson.toJson(engine.basis.stock));
     }
 
     @Test public void currentReceiptRestoreStillRefusesALaterRealizationFence() {
         var engine = engine();
-        add(engine, NOW, 1, 100, PriceSource.GRAND_EXCHANGE);
+        add(engine, NOW, 1, 100, Quote.GRAND_EXCHANGE);
         assertNotNull(engine.undoTransaction());
         engine.basis.fenceRealized(ITEM, NOW + 1);
         assertNull(engine.restoreUndo());
@@ -125,7 +125,7 @@ public class PreEpochReceiptRestoreTest {
 
     @Test public void currentReceiptRestoreStillRefusesAnOpenReservation() {
         var engine = engine();
-        add(engine, NOW, 1, 100, PriceSource.GRAND_EXCHANGE);
+        add(engine, NOW, 1, 100, Quote.GRAND_EXCHANGE);
         assertNotNull(engine.undoTransaction());
         engine.basis.reservationLookup = id -> NOW + 1;
         assertNull(engine.restoreUndo());
@@ -135,7 +135,7 @@ public class PreEpochReceiptRestoreTest {
 
     @Test public void currentPhysicalSinkAndNullRestoresRemainRefused() {
         var engine = engine();
-        var sink = add(engine, NOW, -1, -100, PriceSource.GRAND_EXCHANGE);
+        var sink = add(engine, NOW, -1, -100, Quote.GRAND_EXCHANGE);
         assertFalse(engine.basis.canAdd(sink));
         assertFalse(engine.basis.canAdd(null));
     }

@@ -18,7 +18,7 @@ public class PvpDeathSkullTest {
 
     static Transaction loss(long value, String fight) {
         return DeathRowGroupingTest.loss(fight, false,
-                new Flow(995, "Coins", -value, 1, -value, PriceSource.FACE_VALUE));
+                new Flow(995, "Coins", -value, 1, -value, Quote.FACE_VALUE));
     }
     static Semantics.Group group(Transaction... rows) {
         return DeathRowGroupingTest.capture(rows).groups.get(0);
@@ -42,7 +42,7 @@ public class PvpDeathSkullTest {
     @Test public void bagAndGearCrossTheThresholdOnlyAfterTheWholeDeathIsGrouped() {
         var gear = loss(180_000, "death:one");
         var bag = DeathRowGroupingTest.loss("death:one", true,
-                new Flow(995, "Coins", -30_000, 1, -30_000, PriceSource.FACE_VALUE));
+                new Flow(995, "Coins", -30_000, 1, -30_000, Quote.FACE_VALUE));
         for (var rows : List.of(new Transaction[]{gear, bag}, new Transaction[]{bag, gear})) {
             var grouped = group(rows);
             assertEquals(-210000, grouped.value);
@@ -54,10 +54,10 @@ public class PvpDeathSkullTest {
 
     @Test public void unknownAndUncountedReviewValuesKeepThePlainSkull() {
         var unknown = DeathRowGroupingTest.loss("death:one", true,
-                new Flow(999999, "Unknown", -1, 0, 0, PriceSource.UNPRICED));
+                new Flow(999999, "Unknown", -1, 0, 0, Quote.UNPRICED));
         assertTrue(group(loss(9_000_000, "death:one"), unknown).incomplete());
         assertEquals(-100000, group(loss(9_000_000, "death:one"), unknown).item);
-        var review = new Transaction(1000, TransactionType.PK_DEATH_LOSS, Context.PK_DEATH,
+        var review = new Transaction(1000, Kind.PK_DEATH_LOSS, Context.PK_DEATH,
                 "PK death loss", "PKing", false, loss(9_000_000, "death:review").flows(),
                 Confidence.UNCERTAIN, "Needs review", "death:review");
         assertTrue(group(review).review);
@@ -76,9 +76,9 @@ public class PvpDeathSkullTest {
     }
 
     @Test public void pveUsesThePlainSkullAndGravestonesRemainNeutral() {
-        var pve = new Transaction(1000, TransactionType.CONSUMPTION, Context.GENERIC,
+        var pve = new Transaction(1000, Kind.CONSUMPTION, Context.GENERIC,
                 GameData.msg("pvmLoss"), "Death reclaim", true,
-                List.of(new Flow(995, "Coins", -9_000_000, 1, -9_000_000, PriceSource.FACE_VALUE)),
+                List.of(new Flow(995, "Coins", -9_000_000, 1, -9_000_000, Quote.FACE_VALUE)),
                 Confidence.CONFIRMED, GameData.msg("pvmLoss"), null);
         assertEquals(-100000, group(pve).item);
         for (boolean recovered : new boolean[]{false, true})
@@ -98,7 +98,7 @@ public class PvpDeathSkullTest {
                 pixels.add(Arrays.hashCode(image.getRGB(0, 0, image.getWidth(), image.getHeight(), null, 0, image.getWidth())));
             }
             assertEquals(6, pixels.size());
-            var hidden = new SidebarPanel(DeathViewTest.populated(), new GpManagerConfig() {
+            var hidden = new Sidebar(DeathViewTest.populated(), new GpManagerConfig() {
                 @Override public boolean showItemIcons() { return false; }
             }, null, null, null);
             for (int tier = 0; tier <= 5; tier++) assertNull(hidden.sprite(-100000 - tier));
@@ -115,11 +115,11 @@ public class PvpDeathSkullTest {
             var panel = SavedSessionTest.panel(engine);
             var recent = panel.live.rowOf(panel.snapshot.recent.get(0));
             var entry = LiveCategoryLayoutTest.category(Semantics.Table.DEATH);
-            var data = LedgerData.capture(engine, LiveCategoryLayoutTest.NOW, entry);
+            var data = Ledger.capture(engine, LiveCategoryLayoutTest.NOW, entry);
             var death = data.cost.groups.get(0);
             panel.ledger.apply(data);
             assertSame(((ImageIcon) recent.icon).getImage(), ((ImageIcon) panel.ledger.groupRow(death, Kit.Tone.LOSS).icon).getImage());
-            var detail = LedgerData.capture(engine, LiveCategoryLayoutTest.NOW,
+            var detail = Ledger.capture(engine, LiveCategoryLayoutTest.NOW,
                     entry.withSelection(null, null, death.id));
             panel.ledger.apply(detail);
             assertTrue(hasIcon(panel.ledger.detail, ((ImageIcon) recent.icon).getImage()));
@@ -152,7 +152,7 @@ public class PvpDeathSkullTest {
                 shot(panel, frame, out, "recent", width);
                 panel.live.actions.openCategory(Semantics.Table.DEATH);
                 shot(panel, frame, out, "death", width);
-                var data = LedgerData.capture(engine, LiveCategoryLayoutTest.NOW,
+                var data = Ledger.capture(engine, LiveCategoryLayoutTest.NOW,
                         LiveCategoryLayoutTest.category(Semantics.Table.DEATH));
                 var red = data.cost.groups.stream().filter(g -> g.value == -9000000).findFirst().orElseThrow();
                 panel.cat.actions.select(null, null, red.id);
@@ -161,7 +161,7 @@ public class PvpDeathSkullTest {
         }
         } finally { SafeMath.clock = previous; }
     }
-    static void shot(SidebarPanel panel, JFrame frame, File out, String state, int width) throws java.io.IOException {
+    static void shot(Sidebar panel, JFrame frame, File out, String state, int width) throws java.io.IOException {
         for (int i = 0; i < 2; i++) { SidebarPanelProbe.refresh(panel); frame.validate(); }
         if (state.equals("detail")) assertNotNull(panel.cat.data.detail);
         var image = new BufferedImage(width, 560, BufferedImage.TYPE_INT_RGB);

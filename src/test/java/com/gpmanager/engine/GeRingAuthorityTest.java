@@ -58,7 +58,7 @@ public class GeRingAuthorityTest
         assertEquals(700L, EngineProbe.knownCoverageBasisGp(h.engine, LOGS));
         List<Transaction> counted = h.counted();
         assertEquals("only the authoritative settlement is counted", 1, counted.size());
-        assertEquals(TransactionType.TRADE, counted.get(0).type());
+        assertEquals(Kind.TRADE, counted.get(0).type());
         assertEquals("no duplicate spend", 0L, counted.get(0).net());
     }
 
@@ -92,7 +92,7 @@ public class GeRingAuthorityTest
         assertEquals(0L, h.net());
         assertFalse(h.hasCountedCoinsOnlyRow());
         assertEquals(1, h.reviews());
-        assertEquals(TransactionType.UNCERTAIN, h.transactions().get(0).type());
+        assertEquals(Kind.UNCERTAIN, h.transactions().get(0).type());
     }
 
     @Test
@@ -116,7 +116,7 @@ public class GeRingAuthorityTest
         h.settle(with(h.inventory, COINS, 999_990L));
 
         assertEquals(-10L, h.net());
-        assertEquals(TransactionType.TRADE, h.counted().get(0).type());
+        assertEquals(Kind.TRADE, h.counted().get(0).type());
     }
 
     @Test
@@ -136,7 +136,7 @@ public class GeRingAuthorityTest
         List<Transaction> counted = h.counted();
         assertEquals("the gain plus exactly one custody settlement", 2, counted.size());
         Transaction settlement = counted.get(1);
-        assertEquals(TransactionType.TRADE, settlement.type());
+        assertEquals(Kind.TRADE, settlement.type());
         assertEquals("custody books the sale exactly once", 15L, settlement.net());
         assertEquals("known coverage is consumed by the reservation", 0L,
             EngineProbe.knownCoverageQty(h.engine, LOGS));
@@ -149,7 +149,7 @@ public class GeRingAuthorityTest
     {
         final int[] quote;
         final Engine engine;
-        final OfferSlots ledger = new OfferSlots();
+        final Slots ledger = new Slots();
         long now = T0;
         Map<Integer, Long> inventory = new HashMap<>();
 
@@ -165,9 +165,9 @@ public class GeRingAuthorityTest
         void gain(int item, long qty, long value, long at)
         {
             engine.session().addTransaction(new Transaction(at,
-                TransactionType.GAIN, Context.GENERIC, "", "Loot", true,
+                Kind.GAIN, Context.GENERIC, "", "Loot", true,
                 Collections.singletonList(new Flow(item, name(item), qty,
-                    (int) (qty > 0L ? value / qty : 0L), value, PriceSource.GRAND_EXCHANGE)),
+                    (int) (qty > 0L ? value / qty : 0L), value, Quote.GRAND_EXCHANGE)),
                 Confidence.CONFIRMED, "", null), 500, false);
         }
 
@@ -175,8 +175,8 @@ public class GeRingAuthorityTest
             int price, int spent)
         {
             now += 600L;
-            OfferSlots.Transition transition = ledger.observe(
-                new OfferSlots.Slot(slot, state, item, total, traded, price, spent)).orElse(null);
+            Slots.Transition transition = ledger.observe(
+                new Slots.Slot(slot, state, item, total, traded, price, spent)).orElse(null);
             if (transition != null)
             {
                 engine.noteGeOffer(transition, name(transition.current.item), now);
@@ -301,8 +301,8 @@ public class GeRingAuthorityTest
             {
                 int id = delta.getKey();
                 int unit = id == COINS ? 1 : quote[0];
-                PriceSource source = id == COINS ? PriceSource.FACE_VALUE
-                    : unit > 0 ? PriceSource.GRAND_EXCHANGE : PriceSource.UNPRICED;
+                Quote source = id == COINS ? Quote.FACE_VALUE
+                    : unit > 0 ? Quote.GRAND_EXCHANGE : Quote.UNPRICED;
                 flows.add(new Flow(id, name(id), delta.getValue(), unit, delta.getValue() * unit,
                     source));
             }

@@ -10,7 +10,7 @@ public class RaidsAttemptVisibilityTest {
     static final int TOA = 2, TOB = 1, TFA = 3;
     static final long AT = ReviewFixesTest.T0;
 
-    static SidebarPanel panel(Engine engine) {return new RaidHistoryUiTest().panel(engine);}
+    static Sidebar panel(Engine engine) {return new RaidHistoryUiTest().panel(engine);}
 
     static List<String> keys(List<Table.Row> rows) {
         var keys = new ArrayList<String>();
@@ -18,19 +18,19 @@ public class RaidsAttemptVisibilityTest {
         return keys;
     }
 
-    static Transaction loot(RaidHistoryTest fixture, RaidHistory.Run run, long value) {
+    static Transaction loot(RaidHistoryTest fixture, Raids.Run run, long value) {
         var flow = new Flow(565, "Blood rune", 50, value / 50, value); flow.raid = run.id;
-        var row = new Transaction(fixture.now(), TransactionType.LOOT, Context.GENERIC, "", "General", true,
+        var row = new Transaction(fixture.now(), Kind.LOOT, Context.GENERIC, "", "General", true,
                 List.of(flow), Confidence.CONFIRMED, "", null);
         fixture.engine.add(row, false); return row;
     }
 
-    static RaidHistory.Run abandoned(Engine engine, int kind, long at) {
+    static Raids.Run abandoned(Engine engine, int kind, long at) {
         var run = engine.raids.start(kind, "Normal", at, false); engine.raids.active = run;
         engine.raids.end(at + 600); return run;
     }
 
-    static RaidHistory.Run paidFailure(Engine engine, int kind, long at, long fee) {
+    static Raids.Run paidFailure(Engine engine, int kind, long at, long fee) {
         var run = engine.raids.start(kind, "Normal", at, false); engine.raids.active = run;
         engine.markPvmDeath(5, Map.of(4151, 1L), Map.of(), engine.events.owner);
         engine.raids.end(at + 600);
@@ -38,7 +38,7 @@ public class RaidsAttemptVisibilityTest {
         assertEquals(run.id, row.flows().get(0).raid); return run;
     }
 
-    static RaidHistory.Run failed(Engine engine, int kind, long at) {
+    static Raids.Run failed(Engine engine, int kind, long at) {
         var run = engine.raids.start(kind, "Normal", at, false); engine.raids.active = run;
         engine.raids.death(); run.failed = run.died = true; engine.raids.end(at + 600); return run;
     }

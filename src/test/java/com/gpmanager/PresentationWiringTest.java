@@ -25,7 +25,7 @@ public class PresentationWiringTest
     public void ownerScopeHeldClearsAndResumesTheConcreteSidebar() throws Exception
     {
         GpManagerPlugin plugin = new GpManagerPlugin();
-        SidebarPanel panel = panel(plugin);
+        Sidebar panel = panel(plugin);
         SwingUtilities.invokeAndWait(() -> SidebarPanelProbe.refresh(panel));
         assertNotNull(SidebarPanelProbe.live(panel));
         invoke(plugin, "ownerScopeChanged", new Class<?>[] {String.class}, "held");
@@ -42,14 +42,14 @@ public class PresentationWiringTest
     public void presentationSignalsRefreshWithoutBookingMoney() throws Exception
     {
         GpManagerPlugin plugin = new GpManagerPlugin();
-        SidebarPanel panel = panel(plugin);
+        Sidebar panel = panel(plugin);
         Engine engine = (Engine) get(plugin, "engine");
         engine.ensureSession(1L);
         Session session = engine.session();
         long revision = engine.revision();
         invoke(plugin, "pulse", new Class<?>[0]);
         invoke(plugin, "transactionBooked", new Class<?>[] {Transaction.class, long.class},
-            Tx.of(1L, null, TransactionType.GAIN, Context.GENERIC, "", "Test", true,
+            Tx.of(1L, null, Kind.GAIN, Context.GENERIC, "", "Test", true,
                 Collections.emptyList()), 1L);
         invoke(plugin, "lootObserved", new Class<?>[] {boolean.class, String.class,
             java.util.Collection.class, int.class, long.class}, false, "Test", Collections.emptyList(), 1, 1L);
@@ -76,13 +76,13 @@ public class PresentationWiringTest
             java.util.Collection.class, int.class, long.class}, true, "Test", null, 1, 1L);
     }
 
-    private static SidebarPanel panel(GpManagerPlugin plugin) throws Exception
+    private static Sidebar panel(GpManagerPlugin plugin) throws Exception
     {
         GpManagerConfig config = new GpManagerConfig() {};
         Engine engine = new Engine(deltas -> Collections.emptyList(),
             new TransactionClassifier(), config);
-        SidebarPanel[] panel = new SidebarPanel[1];
-        SwingUtilities.invokeAndWait(() -> panel[0] = new SidebarPanel(engine, config, null, null, null));
+        Sidebar[] panel = new Sidebar[1];
+        SwingUtilities.invokeAndWait(() -> panel[0] = new Sidebar(engine, config, null, null, null));
         set(plugin, "engine", engine);
         set(plugin, "sidebar", panel[0]);
         return panel[0];

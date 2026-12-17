@@ -26,30 +26,30 @@ import static org.junit.Assert.assertTrue;
 public class CommitInterruptionTest
 {
     private static final String PROFILE = "rsprofile.interrupt";
-    private static final TrackingIdentity IDENTITY = new TrackingIdentity(PROFILE, TrackingIdentity.ACCOUNT_HASH_INVALID);
+    private static final Identity IDENTITY = new Identity(PROFILE, -1);
     private static final long NOW = 1_800_000_000_000L;
 
     @Rule
     public TemporaryFolder temporary = new TemporaryFolder();
 
-    private static SavedState named(String name, long revision)
+    private static Save named(String name, long revision)
     {
-        SavedState state = new SavedState(new Session(name, 1_000L, SessionMode.GENERAL), null, Collections.emptyList());
+        Save state = new Save(new Session(name, 1_000L, Mode.GENERAL), null, Collections.emptyList());
         state.setRevision(revision);
         return state;
     }
 
-    private static SessionRepository bound(Path root)
+    private static Repository bound(Path root)
     {
-        SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(root), true);
+        Repository repository = new Repository(new Gson(), FilepathTestSupport.root(root), true);
         repository.bindIdentity(IDENTITY);
         return repository;
     }
 
     /** A repository that fails the first replace whose target file has {@code failingTarget}'s name. */
-    private static SessionRepository failingAt(Path root, String failingTarget)
+    private static Repository failingAt(Path root, String failingTarget)
     {
-        SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(root), true)
+        Repository repository = new Repository(new Gson(), FilepathTestSupport.root(root), true)
         {
             @Override
             void replaceFile(Filepath source, Filepath target) throws IOException
@@ -65,12 +65,12 @@ public class CommitInterruptionTest
         return repository;
     }
 
-    private static String primary(SessionRepository repository) throws IOException
+    private static String primary(Repository repository) throws IOException
     {
         return Files.readString(FilepathTestSupport.path(repository.dataDir().joinSegment("sessions.json")), StandardCharsets.UTF_8);
     }
 
-    private static String activeName(SessionRepository repository)
+    private static String activeName(Repository repository)
     {
         return FixtureReads.currentSession(repository.load()).name();
     }
@@ -81,16 +81,16 @@ public class CommitInterruptionTest
         for (String crashPoint : new String[] {"sessions.backup.json", "sessions.json"})
         {
             Path root = temporary.newFolder().toPath();
-            SessionRepository good = bound(root);
+            Repository good = bound(root);
             assertTrue(PersistenceProbe.save(good, named("Old", 1L)));
             String before = primary(good);
 
-            SessionRepository failing = failingAt(root, crashPoint);
+            Repository failing = failingAt(root, crashPoint);
             failing.load();
             assertFalse(crashPoint, failing.save(new WriteIntent(IDENTITY, failing.generation, 1L, named("New", 2L), null)));
 
             // Old valid state, byte-identical primary; the next load sees exactly that.
-            SessionRepository reload = bound(root);
+            Repository reload = bound(root);
             assertEquals(crashPoint, "Old", activeName(reload));
             assertEquals(crashPoint, before, primary(reload));
             assertEquals(1L, reload.revision);
@@ -109,7 +109,7 @@ public class CommitInterruptionTest
     public void renameFallbackStillCommitsOnlyValidatedFilesAndLeavesNoTemporaries() throws Exception
     {
         Path root = temporary.newFolder().toPath();
-        SessionRepository noAtomic = new SessionRepository(new Gson(), FilepathTestSupport.root(root), true)
+        Repository noAtomic = new Repository(new Gson(), FilepathTestSupport.root(root), true)
         {
             @Override
             void atomicMove(Filepath source, Filepath target) throws IOException
@@ -132,7 +132,7 @@ public class CommitInterruptionTest
     public void aCorruptPrimaryFallsBackToTheCrashCopyAndReportsWhereFrom() throws Exception
     {
         Path root = temporary.newFolder().toPath();
-        SessionRepository repository = bound(root);
+        Repository repository = bound(root);
         assertTrue(PersistenceProbe.save(repository, named("One", 1L)));
         assertTrue(PersistenceProbe.save(repository, named("Two", 2L)));
         assertTrue(PersistenceProbe.save(repository, named("Three", 3L)));
@@ -140,7 +140,7 @@ public class CommitInterruptionTest
         assertEquals("one crash copy, no rotation (owner 2026-09-28)", 0, PersistenceProbe.rotatedBackupCount(repository));
         Files.writeString(dir.resolve("sessions.json"), "{not json", StandardCharsets.UTF_8);
 
-        SessionRepository reload = bound(root);
+        Repository reload = bound(root);
         assertEquals("Two", activeName(reload));
         assertEquals("sessions.backup.json", reload.recovery);
         assertEquals(2L, reload.revision);

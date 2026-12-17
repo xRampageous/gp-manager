@@ -44,10 +44,10 @@ public class TonalzticsAndTomeChargeTest
     {
         Engine engine = engine();
         ChargeOutcomeTest.none(observe(engine, "Your Tonalztics of Ralos has 1,000 charges.", RALOS, 1_000L));
-        ChargeDelta delta = observe(engine, "Your Tonalztics of Ralos has 998 charges.", RALOS, 2_000L);
+        Delta delta = observe(engine, "Your Tonalztics of Ralos has 998 charges.", RALOS, 2_000L);
         assertNotNull(delta);
         assertEquals(-2L, quantityDelta(delta, ItemID.SUNFIRESPLINTER));
-        assertEquals(1, ChargeCheck.ChargedItem.TONALZTICS.units);
+        assertEquals(1, Charges.Charge.TONALZTICS.units);
     }
 
     @Test
@@ -68,12 +68,12 @@ public class TonalzticsAndTomeChargeTest
         };
         intent.armCheck(click(MenuAction.CC_OP, "Charge", item(ItemID.TONALZTICS_OF_RALOS_CHARGED, 0)),
             "charge", "Tonalztics of Ralos");
-        assertEquals(ChargeCheck.ChargedItem.TONALZTICS, engine.events.peek(Inbox.LOAD_TARGET).variant);
+        assertEquals(Charges.Charge.TONALZTICS, engine.events.peek(Inbox.LOAD_TARGET).variant);
         assertEquals(ItemID.SUNFIRESPLINTER, engine.events.item(Inbox.LOAD_TARGET));
 
         engine.markDirty();
         Transaction load = settle(engine, snapshot(ItemID.SUNFIRESPLINTER, 400L), start + 600L);
-        assertEquals("a load is a neutral transfer", TransactionType.TRANSFER, load.type());
+        assertEquals("a load is a neutral transfer", Kind.TRANSFER, load.type());
         assertFalse(load.counts());
         assertEquals(0L, engine.metrics(start + 2_400L).net);
     }
@@ -85,12 +85,12 @@ public class TonalzticsAndTomeChargeTest
         ChargeOutcomeTest.none(observe(engine,
             "Your tome has been charged with Soaked Pages. It currently holds 1,000 charges.",
             "149:5:0:25574:TW", 1_000L));
-        ChargeDelta delta = observe(engine,
+        Delta delta = observe(engine,
             "Your tome has been charged with Soaked Pages. It currently holds 960 charges.",
             "149:5:0:25574:TW", 2_000L);
         assertNotNull(delta);
         assertEquals(-40L, quantityDelta(delta, ItemID.SOAKED_PAGE));
-        assertEquals(20, ChargeCheck.ChargedItem.TOME_OF_WATER.units);
+        assertEquals(20, Charges.Charge.TOME_OF_WATER.units);
     }
 
     @Test
@@ -100,7 +100,7 @@ public class TonalzticsAndTomeChargeTest
         ChargeOutcomeTest.none(observe(engine,
             "Your tome has been charged with Soiled Pages. It currently holds 1,000 charges.",
             "149:5:0:30064:TE", 1_000L));
-        ChargeDelta delta = observe(engine,
+        Delta delta = observe(engine,
             "Your tome has been charged with Soiled Pages. It currently holds 960 charges.",
             "149:5:0:30064:TE", 2_000L);
         assertNotNull(delta);
@@ -117,26 +117,26 @@ public class TonalzticsAndTomeChargeTest
         // The bare Check names no page; the clicked tome names the row and its own pages rebuild
         // the read (owner 2026-10-12).
         ChargeIntake intent = new ChargeIntake(ticking(101), null, CONFIG, engine, null);
-        assertTrue(intent.startCheck(ChargeCheck.ChargedItem.TOME_OF_WATER, "149:5:0:25574:TW", 100, 2));
+        assertTrue(intent.startCheck(Charges.Charge.TOME_OF_WATER, "149:5:0:25574:TW", 100, 2));
         assertTrue(intent.observeCheck("Your tome currently holds 1,000 charges.", start));
 
-        ChargeDelta delta = engine.observeCheck(ChargeCheck.parse(
+        Delta delta = engine.observeCheck(Charges.parse(
             "Your tome has been charged with Soaked Pages. It currently holds 960 charges."),
             "149:5:0:25574:TW", start + 1_000L);
         assertNotNull("the bare line seeded the water tome's own baseline", delta);
         assertEquals(-40L, quantityDelta(delta, ItemID.SOAKED_PAGE));
     }
 
-    private static ChargeDelta observe(Engine engine, String chat, String target, long now)
+    private static Delta observe(Engine engine, String chat, String target, long now)
     {
-        ChargeCheck read = ChargeCheck.parse(chat);
+        Charges read = Charges.parse(chat);
         assertNotNull(chat, read);
         return engine.observeCheck(read, target, now);
     }
 
-    private static long quantityDelta(ChargeDelta delta, int itemId)
+    private static long quantityDelta(Delta delta, int itemId)
     {
-        for (ChargeDelta.ComponentDelta component : delta.getComponentDeltas())
+        for (Delta.ComponentDelta component : delta.getComponentDeltas())
         {
             if (component.getItemId() == itemId) return component.getQuantityDelta();
         }

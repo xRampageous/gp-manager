@@ -14,13 +14,13 @@ public class NormalizedCostOverflowTest {
         var flows = new ArrayList<Flow>();
         for (int index = 0; index < count; index++) {
             flows.add(new Flow(10_000 + index * 2, names[index] + "(4)", -1,
-                    4 * unit, -4 * unit, PriceSource.MANUAL_OVERRIDE));
+                    4 * unit, -4 * unit, Quote.MANUAL_OVERRIDE));
             flows.add(new Flow(10_001 + index * 2, names[index] + "(3)", 1,
-                    3 * unit, 3 * unit, PriceSource.MANUAL_OVERRIDE));
+                    3 * unit, 3 * unit, Quote.MANUAL_OVERRIDE));
         }
         if (reverse) Collections.reverse(flows);
-        var row = Tx.of(1000, TransactionType.CONSUMPTION, Context.GENERIC, "", true, flows);
-        row.setAction(ActionKind.DRINK);
+        var row = Tx.of(1000, Kind.CONSUMPTION, Context.GENERIC, "", true, flows);
+        row.setAction(Verb.DRINK);
         return row;
     }
 
@@ -48,7 +48,7 @@ public class NormalizedCostOverflowTest {
         for (boolean reverse : new boolean[]{false, true}) {
             var row = sips(reverse, 4, UNIT);
             var flows = new ArrayList<>(row.flows());
-            flows.add(new Flow(995, "Coins", 5 * UNIT, 1, 5 * UNIT, PriceSource.FACE_VALUE));
+            flows.add(new Flow(995, "Coins", 5 * UNIT, 1, 5 * UNIT, Quote.FACE_VALUE));
             row.replaceFlows(flows);
             agree(row, 5 * UNIT, 4 * UNIT);
         }
@@ -58,7 +58,7 @@ public class NormalizedCostOverflowTest {
         agree(sips(false, 4, 2 * UNIT), 0, 8 * UNIT);
         var row = sips(false, 4, 2 * UNIT);
         var flows = new ArrayList<>(row.flows());
-        flows.add(new Flow(554, "Fire rune", -1, 2 * UNIT, -2 * UNIT, PriceSource.MANUAL_OVERRIDE));
+        flows.add(new Flow(554, "Fire rune", -1, 2 * UNIT, -2 * UNIT, Quote.MANUAL_OVERRIDE));
         row.replaceFlows(flows);
         agree(row, 0, Long.MAX_VALUE);
     }
@@ -80,7 +80,7 @@ public class NormalizedCostOverflowTest {
         transfer.applyCorrection(Correction.TRANSFER, "Move");
         assertEquals(0, Accounting.transaction(transfer).net());
         var row = sips(false, 1, UNIT);
-        row.flows().get(1).priceSource = PriceSource.GRAND_EXCHANGE;
+        row.flows().get(1).priceSource = Quote.GRAND_EXCHANGE;
         row.replaceFlows(row.flows());
         assertTrue(Accounting.consumePairs(row).isEmpty());
         assertEquals(3 * UNIT, Accounting.transaction(row).income);

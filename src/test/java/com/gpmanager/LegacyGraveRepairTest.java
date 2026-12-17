@@ -65,7 +65,7 @@ public class LegacyGraveRepairTest
         var session = engine.session();
         var loot = loot(T0 + 1_000L, WHIP, "Abyssal whip", VALUE);
         session.addTransaction(loot, 2_000, false);
-        session.addTransaction(Tx.of(T0 + 5_000L, TransactionType.PK_DEATH_LOSS,
+        session.addTransaction(Tx.of(T0 + 5_000L, Kind.PK_DEATH_LOSS,
                 Context.PK_DEATH, "Death: PvP", true,
                 List.of(new Flow(WHIP, "Abyssal whip", -1, VALUE, -VALUE))), 2_000, false);
         assertEquals("loot and its later PK loss offset each other", 0,
@@ -94,7 +94,7 @@ public class LegacyGraveRepairTest
         session.addTransaction(raid, 2_000, false);
         session.addTransaction(pk, 2_000, false);
         session.addTransaction(chest, 2_000, false);
-        session.addTransaction(Tx.of(T0 + 4_000L, TransactionType.TRANSFER, Context.GENERIC,
+        session.addTransaction(Tx.of(T0 + 4_000L, Kind.TRANSFER, Context.GENERIC,
                 GameData.msg("deathItems"), false,
                 List.of(new Flow(TWISTED_BOW, "Twisted bow", -1, 1_000_000L, -1_000_000L),
                         new Flow(AVA, "Ava's accumulator", -1, 12L, -12L),
@@ -135,7 +135,7 @@ public class LegacyGraveRepairTest
         assertEquals(-500_000L, engine.metrics(T0 + 3_000L).net);
         assertEquals("the observed fee stays one counted row", 1,
                 engine.session().transactions().stream()
-                        .filter(row -> "Death reclaim".equals(row.activityName()) && row.type() == TransactionType.CONSUMPTION)
+                        .filter(row -> "Death reclaim".equals(row.activityName()) && row.type() == Kind.CONSUMPTION)
                         .count());
     }
 
@@ -207,7 +207,7 @@ public class LegacyGraveRepairTest
 
     private static Transaction loot(long at, int item, String name, long value)
     {
-        var row = Tx.of(at, TransactionType.LOOT, Context.LOOT, name, true,
+        var row = Tx.of(at, Kind.LOOT, Context.LOOT, name, true,
                 List.of(new Flow(item, name, 1, value, value)));
         row.confidence = Confidence.CONFIRMED;
         return row;
@@ -215,7 +215,7 @@ public class LegacyGraveRepairTest
 
     private static Transaction pkLoot(long at, int item, String name, long value)
     {
-        var row = Tx.of(at, TransactionType.PK_LOOT, Context.PK_LOOT, name, true,
+        var row = Tx.of(at, Kind.PK_LOOT, Context.PK_LOOT, name, true,
                 List.of(new Flow(item, name, 1, value, value)));
         row.confidence = Confidence.CONFIRMED;
         return row;
@@ -223,20 +223,20 @@ public class LegacyGraveRepairTest
 
     private static Transaction gain(long at, int item, String name, long value)
     {
-        return Tx.of(at, TransactionType.GAIN, Context.GENERIC, "Loot", true,
+        return Tx.of(at, Kind.GAIN, Context.GENERIC, "Loot", true,
                 List.of(new Flow(item, name, 1, value, value)));
     }
 
     private static Transaction grave(long at, int item, String name, long value)
     {
-        return Tx.of(at, TransactionType.TRANSFER, Context.GENERIC, GameData.msg("deathItems"),
+        return Tx.of(at, Kind.TRANSFER, Context.GENERIC, GameData.msg("deathItems"),
                 false, List.of(new Flow(item, name, -1, value, -value)));
     }
 
     private static Transaction recovery(long at, int item, String name, long value)
     {
-        return Tx.of(at, TransactionType.TRANSFER, Context.GENERIC,
-                GameData.msg("deathReclaimItems"), false,
+        return Tx.of(at, Kind.TRANSFER, Context.GENERIC,
+                GameData.msg("reclaimItems"), false,
                 List.of(new Flow(item, name, 1, value, value)));
     }
 }

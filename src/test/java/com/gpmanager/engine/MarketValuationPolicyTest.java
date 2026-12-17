@@ -43,13 +43,13 @@ public class MarketValuationPolicyTest
     {
         Seam seam = new Seam();
         seam.quote = 184;
-        Valuation service = service(new GpManagerConfig() {}, seam, NORMAL);
+        Prices service = service(new GpManagerConfig() {}, seam, NORMAL);
 
         Flow flow = service.value(Collections.singletonMap(560, 200L), T0 + 5L).get(0);
 
         assertEquals(184, flow.unitPrice);
         assertEquals(36_800L, flow.value);
-        assertEquals(PriceSource.GRAND_EXCHANGE, flow.source());
+        assertEquals(Quote.GRAND_EXCHANGE, flow.source());
         assertEquals("RuneLite market", flow.source().toString());
         assertEquals("the explicit active route is requested", Collections.singletonList(true),
             seam.activeFlags);
@@ -63,7 +63,7 @@ public class MarketValuationPolicyTest
     {
         Seam seam = new Seam();
         seam.quote = 100;
-        Valuation service = service(new GpManagerConfig() {}, seam, NORMAL);
+        Prices service = service(new GpManagerConfig() {}, seam, NORMAL);
 
         Flow first = service.value(Collections.singletonMap(560, 2L), T0).get(0);
         seam.quote = 190;
@@ -81,12 +81,12 @@ public class MarketValuationPolicyTest
         Seam seam = new Seam();
         seam.failIfAsked = true;
         GpManagerConfig config = override("560=150");
-        Valuation service = service(config, seam, NORMAL);
+        Prices service = service(config, seam, NORMAL);
 
         Flow flow = service.value(Collections.singletonMap(560, 2L), T0).get(0);
 
         assertEquals(300L, flow.value);
-        assertEquals(PriceSource.MANUAL_OVERRIDE, flow.source());
+        assertEquals(Quote.MANUAL_OVERRIDE, flow.source());
         assertTrue("manual override never queries the automatic market", seam.asked.isEmpty());
     }
 
@@ -95,16 +95,16 @@ public class MarketValuationPolicyTest
     {
         Seam seam = new Seam();
         seam.failIfAsked = true;
-        Valuation service = service(new GpManagerConfig() {}, seam, UNSUPPORTED_SPECIAL);
+        Prices service = service(new GpManagerConfig() {}, seam, UNSUPPORTED_SPECIAL);
 
         Flow coins = service.value(Collections.singletonMap(ItemID.COINS, 7L)).get(0);
         Flow platinum = service.value(Collections.singletonMap(ItemID.PLATINUM, 2L)).get(0);
 
         assertEquals(1, coins.unitPrice);
-        assertEquals(PriceSource.FACE_VALUE, coins.source());
+        assertEquals(Quote.FACE_VALUE, coins.source());
         assertEquals(7L, coins.value);
         assertEquals(1_000, platinum.unitPrice);
-        assertEquals(PriceSource.FACE_VALUE, platinum.source());
+        assertEquals(Quote.FACE_VALUE, platinum.source());
         assertEquals(2_000L, platinum.value);
         assertTrue("face value is deterministic and never a market observation", seam.asked.isEmpty());
     }
@@ -114,25 +114,25 @@ public class MarketValuationPolicyTest
     {
         Seam seam = new Seam();
         seam.failIfAsked = true;
-        Valuation service = service(new GpManagerConfig() {}, seam, NORMAL);
+        Prices service = service(new GpManagerConfig() {}, seam, NORMAL);
 
         Flow flow = service.value(Collections.singletonMap(ItemID.KONAR_KEY, 1L), T0).get(0);
 
-        assertEquals(PriceSource.DEFERRED_CLAIM, flow.source());
+        assertEquals(Quote.DEFERRED_CLAIM, flow.source());
         assertEquals(0L, flow.value);
     }
 
     @Test
     public void unsupportedFnStaysUnpricedDespiteAnAvailableQuote()
     {
-        Valuation service = new Valuation(new GpManagerConfig() {}, id -> null,
+        Prices service = new Prices(new GpManagerConfig() {}, id -> null,
             (id, active) -> 5_000, id -> id == 21_341, NORMAL);
 
         Flow minerals = service.value(Collections.singletonMap(21_341, 1L)).get(0);
         Flow ordinary = service.value(Collections.singletonMap(560, 1L)).get(0);
 
         assertEquals("a convenience mapping is not economic evidence",
-            PriceSource.UNPRICED, minerals.source());
+            Quote.UNPRICED, minerals.source());
         assertEquals(0L, minerals.value);
         assertEquals(5_000, ordinary.unitPrice);
     }
@@ -142,12 +142,12 @@ public class MarketValuationPolicyTest
     {
         Seam seam = new Seam();
         seam.quote = 0;
-        Valuation service = service(new GpManagerConfig() {}, seam, NORMAL);
-        assertEquals(PriceSource.UNPRICED,
+        Prices service = service(new GpManagerConfig() {}, seam, NORMAL);
+        assertEquals(Quote.UNPRICED,
             service.value(Collections.singletonMap(560, 1L)).get(0).source());
 
         seam.quote = -5;
-        assertEquals(PriceSource.UNPRICED,
+        assertEquals(Quote.UNPRICED,
             service.value(Collections.singletonMap(560, 1L)).get(0).source());
     }
 
@@ -156,23 +156,23 @@ public class MarketValuationPolicyTest
     {
         Seam seam = new Seam();
         seam.quote = 2_000L;
-        Valuation service = service(new GpManagerConfig() {}, seam, Valuation.Economy.HARDCORE);
+        Prices service = service(new GpManagerConfig() {}, seam, Prices.Economy.HARDCORE);
         service.learned.put(560, 2_500L);
         assertEquals("the wiki quote wins over a learned fill on Hardcore (owner 2026-12-10)",
             2_000L, service.value(Collections.singletonMap(560, 1L), T0).get(0).unitPrice);
         seam.quote = 0;
         assertEquals("the learned fill is the fallback when the wiki quote is zero",
             2_500L, service.value(Collections.singletonMap(560, 1L), T0).get(0).unitPrice);
-        Valuation normal = service(new GpManagerConfig() {}, seam, NORMAL);
+        Prices normal = service(new GpManagerConfig() {}, seam, NORMAL);
         normal.learned.put(560, 2_500L);
         assertEquals("main worlds never consult a learned price",
-            PriceSource.UNPRICED, normal.value(Collections.singletonMap(560, 1L), T0).get(0).source());
+            Quote.UNPRICED, normal.value(Collections.singletonMap(560, 1L), T0).get(0).source());
         Seam blocked = new Seam();
         blocked.quote = 2_000L;
-        Valuation unknown = service(new GpManagerConfig() {}, blocked, Valuation.Economy.UNKNOWN);
+        Prices unknown = service(new GpManagerConfig() {}, blocked, Prices.Economy.UNKNOWN);
         unknown.learned.put(560, 2_500L);
         assertEquals("unknown worlds never reach the quote route or a learned price",
-            PriceSource.UNPRICED, unknown.value(Collections.singletonMap(560, 1L), T0).get(0).source());
+            Quote.UNPRICED, unknown.value(Collections.singletonMap(560, 1L), T0).get(0).source());
         assertTrue(blocked.asked.isEmpty());
     }
 
@@ -183,9 +183,9 @@ public class MarketValuationPolicyTest
         // Obligator was about 3.27B when this was written.
         Seam seam = new Seam();
         seam.quote = 3_274_989_430L;
-        Valuation service = service(new GpManagerConfig() {}, seam, NORMAL);
+        Prices service = service(new GpManagerConfig() {}, seam, NORMAL);
         Flow flow = service.value(Collections.singletonMap(ItemID.OBLIGATOR_UNCHARGED, 1L), T0 + 5L).get(0);
-        assertEquals(PriceSource.GRAND_EXCHANGE, flow.source());
+        assertEquals(Quote.GRAND_EXCHANGE, flow.source());
         assertEquals(3_274_989_430L, flow.unitPrice);
         assertEquals(3_274_989_430L, flow.value);
         assertEquals("never clamped, never Review", 6_549_978_860L,
@@ -226,11 +226,11 @@ public class MarketValuationPolicyTest
     {
         Seam seam = new Seam();
         seam.quote = 100;
-        Valuation service = service(new GpManagerConfig() {}, seam, NORMAL);
+        Prices service = service(new GpManagerConfig() {}, seam, NORMAL);
 
         Flow component = service.valueComponent(12934, -4L, T0 + 9L);
 
-        assertEquals(PriceSource.GRAND_EXCHANGE, component.source());
+        assertEquals(Quote.GRAND_EXCHANGE, component.source());
         assertEquals(-400L, component.value);
         assertEquals("charge components also request the explicit active route",
             Collections.singletonList(true), seam.activeFlags);
@@ -243,11 +243,11 @@ public class MarketValuationPolicyTest
     {
         Seam seam = new Seam();
         seam.failIfAsked = true;
-        Valuation service = service(override("12934=250"), seam, NORMAL);
+        Prices service = service(override("12934=250"), seam, NORMAL);
 
         Flow component = service.valueComponent(12934, -4L, T0);
 
-        assertEquals(PriceSource.MANUAL_OVERRIDE, component.source());
+        assertEquals(Quote.MANUAL_OVERRIDE, component.source());
         assertEquals(-1_000L, component.value);
         assertTrue(seam.asked.isEmpty());
     }
@@ -290,14 +290,14 @@ public class MarketValuationPolicyTest
                 deltas -> Collections.<Flow>emptyList(), new TransactionClassifier(), config());
             engine.ensureSession(T0);
             assertNull(family[2], observe(engine, family[0], T0));
-            ChargeDelta delta = observe(engine, family[1], T0 + 600L);
+            Delta delta = observe(engine, family[1], T0 + 600L);
             assertNotNull(family[2], delta);
 
             Seam seam = new Seam();
             seam.quote = 100;
-            Valuation service = service(new GpManagerConfig() {}, seam, NORMAL);
+            Prices service = service(new GpManagerConfig() {}, seam, NORMAL);
             List<Flow> losses = new ArrayList<>();
-            for (ChargeDelta.ComponentDelta component : delta.getComponentDeltas())
+            for (Delta.ComponentDelta component : delta.getComponentDeltas())
             {
                 int id = component.getItemId();
                 Flow valued = service.valueComponent(id, component.getQuantityDelta(), T0 + 600L);
@@ -312,7 +312,7 @@ public class MarketValuationPolicyTest
                 losses.add(new Flow(id, "Item " + id, component.getQuantityDelta(), unit, value,
                     valued.source(), T0 + 600L));
                 assertFalse(family[2] + " component " + id + " must not be mapping-blocked",
-                    Valuation.hasUnsupportedMapping(
+                    Prices.hasUnsupportedMapping(
                         net.runelite.client.game.ItemMapping.map(id)));
             }
 
@@ -414,11 +414,11 @@ public class MarketValuationPolicyTest
         Transaction fee = engine.bookDeathFee(1_000L, "Grave fee", T0 + 1L);
 
         assertNotNull(fee);
-        assertEquals(TransactionType.CONSUMPTION, fee.type());
+        assertEquals(Kind.CONSUMPTION, fee.type());
         assertTrue(fee.counts());
         Flow flow = fee.flows().get(0);
         assertEquals(ItemID.COINS, flow.item);
-        assertEquals(PriceSource.FACE_VALUE, flow.source());
+        assertEquals(Quote.FACE_VALUE, flow.source());
         assertEquals(-1_000L, flow.value);
         assertEquals(-1_000L, engine.metrics(T0 + 1L).net);
     }
@@ -438,20 +438,20 @@ public class MarketValuationPolicyTest
     {
         Seam seam = new Seam();
         seam.quote = 190;
-        Valuation service = service(new GpManagerConfig() {}, seam, NORMAL);
+        Prices service = service(new GpManagerConfig() {}, seam, NORMAL);
         Engine engine = new Engine(service, new TransactionClassifier(), config());
         engine.ensureSession(T0);
         Session session = engine.session();
 
         // An older receipt frozen under the previous explicit route: unit 184, no capture time.
-        session.addTransaction(new Transaction(T0 + 1L, TransactionType.GAIN,
+        session.addTransaction(new Transaction(T0 + 1L, Kind.GAIN,
             Context.GENERIC, "", "Old drop", true,
             Collections.singletonList(new Flow(560, "Death rune", 200L, 184, 36_800L,
-                PriceSource.GRAND_EXCHANGE)),
+                Quote.GRAND_EXCHANGE)),
             Confidence.CONFIRMED, "", null), 100, false);
         // A new receipt booked under the unified policy.
         Flow newFlow = service.value(Collections.singletonMap(560, 200L), T0 + 2L).get(0);
-        session.addTransaction(new Transaction(T0 + 2L, TransactionType.GAIN,
+        session.addTransaction(new Transaction(T0 + 2L, Kind.GAIN,
             Context.GENERIC, "", "New drop", true, Collections.singletonList(newFlow),
             Confidence.CONFIRMED, "", null), 100, false);
 
@@ -464,13 +464,13 @@ public class MarketValuationPolicyTest
     @Test
     public void schemaIs107AndNoWikiPriceSourceWasAdded()
     {
-        assertEquals(110, SavedState.CURRENT_SCHEMA_VERSION);
-        for (PriceSource source : PriceSource.values())
+        assertEquals(110, Save.CURRENT_SCHEMA_VERSION);
+        for (Quote source : Quote.values())
         {
             assertFalse("no new active/wiki enum constant: " + source,
                 source.name().contains("WIKI"));
         }
-        assertEquals("RuneLite market", PriceSource.GRAND_EXCHANGE.toString());
+        assertEquals("RuneLite market", Quote.GRAND_EXCHANGE.toString());
     }
 
     // ── fixtures ───────────────────────────────────────────────────────────────────────────────
@@ -483,10 +483,10 @@ public class MarketValuationPolicyTest
         boolean failIfAsked;
     }
 
-    private static Valuation service(GpManagerConfig config, Seam seam,
-        Valuation.Economy state)
+    private static Prices service(GpManagerConfig config, Seam seam,
+        Prices.Economy state)
     {
-        return new Valuation(config, id -> null, (id, active) ->
+        return new Prices(config, id -> null, (id, active) ->
         {
             if (seam.failIfAsked)
             {
@@ -520,11 +520,11 @@ public class MarketValuationPolicyTest
         };
     }
 
-    private static ChargeDelta observe(Engine engine, String chat, long now)
+    private static Delta observe(Engine engine, String chat, long now)
     {
-        ChargeCheck read = ChargeCheck.parse(chat);
+        Charges read = Charges.parse(chat);
         assertNotNull(chat, read);
-        ChargeDelta delta = engine.observeCheck(read, "149:5:0:22323:X", now);
+        Delta delta = engine.observeCheck(read, "149:5:0:22323:X", now);
         return delta == null || delta.getComponentDeltas().isEmpty() ? null : delta;
     }
 
@@ -558,11 +558,11 @@ public class MarketValuationPolicyTest
     private static final class Market
     {
         final Engine engine;
-        final OfferSlots ledger = new OfferSlots();
+        final Slots ledger = new Slots();
         long now = T0;
         Map<Integer, Long> inventory = new HashMap<>();
 
-        Market(Valuation service)
+        Market(Prices service)
         {
             engine = new Engine(service, new TransactionClassifier(), config());
             engine.startCustom("Trading", now);
@@ -574,8 +574,8 @@ public class MarketValuationPolicyTest
             int price, int spent)
         {
             now += 600L;
-            OfferSlots.Transition transition = ledger.observe(
-                new OfferSlots.Slot(slot, state, item, total, traded, price, spent)).orElse(null);
+            Slots.Transition transition = ledger.observe(
+                new Slots.Slot(slot, state, item, total, traded, price, spent)).orElse(null);
             if (transition != null)
             {
                 engine.noteGeOffer(transition,
@@ -597,10 +597,10 @@ public class MarketValuationPolicyTest
         }
     }
 
-    private static final Valuation.Economy NORMAL =
-        Valuation.Economy.NORMAL;
-    private static final Valuation.Economy UNSUPPORTED_SPECIAL =
-        Valuation.Economy.UNSUPPORTED_SPECIAL;
+    private static final Prices.Economy NORMAL =
+        Prices.Economy.NORMAL;
+    private static final Prices.Economy UNSUPPORTED_SPECIAL =
+        Prices.Economy.UNSUPPORTED_SPECIAL;
 
     private static String read(String relative)
     {

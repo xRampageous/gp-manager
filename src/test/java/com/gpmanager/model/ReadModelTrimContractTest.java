@@ -31,14 +31,14 @@ public class ReadModelTrimContractTest {
 
     @Test public void capturedReceiptMappingRetainsMoneyReviewCountAndDetachedFlows() {
         var engine = PreEpochReceiptRestoreTest.engine();
-        var gain = Tx.of(1_700_000_000_001L, TransactionType.GAIN, Context.GENERIC, "", true,
-                List.of(new Flow(1203, "Iron dagger", 1, 100, 100, PriceSource.GRAND_EXCHANGE)));
+        var gain = Tx.of(1_700_000_000_001L, Kind.GAIN, Context.GENERIC, "", true,
+                List.of(new Flow(1203, "Iron dagger", 1, 100, 100, Quote.GRAND_EXCHANGE)));
         engine.session().addTransaction(gain, 2000, false);
-        var review = new Transaction(1_700_000_000_002L, TransactionType.UNCERTAIN, Context.GENERIC, "", "Audit", false,
-                List.of(new Flow(882, "Bronze arrow", 1, 200, 200, PriceSource.MANUAL_OVERRIDE)),
+        var review = new Transaction(1_700_000_000_002L, Kind.UNCERTAIN, Context.GENERIC, "", "Audit", false,
+                List.of(new Flow(882, "Bronze arrow", 1, 200, 200, Quote.MANUAL_OVERRIDE)),
                 Confidence.UNCERTAIN, "Audit", null);
         engine.session().addTransaction(review, 2000, false);
-        var facts = new MoneySnapshot.SessionFacts(engine.session());
+        var facts = new Money.Facts(engine.session(), null);
         assertEquals(100, facts.money.net);
         assertEquals(1, facts.review);
         assertEquals(gain.id(), facts.transactions.get(0).id());

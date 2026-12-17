@@ -38,11 +38,11 @@ public final class LedgerDetailProbe {
 
     public static List<Card> cards(Semantics.Group group) {
         var result = new ArrayList<Card>();
-        for (var card : LedgerData.receiptCards(group)) result.add(card(card));
+        for (var card : Ledger.receiptCards(group)) result.add(card(card));
         return result;
     }
 
-    public static Card card(LedgerData.ReceiptCard card) {
+    public static Card card(Ledger.ReceiptCard card) {
         var resources = new ArrayList<Resource>();
         for (var total : card.orderedResources()) resources.add(resource(total));
         return new Card(card.head.transaction, card.at, card.value(), card.known(),
@@ -51,11 +51,11 @@ public final class LedgerDetailProbe {
 
     public static List<Resource> itemTotals(Semantics.Group group) {
         var result = new ArrayList<Resource>();
-        for (var total : LedgerData.itemTotals(group)) result.add(resource(total));
+        for (var total : Ledger.itemTotals(group)) result.add(resource(total));
         return result;
     }
 
-    private static Resource resource(LedgerData.ReceiptTotal total) {
+    private static Resource resource(Ledger.ReceiptTotal total) {
         return new Resource(total.head.item, total.head.name, total.head.uses, total.quantity,
                 total.value(), total.known(), total.incomplete);
     }

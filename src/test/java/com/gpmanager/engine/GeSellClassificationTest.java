@@ -46,7 +46,7 @@ public class GeSellClassificationTest
         }
         engine.setBaseline(new Snapshot(inventory));
 
-        OfferSlots ledger = new OfferSlots();
+        Slots ledger = new Slots();
         for (int i = 0; i < RUNES.length; i++)
         {
             int rune = RUNES[i];
@@ -55,11 +55,11 @@ public class GeSellClassificationTest
             Transaction sale = settleStable(engine, inventory, now);
             assertNotNull("sale settles: " + name(rune), sale);
             assertEquals("a proven GE sale placement is ownership-neutral custody: " + name(rune),
-                TransactionType.TRANSFER, sale.type());
+                Kind.TRANSFER, sale.type());
             assertEquals(Context.TRANSFER, sale.context());
             assertFalse("custody is never counted money", sale.counts());
             assertNotEquals("a sold rune is never stamped as a cast: " + name(rune),
-                ActionKind.CAST, sale.action());
+                Verb.CAST, sale.action());
             assertEquals("the observed sold value is untouched: " + name(rune),
                 -200L, sale.flows().get(0).value);
             now += 10_000L;
@@ -68,7 +68,7 @@ public class GeSellClassificationTest
             0L, engine.metrics(now).net);
         assertEquals("no placement fell through to CAST", 0,
             engine.session().transactions().stream()
-                .filter(t -> t != null && ActionKind.CAST == t.action()).count());
+                .filter(t -> t != null && Verb.CAST == t.action()).count());
     }
 
     @Test
@@ -80,7 +80,7 @@ public class GeSellClassificationTest
         Map<Integer, Long> inventory = inventory(ItemID.COINS, 100_000L, ItemID.NATURERUNE, 5L, ItemID.FIRERUNE, 5L);
         engine.setBaseline(new Snapshot(inventory));
 
-        OfferSlots ledger = new OfferSlots();
+        Slots ledger = new Slots();
         noteGe(engine, ledger, 0, SELLING, ItemID.NATURERUNE, 5, 0, 200, 0, now);
         noteGe(engine, ledger, 1, SELLING, ItemID.FIRERUNE, 5, 0, 100, 0, now);
         inventory.put(ItemID.NATURERUNE, 4L);
@@ -88,7 +88,7 @@ public class GeSellClassificationTest
 
         Transaction sale = settleStable(engine, inventory, now);
         assertNotNull(sale);
-        assertEquals(TransactionType.TRANSFER, sale.type());
+        assertEquals(Kind.TRANSFER, sale.type());
         assertFalse(sale.counts());
         assertEquals(1, engine.session().transactions().size());
         assertTrue(sale.flows().size() >= 2);
@@ -111,14 +111,14 @@ public class GeSellClassificationTest
         engine.markDirty();
         engine.processIfDirty(snapshot, now, null);
 
-        OfferSlots ledger = new OfferSlots();
+        Slots ledger = new Slots();
         noteGe(engine, ledger, 0, SELLING, ItemID.NATURERUNE, 5, 0, 200, 0, now + 100L);
 
         Transaction settled = engine.processIfDirty(snapshot, now + 600L, null);
         Transaction finalSettle = engine.processIfDirty(snapshot, now + 1_200L, null);
         Transaction sale = finalSettle == null ? settled : finalSettle;
         assertNotNull(sale);
-        assertEquals(TransactionType.TRANSFER, sale.type());
+        assertEquals(Kind.TRANSFER, sale.type());
         assertEquals(Context.TRANSFER, sale.context());
         assertFalse(sale.counts());
     }
@@ -132,12 +132,12 @@ public class GeSellClassificationTest
         Map<Integer, Long> inventory = inventory(ItemID.COINS, 100_000L, ItemID.NATURERUNE, 5L);
         engine.setBaseline(new Snapshot(inventory));
 
-        OfferSlots ledger = new OfferSlots();
+        Slots ledger = new Slots();
         noteGe(engine, ledger, 0, SELLING, ItemID.NATURERUNE, 5, 0, 200, 0, now);
         inventory.put(ItemID.NATURERUNE, 4L);
         Transaction sale = settleStable(engine, inventory, now);
         assertNotNull(sale);
-        assertEquals("the placement principal is custody", TransactionType.TRANSFER, sale.type());
+        assertEquals("the placement principal is custody", Kind.TRANSFER, sale.type());
         assertFalse(sale.counts());
 
         // A later unrelated same-item loss inside the placement window must not reuse the
@@ -146,7 +146,7 @@ public class GeSellClassificationTest
         Transaction later = settleStable(engine, inventory, now + 5_000L);
         assertNotNull(later);
         assertEquals("a spent placement never owns a later unrelated loss",
-            TransactionType.CONSUMPTION, later.type());
+            Kind.CONSUMPTION, later.type());
     }
 
     @Test
@@ -158,14 +158,14 @@ public class GeSellClassificationTest
         Map<Integer, Long> inventory = inventory(ItemID.COINS, 100_000L, ItemID.NATURERUNE, 5L);
         engine.setBaseline(new Snapshot(inventory));
 
-        OfferSlots ledger = new OfferSlots();
+        Slots ledger = new Slots();
         noteGe(engine, ledger, 0, SELLING, ItemID.NATURERUNE, 5, 0, 200, 0, now);
-        engine.noteConsume(ItemID.NATURERUNE, 18, false, ActionKind.CAST, null);
+        engine.noteConsume(ItemID.NATURERUNE, 18, false, Verb.CAST, null);
         inventory.put(ItemID.NATURERUNE, 4L);
 
         Transaction cast = settleStable(engine, inventory, now);
         assertNotNull(cast);
-        assertEquals(TransactionType.CONSUMPTION, cast.type());
+        assertEquals(Kind.CONSUMPTION, cast.type());
         assertEquals("Cast", Semantics.verbOf(cast));
     }
 
@@ -178,7 +178,7 @@ public class GeSellClassificationTest
         Map<Integer, Long> inventory = inventory(ItemID.COINS, 100_000L, ItemID.NATURERUNE, 5L);
         engine.setBaseline(new Snapshot(inventory));
 
-        OfferSlots ledger = new OfferSlots();
+        Slots ledger = new Slots();
         noteGe(engine, ledger, 0, SELLING, ItemID.NATURERUNE, 5, 0, 200, 0, now);
         inventory.put(ItemID.NATURERUNE, 4L);
         Transaction sale = settleStable(engine, inventory, now);
@@ -186,11 +186,11 @@ public class GeSellClassificationTest
         assertEquals("a sold rune placement is ownership-neutral custody, never a cost",
             CostKind.NONE, CostKind.of(sale, sale.flows().get(0)));
 
-        engine.noteConsume(ItemID.NATURERUNE, 18, false, ActionKind.CAST, null);
+        engine.noteConsume(ItemID.NATURERUNE, 18, false, Verb.CAST, null);
         inventory.put(ItemID.NATURERUNE, 3L);
         Transaction cast = settleStable(engine, inventory, now + 10_000L);
         assertNotNull(cast);
-        assertEquals(TransactionType.CONSUMPTION, cast.type());
+        assertEquals(Kind.CONSUMPTION, cast.type());
         assertEquals("a genuine cast stays a supply cost",
             CostKind.SUPPLIES, CostKind.of(cast, cast.flows().get(0)));
         assertEquals("only the cast remains counted", -200L, engine.metrics(now + 10_000L).net);
@@ -209,21 +209,21 @@ public class GeSellClassificationTest
         inventory.put(ItemID.NATURERUNE, 4L);
         Transaction settled = settleStable(engine, inventory, now);
         assertNotNull(settled);
-        assertEquals(TransactionType.CONSUMPTION, settled.type());
+        assertEquals(Kind.CONSUMPTION, settled.type());
         assertEquals(1, engine.session().transactions().size());
 
         // Evidence arriving afterwards must not rewrite the booked row (no retroactive
         // reconciliation), and a later cast must still be a cast.
-        OfferSlots ledger = new OfferSlots();
+        Slots ledger = new Slots();
         noteGe(engine, ledger, 0, SELLING, ItemID.NATURERUNE, 5, 0, 200, 0, now + 1_000L);
         assertEquals(1, engine.session().transactions().size());
-        assertEquals(TransactionType.CONSUMPTION, engine.session().transactions().get(0).type());
+        assertEquals(Kind.CONSUMPTION, engine.session().transactions().get(0).type());
 
-        engine.noteConsume(ItemID.NATURERUNE, 18, false, ActionKind.CAST, null);
+        engine.noteConsume(ItemID.NATURERUNE, 18, false, Verb.CAST, null);
         inventory.put(ItemID.NATURERUNE, 3L);
         Transaction cast = settleStable(engine, inventory, now + 10_000L);
         assertNotNull(cast);
-        assertEquals(TransactionType.CONSUMPTION, cast.type());
+        assertEquals(Kind.CONSUMPTION, cast.type());
         assertEquals("Cast", Semantics.verbOf(cast));
     }
 
@@ -237,10 +237,10 @@ public class GeSellClassificationTest
         engine.setBaseline(new Snapshot(inventory));
 
         int spellbookGroup = net.runelite.api.gameval.InterfaceID.MAGIC_SPELLBOOK;
-        ActionLabel iceBurst = ActionLabel.fromSpellMenu("Cast",
+        Label iceBurst = Label.fromSpellMenu("Cast",
             spellbookGroup << 16 | 14, spellbookGroup, "<col=ff9040>Ice Burst</col>", "Cast");
         assertNotNull(iceBurst);
-        engine.noteConsume(ItemID.NATURERUNE, 18, false, ActionKind.CAST, iceBurst);
+        engine.noteConsume(ItemID.NATURERUNE, 18, false, Verb.CAST, iceBurst);
         inventory.put(ItemID.NATURERUNE, 4L);
         Transaction cast = settleStable(engine, inventory, now);
         assertNotNull(cast);
@@ -263,11 +263,11 @@ public class GeSellClassificationTest
         Map<Integer, Long> inventory = inventory(ItemID.COINS, 100_000L, dragonBones, 5L);
         engine.setBaseline(new Snapshot(inventory));
 
-        engine.noteConsume(dragonBones, 18, false, ActionKind.BURY, null);
+        engine.noteConsume(dragonBones, 18, false, Verb.BURY, null);
         // A spellbook Cast click can resolve no item id. The open intent must keep the
         // resolved item's proven verb; the exact spell name is a hint, not a re-verb.
-        engine.noteConsume(-1, 18, false, ActionKind.CAST,
-            ActionLabel.of("Ice Burst"));
+        engine.noteConsume(-1, 18, false, Verb.CAST,
+            Label.of("Ice Burst"));
         inventory.put(dragonBones, 4L);
         Transaction buried = settleStable(engine, inventory, now);
         assertNotNull(buried);
@@ -288,21 +288,21 @@ public class GeSellClassificationTest
         Map<Integer, Long> inventory = inventory(ItemID.COINS, 100_000L, ItemID.NATURERUNE, 5L);
         engine.setBaseline(new Snapshot(inventory));
 
-        OfferSlots ledger = new OfferSlots();
+        Slots ledger = new Slots();
         noteGe(engine, ledger, 0, SELLING, ItemID.NATURERUNE, 5, 0, 200, 0, now);
         engine.markContext(Context.TRANSFER, 6, "Bank container transfer");
         inventory.put(ItemID.NATURERUNE, 4L);
 
         Transaction deposit = settleStable(engine, inventory, now);
         assertNotNull(deposit);
-        assertEquals("hard transfer evidence keeps its own delta", TransactionType.TRANSFER, deposit.type());
+        assertEquals("hard transfer evidence keeps its own delta", Kind.TRANSFER, deposit.type());
     }
 
     // ---- helpers ----------------------------------------------------------------------------
 
     private static void noteGe(
         Engine engine,
-        OfferSlots ledger,
+        Slots ledger,
         int slot,
         GrandExchangeOfferState state,
         int itemId,
@@ -312,8 +312,8 @@ public class GeSellClassificationTest
         int spent,
         long at)
     {
-        OfferSlots.Transition transition = ledger.observe(
-            new OfferSlots.Slot(slot, state, itemId, totalQuantity, quantityTraded, price, spent))
+        Slots.Transition transition = ledger.observe(
+            new Slots.Slot(slot, state, itemId, totalQuantity, quantityTraded, price, spent))
             .orElse(null);
         if (transition != null)
         {
@@ -400,7 +400,7 @@ public class GeSellClassificationTest
             {
                 int id = delta.getKey();
                 flows.add(new Flow(id, name(id), delta.getValue(), price(id), delta.getValue() * price(id),
-                    id == ItemID.COINS ? PriceSource.FACE_VALUE : PriceSource.GRAND_EXCHANGE));
+                    id == ItemID.COINS ? Quote.FACE_VALUE : Quote.GRAND_EXCHANGE));
             }
             return flows;
         }, new TransactionClassifier(), config);

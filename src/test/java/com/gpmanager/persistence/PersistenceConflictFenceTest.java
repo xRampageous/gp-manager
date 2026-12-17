@@ -15,22 +15,22 @@ import static org.junit.Assert.*;
 /** An external disk tip never becomes authority for a stale in-memory profile. */
 public class PersistenceConflictFenceTest
 {
-    private static final TrackingIdentity ALICE = new TrackingIdentity("rsprofile.alice", -1L);
+    private static final Identity ALICE = new Identity("rsprofile.alice", -1L);
     @Rule public TemporaryFolder temporary = new TemporaryFolder();
 
-    private Persistence coordinator(SessionRepository repository, PersistenceWriter writer)
+    private Persistence coordinator(Repository repository, PersistenceWriter writer)
     {
         Engine engine = new Engine(d -> Collections.emptyList(),
             new TransactionClassifier(), new GpManagerConfig() {});
         return new Persistence(null, null, repository, writer, engine)
         {
-            @Override TrackingIdentity currentIdentity() { return ALICE; }
+            @Override Identity currentIdentity() { return ALICE; }
         };
     }
 
-    private SessionRepository repository(Path root)
+    private Repository repository(Path root)
     {
-        return new SessionRepository(new Gson(), FilepathTestSupport.root(root), true);
+        return new Repository(new Gson(), FilepathTestSupport.root(root), true);
     }
 
     private void seed(Persistence coordinator)
@@ -45,18 +45,18 @@ public class PersistenceConflictFenceTest
 
     private void externalWrite(Path root)
     {
-        SessionRepository external = repository(root);
+        Repository external = repository(root);
         external.bindIdentity(ALICE);
-        SavedState state = external.load();
+        Save state = external.load();
         FixtureReads.currentSession(state).rename("External");
         long base = state.revision;
         state.setRevision(base + 1L);
         assertTrue(external.save(new WriteIntent(ALICE, external.generation, base, state, null)));
     }
 
-    private SavedState disk(Path root)
+    private Save disk(Path root)
     {
-        SessionRepository reader = repository(root);
+        Repository reader = repository(root);
         reader.bindIdentity(ALICE);
         return reader.load();
     }
@@ -65,7 +65,7 @@ public class PersistenceConflictFenceTest
     public void aSecondAutosaveAndDirectRetryCannotOverwriteTheExternalProfile() throws Exception
     {
         Path root = temporary.newFolder().toPath();
-        SessionRepository repository = repository(root);
+        Repository repository = repository(root);
         PersistenceWriter writer = new PersistenceWriter(repository);
         Persistence coordinator = coordinator(repository, writer);
         try
@@ -74,7 +74,7 @@ public class PersistenceConflictFenceTest
             externalWrite(root);
             coordinator.engine.session().rename("Local stale");
             assertFalse(coordinator.saveNow());
-            assertEquals(SaveStatus.State.CONFLICT, writer.status().state);
+            assertEquals(Status.State.CONFLICT, writer.status().state);
             coordinator.scheduleSave();
             assertFalse("1.7.0: a refused write is never acknowledged", writer.flush(Duration.ofSeconds(5)));
             assertEquals("External", FixtureReads.currentSession(disk(root)).name());
@@ -82,7 +82,7 @@ public class PersistenceConflictFenceTest
             assertFalse(coordinator.saveNow());
             assertNotNull(coordinator.scopeRefusal());
 
-            SavedState stale = coordinator.snapshot();
+            Save stale = coordinator.snapshot();
             stale.setRevision(50L);
             WriteIntent retry = new WriteIntent(ALICE, repository.generation,
                 repository.revision, stale, null);
@@ -99,17 +99,17 @@ public class PersistenceConflictFenceTest
     public void aDirectResetConflictExplainsRecoveryAndPreservesDisk() throws Exception
     {
         Path root = temporary.newFolder().toPath();
-        SessionRepository repository = repository(root);
+        Repository repository = repository(root);
         PersistenceWriter writer = new PersistenceWriter(repository);
         Persistence coordinator = coordinator(repository, writer);
         try
         {
             seed(coordinator);
-            SavedState reset = coordinator.snapshot();
+            Save reset = coordinator.snapshot();
             long base = repository.revision;
             externalWrite(root);
             assertFalse(writer.replaceNow(new WriteIntent(ALICE, repository.generation, base, reset, null)).isCommitted());
-            assertEquals(SaveStatus.State.CONFLICT, writer.status().state);
+            assertEquals(Status.State.CONFLICT, writer.status().state);
             assertTrue(writer.status().detail.contains("Back up your current history, then restart RuneLite"));
             assertFalse(coordinator.isTrackingReady());
             assertEquals("External", FixtureReads.currentSession(disk(root)).name());
@@ -124,7 +124,7 @@ public class PersistenceConflictFenceTest
         Path root = temporary.newFolder().toPath();
         CountDownLatch entered = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
-        SessionRepository repository = new SessionRepository(new Gson(), FilepathTestSupport.root(root), true)
+        Repository repository = new Repository(new Gson(), FilepathTestSupport.root(root), true)
         {
             @Override boolean save(WriteIntent intent)
             {
@@ -152,7 +152,7 @@ public class PersistenceConflictFenceTest
             release.countDown();
             assertFalse("1.7.0: a refused write is never acknowledged", writer.flush(Duration.ofSeconds(5)));
             assertEquals("External", FixtureReads.currentSession(disk(root)).name());
-            assertEquals(SaveStatus.State.CONFLICT, writer.status().state);
+            assertEquals(Status.State.CONFLICT, writer.status().state);
         }
         finally { release.countDown(); writer.shutdown(Duration.ofSeconds(5)); }
     }
@@ -161,7 +161,7 @@ public class PersistenceConflictFenceTest
     public void aRestartLoadsTheExternalProfileBeforeSavingAgain() throws Exception
     {
         Path root = temporary.newFolder().toPath();
-        SessionRepository repository = repository(root);
+        Repository repository = repository(root);
         PersistenceWriter writer = new PersistenceWriter(repository);
         Persistence stale = coordinator(repository, writer);
         try
@@ -173,7 +173,7 @@ public class PersistenceConflictFenceTest
         }
         finally { writer.shutdown(Duration.ofSeconds(5)); }
 
-        SessionRepository reopened = repository(root);
+        Repository reopened = repository(root);
         PersistenceWriter newWriter = new PersistenceWriter(reopened);
         Persistence fresh = coordinator(reopened, newWriter);
         try

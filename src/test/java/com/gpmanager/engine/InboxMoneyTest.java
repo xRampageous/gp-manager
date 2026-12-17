@@ -69,12 +69,12 @@ public class InboxMoneyTest
     {
         Engine engine = engine();
         Persistence persistence = new Persistence(null, null, null, null, engine);
-        persistence.owner = new TrackingIdentity("A", 1);
+        persistence.owner = new Identity("A", 1);
         persistence.fence();
         Observation fee = engine.events.add(Inbox.FEE, -1, 500L, 10, "Reclaim fee (bank)");
-        persistence.owner = new TrackingIdentity("B", 2);
+        persistence.owner = new Identity("B", 2);
         persistence.fence();
-        persistence.owner = new TrackingIdentity("A", 1);
+        persistence.owner = new Identity("A", 1);
         persistence.fence();
         assertEquals(3L, persistence.request.get());
         assertEquals(1003L, engine.events.owner);

@@ -48,17 +48,17 @@ public class GpManagerPluginGeEvidenceTest
         RecordingEngine engine = new RecordingEngine();
         GpManagerPlugin plugin = new GpManagerPluginProbe();
         set(plugin, "engine", engine);
-        set(plugin, "valuation", new Valuation(new GpManagerConfig() {}, id -> null, (id, active) -> 0, id -> false, Valuation.Economy.UNKNOWN));
+        set(plugin, "valuation", new Prices(new GpManagerConfig() {}, id -> null, (id, active) -> 0, id -> false, Prices.Economy.UNKNOWN));
         set(plugin, "config", new GpManagerConfig() {});
 
-        OfferSlots ledger = new OfferSlots();
-        ledger.observe(new OfferSlots.Slot(0, GrandExchangeOfferState.BUYING, SHARK, 5, 0, 800, 0));
-        OfferSlots.Transition progress = ledger.observe(
-            new OfferSlots.Slot(0, GrandExchangeOfferState.BUYING, SHARK, 5, 2, 800, 1_600))
+        Slots ledger = new Slots();
+        ledger.observe(new Slots.Slot(0, GrandExchangeOfferState.BUYING, SHARK, 5, 0, 800, 0));
+        Slots.Transition progress = ledger.observe(
+            new Slots.Slot(0, GrandExchangeOfferState.BUYING, SHARK, 5, 2, 800, 1_600))
             .orElseThrow(() -> new AssertionError("expected a progress transition"));
 
         Method handler = GpManagerPlugin.class.getDeclaredMethod(
-            "handleGeOfferTransition", OfferSlots.Transition.class);
+            "handleGeOfferTransition", Slots.Transition.class);
         handler.setAccessible(true);
         handler.invoke(plugin, progress);
 
@@ -74,16 +74,16 @@ public class GpManagerPluginGeEvidenceTest
         engine.setBaseline(new Snapshot(inventory(COINS, 100_000L)));
         GpManagerPlugin plugin = gePlugin(engine);
 
-        OfferSlots ledger = new OfferSlots();
-        ledger.observe(new OfferSlots.Slot(0, GrandExchangeOfferState.BUYING, SHARK, 5, 0, 800, 0));
-        OfferSlots.Transition modify = ledger.observe(
-            new OfferSlots.Slot(0, GrandExchangeOfferState.BUYING, SHARK, 3, 0, 800, 0))
+        Slots ledger = new Slots();
+        ledger.observe(new Slots.Slot(0, GrandExchangeOfferState.BUYING, SHARK, 5, 0, 800, 0));
+        Slots.Transition modify = ledger.observe(
+            new Slots.Slot(0, GrandExchangeOfferState.BUYING, SHARK, 3, 0, 800, 0))
             .orElseThrow(() -> new AssertionError("expected a modify transition"));
         plugin.handleGeOfferTransition(modify);
 
         Transaction movement = settleProduction(engine, inventory(COINS, 101_600L), now);
         assertNotNull("the modify's returned coins settle", movement);
-        assertEquals("a modify movement is not ambient income", TransactionType.UNCERTAIN, movement.type());
+        assertEquals("a modify movement is not ambient income", Kind.UNCERTAIN, movement.type());
         assertFalse("it waits for owner review", movement.counts());
         assertEquals(0L, engine.metrics(now + 1_800L).net);
     }
@@ -94,7 +94,7 @@ public class GpManagerPluginGeEvidenceTest
         RecordingEngine engine = new RecordingEngine();
         GpManagerPlugin plugin = new GpManagerPluginProbe();
         set(plugin, "engine", engine);
-        set(plugin, "valuation", new Valuation(new GpManagerConfig() {}, id -> null, (id, active) -> 0, id -> false, Valuation.Economy.UNKNOWN));
+        set(plugin, "valuation", new Prices(new GpManagerConfig() {}, id -> null, (id, active) -> 0, id -> false, Prices.Economy.UNKNOWN));
         set(plugin, "config", new GpManagerConfig() {});
         set(plugin, "client", geVisibleClient());
 
@@ -157,7 +157,7 @@ public class GpManagerPluginGeEvidenceTest
             Transaction withdrawn = settleProduction(engine, inventory(ItemID.LAWRUNE, 200L), T0 + 600L);
 
             assertNotNull(withdrawn);
-            assertEquals("a bank withdrawal is ownership movement", TransactionType.TRANSFER, withdrawn.type());
+            assertEquals("a bank withdrawal is ownership movement", Kind.TRANSFER, withdrawn.type());
             assertTrue("a withdrawal never counts as revenue", !withdrawn.counts());
             assertEquals(0L, engine.metrics(T0 + 1_800L).net);
             assertEquals(0L, engine.metrics(T0 + 1_800L).income);
@@ -187,7 +187,7 @@ public class GpManagerPluginGeEvidenceTest
         plugin.onItemContainerChanged(new ItemContainerChanged(InventoryID.INV, null));
         Transaction harvested = settleProduction(engine, inventory(ItemID.LOGS, 1L), T0 + 600L);
         assertNotNull(harvested);
-        assertEquals(TransactionType.GAIN, harvested.type());
+        assertEquals(Kind.GAIN, harvested.type());
         assertEquals(200L, engine.metrics(T0 + 1_800L).net);
     }
 
@@ -210,7 +210,7 @@ public class GpManagerPluginGeEvidenceTest
         Transaction sale = settleProduction(engine, inventory(COINS, 100_000L, NATURE_RUNE, 4L), now);
         assertNotNull("the rune loss settles", sale);
         assertEquals("a proven GE sale placement is ownership-neutral custody",
-            TransactionType.TRANSFER, sale.type());
+            Kind.TRANSFER, sale.type());
         assertEquals(Context.TRANSFER, sale.context());
         assertTrue("custody never counts money", !sale.counts());
         assertEquals("pending custody never changes Net", 0L, engine.metrics(now + 1_800L).net);
@@ -242,7 +242,7 @@ public class GpManagerPluginGeEvidenceTest
             Transaction sale = settleProduction(engine, inventory, now + i * 10_000L);
             assertNotNull("sale settles: " + names[i], sale);
             assertEquals("every genuine sell placement is custody: " + names[i],
-                TransactionType.TRANSFER, sale.type());
+                Kind.TRANSFER, sale.type());
             assertEquals("custody is never counted: " + names[i], false, sale.counts());
         }
         assertEquals("no placement fell through to a counted cost",
@@ -287,7 +287,7 @@ public class GpManagerPluginGeEvidenceTest
     {
         GpManagerPlugin plugin = plugin(engine, geVisibleClient());
         set(plugin, "activity", new ActivityDetector(new GpManagerConfig() {}, engine));
-        set(plugin, "offers", new OfferSlots());
+        set(plugin, "offers", new Slots());
         return plugin;
     }
 
@@ -375,7 +375,7 @@ public class GpManagerPluginGeEvidenceTest
         GpManagerConfig config = new GpManagerConfig() {};
         GpManagerPlugin plugin = new GpManagerPluginProbe();
         set(plugin, "engine", engine);
-        set(plugin, "valuation", new Valuation(new GpManagerConfig() {}, id -> null, (id, active) -> 0, id -> false, Valuation.Economy.UNKNOWN));
+        set(plugin, "valuation", new Prices(new GpManagerConfig() {}, id -> null, (id, active) -> 0, id -> false, Prices.Economy.UNKNOWN));
         set(plugin, "config", config);
         set(plugin, "client", client);
         set(plugin, "targets",
@@ -491,8 +491,8 @@ public class GpManagerPluginGeEvidenceTest
 
         @Override
         public synchronized void noteConsume(int itemId, int ticks, boolean destroy,
-            @javax.annotation.Nullable ActionKind actionKind,
-            @javax.annotation.Nullable ActionLabel actionLabel)
+            @javax.annotation.Nullable Verb actionKind,
+            @javax.annotation.Nullable Label actionLabel)
         {
             consumptionArms.add(itemId);
             super.noteConsume(itemId, ticks, destroy, actionKind, actionLabel);

@@ -40,12 +40,12 @@ public class DiscardLiveRunTest {
 
     @Test public void discardingALiveGrindStopsItAndKeepsNoHistory() {
         Engine engine = TargetFreshStartTest.engine();
-        SavedState.SavedGrind plan = engine.saveGrind("Vorkath", null, null, false);
+        Save.SavedGrind plan = engine.saveGrind("Vorkath", null, null, false);
         assertTrue(engine.startGrind("Vorkath", plan.id(), null, null, NOW));
         TargetFreshStartTest.coins(engine, NOW + 1_000L, 900L);
         Session grind = engine.session();
         assertEquals(900L, engine.metrics(NOW + 2_000L).net);
-        assertEquals(900L, GrindsData.allTime(engine, NOW + 2_000L).net);
+        assertEquals(900L, Grinds.allTime(engine, NOW + 2_000L).net);
 
         assertTrue(engine.discardLive(NOW + 2_000L, grind));
 
@@ -55,7 +55,7 @@ public class DiscardLiveRunTest {
         assertFalse("Free play resumes", engine.session().paused);
         assertTrue("nothing is added to history", engine.history().isEmpty());
         assertEquals("the receipts leave Net", 0L, engine.metrics(NOW + 2_000L).net);
-        assertEquals("and All Time", 0L, GrindsData.allTime(engine, NOW + 2_000L).net);
+        assertEquals("and All Time", 0L, Grinds.allTime(engine, NOW + 2_000L).net);
         assertNotNull("the reusable definition survives", engine.plan(plan.id()));
     }
 
@@ -85,7 +85,7 @@ public class DiscardLiveRunTest {
             TargetFreshStartTest.coins(engine, NOW + 1_000L, 500L);
             engine.startCustom("Vorkath", NOW + 2_000L);
             TargetFreshStartTest.coins(engine, NOW + 3_000L, 400L);
-            SidebarPanel panel = RateRestartTest.panel(engine);
+            Sidebar panel = RateRestartTest.panel(engine);
             panel.shell.show(Shell.GRINDS); SidebarPanelProbe.refresh(panel);
 
             new GrindsController(panel).newSession();
@@ -118,7 +118,7 @@ public class DiscardLiveRunTest {
     @Test public void freePlayOffersDiscardOnlyWhileItIsCurrentAndNeverOnHistoryRows() throws Exception {
         Engine engine = PresentationLifecycleTest.engine();
         onEdt(() -> {
-            SidebarPanel panel = RateRestartTest.panel(engine);
+            Sidebar panel = RateRestartTest.panel(engine);
             panel.shell.show(Shell.GRINDS); SidebarPanelProbe.refresh(panel);
             new GrindsController(panel).newSession();
             assertEquals("Session", ShellProbe.sheetTitle(panel.shell));
@@ -162,7 +162,7 @@ public class DiscardLiveRunTest {
             TargetFreshStartTest.coins(engine, NOW + 1_000L, 500L);
             engine.startCustom("Vorkath", NOW + 2_000L);
             TargetFreshStartTest.coins(engine, NOW + 3_000L, 400L);
-            SidebarPanel panel = RateRestartTest.panel(engine);
+            Sidebar panel = RateRestartTest.panel(engine);
             panel.shell.show(Shell.GRINDS); SidebarPanelProbe.refresh(panel);
 
             new GrindsController(panel).newSession();
@@ -190,7 +190,7 @@ public class DiscardLiveRunTest {
             TargetFreshStartTest.coins(engine, NOW + 1_000L, 500L);
             engine.startCustom("Vorkath", NOW + 2_000L);
             TargetFreshStartTest.coins(engine, NOW + 3_000L, 400L);
-            SidebarPanel panel = RateRestartTest.panel(engine);
+            Sidebar panel = RateRestartTest.panel(engine);
             panel.shell.show(Shell.GRINDS); SidebarPanelProbe.refresh(panel);
 
             new GrindsController(panel).newSession();
@@ -214,7 +214,7 @@ public class DiscardLiveRunTest {
             TargetFreshStartTest.coins(engine, NOW + 1_000L, 700L);
             engine.togglePause(NOW + 2_000L);
             assertFalse("Free play is paused", engine.live());
-            SidebarPanel panel = RateRestartTest.panel(engine);
+            Sidebar panel = RateRestartTest.panel(engine);
             panel.shell.show(Shell.GRINDS); SidebarPanelProbe.refresh(panel);
 
             new GrindsController(panel).newSession();
@@ -226,7 +226,7 @@ public class DiscardLiveRunTest {
             ShellProbe.pressSheet(panel.shell, "Discard");
             assertTrue(engine.history().isEmpty());
             assertEquals(0L, engine.metrics(NOW + 3_000L).net);
-            assertEquals(0L, GrindsData.allTime(engine, NOW + 3_000L).net);
+            assertEquals(0L, Grinds.allTime(engine, NOW + 3_000L).net);
             return null;
         });
     }
@@ -241,7 +241,7 @@ public class DiscardLiveRunTest {
             TargetFreshStartTest.coins(engine, NOW + 3_000L, 400L);
             engine.togglePause(NOW + 4_000L);
             assertFalse("the Grind is paused", engine.live());
-            SidebarPanel panel = RateRestartTest.panel(engine);
+            Sidebar panel = RateRestartTest.panel(engine);
             panel.shell.show(Shell.GRINDS); SidebarPanelProbe.refresh(panel);
 
             new GrindsController(panel).newSession();
@@ -266,7 +266,7 @@ public class DiscardLiveRunTest {
             engine.ensureSession(NOW);
             TargetFreshStartTest.coins(engine, NOW + 1_000L, 500L);
             engine.raids.active = engine.raids.start(2, "Tombs of Amascut", NOW + 1_500L, false);
-            SidebarPanel panel = RateRestartTest.panel(engine);
+            Sidebar panel = RateRestartTest.panel(engine);
             panel.shell.show(Shell.GRINDS); SidebarPanelProbe.refresh(panel);
 
             new GrindsController(panel).newSession();
@@ -288,7 +288,7 @@ public class DiscardLiveRunTest {
         onEdt(() -> {
             engine.ensureSession(NOW);
             TargetFreshStartTest.coins(engine, NOW + 1_000L, 500L);
-            SidebarPanel panel = RateRestartTest.panel(engine);
+            Sidebar panel = RateRestartTest.panel(engine);
             panel.shell.show(Shell.GRINDS); SidebarPanelProbe.refresh(panel);
 
             new GrindsController(panel).newSession();
@@ -317,19 +317,19 @@ public class DiscardLiveRunTest {
     @Test public void freePlayDiscardResetsAllTimeAndKeepsSavedCopies() {
         Engine engine = TargetFreshStartTest.engine();
         TargetFreshStartTest.coins(engine, NOW + 1_000L, 1_000L);
-        assertEquals(1_000L, GrindsData.allTime(engine, NOW + 2_000L).net);
+        assertEquals(1_000L, Grinds.allTime(engine, NOW + 2_000L).net);
         Session run = engine.session();
-        SavedState.SavedSession copy = engine.captureLiveSession(run, null, NOW + 2_000L);
+        Save.SavedSession copy = engine.captureLiveSession(run, null, NOW + 2_000L);
         String copyId = engine.saveLiveSession(null, copy);
 
         assertTrue(engine.discardLive(NOW + 2_000L, run));
 
         assertEquals("All time forgets the discarded receipts", 0L,
-            GrindsData.allTime(engine, NOW + 2_000L).net);
+            Grinds.allTime(engine, NOW + 2_000L).net);
         assertNotNull("a saved copy survives", engine.savedSession(copyId));
         TargetFreshStartTest.coins(engine, NOW + 3_000L, 250L);
         assertEquals("the fresh baseline counts from zero", 250L,
-            GrindsData.allTime(engine, NOW + 4_000L).net);
+            Grinds.allTime(engine, NOW + 4_000L).net);
     }
 
     /** A raid owns the live run's receipts, so Discard waits until the raid ends. */
@@ -375,7 +375,7 @@ public class DiscardLiveRunTest {
         assertNull(idle.session());
         assertFalse("no current run", idle.discardLive(NOW, null));
         assertFalse("no current run", idle.discardLive(NOW,
-            new Session("Ghost", NOW, SessionMode.GENERAL)));
+            new Session("Ghost", NOW, Mode.GENERAL)));
 
         Engine engine = TargetFreshStartTest.engine();
         Session old = engine.session();
@@ -416,9 +416,9 @@ public class DiscardLiveRunTest {
         Engine engine = TargetFreshStartTest.engine();
         Session free = engine.freePlay();
         TargetFreshStartTest.coins(engine, NOW + 1_000L, 500L);
-        Session closed = new Session("Closed Grind", NOW, SessionMode.AUTO);
+        Session closed = new Session("Closed Grind", NOW, Mode.AUTO);
         closed.grind = true; closed.close(NOW + 1_500L);
-        engine.restore(new SavedState(free, closed, new ArrayList<>()), NOW + 2_000L);
+        engine.restore(new Save(free, closed, new ArrayList<>()), NOW + 2_000L);
         assertSame("the open Free play is current", free, engine.session());
         assertFalse(engine.customActive());
 
@@ -433,7 +433,7 @@ public class DiscardLiveRunTest {
 
     @Test public void discardDoesNotResurrectAfterSaveAndReload() {
         Engine engine = TargetFreshStartTest.engine();
-        SavedState.SavedGrind plan = engine.saveGrind("Vorkath", null, null, false);
+        Save.SavedGrind plan = engine.saveGrind("Vorkath", null, null, false);
         assertTrue(engine.startGrind("Vorkath", plan.id(), null, null, NOW));
         TargetFreshStartTest.coins(engine, NOW + 1_000L, 900L);
         assertTrue(engine.discardLive(NOW + 2_000L, engine.session()));
@@ -462,12 +462,12 @@ public class DiscardLiveRunTest {
             changes.forEach((id, quantity) -> result.add(new Flow(id,
                 id == 995 ? "Coins" : "Iron dagger", quantity, id == 995 ? 1 : 100,
                 quantity * (id == 995 ? 1 : 100),
-                id == 995 ? PriceSource.FACE_VALUE : PriceSource.GRAND_EXCHANGE)));
+                id == 995 ? Quote.FACE_VALUE : Quote.GRAND_EXCHANGE)));
             return result;
         }, new TransactionClassifier(), ReviewFixesTest.CONFIG);
         engine.startCustom("Residual basis", NOW);
-        engine.session().addTransaction(Tx.of(NOW + 1, TransactionType.GAIN, Context.GENERIC, "",
-            true, List.of(new Flow(item, "Iron dagger", 1, 0, 0, PriceSource.UNPRICED))), 2_000,
+        engine.session().addTransaction(Tx.of(NOW + 1, Kind.GAIN, Context.GENERIC, "",
+            true, List.of(new Flow(item, "Iron dagger", 1, 0, 0, Quote.UNPRICED))), 2_000,
             false);
         engine.recheck();
         assertEquals(1, engine.basis.known(item).availableQty);
@@ -478,12 +478,12 @@ public class DiscardLiveRunTest {
             engine.basis.known(item).availableQty);
 
         engine.setBaseline(new Snapshot(Map.of(item, 1L, 995, 10_000L)));
-        var slots = new OfferSlots();
-        slots.observe(new OfferSlots.Slot(0, GrandExchangeOfferState.EMPTY, 0, 0, 0, 0, 0));
-        engine.noteGeOffer(slots.observe(new OfferSlots.Slot(0, GrandExchangeOfferState.SELLING,
+        var slots = new Slots();
+        slots.observe(new Slots.Slot(0, GrandExchangeOfferState.EMPTY, 0, 0, 0, 0, 0));
+        engine.noteGeOffer(slots.observe(new Slots.Slot(0, GrandExchangeOfferState.SELLING,
             item, 1, 0, 150, 0)).get(), "Iron dagger", NOW + 600);
         settleSale(engine, Map.of(995, 10_000L), NOW + 1_200);
-        engine.noteGeOffer(slots.observe(new OfferSlots.Slot(0, GrandExchangeOfferState.SOLD,
+        engine.noteGeOffer(slots.observe(new Slots.Slot(0, GrandExchangeOfferState.SOLD,
             item, 1, 1, 150, 147)).get(), "Iron dagger", NOW + 3_600);
         settleSale(engine, Map.of(995, 10_147L), NOW + 4_200);
 

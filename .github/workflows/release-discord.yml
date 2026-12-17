@@ -38,7 +38,7 @@ jobs:
           # Curated per-release notes; CHANGELOG.md remains the full record.
           NOTES_FILE="docs/release-notes/${VERSION}.md"
           if [ -s "$NOTES_FILE" ]; then
-            NOTES=$(head -c 3200 "$NOTES_FILE")
+            NOTES=$(jq -Rs '.[0:3200]' "$NOTES_FILE" | jq -r .)
           else
             NOTES="GP Manager ${VERSION} is live. Full notes: CHANGELOG.md"
           fi

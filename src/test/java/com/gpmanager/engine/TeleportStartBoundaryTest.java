@@ -34,7 +34,7 @@ public class TeleportStartBoundaryTest
     private final Engine engine = new Engine(deltas -> {
         List<Flow> flows = new ArrayList<>();
         deltas.forEach((id, count) -> flows.add(new Flow(id, "Revenant cave teleport", count,
-                492, count * 492, PriceSource.GRAND_EXCHANGE)));
+                492, count * 492, Quote.GRAND_EXCHANGE)));
         return flows;
     }, new TransactionClassifier(), CONFIG);
 
@@ -62,7 +62,7 @@ public class TeleportStartBoundaryTest
         GpManagerPluginProbe.set(plugin, "client", client);
         GpManagerPluginProbe.set(plugin, "config", CONFIG);
         GpManagerPluginProbe.set(plugin, "engine", engine);
-        GpManagerPluginProbe.set(plugin, "containers", new SnapshotFactory(client, null));
+        GpManagerPluginProbe.set(plugin, "containers", new Snapshots(client, null));
         GpManagerPluginProbe.set(plugin, "targets", GpManagerPluginProbe.tracker(client, engine, CONFIG));
         GpManagerPluginProbe.set(plugin, "charges", new ChargeIntake(client, null, CONFIG, engine, null));
         MenuEntry entry = proxy(MenuEntry.class, method -> {
@@ -115,7 +115,7 @@ public class TeleportStartBoundaryTest
     {
         engine.ensureSession(now);
         engine.setBaseline(new Snapshot(Map.of(TABLET, 1L)));
-        engine.session().pause(now, PauseReason.MANUAL);
+        engine.session().pause(now, Pause.MANUAL);
         click();
         settle(0);
         assertTrue(engine.session().paused);

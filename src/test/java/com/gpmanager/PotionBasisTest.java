@@ -28,7 +28,7 @@ public class PotionBasisTest
                 String name = id == PRAYER_4 ? "Prayer potion(4)"
                     : id == PRAYER_3 ? "Prayer potion(3)" : "Vial";
                 long price = id == PRAYER_4 ? 9_800 : id == PRAYER_3 ? 7_400 : 3;
-                flows.add(new Flow(id, name, quantity, price, quantity * price, PriceSource.GRAND_EXCHANGE));
+                flows.add(new Flow(id, name, quantity, price, quantity * price, Quote.GRAND_EXCHANGE));
             });
             return flows;
         }, new TransactionClassifier(), new GpManagerConfig()
@@ -37,13 +37,13 @@ public class PotionBasisTest
         });
         engine.ensureSession(1_000_000L);
         engine.setBaseline(new Snapshot(Map.of(PRAYER_4, 1L)));
-        Transaction acquired = new Transaction(1_000_000L, TransactionType.GAIN, Context.GENERIC,
+        Transaction acquired = new Transaction(1_000_000L, Kind.GAIN, Context.GENERIC,
             "", "", true, List.of(new Flow(PRAYER_4, "Prayer potion(4)", 1, 9_800, 9_800,
-            PriceSource.GRAND_EXCHANGE)), Confidence.CONFIRMED, "", null);
+            Quote.GRAND_EXCHANGE)), Confidence.CONFIRMED, "", null);
         engine.basis.onAdded(acquired, false);
         assertEquals(1L, engine.basis.known(PRAYER_4).availableQty);
         assertEquals(9_800L, engine.basis.known(PRAYER_4).availableBasisGp);
-        engine.noteConsume(PRAYER_4, 6, false, ActionKind.DRINK, null);
+        engine.noteConsume(PRAYER_4, 6, false, Verb.DRINK, null);
         engine.markDirty();
         for (int tick = 1; tick <= 5; tick++)
             engine.processIfDirty(
@@ -51,7 +51,7 @@ public class PotionBasisTest
                 1_000_000L + tick * 600L, null);
 
         Transaction row = engine.session().transactions().get(0);
-        assertEquals(TransactionType.CONSUMPTION, row.type());
+        assertEquals(Kind.CONSUMPTION, row.type());
         assertFalse(ReviewRules.needsReview(row));
         assertTrue(row.flows().stream().anyMatch(flow -> flow.item == PRAYER_4 && flow.cost()));
         assertEquals(0L, engine.basis.known(PRAYER_4).availableQty);

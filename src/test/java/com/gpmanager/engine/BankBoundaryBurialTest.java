@@ -32,7 +32,7 @@ public class BankBoundaryBurialTest
         engine.processIfDirty(FixtureReads.empty(), 2200L, null);
         Transaction transaction = engine.processIfDirty(FixtureReads.empty(), 2800L, null);
         assertNotNull(transaction);
-        assertEquals("burial after bank close must be a cost", TransactionType.CONSUMPTION, transaction.type());
+        assertEquals("burial after bank close must be a cost", Kind.CONSUMPTION, transaction.type());
         assertEquals(35L, engine.metrics(2800L).cost);
     }
 
@@ -52,7 +52,7 @@ public class BankBoundaryBurialTest
         engine.processIfDirty(FixtureReads.empty(), 2200L, null);
         Transaction transaction = engine.processIfDirty(FixtureReads.empty(), 2800L, null);
         assertNotNull(transaction);
-        assertEquals(TransactionType.TRANSFER, transaction.type());
+        assertEquals(Kind.TRANSFER, transaction.type());
         assertFalse(transaction.counts());
     }
 
@@ -73,7 +73,7 @@ public class BankBoundaryBurialTest
         engine.processIfDirty(FixtureReads.empty(), 2800L, null);
         Transaction transaction = engine.processIfDirty(FixtureReads.empty(), 3400L, null);
         assertNotNull(transaction);
-        assertEquals(TransactionType.TRANSFER, transaction.type());
+        assertEquals(Kind.TRANSFER, transaction.type());
         assertFalse(transaction.counts());
         assertEquals(0L, engine.metrics(3400L).cost);
     }

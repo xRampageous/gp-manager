@@ -29,7 +29,7 @@ public class MilestoneTest
         coins(engine, 5L, 400_000_000L);
         assertTrue(engine.setMilestone(1_000_000_000L));
         engine.setTargets(5_000_000L, null, HOUR);
-        LiveSnapshot live = live(engine, HOUR);
+        Live live = live(engine, HOUR);
         assertEquals("the target counts fresh", 0L, live.net);
         assertEquals("the milestone counts all of Free play", 400_000_000L, live.run);
         assertFalse(live.milestoneReached());
@@ -55,7 +55,7 @@ public class MilestoneTest
     {
         Engine engine = TargetFreshStartTest.engine();
         coins(engine, 5L, 1_000L);
-        HudBuilder builder = new HudBuilder(HudBuilderTest.config(false), null);
+        Builder builder = new Builder(HudBuilderTest.config(false), null);
         builder.update(live(engine, 10L), f -> true, 10L);
         engine.setTargets(5_000_000L, null, 20L);
         builder.tray.kill("Vorkath");
@@ -69,7 +69,7 @@ public class MilestoneTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         engine.ensureSession(System.currentTimeMillis());
-        SidebarPanel panel = onEdt(() -> new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null));
+        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
         Shell shell = panel.shell;
         GrindsController grinds = new GrindsController(panel);
         assertTrue("a milestone pick", onEdt(() ->
@@ -127,7 +127,7 @@ public class MilestoneTest
             return page.total.isVisible();
         }));
         engine.setTargets(5_000_000L, null, HOUR);
-        LiveSnapshot live = live(engine, HOUR);
+        Live live = live(engine, HOUR);
         assertEquals("Free play " + Fmt.signed(420_000_000L), onEdt(() ->
         {
             page.apply(live);
@@ -145,7 +145,7 @@ public class MilestoneTest
         engine.newLive(HOUR);
         coins(engine, HOUR + 5L, 500L);
         assertTrue(engine.setMilestone(5_000L));
-        LiveSnapshot live = live(engine, HOUR + 10L);
+        Live live = live(engine, HOUR + 10L);
         assertNotNull("a milestone alone is the Live goal", live.goal);
         assertEquals(5_000L, live.goal.target);
         assertEquals("it counts the whole run, not the open window", 1_500L, live.goal.current);
@@ -153,7 +153,7 @@ public class MilestoneTest
         assertFalse(live.goal.time);
 
         engine.setTargets(null, HOUR, HOUR + 20L);
-        LiveSnapshot timed = live(engine, HOUR + 30L);
+        Live timed = live(engine, HOUR + 30L);
         assertTrue("a Time top wins over the milestone", timed.goal.time);
         assertEquals(HOUR, timed.goal.target);
     }
@@ -168,14 +168,14 @@ public class MilestoneTest
         engine.setMilestone(1_000_000_000L);
         assertEquals(1_000_000_000L, live(engine, HOUR).goal.target);
         String json = new com.google.gson.Gson().toJson(engine.savedState());
-        SavedState state = new com.google.gson.Gson().fromJson(json, SavedState.class);
+        Save state = new com.google.gson.Gson().fromJson(json, Save.class);
         state.savedAtEpochMillis = HOUR;
         Engine restored = TargetFreshStartTest.engine();
         restored.restoreProfile("milestone-roundtrip", state, HOUR);
         assertEquals(Long.valueOf(1_000_000_000L), restored.freePlay().milestoneGp);
         assertNull("still no top target after reload", restored.session().targetGp());
         assertNull(restored.session().sessionStartAt);
-        LiveSnapshot live = live(restored, HOUR);
+        Live live = live(restored, HOUR);
         assertNotNull("the goal re-derives after reload", live.goal);
         assertEquals(1_000_000_000L, live.goal.target);
         assertEquals(400_000_000L, live.goal.current);

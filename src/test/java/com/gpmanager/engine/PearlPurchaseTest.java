@@ -26,8 +26,8 @@ public class PearlPurchaseTest
     {
         List<Flow> flows = new ArrayList<>();
         deltas.forEach((id, quantity) -> flows.add(id == PEARLS
-            ? new Flow(id, "Abyssal pearls", quantity, PEARL_ALCH, quantity * PEARL_ALCH, PriceSource.HIGH_ALCHEMY)
-            : new Flow(id, "Ring of the elements", quantity, RING_PRICE, quantity * RING_PRICE, PriceSource.GRAND_EXCHANGE)));
+            ? new Flow(id, "Abyssal pearls", quantity, PEARL_ALCH, quantity * PEARL_ALCH, Quote.HIGH_ALCHEMY)
+            : new Flow(id, "Ring of the elements", quantity, RING_PRICE, quantity * RING_PRICE, Quote.GRAND_EXCHANGE)));
         return flows;
     }, new TransactionClassifier(), new GpManagerConfig()
     {
@@ -53,7 +53,7 @@ public class PearlPurchaseTest
         List<Transaction> rows = engine.session().transactions();
         assertEquals(1, rows.size());
         Transaction bought = rows.get(0);
-        assertSame(TransactionType.GAIN, bought.type());
+        assertSame(Kind.GAIN, bought.type());
         assertTrue(bought.counts());
         assertFalse("not Review", ReviewRules.needsReview(bought));
         assertEquals("the stripped pearls book nothing; the ring is worth its price",

@@ -16,7 +16,7 @@ final class StoredChargeFixture {
             delta.forEach((id, quantity) -> {
                 long price = id == 995 ? 1 : id == 13204 ? 1000 : 100;
                 flows.add(new Flow(id, "Item " + id, quantity, price, quantity * price,
-                        id == 995 || id == 13204 ? PriceSource.FACE_VALUE : PriceSource.GRAND_EXCHANGE));
+                        id == 995 || id == 13204 ? Quote.FACE_VALUE : Quote.GRAND_EXCHANGE));
             });
             return flows;
         }, new TransactionClassifier(), ReviewFixesTest.CONFIG);
@@ -24,7 +24,7 @@ final class StoredChargeFixture {
         return engine;
     }
 
-    static SnapshotFactory factory(Map<Integer, Long> inventory, Map<Integer, Integer> bits) {
+    static Snapshots factory(Map<Integer, Long> inventory, Map<Integer, Integer> bits) {
         Item[] items = inventory.entrySet().stream().map(entry -> new Item(entry.getKey(),
                 Math.toIntExact(entry.getValue()))).toArray(Item[]::new);
         var container = (ItemContainer) Proxy.newProxyInstance(ItemContainer.class.getClassLoader(),
@@ -40,7 +40,7 @@ final class StoredChargeFixture {
                     if (method.getReturnType() == long.class) return 0L;
                     return null;
                 });
-        return new SnapshotFactory(client, null);
+        return new Snapshots(client, null);
     }
 
     static Snapshot snapshot(int item, int varbit, int charges, Map<Integer, Long> loose) {

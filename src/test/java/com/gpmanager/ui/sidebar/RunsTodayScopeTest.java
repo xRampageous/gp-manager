@@ -36,8 +36,8 @@ public class RunsTodayScopeTest
         engine.startCustom("Live", midnight - 120_000L);
         book(engine, midnight - 119_000L, 3_000L);
 
-        LedgerData.Entry entry = LedgerData.Entry.current().withScope(LedgerData.Scope.TODAY, null, null);
-        List<Session> sessions = LedgerData.sessionsFor(engine, entry, now);
+        Ledger.Entry entry = Ledger.Entry.current().withScope(Ledger.Scope.TODAY, null, null);
+        List<Session> sessions = Ledger.sessionsFor(engine, entry, now);
         assertEquals("whole runs, not calendar slices", 2, sessions.size());
         assertEquals("the current run is included in full even though it started yesterday",
             engine.session().id(), sessions.get(0).id());
@@ -45,7 +45,7 @@ public class RunsTodayScopeTest
         assertTrue("the overnight run is out", sessions.stream()
             .noneMatch(session -> overnightId.equals(session.id())));
 
-        LedgerData data = LedgerData.capture(engine, now, entry);
+        Ledger data = Ledger.capture(engine, now, entry);
         assertEquals("only whole-run totals: the overnight run's money stays out", 5_000L, data.net);
     }
 
@@ -65,8 +65,8 @@ public class RunsTodayScopeTest
 
             engine.startCustom("AtMidnight", midnight);
 
-            LedgerData.Entry entry = LedgerData.Entry.current().withScope(LedgerData.Scope.TODAY, null, null);
-            List<Session> sessions = LedgerData.sessionsFor(engine, entry, now);
+            Ledger.Entry entry = Ledger.Entry.current().withScope(Ledger.Scope.TODAY, null, null);
+            List<Session> sessions = Ledger.sessionsFor(engine, entry, now);
             assertEquals("only the run started at midnight is today", 1, sessions.size());
             assertEquals(engine.session().id(), sessions.get(0).id());
             assertTrue(sessions.stream().noneMatch(session -> beforeId.equals(session.id())));
@@ -80,11 +80,11 @@ public class RunsTodayScopeTest
         long now = System.currentTimeMillis();
         engine.startCustom("Live", now);
 
-        SidebarPanel panel = onEdt(() -> new SidebarPanel(engine, new GpManagerConfig() {}, null, null, null));
+        Sidebar panel = onEdt(() -> new Sidebar(engine, new GpManagerConfig() {}, null, null, null));
         onEdt(() ->
         {
-            panel.ledger.apply(LedgerData.capture(engine, now,
-                LedgerData.Entry.current().withScope(LedgerData.Scope.TODAY, null, null)));
+            panel.ledger.apply(Ledger.capture(engine, now,
+                Ledger.Entry.current().withScope(Ledger.Scope.TODAY, null, null)));
             return null;
         });
 
@@ -115,7 +115,7 @@ public class RunsTodayScopeTest
 
     private static Transaction book(Engine engine, long at, long value)
     {
-        Transaction receipt = new Transaction(at, TransactionType.LOOT, Context.LOOT, "", "Vorkath", true,
+        Transaction receipt = new Transaction(at, Kind.LOOT, Context.LOOT, "", "Vorkath", true,
             Collections.singletonList(new Flow(536, "Dragon bones", 1L, (int) value, value)),
             Confidence.CONFIRMED, "fixture", null);
         engine.session().addTransaction(receipt, 2_000, false);

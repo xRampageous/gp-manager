@@ -17,7 +17,7 @@ public class LabelTablesTest
     static String snapshot()
     {
         StringBuilder out = new StringBuilder();
-        for (ActionKind kind : ActionKind.values())
+        for (Verb kind : Verb.values())
         {
             out.append("action ").append(kind).append(" = ").append(Semantics.actionVerb(kind)).append('\n');
         }
@@ -32,7 +32,7 @@ public class LabelTablesTest
         {
             out.append("review ").append(decision).append(" = ").append(LedgerPage.reviewLabel(decision)).append('\n');
         }
-        for (TransactionType type : TransactionType.values())
+        for (Kind type : Kind.values())
         {
             for (boolean counted : new boolean[]{true, false})
             {

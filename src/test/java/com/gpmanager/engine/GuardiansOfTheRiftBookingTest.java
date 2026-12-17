@@ -119,6 +119,6 @@ public class GuardiansOfTheRiftBookingTest
     public void theDepositPoolNoteComesFromItsTableRow()
     {
         // The plugin hands the joined menu text to NeutralTransfers; the row's note is this text.
-        assertEquals(DEPOSIT_POOL, NeutralTransfers.storage("Deposit-runes Deposit Pool"));
+        assertEquals(DEPOSIT_POOL, Neutral.storage("Deposit-runes Deposit Pool"));
     }
 }

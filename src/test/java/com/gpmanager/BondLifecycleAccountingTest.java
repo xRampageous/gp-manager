@@ -42,15 +42,15 @@ public class BondLifecycleAccountingTest {
             0,f.f.engine.basis.known(BondConversionTest.NEW).availableQty);
     }
 
-    static void offer(BondConversionTest.Fixture f, OfferSlots slots, GrandExchangeOfferState state,
+    static void offer(BondConversionTest.Fixture f, Slots slots, GrandExchangeOfferState state,
             int traded, int spent) {
-        var snap=new OfferSlots.Slot(1,state,BondConversionTest.NEW,1,traded,1_500_000,spent);
+        var snap=new Slots.Slot(1,state,BondConversionTest.NEW,1,traded,1_500_000,spent);
         slots.observe(snap).ifPresent(t->f.f.engine.noteGeOffer(t,"Old school bond",f.f.at+=600));
     }
 
     @Test public void buyingConvertingAndSellingMustBookNetCashOnce() {
         var f=BondSettlementTest.buy(); f.accept(); f.converted(442877);
-        var slots=new OfferSlots(); offer(f,slots,GrandExchangeOfferState.SELLING,0,0);
+        var slots=new Slots(); offer(f,slots,GrandExchangeOfferState.SELLING,0,0);
         f.inventory.remove(BondConversionTest.NEW); f.f.become(f.inventory);
         offer(f,slots,GrandExchangeOfferState.SOLD,1,1_500_000);
         f.f.engine.noteGeCollect(f.f.at);

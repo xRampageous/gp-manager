@@ -104,7 +104,7 @@ public class UnlimitedHistoryPerformanceTest {
         ScheduledExecutorService sampler = null;
         PersistenceWriter writer = null;
         Engine engine = null;
-        SessionRepository repository = null;
+        Repository repository = null;
         boolean payloadEmitted = false;
         String oomPhase = "none";
         // A writer-thread OOM never reaches this thread; record it instead of inferring it.
@@ -127,7 +127,7 @@ public class UnlimitedHistoryPerformanceTest {
             long buildStart = System.nanoTime();
             for (int index = 0; index < SESSIONS; index++) {
                 long at = NOW - (1L + (SESSIONS - 1L - index) * 1_095L / (SESSIONS - 1L)) * DAY;
-                Session session = new Session("History " + index, at, SessionMode.GENERAL);
+                Session session = new Session("History " + index, at, Mode.GENERAL);
                 var run = engine.raids.start(index % 4, "Observed", at, false);
                 run.ended = at + 300_000L;
                 run.complete = run.claimed = true;
@@ -142,7 +142,7 @@ public class UnlimitedHistoryPerformanceTest {
             }
             engine.raids.prune();
             int compacted = FixtureReads.compactOlderThan(engine,
-                    GpManagerConfig.Retention.DAYS_90.days, NOW);
+                    GpManagerConfig.Keep.DAYS_90.days, NOW);
             long retainedHistoryRows = engine.history.stream()
                     .mapToLong(session -> session.transactions().size()).sum();
             engine.startCustom("Current", NOW);
@@ -173,7 +173,7 @@ public class UnlimitedHistoryPerformanceTest {
             emit(report, "heap rows=%d run_id=%d max_bytes=%d used_after_gc_bytes=%d", rows, runId,
                     Runtime.getRuntime().maxMemory(), usedAfterGc);
 
-            SessionRepository repositoryBound = new SessionRepository(GSON,
+            Repository repositoryBound = new Repository(GSON,
                     FilepathTestSupport.root(directory), false);
             repository = repositoryBound;
             writer = new PersistenceWriter(repositoryBound);
@@ -220,7 +220,7 @@ public class UnlimitedHistoryPerformanceTest {
                     long before = System.nanoTime();
                     try {
                         WriteIntent intent = persistence.currentIntent();
-                        SessionRepository.ReplaceOutcome outcome = repository.commit(intent, false);
+                        Repository.Outcome outcome = repository.commit(intent, false);
                         boolean ok = outcome.isCommitted();
                         warm[sample] = System.nanoTime() - before;
                         if (ok) warmOk++;
@@ -265,7 +265,7 @@ public class UnlimitedHistoryPerformanceTest {
                 boolean loadOk = false;
                 int restoredRows = -1, restoredHistory = -1;
                 try {
-                    SavedState loaded = repository.load();
+                    Save loaded = repository.load();
                     engine.restoreProfile(null, loaded, NOW);
                     loadOk = true;
                     restoredRows = engine.session() == null ? -1 : engine.session().transactions().size();
@@ -383,7 +383,7 @@ public class UnlimitedHistoryPerformanceTest {
         } catch (RuntimeException ex) { return null; }
     }
 
-    private static boolean probeValidation(Persistence persistence, SessionRepository repository,
+    private static boolean probeValidation(Persistence persistence, Repository repository,
             int rows, long runId, Path report, long bytes) {
         // The commit holds the parsed primary header tree while it validates the new payload, and
         // only needs the revision/schema from it. Reproduce that live set, not just the snapshot.
@@ -530,7 +530,7 @@ public class UnlimitedHistoryPerformanceTest {
     /** The established synthetic receipt shape: one flow, alternating income and supply cost. */
     private static Transaction receipt(long at, int index) {
         boolean cost = index % 5 == 0;
-        return Tx.of(at, cost ? TransactionType.CONSUMPTION : TransactionType.LOOT,
+        return Tx.of(at, cost ? Kind.CONSUMPTION : Kind.LOOT,
                 cost ? Context.GENERIC : Context.LOOT, "History probe", true,
                 Collections.singletonList(new Flow(cost ? 385 : 536, cost ? "Shark" : "Dragon bones",
                         cost ? -1 : 1, cost ? 1_000 : 2_000, cost ? -1_000L : 2_000L)));

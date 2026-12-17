@@ -29,7 +29,7 @@ public class SaveEncodingOwnershipTest {
                 }).create();
         JsonCodec.bind(gson);
         Path directory = temporary.newFolder("backup-encoding-").toPath();
-        SessionRepository repository = new SessionRepository(gson, FilepathTestSupport.root(directory), false);
+        Repository repository = new Repository(gson, FilepathTestSupport.root(directory), false);
         Persistence disk = new Persistence(null, null, repository, new PersistenceWriter(repository, null), engine);
         ExecutorService workers = Executors.newFixedThreadPool(2);
         Future<net.runelite.client.util.Filepath> backup = workers.submit(() -> disk.writeBackup(1_700_000_000_000L));
@@ -43,7 +43,7 @@ public class SaveEncodingOwnershipTest {
                 }
             }).get(1, TimeUnit.SECONDS);
             release.countDown();
-            SavedState saved = SessionRepository.parseBackup(plain, backup.get(3, TimeUnit.SECONDS));
+            Save saved = Repository.parseBackup(plain, backup.get(3, TimeUnit.SECONDS));
             org.junit.Assert.assertEquals("Before backup", FixtureReads.currentSession(saved).name());
             org.junit.Assert.assertEquals("rsprofile.backup-probe", saved.ownerKey);
             org.junit.Assert.assertEquals(500L, FixtureReads.currentSession(saved).metrics(3L).net);
@@ -76,7 +76,7 @@ public class SaveEncodingOwnershipTest {
             }
             return plain.toJsonTree(value);
         }).create();
-        SessionRepository repository=new SessionRepository(gson,FilepathTestSupport.root(temporary.newFolder("worker-probe-").toPath()),false);
+        Repository repository=new Repository(gson,FilepathTestSupport.root(temporary.newFolder("worker-probe-").toPath()),false);
         PersistenceWriter writer=new PersistenceWriter(repository);
         Persistence disk=new Persistence(null,null,repository,writer,engine);
         try {
@@ -92,10 +92,10 @@ public class SaveEncodingOwnershipTest {
             release.countDown();
             if(!writer.flush(Duration.ofSeconds(5)))throw new AssertionError("writer did not drain");
             if(failure.get()!=null)throw new AssertionError(failure.get());
-            SavedState loaded=repository.load();
+            Save loaded=repository.load();
             if(!FixtureReads.currentSession(loaded).name().equals("Second snapshot"))throw new AssertionError("snapshot mutated or latest was lost");
             if(FixtureReads.currentSession(loaded).metrics(1L).net!=500L)throw new AssertionError("booked value changed");
-            if(writer.status().state!=SaveStatus.State.OK)throw new AssertionError(writer.status().detail);
+            if(writer.status().state!=Status.State.OK)throw new AssertionError(writer.status().detail);
 
         }finally {release.countDown();writer.shutdown(Duration.ofSeconds(5));}
     }

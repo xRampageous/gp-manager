@@ -43,12 +43,12 @@ public class PausePolicyTest
         Engine engine = engine(true);
         engine.ensureSession(1_000L);
         engine.togglePause(2_000L);
-        assertEquals(PauseReason.MANUAL, engine.session().pauseReason());
-        engine.resume(3_000L, PauseReason.IDLE);
-        engine.resume(4_000L, PauseReason.IDLE, PauseReason.RECOVERY);
-        engine.resume(5_000L, PauseReason.LIFECYCLE);
+        assertEquals(Pause.MANUAL, engine.session().pauseReason());
+        engine.resume(3_000L, Pause.IDLE);
+        engine.resume(4_000L, Pause.IDLE, Pause.RECOVERY);
+        engine.resume(5_000L, Pause.LIFECYCLE);
         assertTrue(engine.session().paused);
-        assertEquals(PauseReason.MANUAL, engine.session().pauseReason());
+        assertEquals(Pause.MANUAL, engine.session().pauseReason());
         assertEquals(1_000L, engine.metrics(5_000L).elapsed);
     }
 
@@ -57,14 +57,14 @@ public class PausePolicyTest
     {
         Engine engine = engine(true);
         engine.ensureSession(1_000L);
-        engine.session().pause(2_000L, PauseReason.IDLE);
-        engine.resume(3_000L, PauseReason.IDLE, PauseReason.RECOVERY);
+        engine.session().pause(2_000L, Pause.IDLE);
+        engine.resume(3_000L, Pause.IDLE, Pause.RECOVERY);
         assertFalse(engine.session().paused);
 
         engine.togglePause(4_000L);
-        engine.resume(5_000L, PauseReason.IDLE, PauseReason.RECOVERY);
-        engine.resume(6_000L, PauseReason.IDLE);
-        engine.resume(7_000L, PauseReason.LIFECYCLE);
+        engine.resume(5_000L, Pause.IDLE, Pause.RECOVERY);
+        engine.resume(6_000L, Pause.IDLE);
+        engine.resume(7_000L, Pause.LIFECYCLE);
         assertTrue(engine.session().paused);
     }
 
@@ -75,11 +75,11 @@ public class PausePolicyTest
         engine.ensureSession(1_000L);
         engine.togglePause(2_000L);
         engine.restore(engine.savedState(), SafeMath.now());
-        assertEquals("a restart keeps who paused the run", PauseReason.MANUAL,
+        assertEquals("a restart keeps who paused the run", Pause.MANUAL,
             engine.session().pauseReason());
-        engine.resume(2_500L, PauseReason.LIFECYCLE);
+        engine.resume(2_500L, Pause.LIFECYCLE);
         assertTrue("Login must not clear Manual", engine.session().paused);
-        engine.resume(3_000L, PauseReason.IDLE, PauseReason.RECOVERY);
+        engine.resume(3_000L, Pause.IDLE, Pause.RECOVERY);
         assertTrue("the gameplay resume policy never lifts a manual pause", engine.session().paused);
         engine.togglePause(4_000L);
         assertFalse(engine.session().paused);
@@ -135,9 +135,9 @@ public class PausePolicyTest
         Map<Integer, Long> logs = new HashMap<>();
         logs.put(1511, 5L);
         engine.setBaseline(new Snapshot(empty));
-        engine.session().pause(2_000L, PauseReason.IDLE);
+        engine.session().pause(2_000L, Pause.IDLE);
         assertTrue(engine.session().paused);
-        assertEquals(PauseReason.IDLE, engine.session().pauseReason());
+        assertEquals(Pause.IDLE, engine.session().pauseReason());
         // The pause aligns its baseline on the next tick; then the action's gain settles
         // while still paused, and that gain is what wakes the session.
         engine.processIfDirty(new Snapshot(empty), 2_500L, null);
@@ -173,8 +173,8 @@ public class PausePolicyTest
         engine = engine(true);
         engine.ensureSession(1_000L);
         engine.togglePause(2_000L);
-        engine.resume(3_000L, PauseReason.LIFECYCLE);
-        assertEquals(PauseReason.MANUAL, engine.session().pauseReason());
+        engine.resume(3_000L, Pause.LIFECYCLE);
+        assertEquals(Pause.MANUAL, engine.session().pauseReason());
     }
 
     /**
@@ -187,16 +187,16 @@ public class PausePolicyTest
         Engine lifecycle = engine(true);
         lifecycle.ensureSession(1_000L);
         lifecycle.pauseForLifecycle(2_000L);
-        lifecycle.resume(3_000L, PauseReason.LIFECYCLE);
+        lifecycle.resume(3_000L, Pause.LIFECYCLE);
         assertFalse(lifecycle.session().paused);
 
         Engine idle = engine(true);
         idle.ensureSession(1_000L);
-        idle.session().pause(2_000L, PauseReason.IDLE);
-        idle.resume(3_000L, PauseReason.LIFECYCLE);
+        idle.session().pause(2_000L, Pause.IDLE);
+        idle.resume(3_000L, Pause.LIFECYCLE);
         assertTrue(idle.session().paused);
-        assertEquals(PauseReason.IDLE, idle.session().pauseReason());
-        idle.resume(4_000L, PauseReason.IDLE, PauseReason.RECOVERY);
+        assertEquals(Pause.IDLE, idle.session().pauseReason());
+        idle.resume(4_000L, Pause.IDLE, Pause.RECOVERY);
         assertFalse(idle.session().paused);
     }
 
@@ -206,11 +206,11 @@ public class PausePolicyTest
     {
         Engine engine = engine(true);
         engine.ensureSession(1_000L);
-        assertFalse("a live session does not resume", engine.resume(2_000L, PauseReason.IDLE));
-        engine.session().pause(3_000L, PauseReason.IDLE);
-        assertTrue("an idle pause clears", engine.resume(4_000L, PauseReason.IDLE));
-        assertFalse("an already-live session reports false", engine.resume(5_000L, PauseReason.IDLE));
+        assertFalse("a live session does not resume", engine.resume(2_000L, Pause.IDLE));
+        engine.session().pause(3_000L, Pause.IDLE);
+        assertTrue("an idle pause clears", engine.resume(4_000L, Pause.IDLE));
+        assertFalse("an already-live session reports false", engine.resume(5_000L, Pause.IDLE));
         engine.togglePause(6_000L);
-        assertFalse("manual pause stays", engine.resume(7_000L, PauseReason.LIFECYCLE));
+        assertFalse("manual pause stays", engine.resume(7_000L, Pause.LIFECYCLE));
     }
 }

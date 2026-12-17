@@ -1,6 +1,6 @@
 package com.gpmanager;
 
-import com.gpmanager.GpManagerConfig.Retention;
+import com.gpmanager.GpManagerConfig.Keep;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -92,7 +92,7 @@ public class GeSlotReuseSettledHistoryTest
         String shark = fixture.sellAndCollectAlone(0, SHARK, SHARK_QTY, SHARK_GROSS, SHARK_RECEIVED, t);
         fixture.placeAndSell(0, MITHRIL, MITHRIL_QTY, MITHRIL_GROSS, t + 30_000L);
 
-        SavedState state = fixture.engine.savedState();
+        Save state = fixture.engine.savedState();
         Fixture restored = new Fixture();
         restored.engine.restore(state, t + 40_000L);
 
@@ -174,7 +174,7 @@ public class GeSlotReuseSettledHistoryTest
     private static final class Fixture
     {
         final Engine engine;
-        final OfferSlots ledger = new OfferSlots();
+        final Slots ledger = new Slots();
         final Map<Integer, Long> inventory = new HashMap<>();
 
         Fixture()
@@ -188,15 +188,15 @@ public class GeSlotReuseSettledHistoryTest
                     long unit = id == COINS ? 1L : reference(id);
                     flows.add(new Flow(id, id == COINS ? "Coins" : name(id), delta.getValue(),
                         (int) unit, delta.getValue() * unit,
-                        id == COINS ? PriceSource.FACE_VALUE : PriceSource.GRAND_EXCHANGE));
+                        id == COINS ? Quote.FACE_VALUE : Quote.GRAND_EXCHANGE));
                 }
                 return flows;
             }, new TransactionClassifier(), new GpManagerConfig()
             {
                 @Override
-                public Retention receiptRetentionDays()
+                public Keep receiptRetentionDays()
                 {
-                    return Retention.DAYS_365;
+                    return Keep.DAYS_365;
                 }
 
                 @Override
@@ -247,8 +247,8 @@ public class GeSlotReuseSettledHistoryTest
         private void offer(int slot, GrandExchangeOfferState state, int item, int total, int traded,
             int price, int spent, long at)
         {
-            OfferSlots.Transition transition = ledger.observe(
-                new OfferSlots.Slot(slot, state, item, total, traded, price, spent)).orElse(null);
+            Slots.Transition transition = ledger.observe(
+                new Slots.Slot(slot, state, item, total, traded, price, spent)).orElse(null);
             if (transition != null)
             {
                 engine.noteGeOffer(transition, name(item), at);
@@ -318,7 +318,7 @@ public class GeSlotReuseSettledHistoryTest
             int count = 0;
             for (Transaction transaction : engine.session().transactions())
             {
-                if (transaction.original() == TransactionType.TRADE && transaction.counts())
+                if (transaction.original() == Kind.TRADE && transaction.counts())
                 {
                     count++;
                 }
@@ -344,7 +344,7 @@ public class GeSlotReuseSettledHistoryTest
             int rows = 0;
             for (Transaction transaction : engine.session().transactions())
             {
-                if (transaction.original() == TransactionType.UNCERTAIN
+                if (transaction.original() == Kind.UNCERTAIN
                     && transaction.flows().size() == 1
                     && transaction.flows().get(0).item == COINS)
                 {

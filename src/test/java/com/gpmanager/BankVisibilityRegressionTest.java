@@ -33,7 +33,7 @@ public class BankVisibilityRegressionTest
             engine.markDirty();
             Snapshot next = consuming ? FixtureReads.empty() : held;
             engine.processIfDirty(next, 1600, null);
-            assertEquals(consuming ? TransactionType.CONSUMPTION : TransactionType.GAIN,
+            assertEquals(consuming ? Kind.CONSUMPTION : Kind.GAIN,
                 engine.processIfDirty(next, 2200, null).type());
             assertEquals(consuming ? -50 : 50, engine.metrics(2200).net);
         }

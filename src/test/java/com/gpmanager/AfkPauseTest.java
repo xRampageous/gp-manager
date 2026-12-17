@@ -19,17 +19,17 @@ public class AfkPauseTest
         engine.pauseIdle(T0 + 120_000L);
         Session session = engine.session();
         assertTrue(session.paused);
-        assertEquals(PauseReason.IDLE, session.pauseReason());
+        assertEquals(Pause.IDLE, session.pauseReason());
         assertEquals("the timeout window still counts as active", T0 + 120_000L, session.pausedAtEpochMillis);
         assertTrue(engine.isIdlePaused());
-        assertTrue("movement or play resumes it", engine.resume(T0 + 180_000L, PauseReason.IDLE));
+        assertTrue("movement or play resumes it", engine.resume(T0 + 180_000L, Pause.IDLE));
         assertFalse(session.paused);
     }
 
     @Test
     public void afkPauseNeverReplacesAnotherPause()
     {
-        for (PauseReason held : new PauseReason[] {PauseReason.MANUAL, PauseReason.WORLD, PauseReason.LIFECYCLE})
+        for (Pause held : new Pause[] {Pause.MANUAL, Pause.WORLD, Pause.LIFECYCLE})
         {
             Engine engine = engine();
             engine.session().pause(T0 + 1_000L, held);

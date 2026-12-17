@@ -18,7 +18,7 @@ public class ProfileBindResumeTest
         engine.resetData(now);
         engine.warmUntil = now + 10_000L;
         assertTrue("the reset fixture has a calibration cue", engine.calibrating(now + 1L));
-        Engine draft = engine.prepareProfile("next", new SavedState(), now + 1_000L);
+        Engine draft = engine.prepareProfile("next", new Save(), now + 1_000L);
         engine.installProfile(draft, "next");
         assertFalse("the new profile has no previous owner's calibration cue",
             engine.calibrating(now + 1L));

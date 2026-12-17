@@ -17,19 +17,19 @@ public class TabSwitchTest
         Engine engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now);
-        engine.session().addTransaction(Tx.of(now, TransactionType.LOOT, Context.GENERIC, "", true,
+        engine.session().addTransaction(Tx.of(now, Kind.LOOT, Context.GENERIC, "", true,
             Collections.singletonList(new Flow(536, "Dragon bones", 1, 2_000, 2_000L))), 2_000, false);
-        SidebarPanel[] holder = new SidebarPanel[1];
+        Sidebar[] holder = new Sidebar[1];
         SwingUtilities.invokeAndWait(() ->
         {
-            holder[0] = new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null);
+            holder[0] = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             holder[0].active = true;
         });
-        SidebarPanel panel = holder[0];
+        Sidebar panel = holder[0];
 
         SwingUtilities.invokeAndWait(() -> panel.shell.show(Shell.LEDGER));
         SwingUtilities.invokeAndWait(() -> { });
-        LedgerData first = panel.ledger.data;
+        Ledger first = panel.ledger.data;
         assertNotNull("the Ledger fills when shown, without waiting for a game tick", first);
 
         SwingUtilities.invokeAndWait(() -> panel.shell.show(Shell.LIVE));
@@ -37,7 +37,7 @@ public class TabSwitchTest
         SwingUtilities.invokeAndWait(() -> { });
         assertSame("nothing changed: the Ledger keeps its rows", first, panel.ledger.data);
 
-        engine.session().addTransaction(Tx.of(now + 1_000L, TransactionType.LOOT, Context.GENERIC,
+        engine.session().addTransaction(Tx.of(now + 1_000L, Kind.LOOT, Context.GENERIC,
             "", true, Collections.singletonList(new Flow(536, "Dragon bones", 1, 2_000, 2_000L))), 2_000, false);
         SwingUtilities.invokeAndWait(() -> panel.shell.show(Shell.LIVE));
         SwingUtilities.invokeAndWait(() -> panel.shell.show(Shell.LEDGER));

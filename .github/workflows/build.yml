@@ -14,6 +14,37 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  java11-shipping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - id: java21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Save Java 21 home
+        run: echo "JAVA21_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '11'
+      - name: Save Java 11 home
+        run: echo "JAVA11_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Verify Linux virtual display
+        shell: bash
+        run: |
+          command -v Xvfb
+          command -v xvfb-run
+      - name: Run shipping tests on Java 11
+        shell: bash
+        run: |
+          JAVA_HOME="$JAVA21_HOME" PATH="$JAVA21_HOME/bin:$PATH" \
+            xvfb-run --auto-servernum --server-args="-screen 0 1280x1024x24" \
+            ./gradlew cleanTest test -PtestJavaExecutable="$JAVA11_HOME/bin/java" --console=plain
+
   test:
     strategy:
       fail-fast: false

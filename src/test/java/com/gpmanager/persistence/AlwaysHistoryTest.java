@@ -16,7 +16,7 @@ import static org.junit.Assert.*;
 
 /** A stored false preference cannot hide history or suppress any production save path. */
 public class AlwaysHistoryTest {
-    private static final TrackingIdentity ALICE = new TrackingIdentity("rsprofile.always-history", 123L);
+    private static final Identity ALICE = new Identity("rsprofile.always-history", 123L);
     private static final long NOW = 1_700_000_000_000L;
     @Rule public TemporaryFolder temporary = new TemporaryFolder();
 
@@ -42,7 +42,7 @@ public class AlwaysHistoryTest {
             h.plugin.persist();
             assertTrue(h.writer.flush(Duration.ofSeconds(5)));
             assertEquals(700, FixtureReads.currentSession(h.repository.load()).metrics(NOW + 2).net);
-            SidebarPanel panel = onEdt(() -> new SidebarPanel(h.engine, h.config, null, h.repository, h.disk));
+            Sidebar panel = onEdt(() -> new Sidebar(h.engine, h.config, null, h.repository, h.disk));
             onEdt(() -> { panel.mutate(() -> h.engine.session().rename("Edited here")); return null; });
             assertTrue(h.writer.flush(Duration.ofSeconds(5)));
             assertEquals("Edited here", FixtureReads.currentSession(h.repository.load()).name());
@@ -62,7 +62,7 @@ public class AlwaysHistoryTest {
 
     private static class Harness implements AutoCloseable {
         final Engine engine = TargetFreshStartTest.engine();
-        final SessionRepository repository;
+        final Repository repository;
         final PersistenceWriter writer;
         final Persistence disk;
         final GpManagerPlugin plugin;
@@ -73,7 +73,7 @@ public class AlwaysHistoryTest {
             config = (GpManagerConfig) Proxy.newProxyInstance(GpManagerConfig.class.getClassLoader(),
                     new Class<?>[] {GpManagerConfig.class}, (proxy, method, args) ->
                             method.getName().equals("persistHistory") ? false : method.invoke(defaults, args));
-            repository = new SessionRepository(gson, FilepathTestSupport.root(root), true);
+            repository = new Repository(gson, FilepathTestSupport.root(root), true);
             repository.bindIdentity(ALICE);
             Engine seed = TargetFreshStartTest.engine();
             seed.session().rename("Saved earlier");
@@ -81,7 +81,7 @@ public class AlwaysHistoryTest {
             assertTrue(repository.save(new WriteIntent(ALICE, repository.generation, 0, seed.exportState(), null)));
             writer = new PersistenceWriter(repository);
             disk = new Persistence(null, null, repository, writer, engine) {
-                @Override TrackingIdentity currentIdentity() { return ALICE; }
+                @Override Identity currentIdentity() { return ALICE; }
                 @Override void syncIdentityAsync() {
                     assertTrue(switchIdentity(ALICE, true));
                 }

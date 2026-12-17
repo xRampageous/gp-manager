@@ -18,20 +18,20 @@ public class RecentExcludeTest {
     private static final class Fixture {
         final Engine engine = PresentationLifecycleTest.engine();
         final AtomicInteger saves = new AtomicInteger();
-        final SidebarPanel panel;
+        final Sidebar panel;
 
         Fixture() throws Exception {
             JsonCodec.bind(new com.google.gson.Gson());
             engine.startCustom("Recent exclusion", NOW);
             var storage = new Persistence(null, null, null, null, engine) {
                 @Override boolean scheduleSave() { saves.incrementAndGet(); return true; }
-                @Override SaveStatus saveStatus() { return SaveStatus.neverSaved(); }
+                @Override Status saveStatus() { return Status.neverSaved(); }
             };
-            panel = onEdt(() -> new SidebarPanel(engine, new GpManagerConfig() {}, null, null, storage));
+            panel = onEdt(() -> new Sidebar(engine, new GpManagerConfig() {}, null, null, storage));
         }
 
         Transaction book(long at, Flow... flows) {
-            var row = Tx.of(at, TransactionType.GAIN, Context.GENERIC, "", true, List.of(flows));
+            var row = Tx.of(at, Kind.GAIN, Context.GENERIC, "", true, List.of(flows));
             row.confidence = Confidence.CONFIRMED;
             engine.session().addTransaction(row, 2_000, false);
             return row;
@@ -39,7 +39,7 @@ public class RecentExcludeTest {
 
         Table.Menu exclude(int item) throws Exception {
             return onEdt(() -> {
-                var snapshot = LiveSnapshot.capture(engine, NOW + 10_000, LiveContext.NONE);
+                var snapshot = Live.capture(engine, NOW + 10_000, LiveContext.NONE);
                 var recent = snapshot.recent.stream().filter(row -> row.item == item).findFirst().orElseThrow();
                 return panel.live.rowOf(recent).menu.stream()
                         .filter(menu -> menu.label.startsWith("Remove")).findFirst()
@@ -106,7 +106,7 @@ public class RecentExcludeTest {
         assertEquals(600, row.flows().get(0).unitPrice);
         assertEquals(600, row.flows().get(0).value);
         onEdt(() -> {
-            f.panel.openEntry(com.gpmanager.LedgerData.Entry.current());
+            f.panel.openEntry(com.gpmanager.Ledger.Entry.current());
             f.panel.refreshNow();
             assertTrue("removed bookings leave the ordinary table", f.panel.ledger.data.income.groups.isEmpty());
             LedgerPageProbe.toggleCorrected(f.panel.ledger);
@@ -177,7 +177,7 @@ public class RecentExcludeTest {
         var cheap = f.book(NOW + 1_000, new Flow(536, "Dragon bones", 1, 100, 100));
         var dear = f.book(NOW + 1_500, new Flow(536, "Dragon bones", 1, 200, 200));
         f.book(NOW + 2_000, new Flow(385, "Shark", 1, 900, Long.MAX_VALUE - 100));
-        var cost = Tx.of(NOW + 2_500, TransactionType.CONSUMPTION, Context.GENERIC, "", true,
+        var cost = Tx.of(NOW + 2_500, Kind.CONSUMPTION, Context.GENERIC, "", true,
                 List.of(new Flow(995, "Coins", -1, 50, -50)));
         cost.confidence = Confidence.CONFIRMED;
         f.engine.session().addTransaction(cost, 2_000, false);
@@ -321,13 +321,13 @@ public class RecentExcludeTest {
     @Test public void aBasisLockedEntryCanBeRemovedFinanciallyAndUndone() throws Exception {
         var f = new Fixture();
         var gain = f.book(NOW + 1_000,
-                new Flow(536, "Dragon bones", 10, 100, 1_000, PriceSource.GRAND_EXCHANGE));
-        f.engine.session().addTransaction(Tx.of(NOW + 2_000, TransactionType.CONSUMPTION,
+                new Flow(536, "Dragon bones", 10, 100, 1_000, Quote.GRAND_EXCHANGE));
+        f.engine.session().addTransaction(Tx.of(NOW + 2_000, Kind.CONSUMPTION,
                 Context.GENERIC, "", true,
-                List.of(new Flow(536, "Dragon bones", -4, 100, -400, PriceSource.GRAND_EXCHANGE))),
+                List.of(new Flow(536, "Dragon bones", -4, 100, -400, Quote.GRAND_EXCHANGE))),
                 2_000, false);
         var menu = onEdt(() -> {
-            var recent = LiveSnapshot.capture(f.engine, NOW + 3_000, LiveContext.NONE).recent.stream()
+            var recent = Live.capture(f.engine, NOW + 3_000, LiveContext.NONE).recent.stream()
                     .filter(row -> row.receiptId.equals(gain.id())).findFirst().orElseThrow();
             return f.panel.live.rowOf(recent).menu.stream().filter(item -> item.label.startsWith("Remove"))
                     .findFirst().orElseThrow();
@@ -352,15 +352,15 @@ public class RecentExcludeTest {
     @Test public void aLegacyToaPickaxeCanBeRemovedWithoutRemovingItsSeparateReturnCost() throws Exception {
         var f = new Fixture();
         var gain = f.book(NOW - 4 * 86_400_000L,
-                new Flow(1275, "Rune pickaxe", 1, 18_635, 18_635, PriceSource.GRAND_EXCHANGE));
-        f.engine.session().addTransaction(Tx.of(NOW - 3 * 86_400_000L, TransactionType.CONSUMPTION,
+                new Flow(1275, "Rune pickaxe", 1, 18_635, 18_635, Quote.GRAND_EXCHANGE));
+        f.engine.session().addTransaction(Tx.of(NOW - 3 * 86_400_000L, Kind.CONSUMPTION,
                 Context.GENERIC, "", true,
-                List.of(new Flow(1275, "Rune pickaxe", -1, 18_635, -18_635, PriceSource.GRAND_EXCHANGE))),
+                List.of(new Flow(1275, "Rune pickaxe", -1, 18_635, -18_635, Quote.GRAND_EXCHANGE))),
                 2_000, false);
         var gson = new com.google.gson.Gson();
         String before = gson.toJson(gain), stock = gson.toJson(f.engine.basis.stock);
         var menu = onEdt(() -> {
-            var recent = LiveSnapshot.capture(f.engine, NOW, LiveContext.NONE).recent.stream()
+            var recent = Live.capture(f.engine, NOW, LiveContext.NONE).recent.stream()
                     .filter(row -> row.receiptId.equals(gain.id())).findFirst().orElseThrow();
             return f.panel.live.rowOf(recent).menu.stream().filter(item -> item.label.startsWith("Remove"))
                     .findFirst().orElseThrow();
@@ -384,9 +384,9 @@ public class RecentExcludeTest {
     @Test public void genericOldPickaxeGainsAreNeverGuessedToBeRaidReturns() throws Exception {
         var f = new Fixture();
         var first = f.book(NOW - 4 * 86_400_000L,
-                new Flow(1275, "Rune pickaxe", 1, 18_635, 18_635, PriceSource.GRAND_EXCHANGE));
+                new Flow(1275, "Rune pickaxe", 1, 18_635, 18_635, Quote.GRAND_EXCHANGE));
         var second = f.book(NOW - 3 * 86_400_000L,
-                new Flow(1275, "Rune pickaxe", 1, 18_635, 18_635, PriceSource.GRAND_EXCHANGE));
+                new Flow(1275, "Rune pickaxe", 1, 18_635, 18_635, Quote.GRAND_EXCHANGE));
         f.engine.recheck();
         assertEquals(Correction.AUTO, first.correction());
         assertEquals(Correction.AUTO, second.correction());
@@ -424,7 +424,7 @@ public class RecentExcludeTest {
         var f = new Fixture();
         f.book(NOW + 1_000, new Flow(536, "Dragon bones", 1, 100, 100));
         onEdt(() -> {
-            var row = LiveSnapshot.capture(f.engine, NOW + 2_000, LiveContext.NONE).recent.get(0);
+            var row = Live.capture(f.engine, NOW + 2_000, LiveContext.NONE).recent.get(0);
             row.open = true;
             assertFalse(f.panel.live.rowOf(row).menu.stream().anyMatch(menu -> menu.label.startsWith("Remove")));
             row.open = false;

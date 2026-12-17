@@ -39,9 +39,9 @@ public class GeCollectRecheckTest
 
         Transaction today = pickup(19_911L);
         assertNotNull("today's code books the same coins", today);
-        assertSame(TransactionType.GAIN, today.type());
+        assertSame(Kind.GAIN, today.type());
         assertTrue(today.counts());
-        assertSame("retired migration cannot rewrite old history", TransactionType.UNCERTAIN, old.type());
+        assertSame("retired migration cannot rewrite old history", Kind.UNCERTAIN, old.type());
         assertFalse(old.counts());
         assertTrue(ReviewRules.needsReview(old));
         assertEquals("Grand Exchange", old.note());
@@ -66,9 +66,9 @@ public class GeCollectRecheckTest
         Session session = engine.session();
         Transaction market = geReview(Context.MARKET, coins(5_000L));
         Transaction withLoss = geReview(Context.GENERIC, coins(5_000L),
-            new Flow(BONES, "Bones", -1L, 100, -100L, PriceSource.GRAND_EXCHANGE));
+            new Flow(BONES, "Bones", -1L, 100, -100L, Quote.GRAND_EXCHANGE));
         Transaction withItem = geReview(Context.GENERIC, coins(5_000L),
-            new Flow(BONES, "Bones", 1L, 100, 100L, PriceSource.GRAND_EXCHANGE));
+            new Flow(BONES, "Bones", 1L, 100, 100L, Quote.GRAND_EXCHANGE));
         Transaction counted = geReview(Context.GENERIC, coins(5_000L));
         counted.applyCorrection(Correction.REVENUE, "Manual correction");
         for (Transaction row : List.of(market, withLoss, withItem, counted)) session.addTransaction(row, 2_000, false);
@@ -78,7 +78,7 @@ public class GeCollectRecheckTest
 
         for (Transaction row : List.of(market, withLoss, withItem, counted))
         {
-            assertSame(TransactionType.UNCERTAIN, row.original());
+            assertSame(Kind.UNCERTAIN, row.original());
             assertEquals("Grand Exchange", row.note());
             assertEquals(msg("geMovement"), row.explanation());
             assertFalse(row.counted);
@@ -89,13 +89,13 @@ public class GeCollectRecheckTest
 
     private static Flow coins(long quantity)
     {
-        return new Flow(COINS, "Coins", quantity, 1, quantity, PriceSource.FACE_VALUE);
+        return new Flow(COINS, "Coins", quantity, 1, quantity, Quote.FACE_VALUE);
     }
 
     /** A row as the pre-gate rule booked it. */
     private static Transaction geReview(Context context, Flow... flows)
     {
-        return new Transaction(T0, TransactionType.UNCERTAIN, context, "Grand Exchange", "Growler", false,
+        return new Transaction(T0, Kind.UNCERTAIN, context, "Grand Exchange", "Growler", false,
             List.of(flows), Confidence.UNCERTAIN, msg("geMovement"), null);
     }
 
@@ -133,7 +133,7 @@ public class GeCollectRecheckTest
             {
                 int id = delta.getKey();
                 flows.add(id == COINS ? coins(delta.getValue())
-                    : new Flow(id, "Bones", delta.getValue(), 100, delta.getValue() * 100, PriceSource.GRAND_EXCHANGE));
+                    : new Flow(id, "Bones", delta.getValue(), 100, delta.getValue() * 100, Quote.GRAND_EXCHANGE));
             }
             return flows;
         }, new TransactionClassifier(), config);

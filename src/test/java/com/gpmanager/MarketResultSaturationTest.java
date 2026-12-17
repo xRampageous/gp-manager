@@ -8,9 +8,9 @@ public class MarketResultSaturationTest {
     @Test public void partialSettlementResultsUseTheCanonicalMoneyBuckets() {
         var parts = new LinkedHashMap<String, Transaction>();
         for (int i = 0; i < 3; i++) {
-            var row = new Transaction(ProductionRecipeTest.T0 + i, TransactionType.TRADE, Context.MARKET,
+            var row = new Transaction(ProductionRecipeTest.T0 + i, Kind.TRADE, Context.MARKET,
                     "", "", true, List.of(new Flow(4151, "Captured item", 2000000000L,
-                            2000000000L, 4000000000000000000L, PriceSource.GRAND_EXCHANGE)),
+                            2000000000L, 4000000000000000000L, Quote.GRAND_EXCHANGE)),
                     Confidence.CONFIRMED, "", null);
             parts.put(row.id(), row);
         }
@@ -22,9 +22,9 @@ public class MarketResultSaturationTest {
         assertTrue(result.resultKnown);
     }
     static Transaction part(long income, long cost) {
-        return new Transaction(ProductionRecipeTest.T0, TransactionType.TRADE, Context.MARKET,
-                "", "", true, List.of(new Flow(4151, "Captured item", 1, income, income, PriceSource.GRAND_EXCHANGE),
-                        new Flow(995, "Coins", -1, cost, -cost, PriceSource.FACE_VALUE)),
+        return new Transaction(ProductionRecipeTest.T0, Kind.TRADE, Context.MARKET,
+                "", "", true, List.of(new Flow(4151, "Captured item", 1, income, income, Quote.GRAND_EXCHANGE),
+                        new Flow(995, "Coins", -1, cost, -cost, Quote.FACE_VALUE)),
                 Confidence.CONFIRMED, "", null);
     }
 

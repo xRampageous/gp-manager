@@ -30,12 +30,12 @@ public class LedgerUndoScopeTest
     {
         Fixture fixture = new Fixture();
         fixture.engine.startCustom("Past", NOW);
-        fixture.engine.session().addTransaction(Tx.of(NOW + 1_000L, TransactionType.LOOT, Context.LOOT,
+        fixture.engine.session().addTransaction(Tx.of(NOW + 1_000L, Kind.LOOT, Context.LOOT,
             "Past", true, java.util.Collections.singletonList(new Flow(536, "Dragon bones", 2L, 1_000, 2_000L))),
             2_000, false);
         String id = fixture.engine.session().id();
         fixture.engine.finishCustom(NOW + 2_000L);
-        fixture.apply(LedgerData.Entry.current().withScope(LedgerData.Scope.HISTORY, id, "Past"));
+        fixture.apply(Ledger.Entry.current().withScope(Ledger.Scope.HISTORY, id, "Past"));
 
         JPopupMenu menu = fixture.page().moreMenu();
         assertTrue(undo(menu, "Undo latest correction").isEnabled());
@@ -49,19 +49,19 @@ public class LedgerUndoScopeTest
     public void historicalAndTodayDisableUndoWhileCurrentEnablesIt()
     {
         Fixture fixture = new Fixture();
-        fixture.apply(LedgerData.Entry.current());
+        fixture.apply(Ledger.Entry.current());
         JPopupMenu current = fixture.page().moreMenu();
         assertTrue(undo(current, "Undo latest correction").isEnabled());
         assertTrue(undo(current, "Undo last change").isEnabled());
         assertTrue(undo(current, "Restore last undo").isEnabled());
 
-        fixture.apply(LedgerData.Entry.current().withScope(LedgerData.Scope.HISTORY, "past-run", "Past run"));
+        fixture.apply(Ledger.Entry.current().withScope(Ledger.Scope.HISTORY, "past-run", "Past run"));
         JPopupMenu historical = fixture.page().moreMenu();
         assertFalse(undo(historical, "Undo latest correction").isEnabled());
         assertFalse(undo(historical, "Undo last change").isEnabled());
         assertFalse(undo(historical, "Restore last undo").isEnabled());
 
-        fixture.apply(LedgerData.Entry.current().withScope(LedgerData.Scope.TODAY, null, null));
+        fixture.apply(Ledger.Entry.current().withScope(Ledger.Scope.TODAY, null, null));
         assertFalse(undo(fixture.page().moreMenu(), "Undo last change").isEnabled());
     }
 
@@ -69,11 +69,11 @@ public class LedgerUndoScopeTest
     public void aStaleMenuCannotMutateAfterAScopeSwitch()
     {
         Fixture fixture = new Fixture();
-        fixture.apply(LedgerData.Entry.current());
+        fixture.apply(Ledger.Entry.current());
         JMenuItem undoLast = undo(fixture.page().moreMenu(), "Undo last change");
         assertTrue(undoLast.isEnabled());
 
-        fixture.apply(LedgerData.Entry.current().withScope(LedgerData.Scope.HISTORY, "past-run", "Past run"));
+        fixture.apply(Ledger.Entry.current().withScope(Ledger.Scope.HISTORY, "past-run", "Past run"));
         undoLast.doClick();
 
         assertEquals("an open menu must not undo across a scope switch", 0, fixture.engine.lastChanges);
@@ -83,7 +83,7 @@ public class LedgerUndoScopeTest
     public void currentScopeStillUndoesAllThreeOperations()
     {
         Fixture fixture = new Fixture();
-        fixture.apply(LedgerData.Entry.current());
+        fixture.apply(Ledger.Entry.current());
         undo(fixture.page().moreMenu(), "Undo latest correction").doClick();
         undo(fixture.page().moreMenu(), "Undo last change").doClick();
         undo(fixture.page().moreMenu(), "Restore last undo").doClick();
@@ -97,10 +97,10 @@ public class LedgerUndoScopeTest
     public void anOwnerSwitchLeavesAnOpenMenuInert()
     {
         Fixture fixture = new Fixture();
-        fixture.apply(LedgerData.Entry.current());
+        fixture.apply(Ledger.Entry.current());
         JMenuItem undoLast = undo(fixture.page().moreMenu(), "Undo last change");
 
-        fixture.engine.restoreProfile("profile-b", new SavedState(), NOW + 1_000L);
+        fixture.engine.restoreProfile("profile-b", new Save(), NOW + 1_000L);
         undoLast.doClick();
 
         assertEquals("an open menu must not undo another owner's run", 0, fixture.engine.lastChanges);
@@ -121,14 +121,14 @@ public class LedgerUndoScopeTest
     private static final class Fixture
     {
         final UndoSpy engine = new UndoSpy();
-        final SidebarPanel panel;
+        final Sidebar panel;
 
         Fixture()
         {
             try
             {
-                SidebarPanel[] holder = new SidebarPanel[1];
-                SwingUtilities.invokeAndWait(() -> holder[0] = new SidebarPanel(engine, new GpManagerConfig() {}, null, null, null));
+                Sidebar[] holder = new Sidebar[1];
+                SwingUtilities.invokeAndWait(() -> holder[0] = new Sidebar(engine, new GpManagerConfig() {}, null, null, null));
                 panel = holder[0];
             }
             catch (Exception ex)
@@ -143,10 +143,10 @@ public class LedgerUndoScopeTest
             return panel.ledger;
         }
 
-        void apply(LedgerData.Entry entry)
+        void apply(Ledger.Entry entry)
         {
             panel.scope = entry;
-            panel.ledger.apply(LedgerData.capture(engine, NOW + 10L, entry));
+            panel.ledger.apply(Ledger.capture(engine, NOW + 10L, entry));
         }
     }
 

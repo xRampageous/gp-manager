@@ -30,12 +30,12 @@ public final class HudPreview
         emptyAndFiltered(out, now);
         Engine free = HudBuilderTest.engine();
         free.ensureSession(now - 61_000L);
-        free.session().addTransaction(receipt(now - 1_000L, TransactionType.LOOT,
+        free.session().addTransaction(receipt(now - 1_000L, Kind.LOOT,
             flow(995, "Coins", 100_000L, 1)), 2_000, false);
         free.setMilestone(100_000L);
         GpManagerConfig milestoneConfig = HudBuilderTest.config(false);
-        HudBuilder milestone = new HudBuilder(milestoneConfig, HudPreview::icon);
-        milestone.update(LiveSnapshot.capture(free, now, null), f -> true, now);
+        Builder milestone = new Builder(milestoneConfig, HudPreview::icon);
+        milestone.update(Live.capture(free, now, null), f -> true, now);
         canvas(out, "hud-milestone.png", milestone, milestoneConfig, 520, 160);
         GpManagerConfig config = new GpManagerConfig()
         {
@@ -56,18 +56,18 @@ public final class HudPreview
         engine.startCustom("Vorkath", now - 2_400_000L);
         engine.session().setNetTarget(5_000_000L, 0, 0);
 
-        HudBuilder builder = new HudBuilder(config, HudPreview::icon);
-        HudTray tray = builder.tray;
-        builder.update(LiveSnapshot.capture(engine, now - 3_000L, null), f -> true, now - 3_000L);
+        Builder builder = new Builder(config, HudPreview::icon);
+        Tray tray = builder.tray;
+        builder.update(Live.capture(engine, now - 3_000L, null), f -> true, now - 3_000L);
         add(engine, tray, now - 1_500L, flow(22124, "Superior dragon bones", 2L, 21_920));
         add(engine, tray, now - 1_000L, flow(11286, "Draconic visage", 1L, 3_425_000));
         add(engine, tray, now - 500L, flow(1319, "Rune 2h sword", 1L, 37_900));
-        builder.update(LiveSnapshot.capture(engine, now, null), f -> true, now);
+        builder.update(Live.capture(engine, now, null), f -> true, now);
         canvas(out, "hud-grind.png", builder, config, 520, 260);
 
         // The same loot with no target: no bar, no label (owner live 2026-10-13).
         engine.session().setNetTarget(null, 0, 0);
-        builder.update(LiveSnapshot.capture(engine, now + 1L, null), f -> true, now + 1L);
+        builder.update(Live.capture(engine, now + 1L, null), f -> true, now + 1L);
         canvas(out, "hud-loot.png", builder, config, 520, 260);
 
         // A looted Theatre of Blood: KC: 15, the scythe and rune loot (owner live 2026-10-13).
@@ -78,31 +78,31 @@ public final class HudPreview
             return flows;
         }, new TransactionClassifier(), config);
         raid.startCustom("Theatre of Blood", now - 2_100_000L);
-        HudBuilder raidBuilder = new HudBuilder(config, HudPreview::icon);
-        HudTray raidTray = raidBuilder.tray;
-        raidBuilder.update(LiveSnapshot.capture(raid, now - 1_200L, null), f -> true, now - 1_200L);
+        Builder raidBuilder = new Builder(config, HudPreview::icon);
+        Tray raidTray = raidBuilder.tray;
+        raidBuilder.update(Live.capture(raid, now - 1_200L, null), f -> true, now - 1_200L);
         for (int i = 0; i < 15; i++)
         {
             raidTray.kill("Verzik Vitur");
         }
         // An update inside the run keeps the tray scoped to it, so the heading can show the Net
         // per kill.
-        raidBuilder.update(LiveSnapshot.capture(raid, now - 900L, null), f -> true, now - 900L);
+        raidBuilder.update(Live.capture(raid, now - 900L, null), f -> true, now - 900L);
         raidBuilder.interaction("Verzik Vitur", true);
         add(raid, raidTray, now - 300L, flow(22486, "Scythe of vitur", 1L, 1_219_300_000));
         add(raid, raidTray, now - 200L, flow(565, "Blood rune", 56L, 339));
-        raidBuilder.update(LiveSnapshot.capture(raid, now, null), f -> true, now);
+        raidBuilder.update(Live.capture(raid, now, null), f -> true, now);
         canvas(out, "hud-raid.png", raidBuilder, config, 520, 320);
 
         // Nothing new for a while: the tray folds and HUD+ rests at its narrow width.
-        HudBuilder resting = new HudBuilder(config, HudPreview::icon);
-        resting.update(LiveSnapshot.capture(engine, now + 60_000L, null), f -> true, now + 60_000L);
+        Builder resting = new Builder(config, HudPreview::icon);
+        resting.update(Live.capture(engine, now + 60_000L, null), f -> true, now + 60_000L);
         BufferedImage rest = new BufferedImage(200, 80, BufferedImage.TYPE_INT_ARGB);
         Graphics2D r = rest.createGraphics();
         r.setColor(new Color(62, 74, 44));
         r.fillRect(0, 0, rest.getWidth(), rest.getHeight());
         r.translate(8, 8);
-        new HudOverlay(resting, config).render(r);
+        new Hud(resting, config).render(r);
         r.dispose();
         ImageIO.write(rest, "png", new File(out, "hud-rest.png"));
 
@@ -114,12 +114,12 @@ public final class HudPreview
             return flows;
         }, new TransactionClassifier(), config);
         timed.startCustom("Vorkath", now - 61_000L);
-        timed.session().addTransaction(receipt(now - 500L, TransactionType.LOOT,
+        timed.session().addTransaction(receipt(now - 500L, Kind.LOOT,
             flow(536, "Dragon bones", 2L, 3_930)), 2_000, false);
         timed.session().setTimeTarget(60_000L, now);
         timed.session().activeTimeTargetSetMillis = 9_000L;
-        HudBuilder timedBuilder = new HudBuilder(config, HudPreview::icon);
-        timedBuilder.update(LiveSnapshot.capture(timed, now, null), f -> true, now);
+        Builder timedBuilder = new Builder(config, HudPreview::icon);
+        timedBuilder.update(Live.capture(timed, now, null), f -> true, now);
         canvas(out, "hud-time-warning.png", timedBuilder, config, 520, 160);
     }
 
@@ -133,9 +133,9 @@ public final class HudPreview
                 @Override public boolean reducedMotion() { return true; }
                 @Override public int hudMaxWidth() { return width; }
             };
-            HudBuilder builder = new HudBuilder(config, HudPreview::icon);
-            builder.tray.booked(receipt(now, TransactionType.LOOT, flow(1201, "Rune kiteshield", 1, 31_799)), now, now);
-            builder.tray.booked(receipt(now, TransactionType.LOOT, flow(560, "Death rune", 20_000, 10_000)), now, now);
+            Builder builder = new Builder(config, HudPreview::icon);
+            builder.tray.booked(receipt(now, Kind.LOOT, flow(1201, "Rune kiteshield", 1, 31_799)), now, now);
+            builder.tray.booked(receipt(now, Kind.LOOT, flow(560, "Death rune", 20_000, 10_000)), now, now);
             builder.update(HudBuilderTest.grind(200_031_799L, null), item -> true, now + 1000);
             canvas(out, "hud-compact-" + width + ".png", builder, config, 400, 180);
         }
@@ -152,12 +152,12 @@ public final class HudPreview
         };
         Engine engine = HudBuilderTest.engine();
         engine.ensureSession(now - 533_000L);
-        HudBuilder builder = new HudBuilder(config, HudPreview::icon);
-        builder.update(LiveSnapshot.capture(engine, now, null), f -> true, now);
+        Builder builder = new Builder(config, HudPreview::icon);
+        builder.update(Live.capture(engine, now, null), f -> true, now);
         shot(out, "hud-empty.png", builder, config);
-        builder.tray.booked(receipt(now, TransactionType.LOOT, flow(526, "Bones", 1L, 41)), now, now);
-        engine.session().addTransaction(receipt(now, TransactionType.LOOT, flow(526, "Bones", 1L, 41)), 2_000, false);
-        builder.update(LiveSnapshot.capture(engine, now + 10L, null), f -> false, now + 10L);
+        builder.tray.booked(receipt(now, Kind.LOOT, flow(526, "Bones", 1L, 41)), now, now);
+        engine.session().addTransaction(receipt(now, Kind.LOOT, flow(526, "Bones", 1L, 41)), 2_000, false);
+        builder.update(Live.capture(engine, now + 10L, null), f -> false, now + 10L);
         shot(out, "hud-filtered.png", builder, config);
         shot(out, "hud-narrow.png", builder, new GpManagerConfig()
         {
@@ -169,7 +169,7 @@ public final class HudPreview
     }
 
     /** A full-size HUD+ canvas over the game-coloured backdrop. */
-    private static void canvas(File out, String name, HudBuilder builder, GpManagerConfig config, int width, int height)
+    private static void canvas(File out, String name, Builder builder, GpManagerConfig config, int width, int height)
             throws IOException
     {
         BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
@@ -178,27 +178,27 @@ public final class HudPreview
         g.setColor(new Color(62, 74, 44));
         g.fillRect(0, 0, width, height);
         g.translate(8, 8);
-        new HudOverlay(builder, config).render(g);
+        new Hud(builder, config).render(g);
         g.dispose();
         ImageIO.write(image, "png", new File(out, name));
     }
 
-    private static void shot(File out, String name, HudBuilder builder, GpManagerConfig config) throws IOException
+    private static void shot(File out, String name, Builder builder, GpManagerConfig config) throws IOException
     {        BufferedImage image = new BufferedImage(350, 240, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = image.createGraphics();
         g.setColor(new Color(62, 74, 44));
         g.fillRect(0, 0, image.getWidth(), image.getHeight());
         g.translate(8, 8);
-        HudOverlay overlay = new HudOverlay(builder, config);
+        Hud overlay = new Hud(builder, config);
         Dimension size = overlay.render(g);
         g.dispose();
         ImageIO.write(image.getSubimage(0, 0, size.width + 16, size.height + 16), "png", new File(out, name));
     }
 
-    private static void add(Engine engine, HudTray tray, long at, Flow item)
+    private static void add(Engine engine, Tray tray, long at, Flow item)
     {
-        engine.session().addTransaction(receipt(at, TransactionType.LOOT, item), 2_000, false);
-        tray.booked(receipt(at, TransactionType.LOOT, item), at, at);
+        engine.session().addTransaction(receipt(at, Kind.LOOT, item), 2_000, false);
+        tray.booked(receipt(at, Kind.LOOT, item), at, at);
     }
 
     /** A stand-in sprite: RuneLite's item images are 36 x 32. */

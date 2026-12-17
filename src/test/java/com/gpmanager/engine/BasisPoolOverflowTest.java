@@ -10,25 +10,25 @@ public class BasisPoolOverflowTest {
     private static final long UNIT = 1_000_000_000_000_000_000L;
     private static final int ITEM = 1203;
 
-    private static void gain(BasisLedger basis, long at, long quantity, long value, PriceSource source) {
-        basis.onAdded(Tx.of(at, TransactionType.GAIN, Context.GENERIC, "", true,
+    private static void gain(BasisLedger basis, long at, long quantity, long value, Quote source) {
+        basis.onAdded(Tx.of(at, Kind.GAIN, Context.GENERIC, "", true,
                 List.of(new Flow(ITEM, "Iron dagger", quantity, value / quantity, value, source))), false);
     }
 
     @Test public void acquisitionsSaturateTheirPooledValueWithoutTurningItIntoZero() {
         var basis = new BasisLedger();
         for (int index = 0; index < 3; index++)
-            gain(basis, NOW + index, 1, 4 * UNIT, PriceSource.MANUAL_OVERRIDE);
+            gain(basis, NOW + index, 1, 4 * UNIT, Quote.MANUAL_OVERRIDE);
         assertEquals(3, basis.known(ITEM).availableQty);
         assertEquals(Long.MAX_VALUE, basis.known(ITEM).availableBasisGp);
     }
 
     @Test public void cancellationReturnsSaturateBothPositiveFields() {
         var basis = new BasisLedger();
-        gain(basis, NOW, 1, 4 * UNIT, PriceSource.MANUAL_OVERRIDE);
-        gain(basis, NOW + 1, 1, 4 * UNIT, PriceSource.MANUAL_OVERRIDE);
+        gain(basis, NOW, 1, 4 * UNIT, Quote.MANUAL_OVERRIDE);
+        gain(basis, NOW + 1, 1, 4 * UNIT, Quote.MANUAL_OVERRIDE);
         var reserved = basis.reserve(ITEM, 1);
-        gain(basis, NOW + 2, 1, 4 * UNIT, PriceSource.MANUAL_OVERRIDE);
+        gain(basis, NOW + 2, 1, 4 * UNIT, Quote.MANUAL_OVERRIDE);
         basis.release(ITEM, reserved.trackedQty, reserved.basisGp);
         assertEquals(3, basis.known(ITEM).availableQty);
         assertEquals(Long.MAX_VALUE, basis.known(ITEM).availableBasisGp);
@@ -38,7 +38,7 @@ public class BasisPoolOverflowTest {
 
     @Test public void positiveOverflowIsNotMisreadAsAnInsufficientCoverageDelta() {
         var basis = new BasisLedger();
-        gain(basis, NOW, 2, 200, PriceSource.GRAND_EXCHANGE);
+        gain(basis, NOW, 2, 200, Quote.GRAND_EXCHANGE);
         assertTrue(basis.canApply(ITEM, Long.MAX_VALUE, Long.MAX_VALUE, NOW + 1));
         assertFalse(basis.canApply(ITEM, -3, 0, NOW + 1));
         assertFalse(basis.canApply(ITEM, 0, -201, NOW + 1));
@@ -51,25 +51,25 @@ public class BasisPoolOverflowTest {
         var engine = new Engine(changes -> {
             var flows = new ArrayList<Flow>();
             changes.forEach((id, quantity) -> flows.add(new Flow(id, "Iron dagger", quantity,
-                    4 * UNIT, quantity * 4 * UNIT, PriceSource.MANUAL_OVERRIDE)));
+                    4 * UNIT, quantity * 4 * UNIT, Quote.MANUAL_OVERRIDE)));
             return flows;
         }, new TransactionClassifier(), ReviewFixesTest.CONFIG);
         engine.startCustom("Large price recovery", NOW);
         for (int index = 0; index < 3; index++)
-            engine.session().addTransaction(Tx.of(NOW + index + 1, TransactionType.GAIN, Context.GENERIC, "", true,
+            engine.session().addTransaction(Tx.of(NOW + index + 1, Kind.GAIN, Context.GENERIC, "", true,
                     List.of(new Flow(ITEM, "Iron dagger", 1, index < 2 ? 4 * UNIT : 0,
-                            index < 2 ? 4 * UNIT : 0, index < 2 ? PriceSource.MANUAL_OVERRIDE : PriceSource.UNPRICED))),
+                            index < 2 ? 4 * UNIT : 0, index < 2 ? Quote.MANUAL_OVERRIDE : Quote.UNPRICED))),
                     2000, false);
         engine.recheck();
-        assertEquals(PriceSource.MANUAL_OVERRIDE, engine.session().transactions().get(2).flows().get(0).source());
+        assertEquals(Quote.MANUAL_OVERRIDE, engine.session().transactions().get(2).flows().get(0).source());
         assertEquals(3, engine.basis.known(ITEM).availableQty);
         assertEquals(Long.MAX_VALUE, engine.basis.known(ITEM).availableBasisGp);
     }
 
     @Test public void quantityGrowthUsesTheSameBoundedArithmetic() {
         var basis = new BasisLedger();
-        gain(basis, NOW, Long.MAX_VALUE - 1, 2, PriceSource.MANUAL_OVERRIDE);
-        gain(basis, NOW + 1, 3, 3, PriceSource.MANUAL_OVERRIDE);
+        gain(basis, NOW, Long.MAX_VALUE - 1, 2, Quote.MANUAL_OVERRIDE);
+        gain(basis, NOW + 1, 3, 3, Quote.MANUAL_OVERRIDE);
         assertEquals(Long.MAX_VALUE, basis.known(ITEM).availableQty);
         assertEquals(5, basis.known(ITEM).availableBasisGp);
     }
@@ -77,8 +77,8 @@ public class BasisPoolOverflowTest {
     @Test public void wholeAndPartialReservationsKeepTheirBoundedRemainderAcrossReload() {
         var basis = new BasisLedger();
         for (int index = 0; index < 3; index++)
-            gain(basis, NOW + index, 1, 4 * UNIT, PriceSource.MANUAL_OVERRIDE);
-        var state = new SavedState();
+            gain(basis, NOW + index, 1, 4 * UNIT, Quote.MANUAL_OVERRIDE);
+        var state = new Save();
         basis.writeTo(state);
         var restored = new BasisLedger();
         restored.restore(Copy.copy(state), NOW + 10);
@@ -91,7 +91,7 @@ public class BasisPoolOverflowTest {
 
     @Test public void knownZeroAndOrdinaryReturnsKeepTheirCoverageAndNegativeChecks() {
         var basis = new BasisLedger();
-        gain(basis, NOW, 1, 0, PriceSource.NO_VALUE);
+        gain(basis, NOW, 1, 0, Quote.NO_VALUE);
         var zero = basis.reserve(ITEM, 1);
         assertEquals(1, zero.trackedQty);
         assertEquals(0, zero.basisGp);

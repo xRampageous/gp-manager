@@ -16,21 +16,21 @@ public class CogRemovalUndoTest {
     static class Fixture {
         final Engine engine = PresentationLifecycleTest.engine();
         final AtomicInteger saves = new AtomicInteger();
-        final SidebarPanel panel;
+        final Sidebar panel;
 
         Fixture() throws Exception {
             JsonCodec.bind(new com.google.gson.Gson());
             engine.startCustom("Current run", NOW);
             var storage = new Persistence(null, null, null, null, engine) {
                 @Override boolean scheduleSave() { saves.incrementAndGet(); return true; }
-                @Override SaveStatus saveStatus() { return SaveStatus.neverSaved(); }
+                @Override Status saveStatus() { return Status.neverSaved(); }
             };
-            panel = onEdt(() -> new SidebarPanel(engine, new GpManagerConfig() {}, null, null, storage));
+            panel = onEdt(() -> new Sidebar(engine, new GpManagerConfig() {}, null, null, storage));
         }
 
         Transaction book(int item, long value, long at) {
-            var row = Tx.of(at, TransactionType.GAIN, Context.GENERIC, "", true,
-                    List.of(new Flow(item, "Item " + item, 1, value, value, PriceSource.GRAND_EXCHANGE)));
+            var row = Tx.of(at, Kind.GAIN, Context.GENERIC, "", true,
+                    List.of(new Flow(item, "Item " + item, 1, value, value, Quote.GRAND_EXCHANGE)));
             engine.session().addTransaction(row, 2_000, false);
             return row;
         }
@@ -74,10 +74,10 @@ public class CogRemovalUndoTest {
         var fixture = new Fixture();
         var row = fixture.book(1275, 18_635, NOW + 1);
         assertTrue(fixture.engine.correctEntries(java.util.List.of(row.id()), Correction.IGNORE));
-        fixture.engine.session().addTransaction(Tx.of(NOW + 2, TransactionType.CONSUMPTION,
+        fixture.engine.session().addTransaction(Tx.of(NOW + 2, Kind.CONSUMPTION,
                 Context.GENERIC, "", true,
                 List.of(new Flow(1275, "Rune pickaxe", -1, 18_635, -18_635,
-                        PriceSource.GRAND_EXCHANGE))), 2_000, false);
+                        Quote.GRAND_EXCHANGE))), 2_000, false);
         assertEquals(-18_635, fixture.engine.metrics(NOW + 10).net);
         var gson = new com.google.gson.Gson();
         String stock = gson.toJson(fixture.engine.exportState().trackedBasis());
@@ -162,7 +162,7 @@ public class CogRemovalUndoTest {
         String history = fixture.engine.session().id();
         fixture.engine.finishCustom(NOW + 2);
         fixture.engine.startCustom("New run", NOW + 3);
-        fixture.panel.scope = new LedgerData.Entry(LedgerData.Scope.HISTORY, history, "Old run");
+        fixture.panel.scope = new Ledger.Entry(Ledger.Scope.HISTORY, history, "Old run");
         assertFalse(fixture.action("Undo last removal").isEnabled());
         var current = fixture.book(10499, 600, NOW + 4);
         assertTrue(FixtureReads.correct(fixture.engine, current.id(), Correction.IGNORE, "current"));
@@ -177,7 +177,7 @@ public class CogRemovalUndoTest {
         var row = fixture.book(1275, 18_635, NOW + 1);
         assertTrue(FixtureReads.correct(fixture.engine, row.id(), Correction.IGNORE, "removed"));
         var gson = new com.google.gson.Gson();
-        var state = gson.fromJson(gson.toJson(fixture.engine.exportState()), SavedState.class);
+        var state = gson.fromJson(gson.toJson(fixture.engine.exportState()), Save.class);
         fixture.engine.restore(state, NOW + 10);
         fixture.click("Undo last removal");
         assertEquals(18_635, fixture.engine.metrics(NOW + 20).net);

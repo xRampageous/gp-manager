@@ -23,34 +23,34 @@ public class FiremakingSupplyEvidenceTest
     public void unexplainedLossAndArbitraryUseRemainLosses()
     {
         Transaction unexplained = transaction("Logs");
-        assertNull(ActionReader.resolve(null, unexplained.flows(), unexplained.type(), "Firemaking"));
+        assertNull(Verbs.resolve(null, unexplained.flows(), unexplained.type(), "Firemaking"));
         assertEquals(CostKind.LOSS, CostKind.of(unexplained, unexplained.flows().get(0)));
 
-        ActionKind arbitraryUse = ActionReader.verbOf("Use");
+        Verb arbitraryUse = Verbs.verbOf("Use");
         assertNull(arbitraryUse);
-        assertNull(ActionReader.resolve(arbitraryUse, unexplained.flows(),
+        assertNull(Verbs.resolve(arbitraryUse, unexplained.flows(),
             unexplained.type(), "Firemaking"));
         assertEquals(CostKind.LOSS, CostKind.of(unexplained, unexplained.flows().get(0)));
 
-        ActionKind mismatchedFuelIntent = ActionReader.resolve(ActionReader.verbOf("Light"),
+        Verb mismatchedFuelIntent = Verbs.resolve(Verbs.verbOf("Light"),
             Collections.singletonList(new Flow(946, "Knife", -1L, 1, -1L)),
-            TransactionType.CONSUMPTION, "Firemaking");
+            Kind.CONSUMPTION, "Firemaking");
         assertNull("Light does not turn a non-fuel loss into Supplies", mismatchedFuelIntent);
     }
 
     private static void assertFuelAction(String menuOption, String name)
     {
         Transaction transaction = transaction(name);
-        ActionKind resolved = ActionReader.resolve(ActionReader.verbOf(menuOption),
+        Verb resolved = Verbs.resolve(Verbs.verbOf(menuOption),
             transaction.flows(), transaction.type(), "Firemaking");
-        assertEquals(ActionKind.SUPPLIES, resolved);
+        assertEquals(Verb.SUPPLIES, resolved);
         transaction.setAction(resolved);
         assertEquals(CostKind.SUPPLIES, CostKind.of(transaction, transaction.flows().get(0)));
     }
 
     private static Transaction transaction(String name)
     {
-        return new Transaction(1_000L, TransactionType.CONSUMPTION,
+        return new Transaction(1_000L, Kind.CONSUMPTION,
             Context.GENERIC, "", "Firemaking", true,
             Collections.singletonList(new Flow(1519, name, -1L, 100, -100L)),
             Confidence.CONFIRMED, "explicit evidence test", null);

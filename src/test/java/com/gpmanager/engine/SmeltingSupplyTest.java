@@ -90,7 +90,7 @@ public class SmeltingSupplyTest
             for (Map.Entry<Integer, Long> delta : deltas.entrySet())
             {
                 flows.add(new Flow(delta.getKey(), "Iron ore", delta.getValue(), 71, delta.getValue() * 71L,
-                    PriceSource.GRAND_EXCHANGE));
+                    Quote.GRAND_EXCHANGE));
             }
             return flows;
         }, new TransactionClassifier(), config);

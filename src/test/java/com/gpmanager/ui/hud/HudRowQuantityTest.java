@@ -22,8 +22,8 @@ public class HudRowQuantityTest
             @Override public boolean reducedMotion() { return true; }
         };
         BufferedImage sprite = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
-        HudBuilder builder = new HudBuilder(config, (item, stack) -> sprite);
-        builder.tray.booked(receipt(NOW, TransactionType.LOOT, flow(id, name, quantity, unit)), NOW, NOW);
+        Builder builder = new Builder(config, (item, stack) -> sprite);
+        builder.tray.booked(receipt(NOW, Kind.LOOT, flow(id, name, quantity, unit)), NOW, NOW);
         return builder.update(grind(quantity * unit, null), item -> true, NOW + 10L).rows.get(0);
     }
 

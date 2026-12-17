@@ -109,7 +109,7 @@ public class CoalBagStockTest
             if (settled != null) row = settled;
         }
         assertNotNull("the measured steel-bar recipe books", row);
-        assertEquals(TransactionType.PROCESSING, row.type());
+        assertEquals(Kind.PROCESSING, row.type());
         assertTrue(row.flows().stream().anyMatch(f -> f.item == ItemID.COAL && f.quantity == -2L));
         assertTrue(row.flows().stream().anyMatch(f -> f.item == ItemID.IRON_ORE && f.quantity == -1L));
         assertTrue(row.flows().stream().anyMatch(f -> f.item == ItemID.STEEL_BAR && f.quantity == 1L));
@@ -139,7 +139,7 @@ public class CoalBagStockTest
             List<Flow> flows = new ArrayList<>();
             deltas.forEach((id, quantity) -> flows.add(new Flow(id, NAMES.getOrDefault(id, "Item"),
                     quantity, PRICES.getOrDefault(id, 1), quantity * PRICES.getOrDefault(id, 1),
-                    PriceSource.GRAND_EXCHANGE)));
+                    Quote.GRAND_EXCHANGE)));
             return flows;
         }, new TransactionClassifier(), new GpManagerConfig()
         {
@@ -155,7 +155,7 @@ public class CoalBagStockTest
     static final class State
     {
         final Map<Integer, Long> inventory = new LinkedHashMap<>();
-        final SnapshotFactory factory;
+        final Snapshots factory;
         int tick = 1, xp;
 
         State()
@@ -175,7 +175,7 @@ public class CoalBagStockTest
                     default: return null;
                 }
             });
-            factory = new SnapshotFactory(client, null);
+            factory = new Snapshots(client, null);
         }
 
         Snapshot capture() { return factory.capture(true, true); }

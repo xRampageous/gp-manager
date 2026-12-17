@@ -106,11 +106,11 @@ public class PendingKeyValueTest
         engine.claims.setLootChestVisible(true);
         engine.claims.observeKeyContents(KEY, mapOf(FANG, 1L, RING, 1L));
 
-        List<LedgerData.PendingItem> items =
-                LedgerData.pendingItems(engine, LedgerData.Entry.current(), T0 + 10_000L);
+        List<Ledger.PendingItem> items =
+                Ledger.pendingItems(engine, Ledger.Entry.current(), T0 + 10_000L);
         int rows = 0;
         int valued = 0;
-        for (LedgerData.PendingItem item : items)
+        for (Ledger.PendingItem item : items)
         {
             if (item.item != KEY) continue;
             rows++;

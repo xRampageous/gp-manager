@@ -54,7 +54,7 @@ public class ReviewFixesTest {
             put("getGameState", GameState.LOGIN_SCREEN);
             put("getLocalPlayer", proxy(Player.class, Collections.singletonMap("getWorldLocation", new WorldPoint(100, 100, 0))));
         }});
-        p.containers = new SnapshotFactory(p.client, null) {
+        p.containers = new Snapshots(p.client, null) {
             @Override Snapshot capture(boolean equipment, boolean pouch) { return FixtureReads.empty(); }
             @Override boolean bagOpen() { return true; }
         };
@@ -146,36 +146,36 @@ public class ReviewFixesTest {
     }
 
     @Test public void normalWorldStillPricesCrystalShardProxy() {
-        Valuation values = proxyValuation(Valuation.Economy.NORMAL);
+        Prices values = proxyValuation(Prices.Economy.NORMAL);
         Flow shard = values.value(Collections.singletonMap(23962, 1L), T0).get(0);
         // Owner 2026-11-07: a thirtieth of a crystal weapon seed (crystal tree route), here 15,000 / 30.
         assertEquals(500, shard.unitPrice);
-        assertEquals(PriceSource.CURRENCY_PROXY, shard.source());
+        assertEquals(Quote.CURRENCY_PROXY, shard.source());
     }
 
     @Test public void specialWorldMustNotPriceCrystalShardsFromTheMainGameMarket() {
-        Flow shard = proxyValuation(Valuation.Economy.UNSUPPORTED_SPECIAL).value(Collections.singletonMap(23962, 1L), T0).get(0);
-        assertEquals(PriceSource.UNPRICED, shard.source());
+        Flow shard = proxyValuation(Prices.Economy.UNSUPPORTED_SPECIAL).value(Collections.singletonMap(23962, 1L), T0).get(0);
+        assertEquals(Quote.UNPRICED, shard.source());
         assertEquals(0, shard.unitPrice);
     }
 
     @Test public void unknownWorldMustNotPriceCrystalShardsBeforeLogin() {
-        Flow shard = proxyValuation(Valuation.Economy.UNKNOWN).value(Collections.singletonMap(23962, 1L), T0).get(0);
-        assertEquals(PriceSource.UNPRICED, shard.source());
+        Flow shard = proxyValuation(Prices.Economy.UNKNOWN).value(Collections.singletonMap(23962, 1L), T0).get(0);
+        assertEquals(Quote.UNPRICED, shard.source());
     }
 
     @Test public void aHigherShardQuoteMustOnlyPriceTheNewCharge() {
         ChargeIntake intake = new ChargeIntake(null, null, CONFIG, engine(), null);
-        assertEquals(10_000L, intake.carriedValue(ChargeCheck.ChargedItem.CRYSTAL_BOW, 23962, 100L, 10_000, 100));
+        assertEquals(10_000L, intake.carriedValue(Charges.Charge.CRYSTAL_BOW, 23962, 100L, 10_000, 100));
         assertEquals("one new charge must not revalue the 100 already consumed", 200L,
-            intake.carriedValue(ChargeCheck.ChargedItem.CRYSTAL_BOW, 23962, 1L, 20_000, 100));
+            intake.carriedValue(Charges.Charge.CRYSTAL_BOW, 23962, 1L, 20_000, 100));
     }
 
     @Test public void aLowerShardQuoteMustOnlyPriceTheNewCharge() {
         ChargeIntake intake = new ChargeIntake(null, null, CONFIG, engine(), null);
-        assertEquals(10_000L, intake.carriedValue(ChargeCheck.ChargedItem.CRYSTAL_BOW, 23962, 100L, 10_000, 100));
+        assertEquals(10_000L, intake.carriedValue(Charges.Charge.CRYSTAL_BOW, 23962, 100L, 10_000, 100));
         assertEquals("a cheaper quote must not subtract value booked at the previous quote", 90L,
-            intake.carriedValue(ChargeCheck.ChargedItem.CRYSTAL_BOW, 23962, 1L, 9_000, 100));
+            intake.carriedValue(Charges.Charge.CRYSTAL_BOW, 23962, 1L, 9_000, 100));
     }
 
     @Test public void aSlowFactoryResetMustLeaveTheRuneLiteSwingThreadResponsive() throws Exception {
@@ -191,7 +191,7 @@ public class ReviewFixesTest {
             }
         };
         AtomicReference<GrindsController> controller = new AtomicReference<>();
-        SwingUtilities.invokeAndWait(() -> controller.set(new GrindsController(new SidebarPanel(engine(), CONFIG, null, null, disk))));
+        SwingUtilities.invokeAndWait(() -> controller.set(new GrindsController(new Sidebar(engine(), CONFIG, null, null, disk))));
         SwingUtilities.invokeLater(() -> controller.get().resetNow(true));
         try {
             assertTrue("the reset was dispatched", diskEntered.await(2, TimeUnit.SECONDS));
@@ -203,8 +203,8 @@ public class ReviewFixesTest {
         }
     }
 
-    static Valuation proxyValuation(Valuation.Economy economy) {
-        return new Valuation(CONFIG, id -> null, (id, active) -> 15_000, id -> false, economy);
+    static Prices proxyValuation(Prices.Economy economy) {
+        return new Prices(CONFIG, id -> null, (id, active) -> 15_000, id -> false, economy);
     }
 
     @SuppressWarnings("unchecked")

@@ -17,7 +17,7 @@ public class HandoffAccountingReviewTest {
             var result = new ArrayList<Flow>();
             changes.forEach((id, quantity) -> result.add(new Flow(id, id == 995 ? "Coins" : "Iron dagger",
                     quantity, id == 995 ? 1 : 100, quantity * (id == 995 ? 1 : 100),
-                    id == 995 ? PriceSource.FACE_VALUE : PriceSource.GRAND_EXCHANGE)));
+                    id == 995 ? Quote.FACE_VALUE : Quote.GRAND_EXCHANGE)));
             return result;
         }, new TransactionClassifier(), ReviewFixesTest.CONFIG);
         engine.startCustom("Handoff accounting review", NOW);
@@ -29,9 +29,9 @@ public class HandoffAccountingReviewTest {
     }
 
     private static Transaction handoff(Engine engine, boolean known, long units, long filled) {
-        engine.session().addTransaction(Tx.of(NOW + 1, TransactionType.GAIN, Context.GENERIC, "", true,
+        engine.session().addTransaction(Tx.of(NOW + 1, Kind.GAIN, Context.GENERIC, "", true,
                 List.of(new Flow(ITEM, "Iron dagger", units, known ? 100 : 0, known ? units * 100 : 0,
-                        known ? PriceSource.GRAND_EXCHANGE : PriceSource.UNPRICED))), 2000, false);
+                        known ? Quote.GRAND_EXCHANGE : Quote.UNPRICED))), 2000, false);
         var held = engine.basis.reserve(ITEM, units);
         var record = new GeOffer("first-sale", 0, GeOffer.Side.SELL, ITEM, "Iron dagger", units, 150,
                 NOW + 2, engine.session().id());
@@ -39,7 +39,7 @@ public class HandoffAccountingReviewTest {
         record.filledQty = filled;
         record.spentGp = filled * 150;
         record.basisUnitPrice = known ? 100 : 0;
-        record.basisSource = known ? PriceSource.GRAND_EXCHANGE : PriceSource.UNPRICED;
+        record.basisSource = known ? Quote.GRAND_EXCHANGE : Quote.UNPRICED;
         record.reservedTrackedQty = held.trackedQty;
         record.reservedTrackedBasisGp = held.basisGp;
         record.basisCapturedAtEpochMillis = NOW + 3;
@@ -58,12 +58,12 @@ public class HandoffAccountingReviewTest {
         assertFalse("the captured share stays with its Review", engine.basis.known(ITEM).availableQty > 0);
         // Only the pre-existing, untracked spare remains in the carried inventory.
         engine.setBaseline(new Snapshot(Map.of(ITEM, 1L, 995, 10_000L)));
-        var slots = new OfferSlots();
-        slots.observe(new OfferSlots.Slot(1, GrandExchangeOfferState.EMPTY, 0, 0, 0, 0, 0));
-        engine.noteGeOffer(slots.observe(new OfferSlots.Slot(1, GrandExchangeOfferState.SELLING,
+        var slots = new Slots();
+        slots.observe(new Slots.Slot(1, GrandExchangeOfferState.EMPTY, 0, 0, 0, 0, 0));
+        engine.noteGeOffer(slots.observe(new Slots.Slot(1, GrandExchangeOfferState.SELLING,
                 ITEM, 1, 0, 150, 0)).get(), "Iron dagger", NOW + 600);
         settle(engine, Map.of(995, 10_000L), NOW + 1200);
-        engine.noteGeOffer(slots.observe(new OfferSlots.Slot(1, GrandExchangeOfferState.SOLD,
+        engine.noteGeOffer(slots.observe(new Slots.Slot(1, GrandExchangeOfferState.SOLD,
                 ITEM, 1, 1, 150, 147)).get(), "Iron dagger", NOW + 3600);
         settle(engine, Map.of(995, 10_147L), NOW + 4200);
         var sale = engine.marketRows().get(0);
@@ -115,20 +115,20 @@ public class HandoffAccountingReviewTest {
 
     private static Transaction zeroHandoff(Engine engine) {
         var held = engine.basis.reserve(ITEM, 1);
-        return review(engine, "zero-sale", 1, held.trackedQty, held.basisGp, PriceSource.NO_VALUE);
+        return review(engine, "zero-sale", 1, held.trackedQty, held.basisGp, Quote.NO_VALUE);
     }
 
     private static Transaction unknownHandoff(Engine engine) {
-        return review(engine, "unknown-sale", 1, 0, 0, PriceSource.UNPRICED);
+        return review(engine, "unknown-sale", 1, 0, 0, Quote.UNPRICED);
     }
 
     private static Transaction review(Engine engine, String offerId, long units, long trackedQty, long trackedBasis,
-            PriceSource source) {
+            Quote source) {
         var record = new GeOffer(offerId, 0, GeOffer.Side.SELL, ITEM, "Iron dagger", units, 150,
                 NOW + 2, engine.session().id());
         record.capturedQty = record.filledQty = units;
         record.spentGp = units * 150;
-        record.basisUnitPrice = source == PriceSource.NO_VALUE ? 0 : 100;
+        record.basisUnitPrice = source == Quote.NO_VALUE ? 0 : 100;
         record.basisSource = source;
         record.reservedTrackedQty = trackedQty;
         record.reservedTrackedBasisGp = trackedBasis;
@@ -152,8 +152,8 @@ public class HandoffAccountingReviewTest {
     private static void batch(boolean newestFirst) {
         var engine = engine();
         var earlier = handoff(engine, false);
-        var later = Tx.of(NOW + 20, TransactionType.UNCERTAIN, Context.GENERIC, "", false,
-                List.of(new Flow(ITEM, "Iron dagger", 1, 100, 100, PriceSource.GRAND_EXCHANGE)));
+        var later = Tx.of(NOW + 20, Kind.UNCERTAIN, Context.GENERIC, "", false,
+                List.of(new Flow(ITEM, "Iron dagger", 1, 100, 100, Quote.GRAND_EXCHANGE)));
         engine.session().addTransaction(later, 2000, false);
         assertTrue(engine.session().canCorrect(earlier, Correction.REVENUE));
         assertTrue(engine.session().canCorrect(later, Correction.REVENUE));
@@ -193,14 +193,14 @@ public class HandoffAccountingReviewTest {
 
     @Test public void anUnsafeBatchRefusesAtomicallyAndLogsNoUndo() {
         var engine = engine();
-        engine.session().addTransaction(Tx.of(NOW + 1, TransactionType.GAIN, Context.GENERIC, "", true,
-                List.of(new Flow(ITEM, "Iron dagger", 1, 100, 100, PriceSource.GRAND_EXCHANGE))), 2000, false);
+        engine.session().addTransaction(Tx.of(NOW + 1, Kind.GAIN, Context.GENERIC, "", true,
+                List.of(new Flow(ITEM, "Iron dagger", 1, 100, 100, Quote.GRAND_EXCHANGE))), 2000, false);
         var blocked = uncertain(NOW + 10, -1, 100, -100);
         var eligible = uncertain(NOW + 15, 1, 50, 50);
         engine.session().addTransaction(blocked, 2000, false);
         engine.session().addTransaction(eligible, 2000, false);
-        engine.session().addTransaction(Tx.of(NOW + 20, TransactionType.GAIN, Context.GENERIC, "", true,
-                List.of(new Flow(ITEM, "Iron dagger", 1, 100, 100, PriceSource.GRAND_EXCHANGE))), 2000, false);
+        engine.session().addTransaction(Tx.of(NOW + 20, Kind.GAIN, Context.GENERIC, "", true,
+                List.of(new Flow(ITEM, "Iron dagger", 1, 100, 100, Quote.GRAND_EXCHANGE))), 2000, false);
         assertFalse("the later acquisition blocks this Review", engine.session().canCorrect(blocked, Correction.COST));
         assertTrue(engine.session().canCorrect(eligible, Correction.COST));
         var preview = engine.previewDecision(Decision.COST, row -> true, NOW + 30);
@@ -226,7 +226,7 @@ public class HandoffAccountingReviewTest {
         assertTrue(FixtureReads.correct(engine, review.id(), Correction.COST, "Live decision"));
         var json = new com.google.gson.Gson().toJson(saved);
         var restored = engine();
-        restored.restore(new com.google.gson.Gson().fromJson(json, SavedState.class), NOW + 100);
+        restored.restore(new com.google.gson.Gson().fromJson(json, Save.class), NOW + 100);
         var restoredReview = restored.session().lookup(review.id());
         assertTrue(restored.session().canCorrect(restoredReview, Correction.COST));
         assertEquals(0, restored.basis.known(ITEM).availableQty);
@@ -245,8 +245,8 @@ public class HandoffAccountingReviewTest {
     }
 
     private static Transaction uncertain(long at, long quantity, long unit, long value) {
-        return new Transaction(at, TransactionType.UNCERTAIN, Context.GENERIC, "", "Review", false,
-                List.of(new Flow(ITEM, "Iron dagger", quantity, unit, value, PriceSource.GRAND_EXCHANGE)),
+        return new Transaction(at, Kind.UNCERTAIN, Context.GENERIC, "", "Review", false,
+                List.of(new Flow(ITEM, "Iron dagger", quantity, unit, value, Quote.GRAND_EXCHANGE)),
                 Confidence.UNCERTAIN, "Review", null);
     }
 

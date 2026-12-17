@@ -11,16 +11,16 @@ public final class ModelProbe
     }
 
     /** A valuation from a plain price per item id: NORMAL economy, no guard (moved out of the plugin). */
-    public static Valuation valuation(GpManagerConfig config, java.util.function.IntFunction<net.runelite.api.ItemComposition> compositions,
+    public static Prices valuation(GpManagerConfig config, java.util.function.IntFunction<net.runelite.api.ItemComposition> compositions,
         java.util.function.IntUnaryOperator prices)
     {
-        return new Valuation(config, compositions, (id, active) -> prices.applyAsInt(id), id -> false, Valuation.Economy.NORMAL);
+        return new Prices(config, compositions, (id, active) -> prices.applyAsInt(id), id -> false, Prices.Economy.NORMAL);
     }
 
-    public static Valuation valuation(GpManagerConfig config, java.util.function.IntFunction<net.runelite.api.ItemComposition> compositions,
-        Valuation.MarketQuote quotes)
+    public static Prices valuation(GpManagerConfig config, java.util.function.IntFunction<net.runelite.api.ItemComposition> compositions,
+        Prices.MarketQuote quotes)
     {
-        return new Valuation(config, compositions, quotes, id -> false, Valuation.Economy.NORMAL);
+        return new Prices(config, compositions, quotes, id -> false, Prices.Economy.NORMAL);
     }
 
     /** The session's corrections that have not been undone, oldest first. */

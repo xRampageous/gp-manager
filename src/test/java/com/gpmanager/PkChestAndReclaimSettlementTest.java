@@ -204,7 +204,7 @@ public class PkChestAndReclaimSettlementTest
         engine.markContext(Context.MARKET, 10, "Collect");
         Transaction returned = settle(engine, 4151, 1L, 1_600L);
         assertNotNull(returned);
-        assertEquals(TransactionType.TRADE, returned.type());
+        assertEquals(Kind.TRADE, returned.type());
         for (Flow flow : returned.flows())
         {
             assertTrue(flow.item != -99502);
@@ -227,7 +227,7 @@ public class PkChestAndReclaimSettlementTest
     {
         Engine engine = engine();
         engine.claims.setLootChestVisible(true);
-        assertEquals(TransactionType.GAIN, settle(engine, 1942, 1L, 1_600L).type());
+        assertEquals(Kind.GAIN, settle(engine, 1942, 1L, 1_600L).type());
     }
 
     @Test public void mixedPlayerLootDefersKeyItemButCountsOtherSettledLoot()
@@ -244,16 +244,16 @@ public class PkChestAndReclaimSettlementTest
         Transaction loot = engine.processIfDirty(gained, 1_601L, null);
 
         assertNotNull(loot);
-        assertEquals(TransactionType.PK_LOOT, loot.type());
+        assertEquals(Kind.PK_LOOT, loot.type());
         assertEquals(Collections.singletonMap(526, 1L), quantities(loot.flows()));
         assertEquals(100L, engine.metrics(2_000L).net);
         assertEquals("separate, retained, and never-counted key audit plus real loot",
             2, engine.session().transactions().size());
 
         Transaction keyAudit = engine.session().transactions().get(0);
-        assertEquals(TransactionType.TRANSFER, keyAudit.type());
+        assertEquals(Kind.TRANSFER, keyAudit.type());
         assertFalse(keyAudit.counts());
-        SavedState.PendingClaim claim = engine.pendingClaims().get(0);
+        Save.PendingClaim claim = engine.pendingClaims().get(0);
         assertEquals("the audit row id is the durable claim id", keyAudit.id(), claim.claimId());
         assertFalse(new com.google.gson.Gson().toJson(keyAudit).contains("Rival"));
     }
@@ -267,14 +267,14 @@ public class PkChestAndReclaimSettlementTest
         Transaction claim = settleSnapshot(engine, heldKeyAndManifestItem(keyId), 2_600L);
 
         assertNotNull(claim);
-        assertEquals(TransactionType.GAIN, claim.type());
+        assertEquals(Kind.GAIN, claim.type());
         assertTrue(claim.counts());
         assertEquals("the settlement carries the claim id", keyAudit.id(), claim.claimId());
         assertTrue("the consumed key closes the claim in the same revision", engine.pendingClaims().isEmpty());
 
         // Replay through the real persistence shape: a stale duplicate of the settled claim is dropped.
-        SavedState saved = engine.savedState();
-        saved.setPendingClaims(Collections.singletonList(new SavedState.PendingClaim(
+        Save saved = engine.savedState();
+        saved.setPendingClaims(Collections.singletonList(new Save.PendingClaim(
             keyAudit.id(), keyId, 1L,
             1_100L)));
         Engine reloaded = engine();
@@ -407,10 +407,10 @@ public class PkChestAndReclaimSettlementTest
         Transaction audit = settleSnapshot(engine, expected, 1_600L);
 
         assertNotNull(audit);
-        assertEquals(TransactionType.TRANSFER, audit.type());
+        assertEquals(Kind.TRANSFER, audit.type());
         assertEquals(2, engine.pendingClaims().size());
         Map<Integer, String> claimIdsByKey = new HashMap<>();
-        for (SavedState.PendingClaim claim : engine.pendingClaims())
+        for (Save.PendingClaim claim : engine.pendingClaims())
         {
             assertEquals(1L, claim.quantity());
             assertNull("each key type owns a distinct claim id",
@@ -424,7 +424,7 @@ public class PkChestAndReclaimSettlementTest
             settleSnapshot(engine, Collections.singletonMap(secondKey, 1L), 2_200L));
 
         assertEquals("only the lost key's claim closes", 1, engine.pendingClaims().size());
-        SavedState.PendingClaim survivor = engine.pendingClaims().get(0);
+        Save.PendingClaim survivor = engine.pendingClaims().get(0);
         assertEquals(secondKey, survivor.itemOrKeyId);
         assertEquals(audit.id() + "#2", survivor.claimId());
         assertEquals(1L, survivor.quantity());
@@ -457,7 +457,7 @@ public class PkChestAndReclaimSettlementTest
     private static Map<Integer, String> claimSuffixes(Engine engine)
     {
         Map<Integer, String> ids = new HashMap<>();
-        for (SavedState.PendingClaim claim : engine.pendingClaims())
+        for (Save.PendingClaim claim : engine.pendingClaims())
         {
             String id = claim.claimId();
             ids.put(claim.itemOrKeyId, id.substring(id.indexOf('#')));
@@ -484,7 +484,7 @@ public class PkChestAndReclaimSettlementTest
         Transaction transfer = settleSnapshot(engine, heldKeyAndManifestItem(keyId), 2_600L);
 
         assertNotNull(transfer);
-        assertEquals(TransactionType.TRANSFER, transfer.type());
+        assertEquals(Kind.TRANSFER, transfer.type());
         assertFalse(transfer.counts());
         assertTrue(transfer.claimId().isEmpty());
         assertEquals(1, engine.pendingClaims().size());

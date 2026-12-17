@@ -79,7 +79,7 @@ public class LedgerSelectionFocusTest {
         var uncertain = uncertain(T0 + 1_000);
         engine.session().addTransaction(uncertain, 2_000, false);
         engine.session().addTransaction(gain(T0 + 2_000, "Dragon bones", 536, 1, 100, 100), 2_000, false);
-        var recent = LiveSnapshot.capture(engine, T0 + 50_000, LiveContext.NONE).recent.stream()
+        var recent = Live.capture(engine, T0 + 50_000, LiveContext.NONE).recent.stream()
                 .filter(row -> row.ledgerReview).findFirst().orElseThrow();
         var harness = new Harness(engine, T0 + 50_000, LivePage.entryFor(recent));
         var page = harness.attach();
@@ -116,9 +116,9 @@ public class LedgerSelectionFocusTest {
     }
 
     private static final class Harness implements LedgerPage.Actions {
-        final Engine engine; final long now; LedgerData.Entry entry; LedgerPage page;
+        final Engine engine; final long now; Ledger.Entry entry; LedgerPage page;
 
-        Harness(Engine engine, long now, LedgerData.Entry entry) {
+        Harness(Engine engine, long now, Ledger.Entry entry) {
             this.engine = engine; this.now = now; this.entry = entry;
         }
 
@@ -126,8 +126,8 @@ public class LedgerSelectionFocusTest {
             return onEdt(() -> { page = new LedgerPage(this, id -> null); page.apply(data()); return page; });
         }
 
-        LedgerData data() {
-            return LedgerData.capture(engine, now, entry);
+        Ledger data() {
+            return Ledger.capture(engine, now, entry);
         }
 
         void back() {
@@ -139,25 +139,25 @@ public class LedgerSelectionFocusTest {
         }
 
         @Override public void select(String transactionId, String contribId, String groupId,
-                LedgerData.Audit focusAudit) {
+                Ledger.Audit focusAudit) {
             choose(transactionId, contribId, groupId, focusAudit);
         }
 
         private void choose(String transactionId, String contribId, String groupId,
-                LedgerData.Audit focusAudit) {
+                Ledger.Audit focusAudit) {
             entry = entry.withSelection(transactionId, contribId, groupId);
             if (focusAudit != null) entry = entry.withAudit(focusAudit);
             page.apply(data());
         }
 
         @Override public void openScopeMenu(JComponent anchor) { }
-        @Override public void costViewChanged(LedgerData.CostView view) { }
+        @Override public void costViewChanged(Ledger.CostView view) { }
         @Override public void searchChanged(String text) { }
-        @Override public LedgerData.CorrectionPreview preview(String id, Correction correction) { return null; }
+        @Override public Ledger.CorrectionPreview preview(String id, Correction correction) { return null; }
         @Override public LedgerPage.CorrectionOutcome correct(String id, Correction correction, long revision) {
             return LedgerPage.CorrectionOutcome.REFUSED;
         }
-        @Override public void split(String id, java.util.function.BiConsumer<long[], LedgerData.CorrectionPreview> previewed) { }
+        @Override public void split(String id, java.util.function.BiConsumer<long[], Ledger.CorrectionPreview> previewed) { }
         @Override public void undoEdit() { }
         @Override public void refresh() { }
     }
@@ -168,19 +168,19 @@ public class LedgerSelectionFocusTest {
         return engine;
     }
 
-    private static LedgerData.Entry entry() {
-        return new LedgerData.Entry(LedgerData.Scope.CURRENT_GRIND, null, null,
-                LedgerData.CostView.SUPPLIES, "", null, null, null, null);
+    private static Ledger.Entry entry() {
+        return new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null,
+                Ledger.CostView.SUPPLIES, "", null, null, null, null);
     }
 
     private static Transaction gain(long at, String name, int itemId, long quantity, int unitPrice, long value) {
-        return new Transaction(at, TransactionType.GAIN, Context.GENERIC, "", "Vorkath", true,
-                List.of(new Flow(itemId, name, quantity, unitPrice, value, PriceSource.GRAND_EXCHANGE)),
+        return new Transaction(at, Kind.GAIN, Context.GENERIC, "", "Vorkath", true,
+                List.of(new Flow(itemId, name, quantity, unitPrice, value, Quote.GRAND_EXCHANGE)),
                 Confidence.LIKELY, "Test gain", null);
     }
 
     private static Transaction uncertain(long at) {
-        return new Transaction(at, TransactionType.UNCERTAIN, Context.GENERIC, "", "Vorkath", true,
+        return new Transaction(at, Kind.UNCERTAIN, Context.GENERIC, "", "Vorkath", true,
                 List.of(new Flow(777, "Unknown rune", -1L, 50, -50L)),
                 Confidence.UNCERTAIN, "Awaiting a decision", null);
     }

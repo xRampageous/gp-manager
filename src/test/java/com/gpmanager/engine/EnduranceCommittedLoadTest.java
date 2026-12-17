@@ -36,7 +36,7 @@ public class EnduranceCommittedLoadTest {
             assertEquals(0, h.engine.metrics(NOW + 100_000).income);
             assertEquals(0, h.reviews());
             assertEquals(1, h.counted().size());
-            assertEquals(ActionKind.SUPPLIES, h.counted().get(0).action());
+            assertEquals(Verb.SUPPLIES, h.counted().get(0).action());
         }
     }
 
@@ -95,7 +95,7 @@ public class EnduranceCommittedLoadTest {
         h.arm(POTIONS[0][0], RING, false);
         h.inventory.put(POTIONS[0][0], 1L); h.settle();
         h.engine.clearChargeLoad();
-        h.engine.noteConsume(POTIONS[0][0], 8, false, ActionKind.DRINK, null);
+        h.engine.noteConsume(POTIONS[0][0], 8, false, Verb.DRINK, null);
         h.inventory.remove(POTIONS[0][0]); h.inventory.put(POTIONS[0][1], 1L); h.settle();
         assertEquals(500, h.cost());
     }
@@ -148,7 +148,7 @@ public class EnduranceCommittedLoadTest {
         assertEquals(1_000_000, h.valuation.valueComponent(RING, 1, NOW).unitPrice);
         assertEquals(1_000_000, h.valuation.valueComponent(EMPTY, 1, NOW).unitPrice);
         assertNull("the retired Activate item is not an equipped ring",
-            ChargeCheck.supported(ItemID.RING_OF_ENDURANCE_UNCHARGED));
+            Charges.supported(ItemID.RING_OF_ENDURANCE_UNCHARGED));
     }
 
     @Test public void anUnpricedLoadStaysUnpricedRatherThanBecomingFree() {
@@ -156,16 +156,16 @@ public class EnduranceCommittedLoadTest {
         h.inventory.put(RING, 1L); h.inventory.put(POTIONS[0][0], 1L); h.baseline();
         h.arm(POTIONS[0][0], RING, false); h.inventory.remove(POTIONS[0][0]); h.settle();
         assertTrue(h.engine.session().transactions().stream().flatMap(t -> t.flows().stream())
-            .anyMatch(f -> f.item == POTIONS[0][0] && f.source() == PriceSource.UNPRICED));
+            .anyMatch(f -> f.item == POTIONS[0][0] && f.source() == Quote.UNPRICED));
     }
 
     static final class Harness {
         final Map<Integer, Long> inventory = new LinkedHashMap<>();
         final Map<Integer, Integer> quotes = new HashMap<>();
         final Client client;
-        final Valuation valuation;
+        final Prices valuation;
         final Engine engine;
-        final SnapshotFactory factory;
+        final Snapshots factory;
         final ChargeIntake intake;
         Widget selected;
         int tick;
@@ -188,7 +188,7 @@ public class EnduranceCommittedLoadTest {
             ItemLookup lookup = new ItemLookup(null) {
                 ItemComposition composition(int id) { return EnduranceCommittedLoadTest.composition(id); }
             };
-            factory = new SnapshotFactory(client, lookup);
+            factory = new Snapshots(client, lookup);
             valuation = ModelProbe.valuation(CONFIG, EnduranceCommittedLoadTest::composition, id -> quotes.getOrDefault(id, 0));
             engine = new Engine(valuation, new TransactionClassifier(), CONFIG); engine.ensureSession(NOW);
             intake = new ChargeIntake(client, lookup, CONFIG, engine, valuation);

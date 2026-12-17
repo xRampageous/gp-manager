@@ -35,16 +35,16 @@ public class LedgerDetailDisclosureTest
         engine.session().addTransaction(iceBurst(T0 + 2_000L), 2_000, false);
         engine.session().addTransaction(iceBurst(T0 + 3_000L), 2_000, false);
         // A Shark group whose transaction also carries an unrelated coin gain.
-        Transaction mixed = new Transaction(T0 + 4_000L, TransactionType.CONSUMPTION,
+        Transaction mixed = new Transaction(T0 + 4_000L, Kind.CONSUMPTION,
             Context.GENERIC, "", "Vorkath", true, Arrays.asList(
-                new Flow(SHARK, "Shark", -1L, 950, -950L, PriceSource.GRAND_EXCHANGE),
-                new Flow(995, "Coins", 500L, 1, 500L, PriceSource.FACE_VALUE)),
+                new Flow(SHARK, "Shark", -1L, 950, -950L, Quote.GRAND_EXCHANGE),
+                new Flow(995, "Coins", 500L, 1, 500L, Quote.FACE_VALUE)),
             Confidence.CONFIRMED, "Loot and food", null);
-        mixed.setAction(ActionKind.EAT);
+        mixed.setAction(Verb.EAT);
         engine.session().addTransaction(mixed, 2_000, false);
 
-        LedgerData data = capture(engine, T0 + 10_000L,
-            entry(LedgerData.CostView.SUPPLIES, first.id()));
+        Ledger data = capture(engine, T0 + 10_000L,
+            entry(Ledger.CostView.SUPPLIES, first.id()));
         assertNotNull(data.detail);
         assertEquals("the action total reconciles", -2_460L, data.detail.group.value);
         LedgerPage page = onEdt(() ->
@@ -83,8 +83,8 @@ public class LedgerDetailDisclosureTest
             "Undo latest correction"), onEdt(() -> LedgerPageProbe.correctMenu(page)));
 
         // Single-resource group: the row shows the group's contribution, never the transaction net.
-        LedgerData sharkData = capture(engine, T0 + 10_000L,
-            entry(LedgerData.CostView.SUPPLIES, mixed.id()));
+        Ledger sharkData = capture(engine, T0 + 10_000L,
+            entry(Ledger.CostView.SUPPLIES, mixed.id()));
         Semantics.Group shark = groupNamed(sharkData.cost.groups, "Shark");
         assertNotNull(shark);
         List<LedgerDetailProbe.Card> sharkCards = LedgerDetailProbe.cards(shark);
@@ -99,8 +99,8 @@ public class LedgerDetailDisclosureTest
         Engine engine = session();
         engine.session().addTransaction(unpricedDeathBurst(T0 + 1_000L), 2_000, false);
         engine.session().addTransaction(unpricedDeathBurst(T0 + 2_000L), 2_000, false);
-        LedgerData data = capture(engine, T0 + 10_000L,
-            entry(LedgerData.CostView.SUPPLIES, null));
+        Ledger data = capture(engine, T0 + 10_000L,
+            entry(Ledger.CostView.SUPPLIES, null));
         // Its runes are Ice Burst's exact cost, so the row reads as the spell (owner 2026-09-28).
         Semantics.Group group = groupNamed(data.cost.groups, "Ice Burst");
         assertNotNull(group);
@@ -118,13 +118,13 @@ public class LedgerDetailDisclosureTest
         Engine engine = session();
         engine.session().addTransaction(measuredLead(T0 + 1_000L, "Measured charge spend · Toxic blowpipe"), 2_000, false);
         engine.session().addTransaction(measuredLead(T0 + 2_000L, "Measured charge spend · Trident of the swamp"), 2_000, false);
-        LedgerData data = capture(engine, T0 + 10_000L,
-            entry(LedgerData.CostView.CHARGES, null));
+        Ledger data = capture(engine, T0 + 10_000L,
+            entry(Ledger.CostView.CHARGES, null));
         // Owner 2026-09-28: measured charge use has its own Charges chip, apart from Supplies.
-        assertEquals(2, data.costCounts[LedgerData.CostView.CHARGES.ordinal()]);
+        assertEquals(2, data.costCounts[Ledger.CostView.CHARGES.ordinal()]);
         assertEquals(2, data.cost.groups.size());
         assertTrue("Supplies leaves charge use to Charges", capture(engine, T0 + 10_000L,
-            entry(LedgerData.CostView.SUPPLIES, null)).cost.groups.stream().allMatch(group -> group.uses.isEmpty()));
+            entry(Ledger.CostView.SUPPLIES, null)).cost.groups.stream().allMatch(group -> group.uses.isEmpty()));
 
         Semantics.Group blowpipe = null;
         for (Semantics.Group group : data.cost.groups)
@@ -148,8 +148,8 @@ public class LedgerDetailDisclosureTest
         Engine engine = session();
         Transaction first = iceBurst(T0 + 1_000L);
         engine.session().addTransaction(first, 2_000, false);
-        LedgerData data = capture(engine, T0 + 2_000L,
-            entry(LedgerData.CostView.SUPPLIES, first.id()));
+        Ledger data = capture(engine, T0 + 2_000L,
+            entry(Ledger.CostView.SUPPLIES, first.id()));
         LedgerPage page = onEdt(() ->
         {
             LedgerPage created = new LedgerPage(new NoopActions(), id -> null);
@@ -160,8 +160,8 @@ public class LedgerDetailDisclosureTest
 
         // A compatible new receipt keeps the open detail anchored and updates its totals.
         engine.session().addTransaction(iceBurst(T0 + 3_000L), 2_000, false);
-        LedgerData updated = capture(engine, T0 + 4_000L,
-            entry(LedgerData.CostView.SUPPLIES, first.id()));
+        Ledger updated = capture(engine, T0 + 4_000L,
+            entry(Ledger.CostView.SUPPLIES, first.id()));
         assertNotNull("the open group detail survives new compatible activity", updated.detail);
         onEdt(() ->
         {
@@ -197,15 +197,15 @@ public class LedgerDetailDisclosureTest
         Engine engine = session();
         engine.session().addTransaction(tomeCast(T0 + 1_000L), 2_000, false);
         engine.session().addTransaction(tomeCast(T0 + 2_000L), 2_000, false);
-        LedgerData overview = capture(engine, T0 + 10_000L,
-            entry(LedgerData.CostView.SUPPLIES, null));
+        Ledger overview = capture(engine, T0 + 10_000L,
+            entry(Ledger.CostView.SUPPLIES, null));
         Semantics.Group group = groupNamed(overview.cost.groups, "Zorya's tome");
         assertNotNull("the row names the consumed tome", group);
         assertEquals("both casts stay one row", 2, group.count);
         assertEquals("the booked total is unchanged", -1_528L, group.value);
 
-        LedgerData data = capture(engine, T0 + 10_000L,
-            entry(LedgerData.CostView.SUPPLIES, group.transaction));
+        Ledger data = capture(engine, T0 + 10_000L,
+            entry(Ledger.CostView.SUPPLIES, group.transaction));
         assertNotNull(data.detail);
         LedgerPage page = onEdt(() ->
         {
@@ -233,10 +233,10 @@ public class LedgerDetailDisclosureTest
     public void aChargedWeaponListsWhatItSpentEvenOneRuneType() throws Exception
     {
         Engine engine = session();
-        Transaction hit = engine.bookEstimatedCharge("worn:scythe", "Scythe of vitur", ActionKind.SUPPLIES,
-            List.of(new Flow(565, "Blood rune", -2L, 333, -666L, PriceSource.GRAND_EXCHANGE)), T0 + 1_000L);
+        Transaction hit = engine.bookEstimatedCharge("worn:scythe", "Scythe of vitur", Verb.SUPPLIES,
+            List.of(new Flow(565, "Blood rune", -2L, 333, -666L, Quote.GRAND_EXCHANGE)), T0 + 1_000L);
         assertNotNull(hit);
-        LedgerData data = capture(engine, T0 + 10_000L, entry(LedgerData.CostView.CHARGES, hit.id()));
+        Ledger data = capture(engine, T0 + 10_000L, entry(Ledger.CostView.CHARGES, hit.id()));
         assertNotNull(data.detail);
         assertTrue("a charged weapon's row", data.detail.group.charge);
         LedgerPage page = onEdt(() ->
@@ -260,14 +260,14 @@ public class LedgerDetailDisclosureTest
         return engine;
     }
 
-    private static LedgerData capture(Engine engine, long now, LedgerData.Entry entry)
+    private static Ledger capture(Engine engine, long now, Ledger.Entry entry)
     {
-        return LedgerData.capture(engine, now, entry);
+        return Ledger.capture(engine, now, entry);
     }
 
-    private static LedgerData.Entry entry(LedgerData.CostView view, String highlight)
+    private static Ledger.Entry entry(Ledger.CostView view, String highlight)
     {
-        return new LedgerData.Entry(LedgerData.Scope.CURRENT_GRIND, null, null, view, "",
+        return new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null, view, "",
             highlight, null, null, null);
     }
 
@@ -290,61 +290,61 @@ public class LedgerDetailDisclosureTest
         for (int i = 0; i < 8; i++)
         {
             flows.add(new Flow(554 + i, "Rune " + (554 + i), -1L, 100, -100L,
-                PriceSource.GRAND_EXCHANGE));
+                Quote.GRAND_EXCHANGE));
         }
-        Transaction transaction = new Transaction(at, TransactionType.CONSUMPTION,
+        Transaction transaction = new Transaction(at, Kind.CONSUMPTION,
             Context.GENERIC, "", "Vorkath", true, flows, Confidence.CONFIRMED, "Exact fixture", null);
-        transaction.setAction(ActionKind.CAST);
-        transaction.setActionLabel(ActionLabel.of(spell));
+        transaction.setAction(Verb.CAST);
+        transaction.setActionLabel(Label.of(spell));
         return transaction;
     }
 
     /** The engine's per-attack tome charge: 3 astral + 2 nature, labelled by the tome. */
     private static Transaction tomeCast(long at)
     {
-        Transaction transaction = new Transaction(at, TransactionType.CONSUMPTION,
+        Transaction transaction = new Transaction(at, Kind.CONSUMPTION,
             Context.GENERIC, "", "Vorkath", true, Arrays.asList(
-                new Flow(ASTRAL, "Astral rune", -3L, 146, -438L, PriceSource.GRAND_EXCHANGE),
-                new Flow(NATURE, "Nature rune", -2L, 163, -326L, PriceSource.GRAND_EXCHANGE)),
+                new Flow(ASTRAL, "Astral rune", -3L, 146, -438L, Quote.GRAND_EXCHANGE),
+                new Flow(NATURE, "Nature rune", -2L, 163, -326L, Quote.GRAND_EXCHANGE)),
             Confidence.CONFIRMED, "Exact fixture", null);
-        transaction.setAction(ActionKind.CAST);
-        transaction.setActionLabel(ActionLabel.of("Zorya's tome"));
+        transaction.setAction(Verb.CAST);
+        transaction.setActionLabel(Label.of("Zorya's tome"));
         return transaction;
     }
 
     private static Transaction iceBurst(long at)
     {
-        Transaction transaction = new Transaction(at, TransactionType.CONSUMPTION,
+        Transaction transaction = new Transaction(at, Kind.CONSUMPTION,
             Context.GENERIC, "", "Vorkath", true, Arrays.asList(
-                new Flow(CHAOS, "Chaos rune", -4L, 106, -424L, PriceSource.GRAND_EXCHANGE),
-                new Flow(DEATH, "Death rune", -2L, 188, -376L, PriceSource.GRAND_EXCHANGE),
-                new Flow(WATER, "Water rune", -4L, 5, -20L, PriceSource.GRAND_EXCHANGE)),
+                new Flow(CHAOS, "Chaos rune", -4L, 106, -424L, Quote.GRAND_EXCHANGE),
+                new Flow(DEATH, "Death rune", -2L, 188, -376L, Quote.GRAND_EXCHANGE),
+                new Flow(WATER, "Water rune", -4L, 5, -20L, Quote.GRAND_EXCHANGE)),
             Confidence.CONFIRMED, "Exact fixture", null);
-        transaction.setAction(ActionKind.CAST);
-        transaction.setActionLabel(ActionLabel.of("Ice Burst"));
+        transaction.setAction(Verb.CAST);
+        transaction.setActionLabel(Label.of("Ice Burst"));
         return transaction;
     }
 
     private static Transaction unpricedDeathBurst(long at)
     {
-        Transaction transaction = new Transaction(at, TransactionType.CONSUMPTION,
+        Transaction transaction = new Transaction(at, Kind.CONSUMPTION,
             Context.GENERIC, "", "Vorkath", true, Arrays.asList(
-                new Flow(CHAOS, "Chaos rune", -4L, 106, -424L, PriceSource.GRAND_EXCHANGE),
-                new Flow(DEATH, "Death rune", -2L, 0, 0L, PriceSource.UNPRICED),
-                new Flow(WATER, "Water rune", -4L, 5, -20L, PriceSource.GRAND_EXCHANGE)),
+                new Flow(CHAOS, "Chaos rune", -4L, 106, -424L, Quote.GRAND_EXCHANGE),
+                new Flow(DEATH, "Death rune", -2L, 0, 0L, Quote.UNPRICED),
+                new Flow(WATER, "Water rune", -4L, 5, -20L, Quote.GRAND_EXCHANGE)),
             Confidence.CONFIRMED, "Exact fixture", null);
-        transaction.setAction(ActionKind.CAST);
-        transaction.setActionLabel(ActionLabel.of("Cast"));
+        transaction.setAction(Verb.CAST);
+        transaction.setActionLabel(Label.of("Cast"));
         return transaction;
     }
 
     private static Transaction measuredLead(long at, String note)
     {
-        Transaction transaction = new Transaction(at, TransactionType.CONSUMPTION,
+        Transaction transaction = new Transaction(at, Kind.CONSUMPTION,
             Context.GENERIC, note, "Vorkath", true, Arrays.asList(
-                new Flow(12934, "Zulrah's scales", -1L, 110, -110L, PriceSource.GRAND_EXCHANGE)),
+                new Flow(12934, "Zulrah's scales", -1L, 110, -110L, Quote.GRAND_EXCHANGE)),
             Confidence.CONFIRMED, "Measured Check difference.", null);
-        transaction.setAction(ActionKind.FIRE);
+        transaction.setAction(Verb.FIRE);
         return transaction;
     }
 
@@ -353,13 +353,13 @@ public class LedgerDetailDisclosureTest
     {
         Engine engine = session();
         engine.session().addTransaction(estimatedCharge(T0 + 1_000L), 2_000, false);
-        LedgerData charges = capture(engine, T0 + 2_000L,
-            entry(LedgerData.CostView.CHARGES, null));
-        assertEquals(1, charges.costCounts[LedgerData.CostView.CHARGES.ordinal()]);
+        Ledger charges = capture(engine, T0 + 2_000L,
+            entry(Ledger.CostView.CHARGES, null));
+        assertEquals(1, charges.costCounts[Ledger.CostView.CHARGES.ordinal()]);
         assertEquals(1, charges.cost.groups.size());
         assertEquals("Trident of the Seas", charges.cost.groups.get(0).name);
         assertTrue("Supplies keeps only non-charge costs", capture(engine, T0 + 2_000L,
-            entry(LedgerData.CostView.SUPPLIES, null)).cost.groups.isEmpty());
+            entry(Ledger.CostView.SUPPLIES, null)).cost.groups.isEmpty());
     }
 
     /** Owner 2026-10-01 (F11): a Charges receipt names its confidence and its captured price. */
@@ -369,15 +369,15 @@ public class LedgerDetailDisclosureTest
         Engine engine = session();
         engine.session().addTransaction(manyRunes(T0 + 1_000L, "Ice Barrage"), 2_000, false);
         engine.session().addTransaction(manyRunes(T0 + 2_000L, "Blood Barrage"), 2_000, false);
-        LedgerData overview = capture(engine, T0 + 10_000L, entry(LedgerData.CostView.SUPPLIES, null));
+        Ledger overview = capture(engine, T0 + 10_000L, entry(Ledger.CostView.SUPPLIES, null));
         Semantics.Group first = groupNamed(overview.cost.groups, "Ice Barrage");
         Semantics.Group second = groupNamed(overview.cost.groups, "Blood Barrage");
         assertNotNull(first);
         assertNotNull(second);
-        LedgerData firstData = capture(engine, T0 + 10_000L,
-            entry(LedgerData.CostView.SUPPLIES, null).withSelection(null, null, first.id));
-        LedgerData secondData = capture(engine, T0 + 10_000L,
-            entry(LedgerData.CostView.SUPPLIES, null).withSelection(null, null, second.id));
+        Ledger firstData = capture(engine, T0 + 10_000L,
+            entry(Ledger.CostView.SUPPLIES, null).withSelection(null, null, first.id));
+        Ledger secondData = capture(engine, T0 + 10_000L,
+            entry(Ledger.CostView.SUPPLIES, null).withSelection(null, null, second.id));
 
         LedgerPage page = onEdt(() ->
         {
@@ -441,18 +441,18 @@ public class LedgerDetailDisclosureTest
 
     private static Transaction singleRuneEstimate(long at)
     {
-        Transaction transaction = new Transaction(at, TransactionType.CONSUMPTION,
+        Transaction transaction = new Transaction(at, Kind.CONSUMPTION,
             Context.GENERIC, "Estimated charge use \u00b7 Trident of the Seas", "Vorkath", true,
             Arrays.asList(
-                new Flow(DEATH, "Death rune", -1L, 100, -100L, PriceSource.GRAND_EXCHANGE)),
+                new Flow(DEATH, "Death rune", -1L, 100, -100L, Quote.GRAND_EXCHANGE)),
             Confidence.LIKELY, "Estimated", null);
-        transaction.setAction(ActionKind.CAST);
+        transaction.setAction(Verb.CAST);
         return transaction;
     }
 
     private static LedgerPage receiptPage(Engine engine, String transactionId) throws Exception
     {
-        LedgerData data = capture(engine, T0 + 10_000L, entry(LedgerData.CostView.CHARGES, transactionId));
+        Ledger data = capture(engine, T0 + 10_000L, entry(Ledger.CostView.CHARGES, transactionId));
         LedgerPage page = onEdt(() ->
         {
             LedgerPage created = new LedgerPage(new NoopActions(), id -> null);
@@ -465,13 +465,13 @@ public class LedgerDetailDisclosureTest
 
     private static Transaction estimatedCharge(long at)
     {
-        Transaction transaction = new Transaction(at, TransactionType.CONSUMPTION,
+        Transaction transaction = new Transaction(at, Kind.CONSUMPTION,
             Context.GENERIC, "Estimated charge use \u00b7 Trident of the Seas", "Vorkath", true,
             Arrays.asList(
-                new Flow(DEATH, "Death rune", -1L, 100, -100L, PriceSource.GRAND_EXCHANGE),
-                new Flow(CHAOS, "Chaos rune", -1L, 50, -50L, PriceSource.GRAND_EXCHANGE)),
+                new Flow(DEATH, "Death rune", -1L, 100, -100L, Quote.GRAND_EXCHANGE),
+                new Flow(CHAOS, "Chaos rune", -1L, 50, -50L, Quote.GRAND_EXCHANGE)),
             Confidence.LIKELY, "Estimated", null);
-        transaction.setAction(ActionKind.CAST);
+        transaction.setAction(Verb.CAST);
         return transaction;
     }
 
@@ -545,14 +545,14 @@ public class LedgerDetailDisclosureTest
     private static final class NoopActions implements LedgerPage.Actions
     {
         @Override public void openScopeMenu(javax.swing.JComponent anchor) { }
-        @Override public void costViewChanged(LedgerData.CostView view) { }
+        @Override public void costViewChanged(Ledger.CostView view) { }
         @Override public void searchChanged(String text) { }
-        @Override public LedgerData.CorrectionPreview preview(String id,
+        @Override public Ledger.CorrectionPreview preview(String id,
             Correction correction) { return null; }
         @Override public LedgerPage.CorrectionOutcome correct(String id,
             Correction correction, long previewRevision)
         { return LedgerPage.CorrectionOutcome.REFUSED; }
-        @Override public void split(String id, java.util.function.BiConsumer<long[], LedgerData.CorrectionPreview> previewed) { }
+        @Override public void split(String id, java.util.function.BiConsumer<long[], Ledger.CorrectionPreview> previewed) { }
         @Override public void undoEdit() { }
         @Override public void refresh() { }
     }

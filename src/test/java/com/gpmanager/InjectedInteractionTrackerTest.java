@@ -38,8 +38,8 @@ public class InjectedInteractionTrackerTest
                 bind(GpManagerConfig.class).toInstance(config);
             }
         });
-        InteractionContextTracker tracker = injector.getInstance(InteractionContextTracker.class);
-        assertSame(tracker, injector.getInstance(InteractionContextTracker.class));
+        Interactions tracker = injector.getInstance(Interactions.class);
+        assertSame(tracker, injector.getInstance(Interactions.class));
         String[] published = {""};
         tracker.bindPresentation(() -> true, (name, combat) -> published[0] = name);
         tracker.onInteractingChanged(new InteractingChanged(local, target));

@@ -18,7 +18,7 @@ public class PolishInteractionTest {
 
     @Test public void invalidStartTargetsKeepTheNameFieldsAndSavedPickerPage() throws Exception {
         onEdt(() -> {
-            SidebarPanel panel = DirectHeaderControlsTest.panel();
+            Sidebar panel = DirectHeaderControlsTest.panel();
             for (int i = 0; i < 8; i++) panel.engine.saveGrind("Saved route " + i, null, null, false);
             new GrindsController(panel).newGrind();
             Shell shell = panel.shell;
@@ -46,7 +46,7 @@ public class PolishInteractionTest {
 
     @Test public void invalidMilestoneKeepsEveryTargetDraftUntilCorrectedOrCancelled() throws Exception {
         onEdt(() -> {
-            SidebarPanel panel = DirectHeaderControlsTest.panel();
+            Sidebar panel = DirectHeaderControlsTest.panel();
             panel.engine.saveTargets(1_000L, 60_000L, NOW);
             panel.engine.setMilestone(400_000L);
             TargetFreshStartTest.coins(panel.engine, NOW + 1L, 500L);
@@ -83,14 +83,14 @@ public class PolishInteractionTest {
 
     @Test public void changingOwnerClosesAnInvalidDraftAndNewFormsUseTheNewOwner() throws Exception {
         onEdt(() -> {
-            SidebarPanel panel = DirectHeaderControlsTest.panel();
+            Sidebar panel = DirectHeaderControlsTest.panel();
             new GrindsController(panel).newGrind();
             field(panel.shell, "nameField").setText("Previous owner route");
             field(panel.shell, "netField").setText("invalid");
             ShellProbe.pressSheet(panel.shell, "Start");
             assertEquals("Start Grind", ShellProbe.sheetTitle(panel.shell));
             panel.suspend();
-            panel.engine.restoreProfile("next-owner", new SavedState(), NOW);
+            panel.engine.restoreProfile("next-owner", new Save(), NOW);
             panel.resume();
             assertEquals("", ShellProbe.sheetTitle(panel.shell));
             new GrindsController(panel).newGrind();
@@ -103,8 +103,8 @@ public class PolishInteractionTest {
 
     @Test public void invalidEditTimeKeepsTheTypedNameAndExistingSavedSetup() throws Exception {
         onEdt(() -> {
-            SidebarPanel panel = DirectHeaderControlsTest.panel();
-            SavedState.SavedGrind saved = panel.engine.saveGrind("Zulrah", 1_000L, 60_000L, true);
+            Sidebar panel = DirectHeaderControlsTest.panel();
+            Save.SavedGrind saved = panel.engine.saveGrind("Zulrah", 1_000L, 60_000L, true);
             new GrindsController(panel).editSavedGrind(saved.id());
             Shell shell = panel.shell;
             field(shell, "nameField").setText("Zulrah bowfa");

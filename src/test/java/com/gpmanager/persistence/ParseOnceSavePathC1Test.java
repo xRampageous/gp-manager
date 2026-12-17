@@ -40,16 +40,16 @@ public class ParseOnceSavePathC1Test {
     /** The established synthetic receipt shape: one flow, alternating income and supply cost. */
     private static Transaction receipt(long at, int index) {
         boolean cost = index % 5 == 0;
-        return Tx.of(at, cost ? TransactionType.CONSUMPTION : TransactionType.LOOT,
+        return Tx.of(at, cost ? Kind.CONSUMPTION : Kind.LOOT,
                 cost ? Context.GENERIC : Context.LOOT, "Parse-once probe", true,
                 Collections.singletonList(new Flow(cost ? 385 : 536, cost ? "Shark" : "Dragon bones",
                         cost ? -1 : 1, cost ? 1_000 : 2_000, cost ? -1_000L : 2_000L)));
     }
 
     /** Every durable field named by the checkpoint, with 30,000 live rows. */
-    private static SavedState fullState() {
-        Session general = new Session("Overall", NOW, SessionMode.GENERAL);
-        Session custom = new Session("Current", NOW, SessionMode.GENERAL);
+    private static Save fullState() {
+        Session general = new Session("Overall", NOW, Mode.GENERAL);
+        Session custom = new Session("Current", NOW, Mode.GENERAL);
         for (int index = 0; index < 30_000; index++) custom.transactions.add(receipt(NOW + index, index));
 
         custom.compactedItems = new HashMap<>();
@@ -58,26 +58,26 @@ public class ParseOnceSavePathC1Test {
                 new CorrectionRecord.Change(custom.transactions.get(0).id(), Correction.AUTO,
                         Correction.IGNORE, null, "why"))));
 
-        Session history = new Session("Finished", NOW - DAY, SessionMode.GENERAL);
+        Session history = new Session("Finished", NOW - DAY, Mode.GENERAL);
         history.transactions.add(receipt(NOW - DAY, 1));
         history.close(NOW - DAY + 60_000L);
-        SavedState state = new SavedState(general, custom,
+        Save state = new Save(general, custom,
                 new ArrayList<>(Collections.singletonList(history)));
 
         GeOffer offer = new GeOffer("offer-1", 3, GeOffer.Side.SELL, 536, "Dragon bones",
                 10L, 2_000L, NOW, custom.id());
         offer.filledQty = 4L; offer.settledQty = 2L; offer.settledExecutionGp = 4_000L;
 
-        Session copy = new Session("Copy", NOW, SessionMode.GENERAL);
+        Session copy = new Session("Copy", NOW, Mode.GENERAL);
         copy.transactions.add(receipt(NOW, 2));
         state.savedSessions = new ArrayList<>();
-        state.savedSessions.add(new SavedState.SavedSession("copy-1", copy,
+        state.savedSessions.add(new Save.SavedSession("copy-1", copy,
                 MarketRows.rows(Collections.singletonList(offer), id -> null, null)));
         state.geCustody().add(offer);
         state.setProfileTimeZoneId("Europe/London");
         state.setSavedAtEpochMillis(NOW - 5_000L);
 
-        TrackedBasisState basis = state.trackedBasis();
+        Basis basis = state.trackedBasis();
         basis.basisEpochMillis = NOW;
         BasisPool pool = new BasisPool(536);
         pool.availableQty = 5L; pool.availableBasisGp = 1_000L;
@@ -85,25 +85,25 @@ public class ParseOnceSavePathC1Test {
         pool.fenceOwners = new HashSet<>(Collections.singletonList("review-1"));
         basis.pools().add(pool);
 
-        RaidHistory.State raids = new RaidHistory.State();
-        RaidHistory.Run run = new RaidHistory.Run();
+        Raids.State raids = new Raids.State();
+        Raids.Run run = new Raids.Run();
         run.id = "1:run"; run.mode = "Observed"; run.started = NOW; run.ended = NOW + 1_000L;
         run.complete = run.claimed = true; run.owners.add(custom.id());
         raids.runs.add(run); raids.seen = 1; raids.supplies.put(536, 3L);
         state.raidHistory = raids;
 
-        state.setPendingClaims(Collections.singletonList(new SavedState.PendingClaim("claim-1", 536, 2L, NOW)));
+        state.setPendingClaims(Collections.singletonList(new Save.PendingClaim("claim-1", 536, 2L, NOW)));
         state.lootingBag = new HashMap<>();
         state.lootingBag.put(536, 3L);
         return state;
     }
 
-    private static SavedState state(String name) {
-        return new SavedState(null, new Session(name, NOW, SessionMode.GENERAL),
+    private static Save state(String name) {
+        return new Save(null, new Session(name, NOW, Mode.GENERAL),
                 Collections.emptyList());
     }
 
-    private static void seed(SessionRepository repository) {
+    private static void seed(Repository repository) {
         assertTrue(repository.save(new WriteIntent(null, repository.generation,
                 repository.revision, state("Older"), null)));
         assertTrue(repository.save(new WriteIntent(null, repository.generation,
@@ -124,14 +124,14 @@ public class ParseOnceSavePathC1Test {
     @Test
     public void thirtyThousandRowsRoundTripTheCheckpointDurableFields() throws Exception {
         Path directory = temporary.newFolder().toPath();
-        SessionRepository repository = new SessionRepository(new Gson(),
+        Repository repository = new Repository(new Gson(),
                 FilepathTestSupport.root(directory), false);
-        SavedState saved = fullState();
+        Save saved = fullState();
         assertTrue(repository.save(new WriteIntent(null, repository.generation,
                 repository.revision, saved, null)));
 
-        SavedState loaded = repository.load();
-        assertEquals(SavedState.CURRENT_SCHEMA_VERSION, loaded.schemaVersion);
+        Save loaded = repository.load();
+        assertEquals(Save.CURRENT_SCHEMA_VERSION, loaded.schemaVersion);
         assertEquals(1L, loaded.revision);
         assertEquals(30_000, loaded.customSession.transactions().size());
         assertEquals("Current", loaded.customSession.name());
@@ -175,7 +175,7 @@ public class ParseOnceSavePathC1Test {
     @Test
     public void aDamagedPrimaryStillYieldsTheBackupRevisionAndIsPreserved() throws Exception {
         Path directory = temporary.newFolder().toPath();
-        SessionRepository repository = new SessionRepository(new Gson(),
+        Repository repository = new Repository(new Gson(),
                 FilepathTestSupport.root(directory), false);
         seed(repository);
         JsonObject payload = new JsonParser().parse(Files.readString(primary(directory)))
@@ -185,7 +185,7 @@ public class ParseOnceSavePathC1Test {
         byte[] damaged = Files.readAllBytes(primary(directory));
         byte[] backup = Files.readAllBytes(directory.resolve("sessions.backup.json"));
 
-        SavedState loaded = repository.load();
+        Save loaded = repository.load();
         assertEquals("the recoverable revision comes from the backup", 1L, loaded.revision);
         assertEquals("Older", loaded.customSession.name());
         assertEquals("sessions.backup.json", repository.recovery);
@@ -203,7 +203,7 @@ public class ParseOnceSavePathC1Test {
     @Test
     public void aTrailingDocumentIsNeverLoadedAsStateAndIsPreserved() throws Exception {
         Path directory = temporary.newFolder().toPath();
-        SessionRepository repository = new SessionRepository(new Gson(),
+        Repository repository = new Repository(new Gson(),
                 FilepathTestSupport.root(directory), false);
         seed(repository);
         Files.writeString(primary(directory),
@@ -211,7 +211,7 @@ public class ParseOnceSavePathC1Test {
                 StandardCharsets.UTF_8);
         byte[] damaged = Files.readAllBytes(primary(directory));
 
-        SavedState loaded = repository.load();
+        Save loaded = repository.load();
         assertEquals("the backup revision is used", 1L, loaded.revision);
         assertEquals("Older", loaded.customSession.name());
         assertEquals("sessions.backup.json", repository.recovery);
@@ -232,13 +232,13 @@ public class ParseOnceSavePathC1Test {
     @Test
     public void aTruncatedPrimaryIsNeverLoadedAsStateAndIsPreserved() throws Exception {
         Path directory = temporary.newFolder().toPath();
-        SessionRepository repository = new SessionRepository(new Gson(),
+        Repository repository = new Repository(new Gson(),
                 FilepathTestSupport.root(directory), false);
         seed(repository);
         Files.write(primary(directory), "{truncated".getBytes(StandardCharsets.UTF_8));
         byte[] truncated = Files.readAllBytes(primary(directory));
 
-        SavedState loaded = repository.load();
+        Save loaded = repository.load();
         assertEquals(1L, loaded.revision);
         assertEquals("sessions.backup.json", repository.recovery);
         assertEquals(1, corruptCopies(directory));
@@ -260,7 +260,7 @@ public class ParseOnceSavePathC1Test {
 
         var outcome = repository.commit(new WriteIntent(null, repository.generation,
                 repository.revision, state("Refused"), null), false);
-        assertEquals(SessionRepository.ReplaceOutcome.Kind.FAILED_UNCHANGED, outcome.kind);
+        assertEquals(Repository.Outcome.Kind.FAILED_UNCHANGED, outcome.kind);
         assertEquals("the good primary stays byte-identical",
                 new String(primary, StandardCharsets.UTF_8),
                 Files.readString(primary(directory)));
@@ -270,18 +270,18 @@ public class ParseOnceSavePathC1Test {
     @Test
     public void aForeignSchemaIsReadOnlyAndNeverRewritten() throws Exception {
         Path directory = temporary.newFolder().toPath();
-        SessionRepository repository = new SessionRepository(new Gson(),
+        Repository repository = new Repository(new Gson(),
                 FilepathTestSupport.root(directory), false);
         seed(repository);
         JsonObject payload = new JsonParser().parse(Files.readString(primary(directory)))
                 .getAsJsonObject();
-        payload.addProperty("schemaVersion", SavedState.CURRENT_SCHEMA_VERSION + 1);
+        payload.addProperty("schemaVersion", Save.CURRENT_SCHEMA_VERSION + 1);
         Files.writeString(primary(directory), new Gson().toJson(payload), StandardCharsets.UTF_8);
         byte[] foreign = Files.readAllBytes(primary(directory));
 
         var outcome = repository.commit(new WriteIntent(null, repository.generation,
                 repository.revision, state("Must not land"), null), false);
-        assertEquals(SessionRepository.ReplaceOutcome.Kind.FAILED_UNCHANGED, outcome.kind);
+        assertEquals(Repository.Outcome.Kind.FAILED_UNCHANGED, outcome.kind);
         assertEquals(new String(foreign, StandardCharsets.UTF_8),
                 Files.readString(primary(directory)));
         assertEquals(0, corruptCopies(directory));
@@ -290,7 +290,7 @@ public class ParseOnceSavePathC1Test {
     @Test
     public void aDeniedPrimaryIsARetryableFailureNotAbsence() throws Exception {
         Path directory = temporary.newFolder().toPath();
-        SessionRepository repository = new SessionRepository(new Gson(),
+        Repository repository = new Repository(new Gson(),
                 FilepathTestSupport.root(directory), false);
         seed(repository);
         byte[] backup = Files.readAllBytes(directory.resolve("sessions.backup.json"));
@@ -300,7 +300,7 @@ public class ParseOnceSavePathC1Test {
         var outcome = repository.commit(new WriteIntent(null, repository.generation,
                 repository.revision, state("Must not land"), null), false);
         assertEquals("a denied read is not a competing commit",
-                SessionRepository.ReplaceOutcome.Kind.FAILED_UNCHANGED, outcome.kind);
+                Repository.Outcome.Kind.FAILED_UNCHANGED, outcome.kind);
         assertTrue("the primary path was not replaced", Files.isDirectory(primary(directory)));
         assertEquals(new String(backup, StandardCharsets.UTF_8),
                 Files.readString(directory.resolve("sessions.backup.json")));
@@ -310,16 +310,16 @@ public class ParseOnceSavePathC1Test {
     @Test
     public void aCasConflictWritesNothingAndReportsConflict() throws Exception {
         Path directory = temporary.newFolder().toPath();
-        SessionRepository writer = new SessionRepository(new Gson(),
+        Repository writer = new Repository(new Gson(),
                 FilepathTestSupport.root(directory), false);
         seed(writer);
         byte[] primary = Files.readAllBytes(primary(directory));
 
-        var stale = new SessionRepository(new Gson(), FilepathTestSupport.root(directory), false);
+        var stale = new Repository(new Gson(), FilepathTestSupport.root(directory), false);
         stale.load();
         var outcome = stale.commit(new WriteIntent(null, stale.generation, 1L,
                 state("Stale"), null), false);
-        assertEquals(SessionRepository.ReplaceOutcome.Kind.CONFLICT, outcome.kind);
+        assertEquals(Repository.Outcome.Kind.CONFLICT, outcome.kind);
         assertEquals(new String(primary, StandardCharsets.UTF_8),
                 Files.readString(primary(directory)));
         assertEquals(0, corruptCopies(directory));
@@ -328,30 +328,30 @@ public class ParseOnceSavePathC1Test {
     @Test
     public void aFailedBackupRotationReportsPrimaryOnly() throws Exception {
         Path directory = temporary.newFolder().toPath();
-        seed(new SessionRepository(new Gson(), FilepathTestSupport.root(directory), false));
+        seed(new Repository(new Gson(), FilepathTestSupport.root(directory), false));
         BackupFails repository = new BackupFails(directory);
         var outcome = repository.replaceStateDetailed(new WriteIntent(null,
                 repository.generation, 2L, state("Reset"), null));
-        assertEquals(SessionRepository.ReplaceOutcome.Kind.COMMITTED_PRIMARY_ONLY, outcome.kind);
-        assertEquals("Reset", new SessionRepository(new Gson(),
+        assertEquals(Repository.Outcome.Kind.COMMITTED_PRIMARY_ONLY, outcome.kind);
+        assertEquals("Reset", new Repository(new Gson(),
                 FilepathTestSupport.root(directory), false).load().customSession.name());
     }
 
     @Test
     public void aCorruptScalarHeaderFailsClosedWithoutThrowing() throws Exception {
         Path directory = temporary.newFolder().toPath();
-        seed(new SessionRepository(new Gson(), FilepathTestSupport.root(directory), false));
+        seed(new Repository(new Gson(), FilepathTestSupport.root(directory), false));
         JsonObject payload = new JsonParser().parse(Files.readString(primary(directory)))
                 .getAsJsonObject();
         payload.addProperty("schemaVersion", "not-a-number");
         Files.writeString(primary(directory), new Gson().toJson(payload), StandardCharsets.UTF_8);
         byte[] damaged = Files.readAllBytes(primary(directory));
-        SessionRepository repository = new SessionRepository(new Gson(),
+        Repository repository = new Repository(new Gson(),
                 FilepathTestSupport.root(directory), false);
 
         var outcome = repository.commit(new WriteIntent(null, repository.generation, 2L,
                 state("Must not land"), null), false);
-        assertEquals(SessionRepository.ReplaceOutcome.Kind.FAILED_UNCHANGED, outcome.kind);
+        assertEquals(Repository.Outcome.Kind.FAILED_UNCHANGED, outcome.kind);
         assertEquals("a corrupt scalar is preserved in place",
                 new String(damaged, StandardCharsets.UTF_8),
                 Files.readString(primary(directory)));
@@ -366,7 +366,7 @@ public class ParseOnceSavePathC1Test {
         engine.startCustom("Cold", NOW);
         for (int index = 0; index < 30_000; index++)
             engine.session().addTransaction(receipt(NOW + index, index), 30_000, false);
-        SessionRepository repository = new SessionRepository(new Gson(),
+        Repository repository = new Repository(new Gson(),
                 FilepathTestSupport.root(directory), false);
         PersistenceWriter writer = new PersistenceWriter(repository);
         Persistence persistence = new Persistence(null, null, repository, writer, engine);
@@ -382,14 +382,14 @@ public class ParseOnceSavePathC1Test {
         }
     }
 
-    private static final class TruncatingNext extends SessionRepository {
+    private static final class TruncatingNext extends Repository {
         boolean truncate;
 
         TruncatingNext(Path directory) {
             super(new Gson(), FilepathTestSupport.root(directory), false);
         }
 
-        @Override SavedState readState(Filepath path) throws IOException {
+        @Override Save readState(Filepath path) throws IOException {
             if (truncate && path.getFileName().toString().equals("sessions.next.json"))
                 Files.write(FilepathTestSupport.path(path),
                         "{truncated".getBytes(StandardCharsets.UTF_8));
@@ -397,7 +397,7 @@ public class ParseOnceSavePathC1Test {
         }
     }
 
-    private static final class BackupFails extends SessionRepository {
+    private static final class BackupFails extends Repository {
         BackupFails(Path directory) {
             super(new Gson(), FilepathTestSupport.root(directory), false);
         }

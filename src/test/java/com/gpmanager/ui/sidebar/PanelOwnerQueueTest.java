@@ -48,7 +48,7 @@ public class PanelOwnerQueueTest {
                 load(panel.engine, "b", "Owner B", 200);
                 panel.suspend();
                 panel.resume();
-                panel.openEntry(LedgerData.Entry.current().withSearch("Owner B search"));
+                panel.openEntry(Ledger.Entry.current().withSearch("Owner B search"));
             };
         }
         onEdt(() -> {
@@ -89,7 +89,7 @@ public class PanelOwnerQueueTest {
 
     @Test public void directResumeCompletesAPendingClearForTheSameGeneration() throws Exception {
         CountingPanel panel = panel();
-        onEdt(() -> { panel.openEntry(LedgerData.Entry.current()); return null; });
+        onEdt(() -> { panel.openEntry(Ledger.Entry.current()); return null; });
         try (BlockedEdt edt = new BlockedEdt()) {
             edt.client(panel::suspend);
             edt.beforeQueued = panel::resume;
@@ -157,13 +157,13 @@ public class PanelOwnerQueueTest {
     }
 
     private static void load(Engine engine, String owner, String name, long gp) {
-        var session = new Session(name, NOW, SessionMode.GENERAL);
-        session.addTransaction(Tx.of(NOW, TransactionType.GAIN, Context.GENERIC, "Owner", true,
+        var session = new Session(name, NOW, Mode.GENERAL);
+        session.addTransaction(Tx.of(NOW, Kind.GAIN, Context.GENERIC, "Owner", true,
                 Collections.singletonList(new Flow(995, "Coins", gp, 1, gp))), 2000, false);
-        engine.restoreProfile("rsprofile." + owner, new SavedState(session, null, Collections.emptyList()), NOW);
+        engine.restoreProfile("rsprofile." + owner, new Save(session, null, Collections.emptyList()), NOW);
     }
 
-    private static class CountingPanel extends SidebarPanel {
+    private static class CountingPanel extends Sidebar {
         final List<String> captures = new ArrayList<>();
         volatile Runnable clearHook;
         CountingPanel(Engine engine) { super(engine, new GpManagerConfig() {}, null, null, null); }

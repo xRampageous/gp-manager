@@ -18,7 +18,7 @@ public class LivePolishTest {
     @Test public void runningTimeTargetSurvivesTightResizeWidths() throws Exception {
         onEdt(() -> {
             LivePage page = MilestoneTest.page();
-            LiveSnapshot snapshot = target(true, false);
+            Live snapshot = target(true, false);
             page.apply(snapshot);
             for (int room : new int[]{1, 8, 20}) {
                 page.target.setSize(14 + room, 100);
@@ -35,7 +35,7 @@ public class LivePolishTest {
         onEdt(() -> {
             for (boolean time : new boolean[]{true, false}) for (boolean reached : new boolean[]{false, true}) {
                 LivePage page = MilestoneTest.page();
-                LiveSnapshot snapshot = target(time, reached);
+                Live snapshot = target(time, reached);
                 page.apply(snapshot);
                 String tooltip = page.heading.getToolTipText();
                 for (int width : new int[]{213, 225, 300, 15}) {
@@ -56,10 +56,10 @@ public class LivePolishTest {
             engine.ensureSession(10L);
             coins(engine, 11L, 500L);
             engine.setTargets(1_000L, null, 20L);
-            SidebarPanel panel = new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null);
+            Sidebar panel = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             SidebarPanelProbe.refresh(panel);
             LivePage page = panel.live;
-            LiveSnapshot old = live(engine, 30L);
+            Live old = live(engine, 30L);
             old.possible = true;
             old.risk = 75_000L;
             old.reviews = 2;
@@ -78,7 +78,7 @@ public class LivePolishTest {
             assertEquals(owner, engine.session().id());
             assertEquals(net, engine.metrics(30L).net);
 
-            engine.restoreProfile("second-owner", new SavedState(), 40L);
+            engine.restoreProfile("second-owner", new Save(), 40L);
             engine.startCustom("Zulrah", 41L);
             coins(engine, 42L, 700L);
             panel.resume();
@@ -100,10 +100,10 @@ public class LivePolishTest {
             Engine engine = engine();
             engine.startCustom("Old owner", 10L);
             coins(engine, 11L, 500L);
-            SidebarPanel panel = new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null);
+            Sidebar panel = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             SidebarPanelProbe.refresh(panel);
             panel.suspend();
-            engine.restoreProfile("empty-owner", new SavedState(), 20L);
+            engine.restoreProfile("empty-owner", new Save(), 20L);
             panel.resume();
             assertTrue(visible(panel.live.hero, panel));
             assertEquals("", panel.live.hero.name.getText());
@@ -137,7 +137,7 @@ public class LivePolishTest {
             Engine engine = engine();
             engine.startCustom("Old owner", 10L);
             coins(engine, 11L, 500L);
-            SidebarPanel panel = new SidebarPanel(engine, PresentationLifecycleTest.config(), null, null, null);
+            Sidebar panel = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             panel.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(panel);
             assertTrue(visible(panel.plans.runLists, panel));
@@ -149,7 +149,7 @@ public class LivePolishTest {
                 assertFalse(tab + " has no old body", visible(page.body(), panel));
                 assertFalse(tab + " has no old toolbar", visible(page.pageBar(), panel));
             }
-            engine.restoreProfile("next-owner", new SavedState(), 20L);
+            engine.restoreProfile("next-owner", new Save(), 20L);
             engine.startCustom("Zulrah", 21L);
             panel.resume();
             assertTrue(visible(panel.live.hero, panel));
@@ -167,7 +167,7 @@ public class LivePolishTest {
         });
     }
 
-    static LiveSnapshot target(boolean time, boolean reached) {
+    static Live target(boolean time, boolean reached) {
         Engine engine = engine();
         engine.setTargets(time ? null : 1_000L, time ? 1_000L : null, 10L);
         if (!time && reached) coins(engine, 11L, 1_000L);

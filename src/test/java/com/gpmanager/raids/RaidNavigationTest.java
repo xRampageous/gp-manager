@@ -8,12 +8,12 @@ import static org.junit.Assert.*;
 /** Recorded attempts reveal the tab; every navigation choice remains manual. */
 public class RaidNavigationTest {
     static void start(Engine e,int kind,int tick) {
-        e.raids.observe(new RaidHistory.Sample(kind,true,"Test",new int[]{0}),ReviewFixesTest.T0+tick*600L,tick);
+        e.raids.observe(new Raids.Sample(kind,true,"Test",new int[]{0}),ReviewFixesTest.T0+tick*600L,tick);
     }
     static void complete(Engine e,int kind,int tick) {
-        e.raids.observe(new RaidHistory.Sample(kind,true,"Test",new int[]{1}),ReviewFixesTest.T0+tick*600L,tick);
+        e.raids.observe(new Raids.Sample(kind,true,"Test",new int[]{1}),ReviewFixesTest.T0+tick*600L,tick);
     }
-    static SidebarPanel panel(Engine e) {return new RaidHistoryUiTest().panel(e);}
+    static Sidebar panel(Engine e) {return new RaidHistoryUiTest().panel(e);}
     @Test public void entryRetryFailureAndPaidDeathRevealWithoutSwitchingTheTab() throws Exception {
         SwingUtilities.invokeAndWait(()->{
             var e=ReviewFixesTest.engine();var p=panel(e);p.refreshNow();p.shell.show(Shell.LEDGER);
@@ -88,7 +88,7 @@ public class RaidNavigationTest {
         SwingUtilities.invokeAndWait(()->{for(boolean partial:new boolean[]{false,true}){
             var engine=ReviewFixesTest.engine();var sidebar=panel(engine);sidebar.refreshNow();
             sidebar.shell.show(Shell.GRINDS);
-            if(!partial)engine.raids.observe(new RaidHistory.Sample(2,false,"Test",new int[]{0}),ReviewFixesTest.T0,0);
+            if(!partial)engine.raids.observe(new Raids.Sample(2,false,"Test",new int[]{0}),ReviewFixesTest.T0,0);
             start(engine,2,1);assertEquals(partial,engine.raids.active.partial);
             sidebar.refreshNow();assertEquals(4,sidebar.shell.tabs.getComponentCount());
             assertEquals(Shell.GRINDS,sidebar.shell.current);assertFalse(engine.raids.active.complete);
@@ -100,7 +100,7 @@ public class RaidNavigationTest {
             source.raids.active=run;
             if(!partial){source.raids.death();source.bookDeathFee(500000,null,ReviewFixesTest.T0+600);}
             source.raids.end(ReviewFixesTest.T0+1200);
-            var saved=JsonCodec.gson().fromJson(JsonCodec.gson().toJson(source.savedState()),SavedState.class);
+            var saved=JsonCodec.gson().fromJson(JsonCodec.gson().toJson(source.savedState()),Save.class);
             var restored=ReviewFixesTest.engine();restored.restore(saved,ReviewFixesTest.T0+2000);
             var sidebar=panel(restored);sidebar.shell.show(Shell.LEDGER);sidebar.refreshNow();sidebar.refreshNow();
             assertEquals(4,sidebar.shell.tabs.getComponentCount());assertEquals(Shell.LEDGER,sidebar.shell.current);
@@ -122,8 +122,8 @@ public class RaidNavigationTest {
             var engine=ReviewFixesTest.engine();var sidebar=panel(engine);sidebar.refreshNow();
             sidebar.shell.show(Shell.LEDGER);
             for(int kind=0;kind<4;kind++){
-                engine.raids.observe(new RaidHistory.Sample(kind,false,"Test",new int[]{0}),ReviewFixesTest.T0,0);
-                engine.raids.observe(new RaidHistory.Sample(kind,false,"Test",new int[]{1}),ReviewFixesTest.T0+600,1);
+                engine.raids.observe(new Raids.Sample(kind,false,"Test",new int[]{0}),ReviewFixesTest.T0,0);
+                engine.raids.observe(new Raids.Sample(kind,false,"Test",new int[]{1}),ReviewFixesTest.T0+600,1);
             }
             engine.raids.death();var fee=engine.bookDeathFee(500000,null,ReviewFixesTest.T0+1200);
             sidebar.refreshNow();assertEquals(3,sidebar.shell.tabs.getComponentCount());

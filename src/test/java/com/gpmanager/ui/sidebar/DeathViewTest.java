@@ -12,11 +12,11 @@ public class DeathViewTest {
     @Before public void clock() { previous=SafeMath.clock;SafeMath.clock=()->NOW; }
     @After public void restoreClock() { SafeMath.clock=previous; }
     static Semantics.Table death() { return Semantics.Table.valueOf("DEATH"); }
-    static LedgerData.Entry ledgerLoss() { return LedgerData.Entry.current().withCostView(LedgerData.CostView.LOSS); }
-    static LedgerData.Entry ledgerAll() { return LedgerData.Entry.current(); }
+    static Ledger.Entry ledgerLoss() { return Ledger.Entry.current().withCostView(Ledger.CostView.LOSS); }
+    static Ledger.Entry ledgerAll() { return Ledger.Entry.current(); }
     static Transaction grave(boolean recovered) {
-        return new Transaction(3000, TransactionType.TRANSFER, Context.TRANSFER,
-                GameData.msg(recovered ? "deathReclaimItems" : "deathItems"), "Death reclaim", false,
+        return new Transaction(3000, Kind.TRANSFER, Context.TRANSFER,
+                GameData.msg(recovered ? "reclaimItems" : "deathItems"), "Death reclaim", false,
                 List.of(new Flow(4151,"Abyssal whip",recovered?1:-1,2_000_000,recovered?2_000_000:-2_000_000)),
                 Confidence.CONFIRMED,"Owned items",null);
     }
@@ -44,10 +44,10 @@ public class DeathViewTest {
         return e;
     }
     static void assertNoPvp(Engine e,long now) {
-        assertTrue(LedgerData.capture(e,now,category(death())).cost.groups.isEmpty());
+        assertTrue(Ledger.capture(e,now,category(death())).cost.groups.isEmpty());
         var pk=e.session()==null?new PkTally():e.session().pk();
         assertEquals(0,pk.deaths);assertEquals(0,pk.streak);
-        var snapshot=LiveSnapshot.capture(e,now,null);
+        var snapshot=Live.capture(e,now,null);
         assertEquals(0,snapshot.deaths);assertEquals(0,snapshot.streak);
     }
     static RaidHistoryTest mixedRaid() {
@@ -57,8 +57,8 @@ public class DeathViewTest {
         assertNotNull(fee);assertEquals(f.id(),fee.flows().get(0).raid);
         f.engine.raids.read(f.id());f.exit();
         var death=f.engine.session().addEncounter(false);
-        var row=Tx.of(f.now()+1000,TransactionType.PK_DEATH_LOSS,Context.PK_DEATH,"PvP death",true,
-                List.of(new Flow(995,"Coins",-322_000,1,-322_000,PriceSource.FACE_VALUE)));
+        var row=Tx.of(f.now()+1000,Kind.PK_DEATH_LOSS,Context.PK_DEATH,"PvP death",true,
+                List.of(new Flow(995,"Coins",-322_000,1,-322_000,Quote.FACE_VALUE)));
         f.engine.session().addTransaction(row,2000,false);
         f.engine.session().attachToEncounter(row.id(),death,false);
         return f;
@@ -73,23 +73,23 @@ public class DeathViewTest {
     }
     @Test public void pvpViewIsPvpOnlyWhileOrdinaryLedgerKeepsEveryRecord() {
         var e=pvpPopulated();String before=new Gson().toJson(e.exportState());
-        var pvp=LedgerData.capture(e,NOW,category(death()));
+        var pvp=Ledger.capture(e,NOW,category(death()));
         assertEquals(1,pvp.cost.groups.size());assertEquals(-77_158,pvp.cost.total);
         var group=pvp.cost.groups.get(0);
         assertEquals("Death: PvP",group.name);assertTrue(group.pvpDeath);
-        var selected=LedgerData.capture(e,NOW,category(death()).withSelection(null,null,group.id));
+        var selected=Ledger.capture(e,NOW,category(death()).withSelection(null,null,group.id));
         assertEquals(4,selected.detail.entries.size());
-        var loss=LedgerData.capture(e,NOW,ledgerLoss());
+        var loss=Ledger.capture(e,NOW,ledgerLoss());
         assertEquals(3,loss.cost.groups.size());assertEquals(-177_230,loss.cost.total);
-        var all=LedgerData.capture(e,NOW,ledgerAll());
+        var all=Ledger.capture(e,NOW,ledgerAll());
         assertEquals(3,all.cost.groups.size());assertEquals(-177_230,all.cost.total);
         assertTrue(all.cost.groups.stream().anyMatch(g->g.name.equals("Zulrah retrieval")));
         assertEquals(0,all.cost.groups.stream().filter(g->g.name.equals("Gravestone")).count());
         assertEquals(177_230,e.metrics(NOW).other);assertEquals(0,e.metrics(NOW).supplies);
         assertEquals(-177_130,e.metrics(NOW).net);
-        assertEquals(177_230,LiveSnapshot.capture(e,NOW,null).loss);
+        assertEquals(177_230,Live.capture(e,NOW,null).loss);
         assertEquals(1,e.session().pk().deaths);assertEquals(-1,e.session().pk().streak);
-        assertEquals(0,LiveSnapshot.capture(e,NOW,null).streak);
+        assertEquals(0,Live.capture(e,NOW,null).streak);
         assertEquals(before,new Gson().toJson(e.exportState()));
     }
     @Test public void categoryTogglesAndDoesNotReplaceDeathTotalWithSupplyTotal() throws Exception {
@@ -115,52 +115,52 @@ public class DeathViewTest {
     }
     @Test public void correctionsUnknownPricesSearchAndReloadKeepTheirExactReceipts() {
         var e=engine();var row=DeathRowGroupingTest.loss("death:unknown",false,
-                new Flow(999999,"Unknown gear",-1,0,0,PriceSource.UNPRICED));
+                new Flow(999999,"Unknown gear",-1,0,0,Quote.UNPRICED));
         e.session().addTransaction(row,2000,false);
         var fee=e.bookDeathFee(100_000,"Zulrah retrieval",4000);
         FixtureReads.correct(e, fee.id(),Correction.IGNORE,"test");
-        var pvp=LedgerData.capture(e,NOW,category(death()));
+        var pvp=Ledger.capture(e,NOW,category(death()));
         assertEquals(1,pvp.cost.groups.size());assertEquals(0,pvp.cost.total);
         assertTrue(pvp.cost.groups.stream().anyMatch(Semantics.Group::incomplete));
-        assertEquals(1,LedgerData.capture(e,NOW,category(death()).withSearch("Unknown gear")).cost.groups.size());
-        var loss=LedgerData.capture(e,NOW,ledgerLoss());
+        assertEquals(1,Ledger.capture(e,NOW,category(death()).withSearch("Unknown gear")).cost.groups.size());
+        var loss=Ledger.capture(e,NOW,ledgerLoss());
         assertEquals(1,loss.cost.groups.size());
-        var all=LedgerData.capture(e,NOW,ledgerAll());
+        var all=Ledger.capture(e,NOW,ledgerAll());
         assertTrue(all.corrected.stream().anyMatch(r->r.transaction.equals(fee.id())));
-        var gson=new Gson();var next=engine();next.restore(gson.fromJson(gson.toJson(e.savedState()),SavedState.class),NOW);
-        assertEquals(1,LedgerData.capture(next,NOW,category(death())).cost.groups.size());
-        assertTrue(LedgerData.capture(next,NOW,ledgerAll()).corrected.stream()
+        var gson=new Gson();var next=engine();next.restore(gson.fromJson(gson.toJson(e.savedState()),Save.class),NOW);
+        assertEquals(1,Ledger.capture(next,NOW,category(death())).cost.groups.size());
+        assertTrue(Ledger.capture(next,NOW,ledgerAll()).corrected.stream()
                 .anyMatch(r->r.transaction.equals(fee.id())));
     }
     @Test public void emptyAndGrindWidePvpTableStayBoundedWithoutInventingDeaths() {
-        var e=engine();assertTrue(LedgerData.capture(e,NOW,category(death())).cost.groups.isEmpty());
+        var e=engine();assertTrue(Ledger.capture(e,NOW,category(death())).cost.groups.isEmpty());
         e.session().addTransaction(grave(false),2000,false);
-        assertTrue(LedgerData.capture(e,NOW,category(death())).cost.groups.isEmpty());
-        assertTrue(LedgerData.capture(e,NOW,ledgerLoss()).cost.groups.isEmpty());
-        assertTrue(LedgerData.capture(e,NOW,ledgerAll()).cost.groups.isEmpty());
+        assertTrue(Ledger.capture(e,NOW,category(death())).cost.groups.isEmpty());
+        assertTrue(Ledger.capture(e,NOW,ledgerLoss()).cost.groups.isEmpty());
+        assertTrue(Ledger.capture(e,NOW,ledgerAll()).cost.groups.isEmpty());
         e.newLive(60_000);
-        assertTrue(LedgerData.capture(e,NOW,category(death())).cost.groups.isEmpty());
-        assertTrue(LedgerData.capture(e,NOW,ledgerAll()).cost.groups.isEmpty());
+        assertTrue(Ledger.capture(e,NOW,category(death())).cost.groups.isEmpty());
+        assertTrue(Ledger.capture(e,NOW,ledgerAll()).cost.groups.isEmpty());
         assertEquals(0,e.session().pk().deaths);assertEquals(0,e.session().pk().streak);
         assertTrue(DeathRowGroupingTest.capture(grave(false)).groups.isEmpty());
     }
     @Test public void anUnrelatedCoinLossInANamedGrindIsNotADeathFee() {
-        var e=engine();var row=new Transaction(3000,TransactionType.CONSUMPTION,Context.GENERIC,
-                "Dropped","Death reclaim",true,List.of(new Flow(995,"Coins",-100,1,-100,PriceSource.FACE_VALUE)),
+        var e=engine();var row=new Transaction(3000,Kind.CONSUMPTION,Context.GENERIC,
+                "Dropped","Death reclaim",true,List.of(new Flow(995,"Coins",-100,1,-100,Quote.FACE_VALUE)),
                 Confidence.LIKELY,"Measured stock reduction",null);
         e.session().addTransaction(row,2000,false);
-        assertTrue(LedgerData.capture(e,NOW,category(death())).cost.groups.isEmpty());
+        assertTrue(Ledger.capture(e,NOW,category(death())).cost.groups.isEmpty());
         assertEquals(-100,e.metrics(NOW).net);
     }
     @Test public void expiredGraveGearIsNotARowAndReclassificationDoesNotDoubleCount() {
-        var e=engine();var expiry=new Transaction(3000,TransactionType.TRANSFER,Context.TRANSFER,
-                GameData.msg("reclaimExpired"),"Death reclaim",false,List.of(),Confidence.CONFIRMED,"Still owned",null);
+        var e=engine();var expiry=new Transaction(3000,Kind.TRANSFER,Context.TRANSFER,
+                GameData.msg("reclaimDone"),"Death reclaim",false,List.of(),Confidence.CONFIRMED,"Still owned",null);
         e.session().addTransaction(expiry,2000,false);
         var fee=e.bookDeathFee(100_000,"Zulrah retrieval",4000);
         assertTrue(FixtureReads.correct(e, fee.id(),Correction.REVENUE,"Owner correction"));
-        assertTrue(LedgerData.capture(e,NOW,category(death())).cost.groups.isEmpty());
-        assertTrue(LedgerData.capture(e,NOW,ledgerLoss()).cost.groups.isEmpty());
-        assertTrue(LedgerData.capture(e,NOW,ledgerAll()).cost.groups.isEmpty());
+        assertTrue(Ledger.capture(e,NOW,category(death())).cost.groups.isEmpty());
+        assertTrue(Ledger.capture(e,NOW,ledgerLoss()).cost.groups.isEmpty());
+        assertTrue(Ledger.capture(e,NOW,ledgerAll()).cost.groups.isEmpty());
         assertEquals(100_000,e.metrics(NOW).income);assertEquals(0,e.metrics(NOW).cost);
     }
     @Test public void raidFeeAloneStaysOutOfPvpDeathsWhileLedgerAndRaidKeepIt() {
@@ -171,19 +171,19 @@ public class DeathViewTest {
         f.engine.raids.read("all");assertEquals(500_000,FixtureReads.money(f.engine.raids, f.id())[1]);
         var now=f.now()+2000;
         assertNoPvp(f.engine,now);
-        assertEquals(-500_000,LedgerData.capture(f.engine,now,ledgerLoss()).cost.total);
-        assertEquals(500_000,LiveSnapshot.capture(f.engine,now,null).loss);
+        assertEquals(-500_000,Ledger.capture(f.engine,now,ledgerLoss()).cost.total);
+        assertEquals(500_000,Live.capture(f.engine,now,null).loss);
     }
     @Test public void mixedPvpDeathAndRaidFeeSplitViewsWithoutLosingCanonicalCost() {
         var f=mixedRaid();var now=f.now()+2000;
         f.engine.raids.read(f.id());assertEquals(500_000,FixtureReads.money(f.engine.raids, f.id())[1]);
-        var pvp=LedgerData.capture(f.engine,now,category(death()));
+        var pvp=Ledger.capture(f.engine,now,category(death()));
         assertEquals(1,pvp.cost.groups.size());assertEquals(-322_000,pvp.cost.total);
         assertTrue(pvp.cost.groups.get(0).pvpDeath);
-        var loss=LedgerData.capture(f.engine,now,ledgerLoss());
+        var loss=Ledger.capture(f.engine,now,ledgerLoss());
         assertEquals(2,loss.cost.groups.size());assertEquals(-822_000,loss.cost.total);
         assertEquals(822_000,f.engine.metrics(now).other);
-        var snapshot=LiveSnapshot.capture(f.engine,now,null);
+        var snapshot=Live.capture(f.engine,now,null);
         assertEquals(822_000,snapshot.loss);assertEquals(1,snapshot.deaths);assertEquals(0,snapshot.streak);
         assertEquals(1,f.engine.session().pk().deaths);assertEquals(-1,f.engine.session().pk().streak);
     }
@@ -192,7 +192,7 @@ public class DeathViewTest {
         assertNoPvp(pve,NOW);
         var grave=engine();grave.session().addTransaction(grave(false),2000,false);
         assertNoPvp(grave,NOW);
-        assertTrue(LedgerData.capture(grave,NOW,ledgerAll()).cost.groups.isEmpty());
+        assertTrue(Ledger.capture(grave,NOW,ledgerAll()).cost.groups.isEmpty());
         var retry=new RaidHistoryTest();retry.start();retry.engine.setBaseline(new Snapshot(Map.of(4151,1L)));
         retry.engine.markPvmDeath(10,Map.of(4151,1L),Map.of(),retry.engine.events.owner);
         assertNoPvp(retry.engine,retry.now()+2000);
@@ -200,35 +200,35 @@ public class DeathViewTest {
         var finalRaid=new RaidHistoryTest();finalRaid.start();finalRaid.engine.raids.death();
         var fee=finalRaid.engine.bookDeathFee(500_000,null,finalRaid.now());assertNotNull(fee);
         assertNoPvp(finalRaid.engine,finalRaid.now()+2000);
-        assertEquals(-500_000,LedgerData.capture(finalRaid.engine,finalRaid.now()+2000,ledgerLoss()).cost.total);
+        assertEquals(-500_000,Ledger.capture(finalRaid.engine,finalRaid.now()+2000,ledgerLoss()).cost.total);
     }
     @Test public void reloadNewSessionAndOwnerChangePreserveThePvpOnlyScope() {
         var f=mixedRaid();var now=f.now()+2000;
-        assertEquals(1,LedgerData.capture(f.engine,now,category(death())).cost.groups.size());
-        assertEquals(-822_000,LedgerData.capture(f.engine,now,ledgerLoss()).cost.total);
+        assertEquals(1,Ledger.capture(f.engine,now,category(death())).cost.groups.size());
+        assertEquals(-822_000,Ledger.capture(f.engine,now,ledgerLoss()).cost.total);
         f.engine.newLive(60_000);
-        assertEquals(1,LedgerData.capture(f.engine,now+60_000,category(death())).cost.groups.size());
-        assertEquals(-822_000,LedgerData.capture(f.engine,now+60_000,ledgerLoss()).cost.total);
+        assertEquals(1,Ledger.capture(f.engine,now+60_000,category(death())).cost.groups.size());
+        assertEquals(-822_000,Ledger.capture(f.engine,now+60_000,ledgerLoss()).cost.total);
         assertEquals(1,f.engine.session().pk().deaths);assertEquals(-1,f.engine.session().pk().streak);
-        var saved=new Gson().fromJson(new Gson().toJson(f.engine.savedState()),SavedState.class);
+        var saved=new Gson().fromJson(new Gson().toJson(f.engine.savedState()),Save.class);
         var restored=engine();restored.restore(saved,now+60_000);
-        assertEquals(1,LedgerData.capture(restored,now+60_000,category(death())).cost.groups.size());
-        assertEquals(-822_000,LedgerData.capture(restored,now+60_000,ledgerLoss()).cost.total);
+        assertEquals(1,Ledger.capture(restored,now+60_000,category(death())).cost.groups.size());
+        assertEquals(-822_000,Ledger.capture(restored,now+60_000,ledgerLoss()).cost.total);
         assertEquals(1,restored.session().pk().deaths);assertEquals(-1,restored.session().pk().streak);
         restored.restoreProfile("rsprofile.other",null,now+60_000);
-        assertTrue(LedgerData.capture(restored,now+60_000,category(death())).cost.groups.isEmpty());
-        assertEquals(0,LiveSnapshot.capture(restored,now+60_000,null).deaths);
+        assertTrue(Ledger.capture(restored,now+60_000,category(death())).cost.groups.isEmpty());
+        assertEquals(0,Live.capture(restored,now+60_000,null).deaths);
     }
     @Test public void recentHidingIsPresentationOnlyForPvpDeaths() {
         var f=mixedRaid();var now=f.now()+2000;
-        var before=LiveSnapshot.capture(f.engine,now,null);
+        var before=Live.capture(f.engine,now,null);
         var filter=new RecentFilter(){public boolean isFlowIncluded(Flow flow){return false;}};
-        var hidden=LiveSnapshot.capture(f.engine,now,new LiveContext(false,filter,0L,PvpState.NONE,"",false,"",false));
+        var hidden=Live.capture(f.engine,now,new LiveContext(false,filter,0L,PvpState.NONE,"",false,"",false));
         assertEquals(before.recent.size(),hidden.recent.size());
         assertEquals(before.deaths,hidden.deaths);assertEquals(before.streak,hidden.streak);
         assertEquals(before.loss,hidden.loss);assertEquals(before.net,hidden.net);
-        assertEquals(1,LedgerData.capture(f.engine,now,category(death())).cost.groups.size());
-        assertEquals(-322_000,LedgerData.capture(f.engine,now,category(death())).cost.total);
+        assertEquals(1,Ledger.capture(f.engine,now,category(death())).cost.groups.size());
+        assertEquals(-322_000,Ledger.capture(f.engine,now,category(death())).cost.total);
     }
     static void previews(java.io.File out) throws java.io.IOException {
         var previous=SafeMath.clock;

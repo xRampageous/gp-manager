@@ -35,7 +35,7 @@ public class ItemSetExchangeTest
         Transaction made = fixture.become(Map.of(HELM, 1L, BODY, 1L, LEGS, 1L, KITE, 1L));
 
         assertNotNull(made);
-        assertEquals(TransactionType.PROCESSING, made.type());
+        assertEquals(Kind.PROCESSING, made.type());
         assertFalse(ReviewRules.needsReview(made));
         assertNotNull(ProductionRecipes.match(made.flows()));
     }
@@ -49,7 +49,7 @@ public class ItemSetExchangeTest
         Transaction made = fixture.become(Map.of(HELM, 1L, BODY, 1L, SKIRT, 1L, KITE, 1L));
 
         assertNotNull(made);
-        assertEquals(TransactionType.PROCESSING, made.type());
+        assertEquals(Kind.PROCESSING, made.type());
         assertFalse(ReviewRules.needsReview(made));
         assertNotNull(ProductionRecipes.match(made.flows()));
     }
@@ -64,7 +64,7 @@ public class ItemSetExchangeTest
         Transaction made = fixture.become(Map.of(SET_LEGS, 1L));
 
         assertNotNull(made);
-        assertEquals(TransactionType.PROCESSING, made.type());
+        assertEquals(Kind.PROCESSING, made.type());
         assertFalse(ReviewRules.needsReview(made));
         assertNotNull(ProductionRecipes.match(made.flows()));
     }
@@ -100,11 +100,11 @@ public class ItemSetExchangeTest
         Transaction made = fixture.become(Map.of(HELM, 1L, BODY, 1L, LEGS, 1L, KITE, 1L));
 
         assertNotNull(made);
-        assertEquals(TransactionType.PROCESSING, made.type());
+        assertEquals(Kind.PROCESSING, made.type());
         assertFalse(ReviewRules.needsReview(made));
         assertNotNull(ProductionRecipes.match(made.flows()));
-        assertTrue(GpManagerPlugin.SET_IDS.contains(SET_LEGS));
-        for (int id : GpManagerPlugin.SET_IDS)
+        assertTrue(GameData.byId("set_items").keySet().contains(SET_LEGS));
+        for (int id : GameData.byId("set_items").keySet())
             assertTrue("set " + id + " has a production recipe",
                 ProductionRecipes.BY_OUTPUT.containsKey(id));
     }
@@ -135,7 +135,7 @@ public class ItemSetExchangeTest
             Transaction made = fixture.become(components);
 
             assertNotNull(made);
-            assertEquals(TransactionType.PROCESSING, made.type());
+            assertEquals(Kind.PROCESSING, made.type());
             assertFalse(ReviewRules.needsReview(made));
             assertNotNull(ProductionRecipes.match(made.flows()));
         }

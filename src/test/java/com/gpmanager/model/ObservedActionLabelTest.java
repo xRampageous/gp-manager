@@ -20,7 +20,7 @@ public class ObservedActionLabelTest
         int widgetId = SPELLBOOK_GROUP << 16 | 17;
         for (String spell : new String[] {"Ice Burst", "Ice Barrage", "Vengeance", "High Level Alchemy"})
         {
-            ActionLabel label = ActionLabel.fromSpellMenu("Cast", widgetId,
+            Label label = Label.fromSpellMenu("Cast", widgetId,
                 SPELLBOOK_GROUP, "<col=ff9040>  " + spell + "  </col>", "Cast");
             assertNotNull(spell, label);
             assertEquals(spell, label.value);
@@ -31,18 +31,18 @@ public class ObservedActionLabelTest
     public void genericCastTargetsAndAutocastNeverBecomeExactSpellNames()
     {
         int spellWidget = SPELLBOOK_GROUP << 16 | 17;
-        assertNull(ActionLabel.fromSpellMenu("Cast", spellWidget, SPELLBOOK_GROUP,
+        assertNull(Label.fromSpellMenu("Cast", spellWidget, SPELLBOOK_GROUP,
             "Cast", "Autocast"));
         assertNull("target text is not supplied to the spell-name extractor",
-            ActionLabel.fromSpellMenu("Cast", spellWidget, SPELLBOOK_GROUP,
+            Label.fromSpellMenu("Cast", spellWidget, SPELLBOOK_GROUP,
                 "Cast", "Cast"));
         assertNull("NPC/player/item widgets are not spellbook evidence",
-            ActionLabel.fromSpellMenu("Cast", 413 << 16 | 17, SPELLBOOK_GROUP,
+            Label.fromSpellMenu("Cast", 413 << 16 | 17, SPELLBOOK_GROUP,
                 "Ice Burst", "Goblin"));
         assertNull("Autocast selection is not correlated to later rune loss",
-            ActionLabel.fromSpellMenu("Autocast", spellWidget, SPELLBOOK_GROUP,
+            Label.fromSpellMenu("Autocast", spellWidget, SPELLBOOK_GROUP,
                 "Ice Burst", "Ice Burst"));
-        assertNull(ActionLabel.fromSpellMenu("Use", spellWidget, SPELLBOOK_GROUP,
+        assertNull(Label.fromSpellMenu("Use", spellWidget, SPELLBOOK_GROUP,
             "Ice Burst", "Ice Burst"));
     }
 
@@ -50,19 +50,19 @@ public class ObservedActionLabelTest
     public void exactActionLabelIsBackwardCompatibleAndFinanciallyNeutral()
     {
         Transaction transaction = new Transaction(10L,
-            TransactionType.CONSUMPTION, Context.GENERIC, "", "Vorkath", true,
+            Kind.CONSUMPTION, Context.GENERIC, "", "Vorkath", true,
             Arrays.asList(new Flow(560, "Death rune", -1L, 100, -100L)),
             Confidence.CONFIRMED, "Exact rune cost", null);
-        transaction.setAction(ActionKind.CAST);
+        transaction.setAction(Verb.CAST);
         long netBefore = transaction.net();
         boolean countedBefore = transaction.counts();
-        TransactionType typeBefore = transaction.type();
-        transaction.setActionLabel(ActionLabel.of("Ice Burst"));
+        Kind typeBefore = transaction.type();
+        transaction.setActionLabel(Label.of("Ice Burst"));
 
         assertEquals(netBefore, transaction.net());
         assertEquals(countedBefore, transaction.counts());
         assertEquals(typeBefore, transaction.type());
-        assertEquals(110, SavedState.CURRENT_SCHEMA_VERSION);
+        assertEquals(110, Save.CURRENT_SCHEMA_VERSION);
 
         Gson gson = new Gson();
         String json = gson.toJson(transaction);

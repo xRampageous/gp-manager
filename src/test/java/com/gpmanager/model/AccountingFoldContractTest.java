@@ -10,8 +10,8 @@ public class AccountingFoldContractTest {
     private static final long NOW = 1_700_000_000_000L;
 
     private static Transaction row(long at, long value) {
-        return Tx.of(at, TransactionType.ADJUSTMENT, Context.GENERIC, "", true,
-                List.of(new Flow(995, "Coins", value, 1, value, PriceSource.FACE_VALUE)));
+        return Tx.of(at, Kind.ADJUSTMENT, Context.GENERIC, "", true,
+                List.of(new Flow(995, "Coins", value, 1, value, Quote.FACE_VALUE)));
     }
 
     @Test public void scalarHistoryAndAllNullFlowCoverageKeepTheirDistinctMeaning() {
@@ -28,10 +28,10 @@ public class AccountingFoldContractTest {
     }
 
     @Test public void zeroMixedAndExtremeCorrectionsRetainTheirOriginalQuotedFacts() {
-        var row = Tx.of(NOW, TransactionType.ADJUSTMENT, Context.GENERIC, "", true, List.of(
-                new Flow(995, "Coins", 40, 1, 40, PriceSource.FACE_VALUE),
-                new Flow(526, "Bones", -1, 10, -10, PriceSource.MANUAL_OVERRIDE),
-                new Flow(1203, "Iron dagger", 1, 0, 0, PriceSource.NO_VALUE)));
+        var row = Tx.of(NOW, Kind.ADJUSTMENT, Context.GENERIC, "", true, List.of(
+                new Flow(995, "Coins", 40, 1, 40, Quote.FACE_VALUE),
+                new Flow(526, "Bones", -1, 10, -10, Quote.MANUAL_OVERRIDE),
+                new Flow(1203, "Iron dagger", 1, 0, 0, Quote.NO_VALUE)));
         assertEquals(30, Accounting.transaction(row).net());
         row.applyCorrection(Correction.REVENUE, "Gain");
         assertEquals(50, Accounting.transaction(row).income);
@@ -40,12 +40,12 @@ public class AccountingFoldContractTest {
         assertEquals(50, Accounting.transaction(row).cost);
         assertEquals(0, Accounting.transaction(row).income);
         assertEquals(-10, row.flows().get(1).value);
-        assertEquals(PriceSource.NO_VALUE, row.flows().get(2).source());
+        assertEquals(Quote.NO_VALUE, row.flows().get(2).source());
         row.applyCorrection(Correction.IGNORE, "Exclude");
         assertFalse(Accounting.transaction(row).included);
-        var extreme = Tx.of(NOW, TransactionType.ADJUSTMENT, Context.GENERIC, "", true, List.of(
-                new Flow(526, "Bones", -1, Long.MAX_VALUE, Long.MIN_VALUE, PriceSource.MANUAL_OVERRIDE),
-                new Flow(995, "Coins", 1, 1, 1, PriceSource.FACE_VALUE)));
+        var extreme = Tx.of(NOW, Kind.ADJUSTMENT, Context.GENERIC, "", true, List.of(
+                new Flow(526, "Bones", -1, Long.MAX_VALUE, Long.MIN_VALUE, Quote.MANUAL_OVERRIDE),
+                new Flow(995, "Coins", 1, 1, 1, Quote.FACE_VALUE)));
         extreme.applyCorrection(Correction.REVENUE, "Gain");
         assertEquals(Long.MAX_VALUE, Accounting.transaction(extreme).income);
     }

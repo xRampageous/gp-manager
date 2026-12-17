@@ -55,7 +55,7 @@ public class HerbSackHarvestTest
         client.put("getLocalPlayer", ReviewFixesTest.proxy(Player.class,
             Collections.singletonMap("getWorldLocation", new WorldPoint(100, 100, 0))));
         p.client = ReviewFixesTest.proxy(Client.class, client);
-        p.containers = new SnapshotFactory(p.client, null)
+        p.containers = new Snapshots(p.client, null)
         {
             @Override Snapshot capture(boolean equipment, boolean pouch) { return FixtureReads.empty(); }
         };
@@ -137,7 +137,7 @@ public class HerbSackHarvestTest
     @Test public void aClosedSackTakesNothing()
     {
         ReviewFixesTest.Plugin p = plugin(ItemID.SLAYER_HERB_SACK);
-        p.containers = new SnapshotFactory(p.client, null);
+        p.containers = new Snapshots(p.client, null);
         chat(p, LINE);
         assertEquals(0L, ReviewFixesTest.qty(p, Inbox.BAG_GAIN));
     }
@@ -216,7 +216,7 @@ public class HerbSackHarvestTest
             ItemID.SHADES_COFFIN_BLACK_OPEN, ItemID.SHADES_COFFIN_SILVER_OPEN, ItemID.SHADES_COFFIN_GOLD_OPEN})
         {
             ReviewFixesTest.Plugin p = plugin(coffin);
-            p.containers = new SnapshotFactory(p.client, null)
+            p.containers = new Snapshots(p.client, null)
             {
                 @Override Snapshot capture(boolean equipment, boolean pouch) { return FixtureReads.empty(); }
             };

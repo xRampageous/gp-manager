@@ -10,12 +10,12 @@ public class GrindPhaseTest {
 
     @Test public void resetZerosThePhaseAndKeepsTheWholeGrindTotal() {
         Engine engine = TargetFreshStartTest.engine();
-        SavedState.SavedGrind plan = engine.saveGrind("Vorkath", null, null, false);
+        Save.SavedGrind plan = engine.saveGrind("Vorkath", null, null, false);
         engine.startGrind("Vorkath", plan.id(), 5_000_000L, null, MINUTE);
         TargetFreshStartTest.coins(engine, MINUTE + 5L, 500L);
         assertTrue(engine.resetGrind(2L * MINUTE));
 
-        LiveSnapshot phase = TargetFreshStartTest.live(engine, 2L * MINUTE);
+        Live phase = TargetFreshStartTest.live(engine, 2L * MINUTE);
         assertEquals(0L, phase.net);
         assertEquals(0L, phase.income);
         assertEquals(0L, phase.rate);
@@ -27,7 +27,7 @@ public class GrindPhaseTest {
         assertEquals("the whole Grind stays", 500L, engine.metrics(2L * MINUTE).net);
 
         TargetFreshStartTest.coins(engine, 2L * MINUTE + 5L, 300L);
-        LiveSnapshot later = TargetFreshStartTest.live(engine, 3L * MINUTE);
+        Live later = TargetFreshStartTest.live(engine, 3L * MINUTE);
         assertEquals(300L, later.net);
         assertEquals(300L, later.goal.current);
         assertEquals("the phase clock", MINUTE, later.elapsed);
@@ -36,7 +36,7 @@ public class GrindPhaseTest {
 
         engine.finishCustom(3L * MINUTE);
         assertEquals("Stop keeps the whole total", 800L, engine.history().get(0).metrics(3L * MINUTE).net);
-        assertEquals(800L, GrindsData.allTime(engine, 3L * MINUTE).net);
+        assertEquals(800L, Grinds.allTime(engine, 3L * MINUTE).net);
         assertFalse("Reset needs a current custom", engine.resetGrind(4L * MINUTE));
     }
 

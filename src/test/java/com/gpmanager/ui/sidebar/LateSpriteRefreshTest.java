@@ -17,9 +17,9 @@ public class LateSpriteRefreshTest
     {
         Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(),
             new GpManagerConfig() {});
-        SidebarPanel[] holder = new SidebarPanel[1];
-        SwingUtilities.invokeAndWait(() -> holder[0] = new SidebarPanel(engine, new GpManagerConfig() {}, null, null, null));
-        SidebarPanel panel = holder[0];
+        Sidebar[] holder = new Sidebar[1];
+        SwingUtilities.invokeAndWait(() -> holder[0] = new Sidebar(engine, new GpManagerConfig() {}, null, null, null));
+        Sidebar panel = holder[0];
         BufferedImage image = new BufferedImage(2, 2, BufferedImage.TYPE_INT_ARGB);
 
         SwingUtilities.invokeAndWait(() ->

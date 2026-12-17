@@ -56,7 +56,7 @@ public final class FixtureReads {
         return ActionSignals.usesOn(option, target, "altar", "bones");
     }
 
-    public static Session currentSession(SavedState state) {
+    public static Session currentSession(Save state) {
         return state.customSession != null ? state.customSession : state.generalSession;
     }
 
@@ -72,9 +72,9 @@ public final class FixtureReads {
     }
 
     public static boolean automaticMarketQuotesAvailable(Engine engine) {
-        if (!(engine.valuation instanceof Valuation)) return true;
-        var valuation = (Valuation) engine.valuation;
-        return valuation.getEconomyState() == Valuation.Economy.NORMAL || valuation.hardcore();
+        if (!(engine.valuation instanceof Prices)) return true;
+        var valuation = (Prices) engine.valuation;
+        return valuation.getEconomyState() == Prices.Economy.NORMAL || valuation.hardcore();
     }
 
     public static boolean has(Inbox inbox, int kind, int item) {
@@ -98,10 +98,10 @@ public final class FixtureReads {
         synchronized (navigation) { return navigation.button; }
     }
 
-    public static Font body(HudOverlay overlay) { overlay.fonts(); return overlay.body; }
-    public static Font bold(HudOverlay overlay) { overlay.fonts(); return overlay.bold; }
+    public static Font body(Hud overlay) { overlay.fonts(); return overlay.body; }
+    public static Font bold(Hud overlay) { overlay.fonts(); return overlay.bold; }
 
-    public static long[] money(RaidHistory history, String id) {
+    public static long[] money(Raids history, String id) {
         return history.totals.getOrDefault(id, new long[2]);
     }
     /**
@@ -163,11 +163,11 @@ public final class FixtureReads {
     }
 
     /** Verification-only reconciliation over the real captured production groups. */
-    public static class LedgerView extends LedgerData {
+    public static class LedgerView extends Ledger {
         Summary total;
         boolean balanced;
 
-        LedgerView(LedgerData data, Summary total) {
+        LedgerView(Ledger data, Summary total) {
             super(data.entry, data.scopeName, data.readonly, data.compacted, data.detailed,
                     data.net, data.at, data.income, data.cost, data.market, data.review,
                     data.corrected, data.detail, data.marketRows, data.costCounts, data.pendingItems);
@@ -176,14 +176,14 @@ public final class FixtureReads {
     }
 
     /** Keep historical reconciliation assertions without calculating unused totals in the plugin. */
-    public static LedgerView ledger(Engine engine, long now, LedgerData.Entry entry) {
+    public static LedgerView ledger(Engine engine, long now, Ledger.Entry entry) {
         synchronized (engine) {
-            var data = LedgerData.capture(engine, now, entry); var query = data.entry;
-            var sessions = LedgerData.sessionsFor(engine, query, now);
-            var saved = query.scope == LedgerData.Scope.HISTORY ? engine.savedSession(query.session) : null;
+            var data = Ledger.capture(engine, now, entry); var query = data.entry;
+            var sessions = Ledger.sessionsFor(engine, query, now);
+            var saved = query.scope == Ledger.Scope.HISTORY ? engine.savedSession(query.session) : null;
             var summary = saved == null ? engine.summary() : saved.view(); var scope = summary.scope(sessions);
             var transactions = scope.transactions; var result = scope.groups;
-            if (query.scope == LedgerData.Scope.CURRENT_GRIND && query.table != null
+            if (query.scope == Ledger.Scope.CURRENT_GRIND && query.table != null
                     && query.table != KILL && query.table != DEATH && engine.session() != null) {
                 var active = engine.session();
                 if (active.sessionStartAt != null) {
@@ -192,7 +192,7 @@ public final class FixtureReads {
                     result = Semantics.capture(transactions, markets, scope.ids, null);
                 }
             }
-            if (query.table == KILL) result = LedgerData.kills(transactions);
+            if (query.table == KILL) result = Ledger.kills(transactions);
             return new LedgerView(data, summarize(matching(result.groups, group -> group.matchesText(query.search))));
         }
     }

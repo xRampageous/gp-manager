@@ -30,7 +30,7 @@ public class SeedPackTest
     {
         List<Flow> flows = new ArrayList<>();
         deltas.forEach((id, quantity) -> flows.add(id == ItemID.SEEDBOX
-            ? new Flow(id, "Seed pack", quantity, 0, 0L, PriceSource.DEFERRED_CLAIM, 0L)
+            ? new Flow(id, "Seed pack", quantity, 0, 0L, Quote.DEFERRED_CLAIM, 0L)
             : new Flow(id, "Ranarr seed", quantity, 25_000, quantity * 25_000)));
         return flows;
     };
@@ -38,9 +38,9 @@ public class SeedPackTest
     @Test
     public void thePackIsAClaimUntilTakenFrom()
     {
-        assertTrue(ActionReader.isClaim("Seed pack"));
+        assertTrue(Verbs.isClaim("Seed pack"));
         assertTrue("the Bounty supply crate is the same shape",
-            ActionReader.isClaim("Bounty supply crate (anglerfish)"));
+            Verbs.isClaim("Bounty supply crate (anglerfish)"));
     }
 
     @Test
@@ -49,8 +49,8 @@ public class SeedPackTest
         Engine engine = new Engine(valuator, new TransactionClassifier(), CONFIG);
         engine.ensureSession(1_000L);
         engine.setBaseline(snapshot(1L, 0L));
-        assertEquals(TransactionType.GAIN, settle(engine, snapshot(1L, 1L), 1_600L).type());
-        assertEquals("the last seed empties the pack", TransactionType.GAIN,
+        assertEquals(Kind.GAIN, settle(engine, snapshot(1L, 1L), 1_600L).type());
+        assertEquals("the last seed empties the pack", Kind.GAIN,
             settle(engine, snapshot(0L, 2L), 6_000L).type());
         assertEquals(50_000L, engine.metrics(20_000L).net);
         assertEquals(0, engine.getReviewRows().size());

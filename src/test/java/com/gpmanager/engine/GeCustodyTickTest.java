@@ -1,6 +1,6 @@
 package com.gpmanager;
 
-import com.gpmanager.GpManagerConfig.Retention;
+import com.gpmanager.GpManagerConfig.Keep;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -42,7 +42,7 @@ public class GeCustodyTickTest
         inventory.put(COINS, 1_000_000L);
         inventory.put(SHARK, 60L);
         engine.setBaseline(new Snapshot(inventory));
-        OfferSlots ledger = new OfferSlots();
+        Slots ledger = new Slots();
         long t = T0 + 10_000L;
         // Two identical sold offers: one collect's cash matches either, so it is a tie.
         offer(engine, ledger, 0, SELLING, 0, 0, t);
@@ -88,10 +88,10 @@ public class GeCustodyTickTest
         return count;
     }
 
-    private static void offer(Engine engine, OfferSlots ledger, int slot,
+    private static void offer(Engine engine, Slots ledger, int slot,
         GrandExchangeOfferState state, int traded, int spent, long at)
     {
-        ledger.observe(new OfferSlots.Slot(slot, state, SHARK, 30, traded, 978, spent))
+        ledger.observe(new Slots.Slot(slot, state, SHARK, 30, traded, 978, spent))
             .ifPresent(transition -> engine.noteGeOffer(transition, "Shark", at));
     }
 
@@ -114,15 +114,15 @@ public class GeCustodyTickTest
                 long unit = id == COINS ? 1L : 978L;
                 flows.add(new Flow(id, id == COINS ? "Coins" : "Shark", delta.getValue(), (int) unit,
                     delta.getValue() * unit,
-                    id == COINS ? PriceSource.FACE_VALUE : PriceSource.GRAND_EXCHANGE));
+                    id == COINS ? Quote.FACE_VALUE : Quote.GRAND_EXCHANGE));
             }
             return flows;
         }, new TransactionClassifier(), new GpManagerConfig()
         {
             @Override
-            public Retention receiptRetentionDays()
+            public Keep receiptRetentionDays()
             {
-                return Retention.DAYS_365;
+                return Keep.DAYS_365;
             }
 
             @Override

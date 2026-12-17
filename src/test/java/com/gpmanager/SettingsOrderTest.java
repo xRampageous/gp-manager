@@ -11,7 +11,7 @@ import org.junit.Test;
 import static org.junit.Assert.assertTrue;
 
 /**
- * Settings read top to bottom in {@code position} order; two items sharing a position in one
+ * GpManagerConfig read top to bottom in {@code position} order; two items sharing a position in one
  * section would show in declaration order instead (owner 1.3.4 reorg).
  */
 public class SettingsOrderTest

@@ -49,7 +49,7 @@ public class HistoryCorrectionsC4Test
         return engine.session();
     }
 
-    private static Transaction book(Session session, long at, TransactionType type, Context context,
+    private static Transaction book(Session session, long at, Kind type, Context context,
         boolean counted, Confidence confidence, Flow... flows)
     {
         Transaction transaction = new Transaction(at, type, context, "", session.name(), counted,
@@ -60,19 +60,19 @@ public class HistoryCorrectionsC4Test
 
     private static Transaction gain(Session session, long at, int item, String name, long quantity, int price)
     {
-        return book(session, at, TransactionType.LOOT, Context.LOOT, true, Confidence.CONFIRMED,
-            new Flow(item, name, quantity, price, quantity * price, PriceSource.GRAND_EXCHANGE));
+        return book(session, at, Kind.LOOT, Context.LOOT, true, Confidence.CONFIRMED,
+            new Flow(item, name, quantity, price, quantity * price, Quote.GRAND_EXCHANGE));
     }
 
     private static Transaction review(Session session, long at, int item, String name, long quantity, int price)
     {
-        return book(session, at, TransactionType.UNCERTAIN, Context.GENERIC, false, Confidence.UNCERTAIN,
-            new Flow(item, name, quantity, price, quantity * price, PriceSource.GRAND_EXCHANGE));
+        return book(session, at, Kind.UNCERTAIN, Context.GENERIC, false, Confidence.UNCERTAIN,
+            new Flow(item, name, quantity, price, quantity * price, Quote.GRAND_EXCHANGE));
     }
 
-    private static LedgerData ledger(Engine engine, LedgerData.Scope scope, String id, String name)
+    private static Ledger ledger(Engine engine, Ledger.Scope scope, String id, String name)
     {
-        return LedgerData.capture(engine, NOW + 60_000L, new LedgerData.Entry(scope, id, name));
+        return Ledger.capture(engine, NOW + 60_000L, new Ledger.Entry(scope, id, name));
     }
 
     @Test
@@ -84,9 +84,9 @@ public class HistoryCorrectionsC4Test
         Transaction madeGain = review(session, NOW + 2_000L, COINS, "Coins", 500L, 1);
         Transaction neutral = review(session, NOW + 3_000L, BONES, "Dragon bones", 1L, 1_000);
         Transaction removed = gain(session, NOW + 4_000L, 1_000_000, "Coins", 750L, 1);
-        Transaction food = book(session, NOW + 5_000L, TransactionType.CONSUMPTION, Context.GENERIC, true,
+        Transaction food = book(session, NOW + 5_000L, Kind.CONSUMPTION, Context.GENERIC, true,
             Confidence.UNCERTAIN, new Flow(SHARK, "Shark", -1L, 385, -385L));
-        food.setAction(ActionKind.EAT);
+        food.setAction(Verb.EAT);
         String id = session.id();
         engine.finishCustom(NOW + 10_000L);
         assertNotNull("the finished run is canonical history", engine.canonical(id));
@@ -106,7 +106,7 @@ public class HistoryCorrectionsC4Test
         assertEquals("the run total follows its corrected receipts", before - 4_000 + 500 - 750,
             engine.historyMetrics(id, NOW + 60_000L).net);
 
-        LedgerData data = ledger(engine, LedgerData.Scope.HISTORY, id, "Vorkath");
+        Ledger data = ledger(engine, Ledger.Scope.HISTORY, id, "Vorkath");
         assertFalse("a canonical finished run is editable", data.readonly);
         assertTrue("the Ate choice reads Ate",
             data.cost.groups.stream().anyMatch(group -> group.name.equals("Shark") && group.context.contains("Ate")));
@@ -154,12 +154,12 @@ public class HistoryCorrectionsC4Test
     @Test
     public void aPreEpochFinishedReviewCannotBackfillOwnership()
     {
-        Session session = new Session("Old run", NOW, SessionMode.GENERAL);
-        Transaction row = book(session, NOW - DAY, TransactionType.UNCERTAIN, Context.GENERIC, false,
+        Session session = new Session("Old run", NOW, Mode.GENERAL);
+        Transaction row = book(session, NOW - DAY, Kind.UNCERTAIN, Context.GENERIC, false,
             Confidence.UNCERTAIN, new Flow(BONES, "Dragon bones", 1L, 1_000, 1_000L,
-                PriceSource.GRAND_EXCHANGE));
+                Quote.GRAND_EXCHANGE));
         session.close(NOW - DAY + 60_000L);
-        SavedState state = new SavedState(null, null, Collections.singletonList(session));
+        Save state = new Save(null, null, Collections.singletonList(session));
         state.setTrackedBasis(null);
         Engine engine = engine();
         engine.restore(state, NOW);
@@ -181,7 +181,7 @@ public class HistoryCorrectionsC4Test
         engine.finishCustom(NOW + 10_000L);
         assertTrue(engine.splitItem(id, bones.id(), BONES, 2L, "Team share"));
 
-        SavedState saved = Copy.copy(engine.savedState());
+        Save saved = Copy.copy(engine.savedState());
         Engine restored = engine();
         restored.restore(saved, NOW + 120_000L);
         Session copy = restored.canonical(id);
@@ -222,7 +222,7 @@ public class HistoryCorrectionsC4Test
         String id = session.id();
         engine.finishCustom(NOW + 10_000L);
 
-        LedgerData data = ledger(engine, LedgerData.Scope.HISTORY, id, "Vorkath");
+        Ledger data = ledger(engine, Ledger.Scope.HISTORY, id, "Vorkath");
         assertFalse(data.readonly);
         assertEquals("the finished run's Review row is in its own Ledger", 1, data.review.total);
         assertEquals(1, data.review.rows.size());
@@ -294,18 +294,18 @@ public class HistoryCorrectionsC4Test
         engine.finishCustom(NOW + 10_000L);
 
         Session copy = Copy.copy(engine.saved(id));
-        engine.saved.add(new SavedState.SavedSession("saved:" + id, copy, Collections.emptyList()));
-        LedgerData saved = ledger(engine, LedgerData.Scope.HISTORY, "saved:" + id, "Saved copy");
+        engine.saved.add(new Save.SavedSession("saved:" + id, copy, Collections.emptyList()));
+        Ledger saved = ledger(engine, Ledger.Scope.HISTORY, "saved:" + id, "Saved copy");
         assertTrue("a saved copy is frozen", saved.readonly);
         assertFalse(engine.correctEntries("saved:" + id, List.of(bones.id()), Correction.IGNORE, "Ledger correction"));
         assertEquals(Correction.AUTO, copy.lookup(bones.id()).correction());
 
-        LedgerData today = ledger(engine, LedgerData.Scope.TODAY, null, null);
+        Ledger today = ledger(engine, Ledger.Scope.TODAY, null, null);
         assertTrue("Runs today mixes owners and stays read-only", today.readonly);
         assertNull("a mixed view has one correction target",
-            LedgerData.correctionScope(engine, new LedgerData.Entry(LedgerData.Scope.TODAY, null, null)));
+            Ledger.correctionScope(engine, new Ledger.Entry(Ledger.Scope.TODAY, null, null)));
 
-        LedgerData raid = ledger(engine, LedgerData.Scope.HISTORY, "raid:all", "Raid receipts");
+        Ledger raid = ledger(engine, Ledger.Scope.HISTORY, "raid:all", "Raid receipts");
         assertTrue("raid receipts are projections, never canonical sessions", raid.readonly);
         assertFalse(engine.correctEntries("raid:all", List.of(bones.id()), Correction.IGNORE, "Ledger correction"));
     }
@@ -318,12 +318,12 @@ public class HistoryCorrectionsC4Test
         gain(session, NOW + 1_000L, BONES, "Dragon bones", 2L, 1_000);
         Session finished = Copy.copy(session);
         finished.close(NOW + 10_000L);
-        SavedState state = new SavedState(null, null, Collections.singletonList(finished));
-        state.setFormatVersion(SavedState.CURRENT_FORMAT_VERSION + 1);
+        Save state = new Save(null, null, Collections.singletonList(finished));
+        state.setFormatVersion(Save.CURRENT_FORMAT_VERSION + 1);
         engine.restore(state, NOW + 60_000L);
 
         assertTrue("a newer save format is display-only", engine.readOnly());
-        assertTrue(ledger(engine, LedgerData.Scope.CURRENT_GRIND, null, null).readonly);
+        assertTrue(ledger(engine, Ledger.Scope.CURRENT_GRIND, null, null).readonly);
         assertFalse(engine.correctEntries(finished.id(), List.of(finished.transactions().get(0).id()),
             Correction.IGNORE, "Ledger correction"));
     }

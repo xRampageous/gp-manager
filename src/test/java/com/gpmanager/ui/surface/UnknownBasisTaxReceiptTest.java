@@ -1,6 +1,6 @@
 package com.gpmanager;
 
-import com.gpmanager.GpManagerConfig.Retention;
+import com.gpmanager.GpManagerConfig.Keep;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -85,7 +85,7 @@ public class UnknownBasisTaxReceiptTest
         market.sellUnknown(0, VIAL, 4L, 8_536, 33_804, 33_128);
 
         FixtureReads.LedgerView data = FixtureReads.ledger(market.engine, market.now + 1_000L,
-            LedgerData.Entry.current());
+            Ledger.Entry.current());
         assertEquals(-676L, data.net);
         assertEquals("the Ledger market total carries the tax", -676L, data.market.total);
         assertEquals(-676L, data.total.market);
@@ -105,7 +105,7 @@ public class UnknownBasisTaxReceiptTest
         assertEquals(Semantics.Coverage.COMPLETE, group.coverage);
         assertFalse("a proven tax is not a review row", group.review);
 
-        LiveSnapshot live = LiveSnapshot.capture(market.engine, market.now + 1_000L, null);
+        Live live = Live.capture(market.engine, market.now + 1_000L, null);
         assertEquals(-676L, live.market);
         assertEquals(-676L, live.net);
         assertEquals(0L, live.income);
@@ -176,16 +176,16 @@ public class UnknownBasisTaxReceiptTest
         record.setConsumedTrackedQty(0L);
         record.setConsumedTrackedBasisGp(0L);
         record.setBasisUnitPrice(121L);
-        record.setBasisSource(PriceSource.GRAND_EXCHANGE);
+        record.setBasisSource(Quote.GRAND_EXCHANGE);
         record.setBasisCapturedAtEpochMillis(T0);
         record.setSettlementId("old-settlement");
         // The pre-6A.1B booking shape: uncounted, item flow at the frozen reference.
-        Transaction settlement = new Transaction(T0 + 1_000L, TransactionType.TRADE,
+        Transaction settlement = new Transaction(T0 + 1_000L, Kind.TRADE,
             Context.MARKET, "Grand Exchange", "Market", false,
             java.util.Arrays.asList(
                 new Flow(CHAOS, "Chaos rune", -100L, 121, -12_100L,
-                    PriceSource.GRAND_EXCHANGE),
-                new Flow(COINS, "Coins", 12_000L, 1, 12_000L, PriceSource.FACE_VALUE)),
+                    Quote.GRAND_EXCHANGE),
+                new Flow(COINS, "Coins", 12_000L, 1, 12_000L, Quote.FACE_VALUE)),
             Confidence.CONFIRMED, "", null);
 
         MarketRows.Row row = MarketRows.rows(
@@ -213,10 +213,10 @@ public class UnknownBasisTaxReceiptTest
     private static void gain(Engine engine, int item, long quantity, long value, long at)
     {
         engine.session().addTransaction(new Transaction(at,
-            TransactionType.GAIN, Context.GENERIC, "", "Loot", true,
+            Kind.GAIN, Context.GENERIC, "", "Loot", true,
             Collections.singletonList(new Flow(item, name(item), quantity,
                 (int) (quantity > 0L ? value / quantity : 0L), value,
-                PriceSource.GRAND_EXCHANGE)),
+                Quote.GRAND_EXCHANGE)),
             Confidence.CONFIRMED, "", null), 500, false);
     }
 
@@ -235,7 +235,7 @@ public class UnknownBasisTaxReceiptTest
     private static String groupIdOf(Market market)
     {
         FixtureReads.LedgerView data = FixtureReads.ledger(market.engine, market.now + 1_000L,
-            LedgerData.Entry.current());
+            Ledger.Entry.current());
         for (Semantics.Group group : data.market.groups)
         {
             if (group.market)
@@ -249,13 +249,13 @@ public class UnknownBasisTaxReceiptTest
     private static FixtureReads.LedgerView captureWithGroup(Market market, String groupId)
     {
         FixtureReads.LedgerView data = FixtureReads.ledger(market.engine, market.now + 1_000L,
-            new LedgerData.Entry(LedgerData.Scope.CURRENT_GRIND, null, null,
-                LedgerData.CostView.SUPPLIES, "", null, null, groupId, null));
+            new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null,
+                Ledger.CostView.SUPPLIES, "", null, null, groupId, null));
         assertNotNull(data.detail);
         return data;
     }
 
-    private static Semantics.Receipt receiptOfItem(LedgerData data, int itemId)
+    private static Semantics.Receipt receiptOfItem(Ledger data, int itemId)
     {
         for (Semantics.Receipt receipt : data.detail.entries)
         {
@@ -273,8 +273,8 @@ public class UnknownBasisTaxReceiptTest
         Semantics.Receipt receipt = receiptOfItem(grouped, itemId);
         assertNotNull(receipt);
         FixtureReads.LedgerView data = FixtureReads.ledger(market.engine, market.now + 1_000L,
-            new LedgerData.Entry(LedgerData.Scope.CURRENT_GRIND, null, null,
-                LedgerData.CostView.SUPPLIES, "", receipt.transaction,
+            new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null,
+                Ledger.CostView.SUPPLIES, "", receipt.transaction,
                 receipt.id, grouped.detail.group.id, null));
         assertNotNull(data.detail);
         assertNotNull(data.detail.exact);
@@ -312,7 +312,7 @@ public class UnknownBasisTaxReceiptTest
     private static final class Market
     {
         final Engine engine;
-        final OfferSlots ledger = new OfferSlots();
+        final Slots ledger = new Slots();
         final Map<Integer, Long> prices = new HashMap<>();
         final Map<Integer, Long> inventory = new HashMap<>();
         long now = T0;
@@ -326,8 +326,8 @@ public class UnknownBasisTaxReceiptTest
                 {
                     int id = delta.getKey();
                     long unit = id == COINS ? 1L : prices.getOrDefault(id, 0L);
-                    PriceSource source = id == COINS ? PriceSource.FACE_VALUE
-                        : unit > 0L ? PriceSource.GRAND_EXCHANGE : PriceSource.UNPRICED;
+                    Quote source = id == COINS ? Quote.FACE_VALUE
+                        : unit > 0L ? Quote.GRAND_EXCHANGE : Quote.UNPRICED;
                     flows.add(new Flow(id, id == COINS ? "Coins" : name(id), delta.getValue(),
                         (int) unit, delta.getValue() * unit, source));
                 }
@@ -335,9 +335,9 @@ public class UnknownBasisTaxReceiptTest
             }, new TransactionClassifier(), new GpManagerConfig()
             {
                 @Override
-                public Retention receiptRetentionDays()
+                public Keep receiptRetentionDays()
                 {
-                    return Retention.DAYS_365;
+                    return Keep.DAYS_365;
                 }
             });
             engine.startCustom("Trading", now);
@@ -360,8 +360,8 @@ public class UnknownBasisTaxReceiptTest
             int price, int spent)
         {
             now += 5_000L;
-            OfferSlots.Transition transition = ledger.observe(
-                new OfferSlots.Slot(slot, state, item, total, traded, price, spent))
+            Slots.Transition transition = ledger.observe(
+                new Slots.Slot(slot, state, item, total, traded, price, spent))
                 .orElse(null);
             if (transition != null)
             {
@@ -397,9 +397,9 @@ public class UnknownBasisTaxReceiptTest
     private static final class LedgerNoop implements LedgerPage.Actions
     {
         @Override public void openScopeMenu(javax.swing.JComponent anchor) { }
-        @Override public void costViewChanged(LedgerData.CostView view) { }
+        @Override public void costViewChanged(Ledger.CostView view) { }
         @Override public void searchChanged(String text) { }
-        @Override public LedgerData.CorrectionPreview preview(String id,
+        @Override public Ledger.CorrectionPreview preview(String id,
             Correction correction)
         {
             return null;
@@ -409,7 +409,7 @@ public class UnknownBasisTaxReceiptTest
         {
             return LedgerPage.CorrectionOutcome.REFUSED;
         }
-        @Override public void split(String id, java.util.function.BiConsumer<long[], LedgerData.CorrectionPreview> previewed) { }
+        @Override public void split(String id, java.util.function.BiConsumer<long[], Ledger.CorrectionPreview> previewed) { }
         @Override public void undoEdit() { }
         @Override public void refresh() { }
     }
