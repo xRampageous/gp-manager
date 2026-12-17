@@ -2144,7 +2144,7 @@ class Meaning {
                     if (receipts.containsKey(id)) settlements.add(receipts.get(id));
                 }
                 represented.addAll(market.receiptIds());
-                if (!includeRemoved && market.realized() && !settlements.isEmpty()
+                if (!includeRemoved && !settlements.isEmpty()
                         && settlements.stream().allMatch(row -> row.fix() == IGNORE)) continue;
                 if (!includeRemoved) settlements.removeIf(row -> row.fix() == IGNORE);
                 var seen = new HashSet<String>();

@@ -243,4 +243,26 @@ public class MarketSettlementProjectionTest
         assertFalse("its money is already in the retained totals; nothing to decide",
             Meaning.marketUnit(row, Collections.emptyList()).review);
     }
+
+    @Test
+    public void removingAQuarantinedMarketReviewReceiptRetiresItsReviewRow()
+    {
+        Transaction review = new Transaction(1_000L, Kind.UNCERTAIN, Context.MARKET, "Grand Exchange", "Market", false,
+            List.of(new Flow(561, "Nature rune", -10L, 7L, -70L, Quote.GRAND_EXCHANGE),
+                new Flow(995, "Coins", 70L, 1L, 70L, Quote.FACE_VALUE)),
+            Confidence.UNCERTAIN, "quarantined", null);
+        Offer record = sell(10, 10, 10, 70, 10, 70, 70, 0);
+        record.setState("SOLD");
+        record.setCollectionAmbiguous(true);
+        record.setDeal(review.id());
+        List<MarketRows.Row> rows = MarketRows.rows(List.of(record),
+            id -> id.equals(review.id()) ? review : null, null);
+        var before = Meaning.capture(List.of(review), rows, Set.of("session-a"), null);
+        assertEquals(1, before.groups.size());
+        assertTrue("the quarantined sale starts in Review", before.groups.get(0).review);
+
+        review.applyCorrection(Correction.IGNORE, "Ledger correction");
+        var after = Meaning.capture(List.of(review), rows, Set.of("session-a"), null);
+        assertTrue("removing the receipt retires the custody Review row", after.groups.isEmpty());
+    }
 }

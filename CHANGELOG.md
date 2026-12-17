@@ -8,6 +8,7 @@
 ### Fixed
 - Grand Exchange tax item-sink sales (items bought by the tax sink without ever showing as an offer) now count as sales instead of landing in Review; the usual GE tax still applies.
 - Collecting part of a Grand Exchange sale before the rest fills no longer leaves the coins in Review; the partial collections settle together as one sale.
+- Removing a Grand Exchange sale Review entry now clears it from Recent and the Ledger.
 - 2026 Christmas event items no longer book rows.
 
 ## 1.9.0 - 2026-12-11

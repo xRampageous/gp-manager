@@ -381,6 +381,39 @@ public class GePartialCollectAttributionTest
     }
 
     @Test
+    public void removingAQuarantinedMarketReviewClearsItFromRecentAndLedger()
+    {
+        Owner owner = new Owner();
+        long t = T0 + 10_000L;
+        owner.otherItem = SILVER;
+        owner.placeAndSell(3, SHARK, 10L, 9_780L, t);
+        owner.placeAndSell(5, SILVER, 60L, 7_500L, t + 2_000L);
+        owner.collect(9_591L, t + 20_000L, true);
+        owner.clearSlot(3, SHARK, t + 20_000L + 600L);
+        owner.maintenance(t + 22_500L);
+        MarketRows.Row quarantined = owner.rowAt(3, SHARK);
+        String deal = quarantined.deal;
+        assertTrue("the quarantine books a removable Review receipt",
+            !deal.isEmpty() && owner.engine.session().lookup(deal) != null);
+        assertTrue(Live.capture(owner.engine, t + 23_000L, LiveContext.NONE).recent.stream()
+            .anyMatch(row -> row.item == SHARK && "review".equals(row.tag)));
+
+        assertTrue(owner.engine.correctEntries(owner.engine.session().id(),
+            Collections.singleton(deal), Correction.IGNORE, "Ledger correction"));
+
+        assertFalse("the removed sale leaves Recent",
+            Live.capture(owner.engine, t + 23_000L, LiveContext.NONE).recent.stream()
+                .anyMatch(row -> row.item == SHARK));
+        Ledger ledger = Ledger.capture(owner.engine, t + 23_000L, Ledger.Entry.current());
+        assertFalse("the removed sale leaves the Market table",
+            ledger.market.groups.stream().anyMatch(group -> group.item == SHARK));
+        assertTrue("the underlying receipt stays in Corrected",
+            Meaning.capture(owner.engine.session().transactions(), owner.engine.marketRows(),
+                Collections.singleton(owner.engine.session().id()), null, true).groups.stream()
+                .anyMatch(group -> group.market && group.item == SHARK));
+    }
+
+    @Test
     public void unprovableCandidateFailsItsCollectButNotOthers()
     {
         Owner owner = new Owner();
