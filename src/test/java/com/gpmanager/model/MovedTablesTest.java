@@ -126,13 +126,13 @@ public class MovedTablesTest
         for (String[] words : expected)
             for (int side = 0; side < 2; side++)
             {
-                var row = new MarketRows.Row(new GeOffer(), null, null);
-                row.side = side == 0 ? GeOffer.Side.SELL : GeOffer.Side.BUY;
+                var row = new MarketRows.Row(new Offer(), null, null);
+                row.side = side == 0 ? Offer.Side.SELL : Offer.Side.BUY;
                 row.lifecycle = MarketRows.Lifecycle.valueOf(words[0]);
-                row.offeredQty = 12345;
-                row.filledQty = 6789;
+                row.offered = 12345;
+                row.filled = 6789;
                 assertEquals(words[0], words[1 + side], MarketText.stateWord(row));
-                assertEquals(words[0], words[3 + side], Semantics.lifecycleLabel(row));
+                assertEquals(words[0], words[3 + side], Meaning.lifecycleLabel(row));
                 assertEquals(words[0], words[5 + side], MarketText.orderStateText(row));
                 String why = words[0].equals("CANCELLED_RETURNED") ? "canceled-returned"
                     : words[0].equals("AMBIGUOUS") ? "lifecycle-review"
@@ -146,11 +146,11 @@ public class MovedTablesTest
     {
         String[][] expected = {{"GAIN", "GAINS", "GAIN"}, {"SUPPLY", "COSTS_SUPPLIES", "SUPPLY"},
             {"LOSS", "COSTS_LOSS", "LOSS"}, {"MARKET", "MARKET", "MARKET"}, {"AUDIT", "AUDIT", "DIM"}};
-        assertEquals(Contribution.Category.values().length, expected.length);
+        assertEquals(Part.Category.values().length, expected.length);
         for (String[] mapping : expected)
         {
-            var category = Contribution.Category.valueOf(mapping[0]);
-            assertEquals(mapping[0], mapping[1], Semantics.tableFor(category).name());
+            var category = Part.Category.valueOf(mapping[0]);
+            assertEquals(mapping[0], mapping[1], Meaning.tableFor(category).name());
             assertEquals(mapping[0], mapping[2], Kit.Tone.of(category).name());
         }
         assertEquals(Kit.Tone.DIM, Kit.Tone.of(null));
@@ -162,10 +162,10 @@ public class MovedTablesTest
         assertEquals("[manual, currency proxy, RuneLite market, face value, high alchemy, Claim on open, no value, unpriced, unknown]",
             java.util.Arrays.toString(Quote.values()));
         assertEquals("[Current Grind, Runs today, Recent Grind]", java.util.Arrays.toString(Ledger.Scope.values()));
-        assertEquals("[All, Supplies, Items, Charges]", java.util.Arrays.toString(Ledger.CostView.values()));
+        assertEquals("[All, Supplies, Items, Charges]", java.util.Arrays.toString(Ledger.Cost.values()));
         assertEquals("[Review, Corrected]", java.util.Arrays.toString(Ledger.Audit.values()));
         var labels = new java.util.ArrayList<String>();
-        for (var table : Semantics.Table.values()) labels.add(table.label);
+        for (var table : Meaning.Table.values()) labels.add(table.label);
         assertEquals(java.util.List.of("GAINS", "SUPPLY", "LOSS", "TRADE", "Review", "DEATH", "KILLS"), labels);
     }
 

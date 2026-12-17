@@ -55,7 +55,7 @@ public class GpManagerPluginResumeBaselineTest
     /** One post-resume inventory gain bookends: it stabilizes, then it books. */
     private static final class Harness
     {
-        final GpManagerConfig config = new GpManagerConfig()
+        final Settings config = new Settings()
         {
             @Override public int stabilizationTicks() { return 0; }
         };

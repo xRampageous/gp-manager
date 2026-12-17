@@ -6,7 +6,7 @@ import static org.junit.Assert.*;
 
 /** The 1.8.0 family cards: best drop, recency, unclaimed loot and recent runs (owner 1.8.0). */
 public class RaidsOverviewCardsTest {
-    static Transaction drop(RaidHistoryTest f, Raids.Run run, int item, String name, long value) {
+    static Transaction drop(RaidHistoryTest f, Raid.Run run, int item, String name, long value) {
         var flow = new Flow(item, name, 1, value, value); flow.raid = run.id;
         var row = new Transaction(f.now(), Kind.LOOT, Context.GENERIC, "", "General", true,
                 List.of(flow), Confidence.CONFIRMED, "", null);

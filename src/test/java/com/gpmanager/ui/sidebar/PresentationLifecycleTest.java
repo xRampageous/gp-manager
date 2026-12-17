@@ -23,12 +23,12 @@ public class PresentationLifecycleTest
     @Test
     public void realSidebarIconLoadsAndIsCarriedByTheButton()
     {
-        BufferedImage loaded = NavButton.loadIcon();
+        BufferedImage loaded = Nav.loadIcon();
         assertNotNull(loaded);
         assertTrue("the real bundled icon must load, not the placeholder",
             loaded.getWidth() > 16 && loaded.getHeight() > 16);
 
-        NavButton lifecycle = new NavButton();
+        Nav lifecycle = new Nav();
         assertTrue(lifecycle.install(navigation, panel, loaded));
         NavigationButton button = FixtureReads.button(lifecycle);
         assertNotNull(button);
@@ -41,7 +41,7 @@ public class PresentationLifecycleTest
     @Test
     public void installIsIdempotentWhileInstalled()
     {
-        NavButton lifecycle = new NavButton();
+        Nav lifecycle = new Nav();
         assertTrue(lifecycle.install(navigation, panel, icon));
         assertNotNull(FixtureReads.button(lifecycle));
         assertFalse("second install must not register a duplicate",
@@ -52,7 +52,7 @@ public class PresentationLifecycleTest
     @Test
     public void disableAndReenableNeverDuplicatesTheButton()
     {
-        NavButton lifecycle = new NavButton();
+        Nav lifecycle = new Nav();
         assertTrue(lifecycle.install(navigation, panel, icon));
         NavigationButton first = FixtureReads.button(lifecycle);
 
@@ -73,7 +73,7 @@ public class PresentationLifecycleTest
     @Test
     public void missingHostPanelOrIconDegradeWithoutRegistering()
     {
-        NavButton lifecycle = new NavButton();
+        Nav lifecycle = new Nav();
         assertFalse(lifecycle.install(null, panel, icon));
         assertFalse(lifecycle.install(navigation, null, icon));
         assertFalse(lifecycle.install(navigation, panel, null));
@@ -84,12 +84,12 @@ public class PresentationLifecycleTest
     @Test
     public void toolbarAdapterIsNullSafe()
     {
-        assertNull(NavButton.toolbarHost(null));
+        assertNull(Nav.toolbarHost(null));
     }
 
-    static GpManagerConfig config()
+    static Settings config()
     {
-        return new GpManagerConfig()
+        return new Settings()
         {
             @Override
             public int stabilizationTicks()
@@ -115,7 +115,7 @@ public class PresentationLifecycleTest
         }, new TransactionClassifier(), config());
     }
 
-    static final class RecordingNavigation implements NavButton.NavigationHost
+    static final class RecordingNavigation implements Nav.NavigationHost
     {
         final List<NavigationButton> adds = new ArrayList<>();
         final List<NavigationButton> removes = new ArrayList<>();

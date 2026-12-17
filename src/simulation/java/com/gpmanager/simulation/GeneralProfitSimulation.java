@@ -236,7 +236,7 @@ public final class GeneralProfitSimulation
                 true,
                 Collections.singletonList(SimulationSupport.gain(526, 2L))),
             100, false);
-        SimulationSupport.check(repository.save(new WriteIntent(null, repository.generation,
+        SimulationSupport.check(repository.save(new Write(null, repository.generation,
             repository.revision, new Save(session, null, Collections.emptyList()), null)),
             "crash-recovery save must commit on this run's fresh directory");
 
@@ -248,7 +248,7 @@ public final class GeneralProfitSimulation
         SimulationSupport.equal(62L, SimulationSupport.currentSession(restored).metrics(3_000L).net, "restored session net");
 
         Engine engine = SimulationSupport.newEngine(Mode.GENERAL);
-        engine.restore(restored, SafeMath.now());
+        engine.restore(restored, Safe.now());
         SimulationSupport.equal(Pause.RECOVERY, engine.session().pauseReason(),
             "interrupted active session waits paused for recovery");
     }

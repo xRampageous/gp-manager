@@ -82,12 +82,12 @@ public class ChargeLoadArmingTest
 
     private static Engine engine()
     {
-        return new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), new GpManagerConfig() {});
+        return new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), new Settings() {});
     }
 
     private static ChargeIntake intake(Client client, Engine engine)
     {
-        return new ChargeIntake(client, null, new GpManagerConfig() {}, engine, null)
+        return new ChargeIntake(client, null, new Settings() {}, engine, null)
         {
             @Override
             String itemName(int itemId)
@@ -164,7 +164,7 @@ public class ChargeLoadArmingTest
         Engine engine = engine();
         Widget ring = item(ItemID.ZENYTE_RING_ENCHANTED_RECOIL, 0);
         ChargeIntake intake = new ChargeIntake(selecting(item(2551, 2)), canonicalising(),
-            new GpManagerConfig() {}, engine, null)
+            new Settings() {}, engine, null)
         {
             @Override
             String itemName(int itemId)

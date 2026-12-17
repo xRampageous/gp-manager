@@ -15,7 +15,7 @@ import static org.junit.Assert.assertTrue;
 public class BagPickupTest
 {
     private static final int BONES = 526;
-    private static final GpManagerConfig CONFIG = new GpManagerConfig()
+    private static final Settings CONFIG = new Settings()
     {
         @Override
         public int stabilizationTicks()

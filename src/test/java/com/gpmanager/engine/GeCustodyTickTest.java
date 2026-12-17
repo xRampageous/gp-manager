@@ -1,6 +1,6 @@
 package com.gpmanager;
 
-import com.gpmanager.GpManagerConfig.Keep;
+import com.gpmanager.Settings.Keep;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -117,7 +117,7 @@ public class GeCustodyTickTest
                     id == COINS ? Quote.FACE_VALUE : Quote.GRAND_EXCHANGE));
             }
             return flows;
-        }, new TransactionClassifier(), new GpManagerConfig()
+        }, new TransactionClassifier(), new Settings()
         {
             @Override
             public Keep receiptRetentionDays()

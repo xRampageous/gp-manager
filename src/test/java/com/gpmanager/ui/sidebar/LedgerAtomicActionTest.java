@@ -29,7 +29,7 @@ public class LedgerAtomicActionTest
 
         Watched()
         {
-            super(deltas -> Collections.emptyList(), new TransactionClassifier(), new GpManagerConfig() {});
+            super(deltas -> Collections.emptyList(), new TransactionClassifier(), new Settings() {});
         }
 
         void check()
@@ -85,7 +85,7 @@ public class LedgerAtomicActionTest
                     return Status.neverSaved();
                 }
             };
-            panel = onEdt(() -> new Sidebar(engine, new GpManagerConfig() {}, null, null, storage));
+            panel = onEdt(() -> new Sidebar(engine, new Settings() {}, null, null, storage));
             controller = new LedgerController(panel);
             engine.startCustom("Vorkath", NOW);
         }
@@ -117,7 +117,7 @@ public class LedgerAtomicActionTest
         Fixture fixture = new Fixture();
         Transaction receipt = fixture.book(new Flow(536, "Dragon bones", 2L, 2_000, 4_000L));
         fixture.engine.watching = true;
-        Ledger.CorrectionPreview preview = Ledger.preview(fixture.engine, receipt.id(), Correction.IGNORE,
+        Ledger.Preview preview = Ledger.preview(fixture.engine, receipt.id(), Correction.IGNORE,
             NOW + 2_000L);
         fixture.engine.watching = false;
         assertFalse("Net before/after and revision come from one engine hold", fixture.engine.unlocked);
@@ -147,7 +147,7 @@ public class LedgerAtomicActionTest
         Fixture fixture = new Fixture();
         Transaction receipt = fixture.book(new Flow(536, "Dragon bones", 2L, 2_000, 4_000L));
         fixture.queueMutations();
-        Ledger.CorrectionPreview preview = Ledger.preview(fixture.engine, receipt.id(), Correction.IGNORE,
+        Ledger.Preview preview = Ledger.preview(fixture.engine, receipt.id(), Correction.IGNORE,
             NOW + 2_000L);
         LedgerPage.CorrectionOutcome outcome = onEdt(() ->
             fixture.controller.correct(receipt.id(), Correction.IGNORE, preview.revision));
@@ -167,7 +167,7 @@ public class LedgerAtomicActionTest
         Fixture fixture = new Fixture();
         Transaction receipt = fixture.book(new Flow(536, "Dragon bones", 2L, 2_000, 4_000L));
         fixture.queueMutations();
-        Ledger.CorrectionPreview preview = Ledger.preview(fixture.engine, receipt.id(), Correction.IGNORE,
+        Ledger.Preview preview = Ledger.preview(fixture.engine, receipt.id(), Correction.IGNORE,
             NOW + 2_000L);
         onEdt(() -> fixture.controller.correct(receipt.id(), Correction.IGNORE, preview.revision));
         fixture.book(new Flow(995, "Coins", 10L, 1, 10L));
@@ -226,7 +226,7 @@ public class LedgerAtomicActionTest
         Fixture fixture = new Fixture();
         Transaction receipt = fixture.book(new Flow(536, "Dragon bones", 2L, 2_000, 4_000L));
         fixture.queueMutations();
-        Ledger.CorrectionPreview preview = Ledger.preview(fixture.engine, receipt.id(), Correction.IGNORE,
+        Ledger.Preview preview = Ledger.preview(fixture.engine, receipt.id(), Correction.IGNORE,
             NOW + 2_000L);
         onEdt(() -> fixture.controller.correct(receipt.id(), Correction.IGNORE, preview.revision));
         fixture.panel.suspend();

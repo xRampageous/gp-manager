@@ -87,15 +87,15 @@ public final class SidebarPanelProbe
         p.openEntry(entry);
     }
 
-    public static Grinds.Recent currentRun(Grinds.Activity activity)
+    public static Runs.Recent currentRun(Runs.Activity activity)
     {
-        for (Grinds.Recent run : activity.runs) if (run.live || run.paused) return run;
+        for (Runs.Recent run : activity.runs) if (run.live || run.paused) return run;
         return null;
     }
 
-    public static Grinds.Activity activity(Grinds data, String id)
+    public static Runs.Activity activity(Runs data, String id)
     {
-        for (Grinds.Activity activity : data.activities)
+        for (Runs.Activity activity : data.activities)
             if (activity.id.equals(id)) return activity;
         return null;
     }
@@ -105,8 +105,8 @@ public final class SidebarPanelProbe
     {
         Table.Row row = TableRows.row(p.plans.previous, "", key);
         if (row != null) return row;
-        for (Grinds.Activity activity : p.plans.data.activities)
-            for (Grinds.Recent run : activity.runs)
+        for (Runs.Activity activity : p.plans.data.activities)
+            for (Runs.Recent run : activity.runs)
                 if (run.session.equals(key))
                 {
                     Table.Row group = TableRows.row(p.plans.previous, "", "group:" + run.name);

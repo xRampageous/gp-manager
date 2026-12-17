@@ -90,7 +90,7 @@ public class SchemaFreshStartTest
         stamp(directory, 108);
 
         Repository fresh = new Repository(new Gson(), FilepathTestSupport.root(directory), false);
-        assertTrue(fresh.save(new WriteIntent(null, fresh.generation, fresh.revision,
+        assertTrue(fresh.save(new Write(null, fresh.generation, fresh.revision,
             state("New"), null)));
         assertEquals("New", FixtureReads.currentSession(fresh.load()).name());
         assertEquals(1L, setAside(directory));

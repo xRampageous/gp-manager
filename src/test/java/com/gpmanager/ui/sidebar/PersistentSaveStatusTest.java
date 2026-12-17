@@ -56,7 +56,7 @@ public class PersistentSaveStatusTest
     public void theSidebarFollowsTheBackendStatusUntilRecovery() throws Exception
     {
         FakePersist persist = new FakePersist();
-        Sidebar panel = onEdt(() -> new Sidebar(engine(), new GpManagerConfig() {}, null, null, persist));
+        Sidebar panel = onEdt(() -> new Sidebar(engine(), new Settings() {}, null, null, persist));
         Shell shell = panel.shell;
         onEdt(() ->
         {
@@ -86,7 +86,7 @@ public class PersistentSaveStatusTest
     public void aRecoveryToastIsAnnouncedOncePerOrigin() throws Exception
     {
         FakePersist persist = new FakePersist();
-        Sidebar panel = onEdt(() -> new Sidebar(engine(), new GpManagerConfig() {}, null, null, persist));
+        Sidebar panel = onEdt(() -> new Sidebar(engine(), new Settings() {}, null, null, persist));
         Shell shell = panel.shell;
         onEdt(() ->
         {
@@ -120,7 +120,7 @@ public class PersistentSaveStatusTest
     private static Engine engine()
     {
         return new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(),
-            new GpManagerConfig() {});
+            new Settings() {});
     }
 
     private static final class Fixture
@@ -130,7 +130,7 @@ public class PersistentSaveStatusTest
 
         Fixture() throws Exception
         {
-            panel = onEdt(() -> new Sidebar(engine(), new GpManagerConfig() {}, null, null, null));
+            panel = onEdt(() -> new Sidebar(engine(), new Settings() {}, null, null, null));
             shell = panel.shell;
         }
     }

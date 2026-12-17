@@ -141,7 +141,7 @@ public class CoalBagStockTest
                     quantity, PRICES.getOrDefault(id, 1), quantity * PRICES.getOrDefault(id, 1),
                     Quote.GRAND_EXCHANGE)));
             return flows;
-        }, new TransactionClassifier(), new GpManagerConfig()
+        }, new TransactionClassifier(), new Settings()
         {
             @Override public int stabilizationTicks() { return 0; }
         });

@@ -12,7 +12,7 @@ public class ActivityDetectorTest
     @Test
     public void npcLootFallbackNeverBecomesTheActivity()
     {
-        GpManagerConfig config = new GpManagerConfig()
+        Settings config = new Settings()
         {
             @Override
             public int stabilizationTicks()
@@ -35,7 +35,7 @@ public class ActivityDetectorTest
     @Test
     public void aGatherClickNamesNothingUntilItsSkillsFirstXp()
     {
-        GpManagerConfig config = new GpManagerConfig()
+        Settings config = new Settings()
         {
             @Override
             public int stabilizationTicks()
@@ -49,7 +49,7 @@ public class ActivityDetectorTest
         ActivityDetector detector = new ActivityDetector(config, engine);
 
         // Clicking a tree with no axe, or before reaching it.
-        detector.skill = ActionSignals.gatherActivity("chop down");
+        detector.skill = Signals.gatherActivity("chop down");
         assertEquals("General", engine.metrics(1_100L).activity);
         // Other XP still needs its second drop.
         detector.observeXp("Mining", null, false, 1_200L);
@@ -67,7 +67,7 @@ public class ActivityDetectorTest
     @Test
     public void aSmeltingRunSurvivesFailedSmeltsWithoutXp()
     {
-        GpManagerConfig config = new GpManagerConfig() {};
+        Settings config = new Settings() {};
         Engine engine = new Engine(deltas -> Collections.emptyList(),
             new TransactionClassifier(), config);
         engine.ensureSession(1_000L);

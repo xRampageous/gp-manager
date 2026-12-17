@@ -101,7 +101,7 @@ public class PersistenceSafetyTest
 
         // Reset fenced on base 1 while disk is at 2: CONFLICT, disk untouched, revision not advanced.
         Repository.Outcome outcome = repository.replaceStateDetailed(
-            new WriteIntent(null, repository.generation, 1L, named("Reset", 2L), null));
+            new Write(null, repository.generation, 1L, named("Reset", 2L), null));
         assertEquals(Repository.Outcome.Kind.CONFLICT, outcome.kind);
         assertFalse(outcome.isCommitted());
         assertEquals(before, Files.readString(directory.resolve("sessions.json")));
@@ -111,11 +111,11 @@ public class PersistenceSafetyTest
         assertFalse(Files.exists(directory.resolve("sessions.commit.stage")));
 
         // A non-advancing revision is refused even on the correct base.
-        assertFalse(repository.replaceStateDetailed(new WriteIntent(null, repository.generation, 2L, named("Reset", 2L), null)).isCommitted());
+        assertFalse(repository.replaceStateDetailed(new Write(null, repository.generation, 2L, named("Reset", 2L), null)).isCommitted());
         assertEquals(before, Files.readString(directory.resolve("sessions.json")));
 
         // The same reset re-issued explicitly against the observed revision commits as 3.
-        assertTrue(repository.replaceStateDetailed(new WriteIntent(null, repository.generation, 2L, named("Reset", 3L), null)).isCommitted());
+        assertTrue(repository.replaceStateDetailed(new Write(null, repository.generation, 2L, named("Reset", 3L), null)).isCommitted());
         assertEquals("Reset", FixtureReads.currentSession(repository.load()).name());
         assertEquals(3L, repository.revision);
     }
@@ -136,8 +136,8 @@ public class PersistenceSafetyTest
 
         Save a = named("From A", 11L);
         Save b = named("From B", 11L);
-        WriteIntent intentA = new WriteIntent(null, writerA.generation, base, a, null);
-        WriteIntent intentB = new WriteIntent(null, writerB.generation, base, b, null);
+        Write intentA = new Write(null, writerA.generation, base, a, null);
+        Write intentB = new Write(null, writerB.generation, base, b, null);
 
         assertTrue(writerA.save(intentA));
         assertFalse("Second writer must lose the CAS race", writerB.save(intentB));
@@ -162,12 +162,12 @@ public class PersistenceSafetyTest
         {
             assertTrue(held != null && held.isValid());
             assertFalse("ordinary save refused while another client holds the account lock",
-                store.save(new WriteIntent(alice, store.generation, 1L, named("Alice-2", 2L), null)));
+                store.save(new Write(alice, store.generation, 1L, named("Alice-2", 2L), null)));
             assertFalse("destructive replace refused too",
-                store.replaceStateDetailed(new WriteIntent(alice, store.generation, 1L, named("Reset", 2L), null)).isCommitted());
+                store.replaceStateDetailed(new Write(alice, store.generation, 1L, named("Reset", 2L), null)).isCommitted());
             assertEquals(before, Files.readString(primary));
         }
-        assertTrue(store.save(new WriteIntent(alice, store.generation, 1L, named("Alice-2", 2L), null)));
+        assertTrue(store.save(new Write(alice, store.generation, 1L, named("Alice-2", 2L), null)));
         assertEquals("Alice-2", FixtureReads.currentSession(store.load()).name());
     }
 
@@ -185,7 +185,7 @@ public class PersistenceSafetyTest
         long aliceGeneration = store.generation;
 
         Save pending = named("Alice-pending", aliceBase + 1L);
-        WriteIntent aliceIntent = new WriteIntent(alice, aliceGeneration, aliceBase, pending, null);
+        Write aliceIntent = new Write(alice, aliceGeneration, aliceBase, pending, null);
 
         store.bindIdentity(bob);
         assertTrue(PersistenceProbe.save(store, named("Bob-1", 1L)));
@@ -205,7 +205,7 @@ public class PersistenceSafetyTest
         Repository repository = new Repository(new Gson(), FilepathTestSupport.root(directory), false);
         PersistenceWriter writer = new PersistenceWriter(repository);
 
-        writer.submit(new WriteIntent(null,
+        writer.submit(new Write(null,
             repository.generation,
             repository.revision,
             named("Before disable", 1L), null));
@@ -215,7 +215,7 @@ public class PersistenceSafetyTest
         writer.start();
         long base = repository.load().revision;
         writer.resetRevision(base);
-        writer.submit(new WriteIntent(null,
+        writer.submit(new Write(null,
             repository.generation,
             base,
             named("After enable", base + 1L), null));
@@ -233,15 +233,15 @@ public class PersistenceSafetyTest
         PersistenceWriter writer = new PersistenceWriter(repository, sameThread);
 
         long generation = repository.generation;
-        writer.submit(new WriteIntent(null, generation, 0L, named("Old", 1L), null));
-        writer.submit(new WriteIntent(null, generation, 0L, named("New", 2L), null));
+        writer.submit(new Write(null, generation, 0L, named("Old", 1L), null));
+        writer.submit(new Write(null, generation, 0L, named("New", 2L), null));
         assertTrue(writer.flush(Duration.ofSeconds(5)));
         assertEquals("New", FixtureReads.currentSession(repository.load()).name());
         assertEquals(2L, writer.appliedRevision());
         assertEquals(Status.State.OK, writer.status().state);
 
         long base = repository.revision;
-        writer.submit(new WriteIntent(null, generation, base, named("Stale again", 1L), null));
+        writer.submit(new Write(null, generation, base, named("Stale again", 1L), null));
         assertTrue(writer.flush(Duration.ofSeconds(5)));
         assertEquals("New", FixtureReads.currentSession(repository.load()).name());
         sameThread.shutdown();
@@ -255,7 +255,7 @@ public class PersistenceSafetyTest
         PersistenceWriter writer = new PersistenceWriter(
             repository,
             Executors.newSingleThreadExecutor());
-        writer.submit(new WriteIntent(null,
+        writer.submit(new Write(null,
             repository.generation,
             0L,
             named("Shutdown save", 1L), null));

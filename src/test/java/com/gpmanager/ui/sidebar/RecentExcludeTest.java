@@ -27,7 +27,7 @@ public class RecentExcludeTest {
                 @Override boolean scheduleSave() { saves.incrementAndGet(); return true; }
                 @Override Status saveStatus() { return Status.neverSaved(); }
             };
-            panel = onEdt(() -> new Sidebar(engine, new GpManagerConfig() {}, null, null, storage));
+            panel = onEdt(() -> new Sidebar(engine, new Settings() {}, null, null, storage));
         }
 
         Transaction book(long at, Flow... flows) {
@@ -100,7 +100,7 @@ public class RecentExcludeTest {
         assertEquals(0, f.saves.get());
         f.open(menu);
         f.removeOne();
-        assertEquals(Correction.IGNORE, row.correction());
+        assertEquals(Correction.IGNORE, row.fix());
         assertEquals(0, f.engine.metrics(NOW + 2_000).net);
         assertEquals("the normal mutation path saves the decision", 1, f.saves.get());
         assertEquals(600, row.flows().get(0).unitPrice);
@@ -339,7 +339,7 @@ public class RecentExcludeTest {
         assertTrue(gain.counts());
         assertEquals(600, f.engine.metrics(NOW + 4_000).net);
         f.removeOne();
-        assertEquals(Correction.IGNORE, gain.correction());
+        assertEquals(Correction.IGNORE, gain.fix());
         assertEquals(-400, f.engine.metrics(NOW + 4_000).net);
         assertEquals(stock, gson.toJson(f.engine.basis.stock));
         assertEquals(flows, gson.toJson(gain.flows()));
@@ -371,7 +371,7 @@ public class RecentExcludeTest {
         assertEquals(0, f.saves.get());
         assertEquals(0, f.engine.metrics(NOW).net);
         f.removeOne();
-        assertEquals(Correction.IGNORE, gain.correction());
+        assertEquals(Correction.IGNORE, gain.fix());
         assertEquals(-18_635, f.engine.metrics(NOW).net);
         assertEquals(stock, gson.toJson(f.engine.basis.stock));
         assertEquals(18_635, gain.flows().get(0).unitPrice);
@@ -388,8 +388,8 @@ public class RecentExcludeTest {
         var second = f.book(NOW - 3 * 86_400_000L,
                 new Flow(1275, "Rune pickaxe", 1, 18_635, 18_635, Quote.GRAND_EXCHANGE));
         f.engine.recheck();
-        assertEquals(Correction.AUTO, first.correction());
-        assertEquals(Correction.AUTO, second.correction());
+        assertEquals(Correction.AUTO, first.fix());
+        assertEquals(Correction.AUTO, second.fix());
         assertEquals(37_270, f.engine.metrics(NOW).net);
         assertEquals(18_635, first.flows().get(0).unitPrice);
         assertEquals(18_635, second.flows().get(0).unitPrice);

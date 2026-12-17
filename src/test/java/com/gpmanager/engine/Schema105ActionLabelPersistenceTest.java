@@ -1,6 +1,6 @@
 package com.gpmanager;
 
-import com.gpmanager.GpManagerConfig.Keep;
+import com.gpmanager.Settings.Keep;
 
 import com.google.gson.Gson;
 import java.nio.file.Files;
@@ -165,25 +165,25 @@ public class Schema105ActionLabelPersistenceTest
         List<Transaction> restoredTransactions = session.transactions();
         assertEquals("Ice Burst", restoredTransactions.get(0).actionLabel().value);
 
-        Semantics.Result before = SemanticProbe.capture(
+        Meaning.Result before = SemanticProbe.capture(
             restoredTransactions, null, session.id(), null);
-        Semantics.Group burst = groupNamed(before.groups, "Ice Burst");
+        Meaning.Group burst = groupNamed(before.groups, "Ice Burst");
         assertNotNull(burst);
         assertEquals(2, burst.count);
         String stableGroupId = burst.id;
         assertTrue("search terms survive restore", burst.terms.contains("Ice Burst"));
 
         session.addTransaction(cast("Ice Burst", now + 6_000L), 100, false);
-        Semantics.Result after = SemanticProbe.capture(
+        Meaning.Result after = SemanticProbe.capture(
             session.transactions(), null, session.id(), null);
-        Semantics.Group merged = groupNamed(after.groups, "Ice Burst");
+        Meaning.Group merged = groupNamed(after.groups, "Ice Burst");
         assertNotNull(merged);
         assertEquals("a later exact cast merges into the restored group", 3, merged.count);
         assertEquals("semantic identity stays stable for search and deep links",
             stableGroupId, merged.id);
         assertNotNull("Smoke Barrage stays separate",
             groupNamed(after.groups, "Smoke Barrage"));
-        Semantics.Group generic = groupNamed(after.groups, "Cast");
+        Meaning.Group generic = groupNamed(after.groups, "Cast");
         assertNotNull("the old generic Cast stays generic", generic);
         assertNotEquals(merged.id, generic.id);
     }
@@ -241,7 +241,7 @@ public class Schema105ActionLabelPersistenceTest
     private static Engine engine()
     {
         return new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(),
-            new GpManagerConfig()
+            new Settings()
             {
                 @Override
                 public Keep receiptRetentionDays()
@@ -325,7 +325,7 @@ public class Schema105ActionLabelPersistenceTest
     {
         return transaction.net() + "|" + transaction.revenue() + "|" + transaction.costs()
             + "|" + transaction.counts() + "|" + transaction.type() + "|"
-            + transaction.context() + "|" + transaction.correction() + "|"
+            + transaction.context() + "|" + transaction.fix() + "|"
             + transaction.action() + "|"
             + new Gson().toJson(transaction.flows());
     }
@@ -340,10 +340,10 @@ public class Schema105ActionLabelPersistenceTest
         return out.toString();
     }
 
-    private static Semantics.Group groupNamed(
-        List<Semantics.Group> groups, String name)
+    private static Meaning.Group groupNamed(
+        List<Meaning.Group> groups, String name)
     {
-        for (Semantics.Group group : groups)
+        for (Meaning.Group group : groups)
         {
             if (name.equals(group.name))
             {

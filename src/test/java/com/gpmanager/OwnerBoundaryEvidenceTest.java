@@ -24,7 +24,7 @@ public class OwnerBoundaryEvidenceTest
     private GpManagerPlugin plugin()
     {
         GpManagerPlugin plugin = new GpManagerPlugin();
-        plugin.config = new GpManagerConfig() {};
+        plugin.config = new Settings() {};
         plugin.engine = new Engine(d -> Collections.emptyList(), new TransactionClassifier(), plugin.config);
         plugin.charges = new ChargeIntake(null, null, plugin.config, plugin.engine, null);
         plugin.offers = new Slots();

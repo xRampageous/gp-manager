@@ -15,8 +15,8 @@ import static net.runelite.api.gameval.InventoryID.*;
 import static net.runelite.api.gameval.VarbitID.*;
 import static net.runelite.api.MenuAction.*;
 import static net.runelite.api.GrandExchangeOfferState.*;
-import static com.gpmanager.GpManagerConfig.GROUP;
-import static com.gpmanager.ActionSignals.*;
+import static com.gpmanager.Settings.GROUP;
+import static com.gpmanager.Signals.*;
 import static com.gpmanager.Charges.*;
 import static net.runelite.api.gameval.VarPlayerID.*;
 
@@ -50,7 +50,7 @@ import org.slf4j.*;
 import java.util.*;
 import java.util.Collection;
 import static java.util.Arrays.*;
-import static com.gpmanager.SafeMath.*;
+import static com.gpmanager.Safe.*;
 import java.util.function.*;
 import javax.inject.*;
 import lombok.*;
@@ -70,7 +70,7 @@ public class GpManagerPlugin extends Plugin {
     long savedRevision = -1;
     @Inject Client client;
     @Inject com.google.gson.Gson gson;
-    @Inject GpManagerConfig config;
+    @Inject Settings config;
     @Inject net.runelite.client.config.ConfigManager configManager;
     @Inject Snapshots containers;
     @Inject ItemManager itemManager;
@@ -96,16 +96,16 @@ public class GpManagerPlugin extends Plugin {
     /** The profile whose old rows were last rechecked; null before the first ready tick. */
     String rechecked;
 
-    @Inject LootKeyManifestReader lootKeys;
+    @Inject KeyManifest lootKeys;
     @Inject Slots offers;
     @Inject PvpReader pvp;
     @Inject net.runelite.client.callback.ClientThread clientThread;
     @Inject net.runelite.client.ui.overlay.OverlayManager overlayManager;
 
     /** HUD+ overlay and the builder the sidebar feeds each tick; null while not installed. */
-    volatile Builder hud; Raids.Native raidNative;
-    Raids.Native raidNative() {
-        if (raidNative == null) raidNative = new Raids.Native(this); return raidNative;
+    volatile Builder hud; Raid.Native raidNative;
+    Raid.Native raidNative() {
+        if (raidNative == null) raidNative = new Raid.Native(this); return raidNative;
     }
 
     Hud hudOverlay;
@@ -119,7 +119,7 @@ public class GpManagerPlugin extends Plugin {
      * so the EDT never calls into the client, and presentation only: nothing here reaches
      * accounting.
      */
-    volatile PvpState currentPvp = PvpState.NONE;
+    volatile Risk currentPvp = Risk.NONE;
 
     /**
      * Inventory and worn items priced every other tick while a death can be lost; risk reads them.
@@ -129,7 +129,7 @@ public class GpManagerPlugin extends Plugin {
     /** Read by the sidebar on the EDT; written from startup and game-state events. */
     volatile boolean loggedIn;
 
-    NavButton navigation = new NavButton();
+    Nav navigation = new Nav();
 
     /**
      * Installs the sidebar and HUD+. When the toolbar is unavailable the plugin keeps tracking
@@ -187,8 +187,8 @@ public class GpManagerPlugin extends Plugin {
                         }
                     });
             sidebar = panel;
-            if (!navigation.install(NavButton.toolbarHost(clientToolbar), panel, NavButton.loadIcon())) {
-                log.warn(msg("gpManagerSidebar"), clientToolbar != null, NavButton.loadIcon() != null); removeUi();
+            if (!navigation.install(Nav.toolbarHost(clientToolbar), panel, Nav.loadIcon())) {
+                log.warn(msg("gpManagerSidebar"), clientToolbar != null, Nav.loadIcon() != null); removeUi();
                 return;
             }
             log.info(msg("sidebarButton"));
@@ -208,7 +208,7 @@ public class GpManagerPlugin extends Plugin {
         if (hudOverlay != null) {
             overlayManager.remove(hudOverlay); hudOverlay = null;
         }
-        sidebar = null; navigation.uninstall(NavButton.toolbarHost(clientToolbar));
+        sidebar = null; navigation.uninstall(Nav.toolbarHost(clientToolbar));
     }
 
     /**
@@ -226,9 +226,9 @@ public class GpManagerPlugin extends Plugin {
         }
         long bag = 0;
         // A death loses the looting bag whole: nothing in it is ever among the kept items.
-        for (Flow stack : bagHeld) bag = sum(bag, multiply(PvpState.deathValue(stack), stack.quantity));
-        currentPvp = new PvpState(possible, skulled, protect,
-                        possible ? sum(PvpState.risk(held, skulled, protect), bag) : 0);
+        for (Flow stack : bagHeld) bag = sum(bag, multiply(Risk.deathValue(stack), stack.quantity));
+        currentPvp = new Risk(possible, skulled, protect,
+                        possible ? sum(Risk.risk(held, skulled, protect), bag) : 0);
     }
 
     List<Flow> bagHeld = emptyList();
@@ -724,7 +724,7 @@ public class GpManagerPlugin extends Plugin {
      */
     void kit(int id, ItemContainer container) {
         String kit = byId("kits").get(id); if (kit == null || container == null) return; Item[] items = container.getItems();
-        Observation old = engine.events.peek(KIT_SNAPSHOT, e -> e.item == id);
+        Note old = engine.events.peek(KIT_SNAPSHOT, e -> e.item == id);
         Item[] before = old == null ? null : (Item[]) old.data;
         if (old != null) engine.events.take(KIT_SNAPSHOT, id, 1, e -> e == old);
         engine.events.add(KIT_SNAPSHOT, id, 1, Integer.MAX_VALUE, kit).data = items;
@@ -741,7 +741,7 @@ public class GpManagerPlugin extends Plugin {
         due.sort((a, b) -> Boolean.compare(a.flag, b.flag));
         for (var e : due) missing.put(e.item, sum(e.qty, missing.getOrDefault(e.item, e.held - inventory(e.item))));
         for (var e : due) {
-            missing.merge(e.item, -engine.bagged(e, positive(missing.get(e.item))), SafeMath::sum); e.qty = 0;
+            missing.merge(e.item, -engine.bagged(e, positive(missing.get(e.item))), Safe::sum); e.qty = 0;
         }
     }
 
@@ -770,7 +770,7 @@ public class GpManagerPlugin extends Plugin {
 
     /** A one-tick bag observation per item and receiver; only a looting-bag pickup is bag stock. */
     void bagGain(int item, long qty, boolean looting) {
-        Observation e = engine.events.peek(BAG_GAIN, row -> row.item == item && row.flag == looting);
+        Note e = engine.events.peek(BAG_GAIN, row -> row.item == item && row.flag == looting);
         if (e != null) { e.qty = sum(e.qty, qty); return; }
         e = engine.events.add(BAG_GAIN, item, qty, 5, null); e.at = tick();
         e.held = amount(lastPack, item); e.flag = looting;
@@ -833,7 +833,7 @@ public class GpManagerPlugin extends Plugin {
                 && (transition.previous.quantity != transition.current.quantity
                         || transition.previous.price != transition.current.price))
             engine.markContext(MARKET, marketTicks(), "Grand Exchange");
-        // Observation only: custody owns offer-based classification through its item- and
+        // Note only: custody owns offer-based classification through its item- and
         // side-scoped offer records. A passive progress or slot transition must never arm
         // MARKET context for whatever inventory change settles next.
         engine.noteGeOffer(transition, geOffer(observedItem), now());
@@ -1205,7 +1205,7 @@ public class GpManagerPlugin extends Plugin {
                 activity.clearProduction(now()); engine.events.put(PREPARATION, -1, 1, 50, null);
             }
         }
-        var retrieval = BossRetrievalCatalogue.serviceFor(option, target);
+        var retrieval = Retrieval.serviceFor(option, target);
         if (retrieval != null) {
             // Long window: dialogue + confirm + coins + items can take several ticks.
             boolean armed = engine.death.noteReclaimIntent(retrieval, max(6 * 4, stable(30)));
@@ -1340,7 +1340,7 @@ public class GpManagerPlugin extends Plugin {
             inventoryBooked(engine.mlmClaimed(expectedLoot(event.getItems()), now()), now());
             return;
         }
-        boolean pending = event.getType() == LootRecordType.EVENT && RewardChestCatalogue.isRewardChest(name);
+        boolean pending = event.getType() == LootRecordType.EVENT && Rewards.isRewardChest(name);
         if (pending && msg("fractured").equalsIgnoreCase(name)) activity.observe(name, true);
         offerReward(pending, name, event.getItems(), max(1, event.getAmount()));
     }
@@ -1391,7 +1391,7 @@ public class GpManagerPlugin extends Plugin {
         // Preserve the pre-death held-key evidence before any disposition branch.
         // A later stabilized key loss can then close its audit row without treating
         // the unowned manifest as a loss.
-        engine.claims.beginLocalDeath(KeyClaims.keys(container(INV)));
+        engine.claims.beginLocalDeath(Claims.keys(container(INV)));
         // Ownership input: this canonical INV/WORN read is intersected with settled negative
         // item flows by the engine.
         var heldItems = containers == null ? null : containers.captureDeathOwned();
@@ -1726,7 +1726,7 @@ public class GpManagerPlugin extends Plugin {
     /** Unconfirmed loot goes to presentation only; pickup settles through the engine. */
     void offerReward(boolean pending, String source, Collection<ItemStack> items, int multiplicity) {
         long now = now(); boolean chest = lower(source, false).contains("loot chest");
-        if ((pending || chest) && ClueCostPairing.clueActivity(source))
+        if ((pending || chest) && Clues.clueActivity(source))
             engine.clues.beginClue("loot:" + source, source);
         lootObserved(pending || chest, source, items, multiplicity, now);
     }
@@ -1800,7 +1800,7 @@ public class GpManagerPlugin extends Plugin {
     }
 
     /** How long a still character keeps its activity name: the Activity label timeout, 5 s at least. */
-    static long idleDelay(GpManagerConfig config) {
+    static long idleDelay(Settings config) {
         return max(5000, config.activityLabelSeconds() * 1000);
     }
 
@@ -1918,8 +1918,8 @@ public class GpManagerPlugin extends Plugin {
     }
 
     @com.google.inject.Provides
-    GpManagerConfig provideConfig(net.runelite.client.config.ConfigManager configManager) {
-        return configManager.getConfig(GpManagerConfig.class);
+    Settings provideConfig(net.runelite.client.config.ConfigManager configManager) {
+        return configManager.getConfig(Settings.class);
     }
 }
 
@@ -1932,7 +1932,7 @@ public class GpManagerPlugin extends Plugin {
 @Singleton
 @RequiredArgsConstructor(onConstructor_ = @Inject)
 class ActivityDetector {
-    final GpManagerConfig config;
+    final Settings config;
     final Engine engine;
 
     /** The activity with nothing more specific detected. */
@@ -2063,7 +2063,7 @@ class Courses {
 @RequiredArgsConstructor(onConstructor_ = @Inject)
 class Interactions {
     final Client client;
-    final Engine engine; final GpManagerConfig config;
+    final Engine engine; final Settings config;
     String owner = "", name = "", presented = ""; boolean npc, presentedCombat;
     long released, targetAt; BooleanSupplier ingestion = () -> false;
     BiConsumer<String, Boolean> presentation = (name, combat) -> {};
@@ -2341,7 +2341,7 @@ class PkTally extends Copy {
      */
     void compact(Transaction receipt, List<Transaction> live) {
         String id = receipt.encounterId(); if (!id.startsWith(KILL)) return;
-        long net = compactedKillNet.merge(id, net(receipt), SafeMath::sum);
+        long net = compactedKillNet.merge(id, net(receipt), Safe::sum);
         if (any(live, transaction -> id.equals(transaction.encounterId()))) return;
 
         compactedKillNet.remove(id); bestKill = max(bestKill, net);
@@ -2350,7 +2350,7 @@ class PkTally extends Copy {
     long bestKill(List<Transaction> live) {
         var nets = new HashMap<>(compactedKillNet);
         for (var transaction : live) {
-            String id = transaction.encounterId(); if (id.startsWith(KILL)) nets.merge(id, net(transaction), SafeMath::sum);
+            String id = transaction.encounterId(); if (id.startsWith(KILL)) nets.merge(id, net(transaction), Safe::sum);
         }
         long best = bestKill; for (long net : nets.values()) best = max(best, net); return positive(best);
     }
@@ -2898,7 +2898,7 @@ class Neutral {
 @RequiredArgsConstructor(onConstructor_ = @Inject)
 class ChargeIntake {
     final Client client; final ItemLookup lookup;
-    final GpManagerConfig config; final Engine engine;
+    final Settings config; final Engine engine;
 
     /** The single GP Manager valuation authority; null only in narrow synthetic tests. */
     final Prices valuation;
@@ -2935,7 +2935,7 @@ class ChargeIntake {
     final Map<String, Boolean> runes = new HashMap<>();
 
     /** A Check command has one physical target and a short inclusive client-tick window. */
-    Observation checkIntent() {
+    Note checkIntent() {
         return engine.peek(CHECK);
     }
 
@@ -4110,7 +4110,7 @@ class Delta {
  * Compares explicit charge reads. One read establishes a baseline; only measured component
  * decreases can produce a booking-ready delta.
  */
-class MeasuredChargeReadTracker {
+class ChargeReads {
     /**
      * One baseline per stable target identity, most recently read last: each weapon's last read,
      * which its next Check is measured against.
@@ -4140,7 +4140,7 @@ class MeasuredChargeReadTracker {
         if (target == null && last == null) {
             resetVariant(variant); return;
         }
-        if (last == null || clickedAt < last.atEpochMillis || units <= 0) return; last.loaded.merge(id, units, SafeMath::sum);
+        if (last == null || clickedAt < last.atEpochMillis || units <= 0) return; last.loaded.merge(id, units, Safe::sum);
     }
 
     /** Observe one exact Check read and retain its local observation time. */
@@ -4215,16 +4215,16 @@ class MeasuredChargeReadTracker {
  * while it is armed), the Wilderness loot-key chest container removals, and the local-death key
  * snapshot. Chest contents never become durable provenance. Invoked only under the engine monitor.
  */
-class KeyClaims {
+class Claims {
     static final int[] KEY_ITEM_IDS = intColumn("loot_key_slots", 0),
         KEY_CONTAINER_IDS = intColumn("loot_key_slots", 1);
     static final String LOOT_KEY_NOTE = msg("lootKey"); List<PendingClaim> claims = new ArrayList<>();
 
     /** The chest object click, armed for a few ticks. */
-    ChestOpen open;
+    Open open;
 
     /** A key loss seen while armed whose contents have not settled yet. */
-    ChestOpen used;
+    Open used;
 
     Map<Integer, Long> keysAtDeath; int death;
     boolean visible; Map<Integer, Map<Integer, Long>> contents = new HashMap<>();
@@ -4237,7 +4237,7 @@ class KeyClaims {
 
     /** A chest opened with one key type: the key, how many were used and the chest's name. */
     @AllArgsConstructor
-    static class ChestOpen {
+    static class Open {
         int key; long quantity;
         String chest;
 
@@ -4271,7 +4271,7 @@ class KeyClaims {
         sort();
     }
 
-    void adoptFrom(KeyClaims draft) {
+    void adoptFrom(Claims draft) {
         claims.clear(); claims.addAll(draft.claims);
     }
 
@@ -4346,7 +4346,7 @@ class KeyClaims {
     /** Arms (or disarms) ordinary key-chest provenance from an actual chest object click. */
     synchronized boolean chestClick(String option, String target) {
         var entry = Chests.entryForMenu(option, target); used = null;
-        open = entry == null ? null : new ChestOpen(entry.keyItemId, 0, entry.chestName, 4);
+        open = entry == null ? null : new Open(entry.keyItemId, 0, entry.chestName, 4);
         return open != null;
     }
 
@@ -4358,13 +4358,13 @@ class KeyClaims {
      * Correlate a settled key loss with settled positive inventory contents. A click alone is never
      * a claim, and ambiguous keys with multiple chest types require the observed object name.
      */
-    ChestOpen matchChest(Map<Integer, Long> keyLosses, Map<Integer, Long> positiveContents, String sourceActivity) {
+    Open matchChest(Map<Integer, Long> keyLosses, Map<Integer, Long> positiveContents, String sourceActivity) {
         boolean sourced = !blank(sourceActivity); var lost = positive(keyLosses);
         if (empty(positiveContents)) {
             if (sourced) cancelChest();
             else if (open != null && lost.size() == 1 && lost.containsKey(open.key)) {
                 // The key left before its contents: remember the use for a few ticks.
-                used = new ChestOpen(open.key, lost.get(open.key), open.chest, 4); open = null;
+                used = new Open(open.key, lost.get(open.key), open.chest, 4); open = null;
             }
             return null;
         }
@@ -4392,7 +4392,7 @@ class KeyClaims {
         }
         if (open != null && open.key == key && open.chest != null && !open.chest.equalsIgnoreCase(name))
             return null;
-        cancelChest(); return new ChestOpen(key, quantity, name, 0);
+        cancelChest(); return new Open(key, quantity, name, 0);
     }
 
     synchronized void beginLocalDeath(Map<Integer, Long> keyInventory) {
@@ -4421,7 +4421,7 @@ class KeyClaims {
         var removed = minus(this.contents.put(index, next), next);
         if (!removed.isEmpty()) {
             Removed evidence = this.removed.computeIfAbsent(index, key -> new Removed(new HashMap<>(), 0));
-            removed.forEach((id, quantity) -> evidence.contents.merge(id, quantity, SafeMath::sum));
+            removed.forEach((id, quantity) -> evidence.contents.merge(id, quantity, Safe::sum));
             evidence.ticks = 4;
         }
     }
@@ -4465,7 +4465,7 @@ class KeyClaims {
      * settlement, measured against the death snapshot.
      */
     void recordDeathLosses(List<Flow> settledFlows, Map<Integer, Long> currentKeyInventory) {
-        if (!settlingDeath()) return; var flowLosses = losses(settledFlows, KeyClaims::lootKey);
+        if (!settlingDeath()) return; var flowLosses = losses(settledFlows, Claims::lootKey);
         var gone = minus(keysAtDeath, keys(currentKeyInventory));
         for (int key : KEY_ITEM_IDS) {
             long pendingKeys = 0;
@@ -4515,7 +4515,7 @@ class KeyClaims {
         if (container == null || container.getItems() == null || skip == null) return emptyMap();
         for (Item item : container.getItems())
             if (item != null && item.getId() >= 0 && item.getQuantity() > 0 && !skip.test(item.getId()))
-                manifest.merge(item.getId(), (long) item.getQuantity(), SafeMath::sum);
+                manifest.merge(item.getId(), (long) item.getQuantity(), Safe::sum);
 
         return unmodifiableMap(manifest);
     }
@@ -4533,7 +4533,7 @@ class KeyClaims {
  * While a clue/casket/key path is active, digs / teleports / key spends attach as costs against
  * that clue's Pending Rewards → Claimed batch. Unmatched supply spends stay normal Used.
  */
-class ClueCostPairing {
+class Clues {
     String clue, label;
 
     synchronized void beginClue(String encounter, String label) {
@@ -4681,7 +4681,7 @@ class DeferredClaims {
  * Reward-interface / chest adapters → Pending Rewards → Claimed once. Name matching for Loot
  * Tracker EVENT + live reward UIs.
  */
-class RewardChestCatalogue {
+class Rewards {
     /** Reward fragments share the same once-compiled matcher as other evidence tables. */
     static final Map<String, Clause[][]> RULES = rules("reward_chests");
 
@@ -4695,7 +4695,7 @@ class RewardChestCatalogue {
 /** Polls the real loot-key chest interface; menu and chat wording is never key source evidence. */
 @Singleton
 @AllArgsConstructor(onConstructor_ = @Inject)
-class LootKeyManifestReader {
+class KeyManifest {
     final Client client; final ItemLookup lookup;
     final Engine engine;
 
@@ -4704,13 +4704,13 @@ class LootKeyManifestReader {
         boolean visible = Widgets.visible(client, WildyLootChest.UNIVERSE); engine.claims.setLootChestVisible(visible);
         if (!visible) return;
         for (int index = 0; index < 5; index++) {
-            int key = KeyClaims.keyItemId(index); var keyContents = client.getItemContainer(KeyClaims.keyContainerId(index));
+            int key = Claims.keyItemId(index); var keyContents = client.getItemContainer(Claims.keyContainerId(index));
             if (keyContents == null) continue;
-            var rawManifest = KeyClaims.manifestFromContainer(keyContents, this::isNestedContainerItem); var manifest = nums();
+            var rawManifest = Claims.manifestFromContainer(keyContents, this::isNestedContainerItem); var manifest = nums();
             for (var item : rawManifest.entrySet()) {
                 int canonical = lookup == null ? item.getKey() : lookup.canon(item.getKey());
                 long quantity = item.getValue(); if (canonical <= 0 || quantity <= 0) continue;
-                manifest.merge(canonical, quantity, SafeMath::sum);
+                manifest.merge(canonical, quantity, Safe::sum);
             }
             // An open chest is evidence only; settled inventory gains carry the financial truth.
             engine.claims.observeKeyContents(key, manifest);

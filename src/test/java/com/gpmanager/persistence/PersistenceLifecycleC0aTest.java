@@ -43,7 +43,7 @@ public class PersistenceLifecycleC0aTest
         }
 
         @Override
-        public boolean save(WriteIntent intent)
+        public boolean save(Write intent)
         {
             if (intent.generation == failingGeneration)
             {
@@ -83,7 +83,7 @@ public class PersistenceLifecycleC0aTest
         Repository repository = new Repository(new Gson(), FilepathTestSupport.root(directory), false)
         {
             @Override
-            public boolean save(WriteIntent intent)
+            public boolean save(Write intent)
             {
                 entered.countDown();
                 try
@@ -105,7 +105,7 @@ public class PersistenceLifecycleC0aTest
         CountDownLatch shutdownReturned = new CountDownLatch(1);
         try
         {
-            writer.submit(new WriteIntent(null,
+            writer.submit(new Write(null,
                 repository.generation,
                 0L,
                 state("pending", 1L), null));
@@ -159,7 +159,7 @@ public class PersistenceLifecycleC0aTest
         };
         PersistenceWriter writer = new PersistenceWriter(repository);
         Engine engine = new Engine(
-            deltas -> Collections.emptyList(), new TransactionClassifier(), new GpManagerConfig() {});
+            deltas -> Collections.emptyList(), new TransactionClassifier(), new Settings() {});
         Persistence coordinator = new Persistence(
             null, null, repository, writer, engine);
         ExecutorService caller = Executors.newSingleThreadExecutor();
@@ -220,7 +220,7 @@ public class PersistenceLifecycleC0aTest
         };
         PersistenceWriter writer = new PersistenceWriter(repository);
         Engine engine = new Engine(
-            deltas -> Collections.emptyList(), new TransactionClassifier(), new GpManagerConfig() {});
+            deltas -> Collections.emptyList(), new TransactionClassifier(), new Settings() {});
         Persistence coordinator = new Persistence(
             null, null, repository, writer, engine);
         Identity bob = new Identity("rsprofile.bob", -1);
@@ -296,7 +296,7 @@ public class PersistenceLifecycleC0aTest
             }
         };
         Engine engine = new Engine(
-            deltas -> Collections.emptyList(), new TransactionClassifier(), new GpManagerConfig() {});
+            deltas -> Collections.emptyList(), new TransactionClassifier(), new Settings() {});
         Persistence coordinator = new Persistence(
             null, null, repository, writer, engine);
         Identity bob = new Identity("rsprofile.bob", -1);
@@ -346,7 +346,7 @@ public class PersistenceLifecycleC0aTest
         Repository repository = new Repository(new Gson(), FilepathTestSupport.root(directory), true);
         PersistenceWriter writer = new PersistenceWriter(repository);
         Engine engine = new Engine(
-            deltas -> Collections.emptyList(), new TransactionClassifier(), new GpManagerConfig() {});
+            deltas -> Collections.emptyList(), new TransactionClassifier(), new Settings() {});
         Persistence coordinator = new Persistence(
             null, null, repository, writer, engine);
         Identity bob = new Identity("rsprofile.bob", -1);
@@ -383,7 +383,7 @@ public class PersistenceLifecycleC0aTest
         FailingRepository repository = new FailingRepository(directory, entered, release);
         PersistenceWriter writer = new PersistenceWriter(repository);
         Engine engine = new Engine(
-            deltas -> Collections.emptyList(), new TransactionClassifier(), new GpManagerConfig() {});
+            deltas -> Collections.emptyList(), new TransactionClassifier(), new Settings() {});
         Persistence coordinator = new Persistence(
             null, null, repository, writer, engine);
         Identity bob = new Identity("rsprofile.bob", -1);

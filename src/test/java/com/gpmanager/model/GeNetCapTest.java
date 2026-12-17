@@ -68,24 +68,24 @@ public class GeNetCapTest
     @Test
     public void aProvenZeroTaxSaleOverTwoFiftyMillionStaysExact()
     {
-        GeOffer hardcore = sell(100, 300_000_001L);
+        Offer hardcore = sell(100, 300_000_001L);
         hardcore.economy = Prices.Economy.HARDCORE;
         assertEquals(300_000_001L, Custody.net(hardcore)[0]);
         assertEquals(300_000_001L, Custody.net(hardcore)[1]);
 
-        GeOffer exempt = sell(100, 300_000_001L);
+        Offer exempt = sell(100, 300_000_001L);
         exempt.itemId = ItemID.OSRS_BOND;
         assertEquals(300_000_001L, Custody.net(exempt)[0]);
         assertEquals(300_000_001L, Custody.net(exempt)[1]);
     }
 
-    private static GeOffer sell(long quantity, long gross)
+    private static Offer sell(long quantity, long gross)
     {
-        GeOffer offer = new GeOffer();
-        offer.side = GeOffer.Side.SELL;
+        Offer offer = new Offer();
+        offer.side = Offer.Side.SELL;
         offer.itemId = ItemID.ABYSSAL_WHIP;
-        offer.filledQty = quantity;
-        offer.spentGp = gross;
+        offer.filled = quantity;
+        offer.spent = gross;
         return offer;
     }
 }

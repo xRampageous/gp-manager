@@ -24,8 +24,8 @@ import static org.junit.Assert.*;
 /** Owner-approved labels/feedback, with offline keyboard and scaled narrow-layout checks. */
 public class ControlAcceptanceTest {
     LongSupplier clock;
-    @Before public void setUp() { clock = SafeMath.clock; }
-    @After public void tearDown() { SafeMath.clock = clock; }
+    @Before public void setUp() { clock = Safe.clock; }
+    @After public void tearDown() { Safe.clock = clock; }
 
     @Test public void ledgerTabOpensTheWholeRunWithoutChangingTheLiveWindow() throws Exception {
         onEdt(() -> {

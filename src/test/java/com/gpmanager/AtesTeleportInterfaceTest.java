@@ -34,7 +34,7 @@ public class AtesTeleportInterfaceTest
     private static final int TEAR = ItemID.FROZEN_TEAR;
     private static final int PENDANT = ItemID.PENDANT_OF_ATES;
 
-    private static final GpManagerConfig CONFIG = new GpManagerConfig()
+    private static final Settings CONFIG = new Settings()
     {
         @Override
         public int stabilizationTicks()
@@ -178,7 +178,7 @@ public class AtesTeleportInterfaceTest
         assertEquals(1, rows.size());
         assertEquals(1L, rows.get(0).quantity(TEAR, false));
         h.intake.refusedTeleport(System.currentTimeMillis());
-        assertEquals("the refused click is not a use", Correction.IGNORE, rows.get(0).correction());
+        assertEquals("the refused click is not a use", Correction.IGNORE, rows.get(0).fix());
         assertEquals(0L, rows.get(0).quantity(TEAR, false));
         assertEquals(0L, h.engine.metrics(System.currentTimeMillis() + 1_000L).cost);
     }
@@ -199,9 +199,9 @@ public class AtesTeleportInterfaceTest
         assertEquals(2, rows.size());
         h.intake.refusedTeleport(System.currentTimeMillis());
         assertEquals("an earlier successful click stays", Correction.AUTO,
-            rows.get(0).correction());
+            rows.get(0).fix());
         assertEquals(1L, rows.get(0).quantity(TEAR, false));
-        assertEquals(Correction.IGNORE, rows.get(1).correction());
+        assertEquals(Correction.IGNORE, rows.get(1).fix());
         assertEquals(1_000L, h.engine.metrics(System.currentTimeMillis() + 1_000L).cost);
     }
 
@@ -237,7 +237,7 @@ public class AtesTeleportInterfaceTest
                 plugin.onChatMessage(refusal);
 
                 assertEquals(type + " " + apostrophe, Correction.IGNORE,
-                    rows.get(0).correction());
+                    rows.get(0).fix());
                 assertEquals(0L, rows.get(0).quantity(TEAR, false));
             }
         }
@@ -261,7 +261,7 @@ public class AtesTeleportInterfaceTest
         assertEquals(1, rows.size());
         h.intake.refusedTeleport(System.currentTimeMillis() + 4_000L);
         assertEquals("a refusal outside the window is not a cancel", Correction.AUTO,
-            rows.get(0).correction());
+            rows.get(0).fix());
         assertEquals(1L, rows.get(0).quantity(TEAR, false));
     }
 
@@ -285,7 +285,7 @@ public class AtesTeleportInterfaceTest
             message.setType(type);
             message.setMessage("The pendant doesn't respond as you appear to already be at that location.");
             plugin.onChatMessage(message);
-            assertEquals(type.toString(), Correction.AUTO, row.correction());
+            assertEquals(type.toString(), Correction.AUTO, row.fix());
             assertEquals(1L, row.quantity(TEAR, false));
             assertEquals(1, h.engine.session().transactions().size());
         }

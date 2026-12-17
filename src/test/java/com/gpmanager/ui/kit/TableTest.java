@@ -223,9 +223,9 @@ public class TableTest
     @Test
     public void toneFollowsCategory()
     {
-        assertEquals(Kit.Tone.GAIN, Kit.Tone.of(Contribution.Category.GAIN));
-        assertEquals(Kit.Tone.SUPPLY, Kit.Tone.of(Contribution.Category.SUPPLY));
-        assertEquals(Kit.Tone.MARKET, Kit.Tone.of(Contribution.Category.MARKET));
+        assertEquals(Kit.Tone.GAIN, Kit.Tone.of(Part.Category.GAIN));
+        assertEquals(Kit.Tone.SUPPLY, Kit.Tone.of(Part.Category.SUPPLY));
+        assertEquals(Kit.Tone.MARKET, Kit.Tone.of(Part.Category.MARKET));
         assertEquals(Kit.Tone.DIM, Kit.Tone.of(null));
     }
 

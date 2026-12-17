@@ -16,7 +16,7 @@ import static org.junit.Assert.assertTrue;
 
 public class GpManagerEngineTest
 {
-    private static final GpManagerConfig CONFIG = new GpManagerConfig()
+    private static final Settings CONFIG = new Settings()
     {
         @Override
         public boolean keepTransferAuditRows()
@@ -124,7 +124,7 @@ public class GpManagerEngineTest
     @Test
     public void settledItemFlowUsesThePriceObservationTimestamp()
     {
-        GpManagerConfig config = new GpManagerConfig() {
+        Settings config = new Settings() {
             @Override public int stabilizationTicks() { return 1; }
         };
         Prices service = ModelProbe.valuation(config, id -> null, id -> 75);
@@ -312,7 +312,7 @@ public class GpManagerEngineTest
     @Test
     public void unpricedInventoryChangeReachesReviewInsteadOfBecomingZeroGp()
     {
-        GpManagerConfig config = new GpManagerConfig()
+        Settings config = new Settings()
         {
             @Override public int stabilizationTicks() { return 2; }
         };

@@ -16,7 +16,7 @@ public class InboxTest
         for (int kind = Inbox.FEE; kind <= Inbox.BANK_UI; kind++)
         {
             inbox.owner(1001L);
-            Observation old = inbox.add(kind, BONES, 3L, 5, "A");
+            Note old = inbox.add(kind, BONES, 3L, 5, "A");
             inbox.owner(2002L);
             assertTrue(inbox.open.isEmpty());
             inbox.owner(1003L);

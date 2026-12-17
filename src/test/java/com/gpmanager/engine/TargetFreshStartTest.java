@@ -19,7 +19,7 @@ public class TargetFreshStartTest
     static Engine engine()
     {
         Engine engine = new Engine(deltas -> java.util.Collections.emptyList(), new TransactionClassifier(),
-            new GpManagerConfig() {});
+            new Settings() {});
         engine.ensureSession(0L);
         return engine;
     }

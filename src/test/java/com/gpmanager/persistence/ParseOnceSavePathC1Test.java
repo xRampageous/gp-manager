@@ -54,8 +54,8 @@ public class ParseOnceSavePathC1Test {
 
         custom.compactedItems = new HashMap<>();
         custom.compactedItems.put("loot:536:Dragon bones", new long[] {2L, 4_000L});
-        custom.correctionHistory.add(new CorrectionRecord("owner fix", Collections.singletonList(
-                new CorrectionRecord.Change(custom.transactions.get(0).id(), Correction.AUTO,
+        custom.correctionHistory.add(new Record("owner fix", Collections.singletonList(
+                new Record.Change(custom.transactions.get(0).id(), Correction.AUTO,
                         Correction.IGNORE, null, "why"))));
 
         Session history = new Session("Finished", NOW - DAY, Mode.GENERAL);
@@ -64,14 +64,14 @@ public class ParseOnceSavePathC1Test {
         Save state = new Save(general, custom,
                 new ArrayList<>(Collections.singletonList(history)));
 
-        GeOffer offer = new GeOffer("offer-1", 3, GeOffer.Side.SELL, 536, "Dragon bones",
+        Offer offer = new Offer("offer-1", 3, Offer.Side.SELL, 536, "Dragon bones",
                 10L, 2_000L, NOW, custom.id());
-        offer.filledQty = 4L; offer.settledQty = 2L; offer.settledExecutionGp = 4_000L;
+        offer.filled = 4L; offer.done = 2L; offer.execution = 4_000L;
 
         Session copy = new Session("Copy", NOW, Mode.GENERAL);
         copy.transactions.add(receipt(NOW, 2));
         state.savedSessions = new ArrayList<>();
-        state.savedSessions.add(new Save.SavedSession("copy-1", copy,
+        state.savedSessions.add(new Save.Saved("copy-1", copy,
                 MarketRows.rows(Collections.singletonList(offer), id -> null, null)));
         state.geCustody().add(offer);
         state.setProfileTimeZoneId("Europe/London");
@@ -79,14 +79,14 @@ public class ParseOnceSavePathC1Test {
 
         Basis basis = state.trackedBasis();
         basis.basisEpochMillis = NOW;
-        BasisPool pool = new BasisPool(536);
+        Pool pool = new Pool(536);
         pool.availableQty = 5L; pool.availableBasisGp = 1_000L;
         pool.fencedAt = NOW - 1L; pool.acquiredAt = NOW - 2L;
         pool.fenceOwners = new HashSet<>(Collections.singletonList("review-1"));
         basis.pools().add(pool);
 
-        Raids.State raids = new Raids.State();
-        Raids.Run run = new Raids.Run();
+        Raid.State raids = new Raid.State();
+        Raid.Run run = new Raid.Run();
         run.id = "1:run"; run.mode = "Observed"; run.started = NOW; run.ended = NOW + 1_000L;
         run.complete = run.claimed = true; run.owners.add(custom.id());
         raids.runs.add(run); raids.seen = 1; raids.supplies.put(536, 3L);
@@ -104,9 +104,9 @@ public class ParseOnceSavePathC1Test {
     }
 
     private static void seed(Repository repository) {
-        assertTrue(repository.save(new WriteIntent(null, repository.generation,
+        assertTrue(repository.save(new Write(null, repository.generation,
                 repository.revision, state("Older"), null)));
-        assertTrue(repository.save(new WriteIntent(null, repository.generation,
+        assertTrue(repository.save(new Write(null, repository.generation,
                 repository.revision, state("Newer"), null)));
     }
 
@@ -127,7 +127,7 @@ public class ParseOnceSavePathC1Test {
         Repository repository = new Repository(new Gson(),
                 FilepathTestSupport.root(directory), false);
         Save saved = fullState();
-        assertTrue(repository.save(new WriteIntent(null, repository.generation,
+        assertTrue(repository.save(new Write(null, repository.generation,
                 repository.revision, saved, null)));
 
         Save loaded = repository.load();
@@ -155,7 +155,7 @@ public class ParseOnceSavePathC1Test {
         assertEquals("offer-1", loaded.savedSessions.get(0).market.get(0).presentationId);
         assertEquals(1, loaded.geCustody().size());
         assertEquals("offer-1", loaded.geCustody().get(0).offerId);
-        assertEquals(4L, loaded.geCustody().get(0).filledQty);
+        assertEquals(4L, loaded.geCustody().get(0).filled);
         assertEquals(1, loaded.trackedBasis().pools().size());
         assertEquals(NOW, loaded.trackedBasis().basisEpochMillis);
         assertEquals(536, loaded.trackedBasis().pools().get(0).itemId);
@@ -224,7 +224,7 @@ public class ParseOnceSavePathC1Test {
         assertArrayEquals("the trailing document is preserved byte for byte",
                 damaged, Files.readAllBytes(kept));
 
-        assertTrue(repository.save(new WriteIntent(null, repository.generation,
+        assertTrue(repository.save(new Write(null, repository.generation,
                 repository.revision, state("Recovered"), null)));
         assertEquals("Recovered", repository.load().customSession.name());
     }
@@ -258,7 +258,7 @@ public class ParseOnceSavePathC1Test {
         byte[] primary = Files.readAllBytes(primary(directory));
         repository.truncate = true;
 
-        var outcome = repository.commit(new WriteIntent(null, repository.generation,
+        var outcome = repository.commit(new Write(null, repository.generation,
                 repository.revision, state("Refused"), null), false);
         assertEquals(Repository.Outcome.Kind.FAILED_UNCHANGED, outcome.kind);
         assertEquals("the good primary stays byte-identical",
@@ -279,7 +279,7 @@ public class ParseOnceSavePathC1Test {
         Files.writeString(primary(directory), new Gson().toJson(payload), StandardCharsets.UTF_8);
         byte[] foreign = Files.readAllBytes(primary(directory));
 
-        var outcome = repository.commit(new WriteIntent(null, repository.generation,
+        var outcome = repository.commit(new Write(null, repository.generation,
                 repository.revision, state("Must not land"), null), false);
         assertEquals(Repository.Outcome.Kind.FAILED_UNCHANGED, outcome.kind);
         assertEquals(new String(foreign, StandardCharsets.UTF_8),
@@ -297,7 +297,7 @@ public class ParseOnceSavePathC1Test {
         Files.delete(primary(directory));
         Files.createDirectory(primary(directory));
 
-        var outcome = repository.commit(new WriteIntent(null, repository.generation,
+        var outcome = repository.commit(new Write(null, repository.generation,
                 repository.revision, state("Must not land"), null), false);
         assertEquals("a denied read is not a competing commit",
                 Repository.Outcome.Kind.FAILED_UNCHANGED, outcome.kind);
@@ -317,7 +317,7 @@ public class ParseOnceSavePathC1Test {
 
         var stale = new Repository(new Gson(), FilepathTestSupport.root(directory), false);
         stale.load();
-        var outcome = stale.commit(new WriteIntent(null, stale.generation, 1L,
+        var outcome = stale.commit(new Write(null, stale.generation, 1L,
                 state("Stale"), null), false);
         assertEquals(Repository.Outcome.Kind.CONFLICT, outcome.kind);
         assertEquals(new String(primary, StandardCharsets.UTF_8),
@@ -330,7 +330,7 @@ public class ParseOnceSavePathC1Test {
         Path directory = temporary.newFolder().toPath();
         seed(new Repository(new Gson(), FilepathTestSupport.root(directory), false));
         BackupFails repository = new BackupFails(directory);
-        var outcome = repository.replaceStateDetailed(new WriteIntent(null,
+        var outcome = repository.replaceStateDetailed(new Write(null,
                 repository.generation, 2L, state("Reset"), null));
         assertEquals(Repository.Outcome.Kind.COMMITTED_PRIMARY_ONLY, outcome.kind);
         assertEquals("Reset", new Repository(new Gson(),
@@ -349,7 +349,7 @@ public class ParseOnceSavePathC1Test {
         Repository repository = new Repository(new Gson(),
                 FilepathTestSupport.root(directory), false);
 
-        var outcome = repository.commit(new WriteIntent(null, repository.generation, 2L,
+        var outcome = repository.commit(new Write(null, repository.generation, 2L,
                 state("Must not land"), null), false);
         assertEquals(Repository.Outcome.Kind.FAILED_UNCHANGED, outcome.kind);
         assertEquals("a corrupt scalar is preserved in place",
@@ -362,7 +362,7 @@ public class ParseOnceSavePathC1Test {
     public void coldSaveAtThirtyThousandStaysUnderFiveSeconds() throws Exception {
         Path directory = temporary.newFolder().toPath();
         Engine engine = new Engine(deltas -> Collections.emptyList(),
-                new TransactionClassifier(), new GpManagerConfig() {});
+                new TransactionClassifier(), new Settings() {});
         engine.startCustom("Cold", NOW);
         for (int index = 0; index < 30_000; index++)
             engine.session().addTransaction(receipt(NOW + index, index), 30_000, false);

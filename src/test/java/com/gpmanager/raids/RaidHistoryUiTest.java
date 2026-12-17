@@ -35,11 +35,11 @@ public class RaidHistoryUiTest {
         if (component instanceof Container) for (var child : ((Container) component).getComponents()) moneyLabels(child, labels);
     }
     static String graph(Engine engine) {
-        var clock = SafeMath.clock;
+        var clock = Safe.clock;
         try {
-            SafeMath.clock = () -> ReviewFixesTest.T0;
+            Safe.clock = () -> ReviewFixesTest.T0;
             return new Gson().toJson(engine.exportState());
-        } finally { SafeMath.clock = clock; }
+        } finally { Safe.clock = clock; }
     }
     static JButton button(Component component, String prefix) {
         if (component instanceof JButton && ((JButton) component).getText().startsWith(prefix)) return (JButton) component;
@@ -103,7 +103,7 @@ public class RaidHistoryUiTest {
             String before = graph(fixture.engine);
             allLoot.rows.get(0).open.run();
             panel.refreshNow();
-            assertEquals(Semantics.Table.GAINS, panel.raids.entry.table);
+            assertEquals(Meaning.Table.GAINS, panel.raids.entry.table);
             assertEquals("raid:all", panel.raids.entry.session);
             assertNotNull(panel.raids.ledger.data.detail);
             assertTrue(Ledger.readOnly(panel.engine, panel.raids.ledger.data.entry));
@@ -254,7 +254,7 @@ public class RaidHistoryUiTest {
         var cox=engine.raids.start(0,"Normal",t,false);var tob=engine.raids.start(1,"Normal",t+3_600_000,false);var toa=engine.raids.start(2,"Expert",t+7_200_000,false);
         Object[][] loot={{cox,21034,"Dexterous prayer scroll",1,38_400_000},{tob,22486,"Scythe of vitur (uncharged)",1,1_210_000_000},{toa,25975,"Lightbearer",1,6_250_000},
             {tob,565,"Blood rune",800,190},{cox,560,"Death rune",700,160},{cox,7936,"Pure essence",8000,2}};
-        for(var l:loot){var run=(Raids.Run)l[0];int quantity=(int)l[3],price=(int)l[4];var flow=new Flow((int)l[1],(String)l[2],quantity,price,(long)quantity*price);flow.raid=run.id;
+        for(var l:loot){var run=(Raid.Run)l[0];int quantity=(int)l[3],price=(int)l[4];var flow=new Flow((int)l[1],(String)l[2],quantity,price,(long)quantity*price);flow.raid=run.id;
             engine.add(new Transaction(run.started+1_800_000,Kind.LOOT,Context.GENERIC,"","General",true,java.util.List.of(flow),Confidence.CONFIRMED,"",null),false);
             engine.raids.received(run.id,engine.session(),run.started+1_800_000);}
         engine.raids.state.death=toa.id;engine.bookDeathFee(500_000,null,t+9_000_000);

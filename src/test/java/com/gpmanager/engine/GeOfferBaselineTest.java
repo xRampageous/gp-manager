@@ -42,13 +42,13 @@ public class GeOfferBaselineTest
     }
 
     /** The slot's newest lifecycle. */
-    private GeOffer record(int slot)
+    private Offer record(int slot)
     {
-        GeOffer newest = null;
-        for (GeOffer record : custody.records())
+        Offer newest = null;
+        for (Offer record : custody.records())
         {
             if (record.slot == slot && (newest == null
-                || record.getPlacedAtEpochMillis() >= newest.getPlacedAtEpochMillis()))
+                || record.getPlacedAt() >= newest.getPlacedAt()))
             {
                 newest = record;
             }
@@ -62,13 +62,13 @@ public class GeOfferBaselineTest
         step(snap(0, BUYING, 10, 100, 0, 7, 0));
 
         step(snap(0, BUYING, 10, 100, 4, 7, 27));
-        assertEquals(4L, record(0).getFilledQty());
-        assertEquals(27L, record(0).getSpentGp());
+        assertEquals(4L, record(0).getFilled());
+        assertEquals(27L, record(0).getSpent());
 
         step(snap(0, BOUGHT, 10, 100, 10, 7, 69));
-        assertEquals(10L, record(0).getFilledQty());
-        assertEquals(69L, record(0).getSpentGp());
-        assertEquals("BOUGHT", record(0).getOfferState());
+        assertEquals(10L, record(0).getFilled());
+        assertEquals(69L, record(0).getSpent());
+        assertEquals("BOUGHT", record(0).getState());
     }
 
     @Test
@@ -79,8 +79,8 @@ public class GeOfferBaselineTest
 
         // The identical replay is suppressed and changes nothing.
         step(snap(0, SELLING, 10, 10, 3, 7, 21));
-        assertEquals(3L, record(0).getFilledQty());
-        assertEquals(21L, record(0).getSpentGp());
+        assertEquals(3L, record(0).getFilled());
+        assertEquals(21L, record(0).getSpent());
         assertEquals(1, custody.records().size());
     }
 
@@ -91,12 +91,12 @@ public class GeOfferBaselineTest
         step(snap(0, BUYING, 10, 10, 6, 7, 42));
 
         step(snap(0, BUYING, 10, 10, 2, 7, 14));
-        assertEquals("backwards counters are never a fill", 6L, record(0).getFilledQty());
-        assertEquals(GeOffer.Trust.AMBIGUOUS, record(0).getConfidence());
+        assertEquals("backwards counters are never a fill", 6L, record(0).getFilled());
+        assertEquals(Offer.Trust.AMBIGUOUS, record(0).getConfidence());
 
         // Later progress counts from the desynced baseline, not the old one.
         step(snap(0, BUYING, 10, 10, 5, 7, 35));
-        assertEquals(9L, record(0).getFilledQty());
+        assertEquals(9L, record(0).getFilled());
     }
 
     @Test
@@ -106,8 +106,8 @@ public class GeOfferBaselineTest
         step(snap(0, SELLING, 10, 10, 2, 7, 14));
 
         step(snap(0, SELLING, 10, 10, 2, 7, 20));
-        assertEquals(14L, record(0).getSpentGp());
-        assertEquals(GeOffer.Trust.AMBIGUOUS, record(0).getConfidence());
+        assertEquals(14L, record(0).getSpent());
+        assertEquals(Offer.Trust.AMBIGUOUS, record(0).getConfidence());
         assertFalse(record(0).fillTaxExact);
     }
 
@@ -118,9 +118,9 @@ public class GeOfferBaselineTest
         step(snap(0, SELLING, 10, 100, 20, 7, 140));
 
         step(snap(0, CANCELLED_SELL, 10, 100, 30, 7, 210));
-        assertEquals(30L, record(0).getFilledQty());
-        assertEquals(210L, record(0).getSpentGp());
-        assertEquals("CANCELLED_SELL", record(0).getOfferState());
+        assertEquals(30L, record(0).getFilled());
+        assertEquals(210L, record(0).getSpent());
+        assertEquals("CANCELLED_SELL", record(0).getState());
     }
 
     @Test
@@ -136,12 +136,12 @@ public class GeOfferBaselineTest
 
         step(snap(0, SELLING, 10, 150, 0, 8, 0));
         assertEquals(placed, record(0).getOfferId());
-        assertEquals(150L, record(0).getOfferedQty());
+        assertEquals(150L, record(0).getOffered());
         assertTrue(record(0).quantityModified);
 
         // Fills after a Modify still count from the unchanged cumulative counters.
         step(snap(0, SELLING, 10, 150, 5, 8, 40));
-        assertEquals(5L, record(0).getFilledQty());
+        assertEquals(5L, record(0).getFilled());
     }
 
     @Test
@@ -149,13 +149,13 @@ public class GeOfferBaselineTest
     {
         step(snap(0, SELLING, 10, 5, 0, 7, 0));
         step(snap(0, SOLD, 10, 5, 5, 7, 35));
-        GeOffer first = record(0);
+        Offer first = record(0);
         step(snap(0, EMPTY, 0, 0, 0, 0, 0));
         assertTrue(first.cleared);
 
         step(snap(0, SELLING, 10, 5, 0, 7, 0));
         assertNotEquals(first.getOfferId(), record(0).getOfferId());
-        assertEquals("a repeat offer starts from zero progress", 0L, record(0).getFilledQty());
+        assertEquals("a repeat offer starts from zero progress", 0L, record(0).getFilled());
     }
 
     @Test
@@ -163,15 +163,15 @@ public class GeOfferBaselineTest
     {
         step(snap(0, SELLING, 10, 5, 0, 7, 0));
         step(snap(0, SELLING, 10, 5, 3, 7, 21));
-        GeOffer old = record(0);
+        Offer old = record(0);
 
         step(snap(0, SELLING, 11, 5, 3, 7, 21));
         assertFalse("the replaced lifecycle is handed off", custody.records().contains(old));
-        GeOffer replacement = record(0);
+        Offer replacement = record(0);
         assertEquals(11, replacement.itemId);
-        assertEquals("the replacement is quarantined", GeOffer.Trust.AMBIGUOUS,
+        assertEquals("the replacement is quarantined", Offer.Trust.AMBIGUOUS,
             replacement.getConfidence());
-        assertEquals(3L, replacement.getFilledQty());
+        assertEquals(3L, replacement.getFilled());
     }
 
     @Test
@@ -181,11 +181,11 @@ public class GeOfferBaselineTest
         offers.observe(snap(0, SELLING, 10, 100, 40, 7, 280));
         offers.finishSeed();
         custody.seedSlots(offers.snapshots(), now, "s1", id -> "");
-        assertEquals(40L, record(0).getFilledQty());
+        assertEquals(40L, record(0).getFilled());
 
         step(snap(0, SELLING, 10, 100, 45, 7, 315));
-        assertEquals(45L, record(0).getFilledQty());
-        assertEquals(315L, record(0).getSpentGp());
+        assertEquals(45L, record(0).getFilled());
+        assertEquals(315L, record(0).getSpent());
     }
 
     @Test
@@ -195,7 +195,7 @@ public class GeOfferBaselineTest
         offers.observe(snap(0, SELLING, 10, 100, 40, 7, 280));
 
         step(snap(0, SELLING, 10, 100, 45, 7, 315));
-        assertEquals(GeOffer.Trust.LEGACY_UNBASED, record(0).getConfidence());
-        assertEquals(0L, record(0).getFilledQty());
+        assertEquals(Offer.Trust.LEGACY_UNBASED, record(0).getConfidence());
+        assertEquals(0L, record(0).getFilled());
     }
 }

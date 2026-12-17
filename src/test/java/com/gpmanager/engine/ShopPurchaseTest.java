@@ -21,8 +21,8 @@ import static org.junit.Assert.assertTrue;
  */
 public class ShopPurchaseTest
 {
-    static String tradedItems(Transaction row, Contribution part) {
-        var parts = Semantics.tradeParts(row, part);
+    static String tradedItems(Transaction row, Part part) {
+        var parts = Meaning.tradeParts(row, part);
         return parts == null ? "" : parts[0]+" "+parts[1];
     }
 
@@ -49,7 +49,7 @@ public class ShopPurchaseTest
                     : id == BOOK ? Quote.UNPRICED : Quote.GRAND_EXCHANGE));
         });
         return flows;
-    }, new TransactionClassifier(), new GpManagerConfig()
+    }, new TransactionClassifier(), new Settings()
     {
         @Override
         public int stabilizationTicks()
@@ -111,7 +111,7 @@ public class ShopPurchaseTest
         engine.markContext(Context.MARKET, 4, "buy 1 Impling jar");
         Transaction bought = change(COINS, -290L, JAR, 1L);
         assertSame(Kind.TRADE, bought.type());
-        assertEquals("a coin shop keeps its own verb", "Traded", Semantics.verbOf(bought));
+        assertEquals("a coin shop keeps its own verb", "Traded", Meaning.verbOf(bought));
         assertEquals("Bought Impling jar",
             tradedItems(bought, contributionOf(bought, COINS)));
         assertEquals("Paid Coins ×290",
@@ -121,7 +121,7 @@ public class ShopPurchaseTest
         Transaction exchanged = change(TOKKUL, -14_550L, DEATH_RUNE, 50L);
         assertSame(Kind.TRADE, exchanged.type());
         assertEquals("a non-coin currency shop reads Exchanged", "Exchanged",
-            Semantics.verbOf(exchanged));
+            Meaning.verbOf(exchanged));
         assertEquals("Bought Death rune ×50",
             tradedItems(exchanged, contributionOf(exchanged, TOKKUL)));
         assertEquals("Paid Tokkul ×14,550",
@@ -130,7 +130,7 @@ public class ShopPurchaseTest
         engine.markContext(Context.MARKET, 4, "sell 1 Rune platebody");
         Transaction sold = change(PLATEBODY, -1L, COINS, 380L);
         assertSame(Kind.TRADE, sold.type());
-        assertEquals("Traded", Semantics.verbOf(sold));
+        assertEquals("Traded", Meaning.verbOf(sold));
         assertEquals("Sold Rune platebody",
             tradedItems(sold, contributionOf(sold, COINS)));
         assertEquals("Sold for Coins ×380",
@@ -149,14 +149,14 @@ public class ShopPurchaseTest
         Transaction sold = change(PLATEBODY, -1L, TOKKUL, 380L);
         assertSame(Kind.TRADE, sold.type());
         assertSame(Context.MARKET, sold.context());
-        assertEquals("a non-coin currency shop reads Exchanged", "Exchanged", Semantics.verbOf(sold));
+        assertEquals("a non-coin currency shop reads Exchanged", "Exchanged", Meaning.verbOf(sold));
         assertTrue(sold.counts());
         assertFalse("not Review", ReviewRules.needsReview(sold));
     }
 
-    private static Contribution contributionOf(Transaction transaction, int itemId)
+    private static Part contributionOf(Transaction transaction, int itemId)
     {
-        for (Contribution contribution : Contribution.project(transaction))
+        for (Part contribution : Part.project(transaction))
             if (contribution.item == itemId) return contribution;
         throw new AssertionError("no contribution for item " + itemId);
     }

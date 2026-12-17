@@ -13,7 +13,7 @@ public class GrindsHistoryLookupTest {
         int lookups;
 
         Probe() {
-            super(deltas -> Collections.emptyList(), new TransactionClassifier(), new GpManagerConfig() {});
+            super(deltas -> Collections.emptyList(), new TransactionClassifier(), new Settings() {});
         }
 
         @Override synchronized Session saved(String id) {
@@ -37,7 +37,7 @@ public class GrindsHistoryLookupTest {
         }
         engine.startCustom("Current", NOW);
         engine.session().addTransaction(gain(NOW, 1_000), 2_000, false);
-        var view = Grinds.capture(engine, NOW + 60_000L);
+        var view = Runs.capture(engine, NOW + 60_000L);
         assertEquals(1_001_000L, view.overall.net);
         assertEquals(1_000L, view.activeNet);
         assertEquals("the closed history runs and the paused open general join Free play", 2_001,

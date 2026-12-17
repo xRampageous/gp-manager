@@ -9,8 +9,8 @@ import static com.gpmanager.LiveCategoryLayoutTest.*;
 /** Live has no search entry points; Ledger keeps its independent searchable scope. */
 public class LedgerOnlySearchTest {
     java.util.function.LongSupplier previous;
-    @Before public void clock(){previous=SafeMath.clock;SafeMath.clock=()->NOW;}
-    @After public void restore(){SafeMath.clock=previous;}
+    @Before public void clock(){previous=Safe.clock;Safe.clock=()->NOW;}
+    @After public void restore(){Safe.clock=previous;}
     @Test public void liveCannotOpenAFieldOrAcceptAHiddenQuery() throws Exception {
         onEdt(()->{
             var panel=CategoryToggleTest.panel();String before=new Gson().toJson(panel.engine.exportState());
@@ -34,7 +34,7 @@ public class LedgerOnlySearchTest {
             assertTrue(page.searching);assertSame(page.body,page.search.getParent());
             var group=page.data.income.groups.get(0);var receipt=group.entries.get(0);
             panel.openEntry(new Ledger.Entry(Ledger.Scope.CURRENT_GRIND,null,null,
-                Ledger.CostView.ALL,"",receipt.transaction,receipt.id,group.id,null));
+                Ledger.Cost.ALL,"",receipt.transaction,receipt.id,group.id,null));
             SidebarPanelProbe.refresh(panel);
             assertFalse("a deep link's empty search never keeps the old field",page.searching);
             assertNull("the stale search field leaves the body",page.search.getParent());

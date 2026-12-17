@@ -16,8 +16,8 @@ import static org.junit.Assert.*;
 public class DirectHeaderControlsTest {
     private static final long NOW = 10_000L;
     private LongSupplier clock;
-    @Before public void fixedClock() { clock = SafeMath.clock; SafeMath.clock = () -> NOW; }
-    @After public void restoreClock() { SafeMath.clock = clock; }
+    @Before public void fixedClock() { clock = Safe.clock; Safe.clock = () -> NOW; }
+    @After public void restoreClock() { Safe.clock = clock; }
 
     @Test public void liveHasNoCustomEnd() throws Exception {
         onEdt(() -> {
@@ -148,7 +148,7 @@ public class DirectHeaderControlsTest {
     @Test public void aCurrentHeaderKeepsItsActionsAtEveryWidth() throws Exception {
         onEdt(() -> {
             Sidebar panel = panel();
-            Save.SavedGrind saved = panel.engine.saveGrind("TEST", null, null, false);
+            Save.Plan saved = panel.engine.saveGrind("TEST", null, null, false);
             panel.engine.startGrind("TEST", saved.id(), null, null, NOW);
             panel.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(panel);

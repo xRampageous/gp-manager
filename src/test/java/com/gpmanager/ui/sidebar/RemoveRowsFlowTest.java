@@ -42,18 +42,18 @@ public class RemoveRowsFlowTest
         assertEquals("asking changes nothing", 1_400L, f.engine.metrics(NOW + 5_000L).net);
         f.confirm("Remove");
 
-        assertEquals(Correction.IGNORE, first.correction());
-        assertEquals(Correction.IGNORE, second.correction());
+        assertEquals(Correction.IGNORE, first.fix());
+        assertEquals(Correction.IGNORE, second.fix());
         assertEquals("the Shark stays", 900L, f.engine.metrics(NOW + 5_000L).net);
         assertEquals("both receipts stay visible in the Corrected audit", 2,
             f.engine.session().transactions().stream()
-                .filter(transaction -> transaction.correction() == Correction.IGNORE).count());
+                .filter(transaction -> transaction.fix() == Correction.IGNORE).count());
 
         assertTrue("one Undo restores both entries", f.engine.undoEdit());
         assertEquals(1_400L, f.engine.metrics(NOW + 5_000L).net);
 
         Transaction later = f.book("Dragon bones", 536, 3L, 300L);
-        assertEquals("a later booking of the item books normally", Correction.AUTO, later.correction());
+        assertEquals("a later booking of the item books normally", Correction.AUTO, later.fix());
         assertEquals("and its money counts", 2_300L, f.engine.metrics(NOW + 5_000L).net);
     }
 
@@ -67,15 +67,15 @@ public class RemoveRowsFlowTest
         f.confirm("Ignore");
 
         assertEquals("the current receipts are removed on the audited path",
-            Correction.IGNORE, first.correction());
-        assertEquals(Correction.IGNORE, second.correction());
+            Correction.IGNORE, first.fix());
+        assertEquals(Correction.IGNORE, second.fix());
         assertEquals("the item is saved in its own Settings list", "Dragon bones",
             f.config.ignoredItems());
         assertEquals(0L, f.engine.metrics(NOW + 5_000L).net);
 
         Transaction automatic = f.book("Dragon bones", 536, 1L, 100L);
         assertEquals("an all-ignored booking is audited, never silently counted",
-            Correction.IGNORE, automatic.correction());
+            Correction.IGNORE, automatic.fix());
         assertEquals("the audit names the automatic reason, not a Ledger action",
             "Ignored item", f.engine.session().latestCorrection().reason());
         assertEquals("and it changes no money", 0L, f.engine.metrics(NOW + 5_000L).net);
@@ -87,13 +87,13 @@ public class RemoveRowsFlowTest
             true, List.of(new Flow(536, "Dragon bones", 1L, 100L, 100L),
                 new Flow(385, "Shark", 1L, 900L, 900L))), false);
         assertEquals("a mixed receipt books normally so nothing is silently dropped",
-            Correction.AUTO, mixed.correction());
+            Correction.AUTO, mixed.fix());
         assertEquals("its normal item counts", 1_000L, f.engine.metrics(NOW + 5_000L).net);
 
-        f.manager.setConfiguration(GpManagerConfig.GROUP, "ignoredItems", "");
+        f.manager.setConfiguration(Settings.GROUP, "ignoredItems", "");
         Transaction later = f.book("Dragon bones", 536, 1L, 100L);
         assertEquals("removing the item from Settings restores future booking",
-            Correction.AUTO, later.correction());
+            Correction.AUTO, later.fix());
         assertEquals(1_100L, f.engine.metrics(NOW + 5_000L).net);
     }
 
@@ -112,9 +112,9 @@ public class RemoveRowsFlowTest
         assertEquals(500L, f.engine.metrics(NOW + 5_000L).net);
         Transaction stillIgnored = f.book("Dragon bones", 536, 1L, 100L);
         assertEquals("the persisted list still ignores new bookings after Undo",
-            Correction.IGNORE, stillIgnored.correction());
+            Correction.IGNORE, stillIgnored.fix());
 
-        f.manager.setConfiguration(GpManagerConfig.GROUP, "ignoredItems", "");
+        f.manager.setConfiguration(Settings.GROUP, "ignoredItems", "");
         Transaction booked = f.book("Dragon bones", 536, 1L, 100L);
         assertTrue(booked.counts());
     }
@@ -134,7 +134,7 @@ public class RemoveRowsFlowTest
             "Hide from Recent & HUD", "Ignore this item completely"), labels);
     }
 
-    /** Owner live 1.8.0: Live's Ignore is the Ledger action, confirmation and GpManagerConfig write. */
+    /** Owner live 1.8.0: Live's Ignore is the Ledger action, confirmation and Settings write. */
     @Test public void liveRecentIgnoreUsesTheSameConfirmationAndSavedList() throws Exception
     {
         Fixture f = new Fixture();
@@ -152,8 +152,8 @@ public class RemoveRowsFlowTest
         assertEquals("asking changes nothing", 500L, f.engine.metrics(NOW + 5_000L).net);
 
         f.confirm("Ignore");
-        assertEquals(Correction.IGNORE, first.correction());
-        assertEquals(Correction.IGNORE, second.correction());
+        assertEquals(Correction.IGNORE, first.fix());
+        assertEquals(Correction.IGNORE, second.fix());
         assertEquals("the same post-success Settings write", "Dragon bones", f.config.ignoredItems());
         assertEquals(0L, f.engine.metrics(NOW + 5_000L).net);
     }
@@ -174,13 +174,13 @@ public class RemoveRowsFlowTest
         f.runLive(recent, "Ignore this supply completely");
         f.confirm("Ignore");
         assertEquals("Prayer potion*", f.config.ignoredItems());
-        assertEquals(Correction.IGNORE, drink.correction());
+        assertEquals(Correction.IGNORE, drink.fix());
 
         Transaction later = f.engine.add(Tx.of(NOW + 2_000L, Kind.CONSUMPTION, Context.GENERIC,
             "Drank", true, List.of(new Flow(2434, "Prayer potion(4)", -1L, 1_000L, -1_000L),
                 new Flow(139, "Prayer potion(3)", 1L, 750L, 750L))), false);
         later.setAction(Verb.DRINK);
-        assertEquals("a later drink is audited, never counted", Correction.IGNORE, later.correction());
+        assertEquals("a later drink is audited, never counted", Correction.IGNORE, later.fix());
         assertEquals(0L, f.engine.metrics(NOW + 5_000L).net);
     }
 
@@ -246,8 +246,8 @@ public class RemoveRowsFlowTest
             chargeLabels.contains("Ignore this charge completely"));
 
         f.openLedger();
-        Semantics.Group dose = onEdt(() -> f.panel.ledger.data.cost.groups.stream()
-            .filter(group -> group.table == Semantics.Table.COSTS_SUPPLIES && !group.charge)
+        Meaning.Group dose = onEdt(() -> f.panel.ledger.data.cost.groups.stream()
+            .filter(group -> group.table == Meaning.Table.COSTS_SUPPLIES && !group.charge)
             .findFirst().orElseThrow());
         Table.Row doseRow = onEdt(() -> f.panel.ledger.groupRow(dose, Kit.Tone.SUPPLY));
         assertTrue("the Ledger supply row says supply: " + labels(doseRow),
@@ -274,7 +274,7 @@ public class RemoveRowsFlowTest
 
         f.openLedger();
         boolean sawCharge = false;
-        for (Semantics.Group group : onEdt(() -> f.panel.ledger.data.cost.groups))
+        for (Meaning.Group group : onEdt(() -> f.panel.ledger.data.cost.groups))
         {
             if (!group.charge) continue;
             sawCharge = true;
@@ -304,35 +304,35 @@ public class RemoveRowsFlowTest
         assertTrue(question, question.contains("Toxic blowpipe"));
         f.confirm("Ignore");
         assertEquals("Toxic blowpipe", f.config.ignoredItems());
-        assertEquals(Correction.IGNORE, measured.correction());
+        assertEquals(Correction.IGNORE, measured.fix());
         assertEquals(0L, f.engine.metrics(NOW + 5_000L).net);
 
         Transaction later = f.engine.add(measuredCharge(NOW + 2_000L, "Toxic blowpipe",
             new Flow(560, "Death rune", -2L, 100L, -200L)), false);
-        assertEquals("the weapon's later charge is audited", Correction.IGNORE, later.correction());
+        assertEquals("the weapon's later charge is audited", Correction.IGNORE, later.fix());
         assertEquals("the audit names the Settings rule", "Ignored item",
             f.engine.session().latestCorrection().reason());
         Transaction other = f.engine.add(measuredCharge(NOW + 3_000L, "Scythe of vitur",
             new Flow(560, "Death rune", -2L, 100L, -200L)), false);
-        assertEquals("a different weapon still books", Correction.AUTO, other.correction());
+        assertEquals("a different weapon still books", Correction.AUTO, other.fix());
         assertEquals(-200L, f.engine.metrics(NOW + 5_000L).net);
 
-        f.manager.setConfiguration(GpManagerConfig.GROUP, "ignoredItems", "");
+        f.manager.setConfiguration(Settings.GROUP, "ignoredItems", "");
         Transaction restored = f.engine.add(measuredCharge(NOW + 4_000L, "Toxic blowpipe",
             new Flow(560, "Death rune", -2L, 100L, -200L)), false);
-        assertEquals("removing the weapon restores booking", Correction.AUTO, restored.correction());
+        assertEquals("removing the weapon restores booking", Correction.AUTO, restored.fix());
     }
 
     /** Owner 2026-11-21: the weapon match corrects the whole multi-flow charge receipt. */
     @Test public void aMultiFlowMeasuredChargeIsIgnoredAsOneReceipt() throws Exception
     {
         Fixture f = new Fixture();
-        f.manager.setConfiguration(GpManagerConfig.GROUP, "ignoredItems", "Toxic blowpipe");
+        f.manager.setConfiguration(Settings.GROUP, "ignoredItems", "Toxic blowpipe");
         Transaction charge = f.engine.add(measuredCharge(NOW + 1_000L, "Toxic blowpipe",
             new Flow(560, "Death rune", -2L, 100L, -200L),
             new Flow(562, "Chaos rune", -4L, 50L, -200L)), false);
         assertEquals(2, charge.flows().size());
-        assertEquals(Correction.IGNORE, charge.correction());
+        assertEquals(Correction.IGNORE, charge.fix());
         assertFalse(charge.counts());
         assertEquals(0L, f.engine.metrics(NOW + 5_000L).net);
     }
@@ -347,13 +347,13 @@ public class RemoveRowsFlowTest
         long net = f.engine.metrics(NOW + 5_000L).net;
         int ledgerCosts = ledgerCostGroups(f);
 
-        f.manager.setConfiguration(GpManagerConfig.GROUP, "hiddenCharges", "Trident of the Seas");
+        f.manager.setConfiguration(Settings.GROUP, "hiddenCharges", "Trident of the Seas");
         f.refresh();
         assertFalse("Recent hides the charge", f.hasRecent(charge));
 
         onEdt(() ->
         {
-            f.panel.live.actions.openCategory(Semantics.Table.COSTS_SUPPLIES);
+            f.panel.live.actions.openCategory(Meaning.Table.COSTS_SUPPLIES);
             f.panel.refreshNow();
             return null;
         });
@@ -373,15 +373,15 @@ public class RemoveRowsFlowTest
         Transaction trident = f.engine.add(estimatedCharge(NOW + 1_000L, "Trident of the Seas",
             new Flow(560, "Death rune", -1L, 100L, -100L)), false);
         f.refresh();
-        f.manager.setConfiguration(GpManagerConfig.GROUP, "hiddenCharges", "Trident*");
+        f.manager.setConfiguration(Settings.GROUP, "hiddenCharges", "Trident*");
         f.refresh();
         assertFalse("a wildcard hides the weapon", f.hasRecent(trident));
 
-        f.manager.setConfiguration(GpManagerConfig.GROUP, "hiddenCharges", "");
-        f.manager.setConfiguration(GpManagerConfig.GROUP, "ignoredItems", "trident of the seas");
+        f.manager.setConfiguration(Settings.GROUP, "hiddenCharges", "");
+        f.manager.setConfiguration(Settings.GROUP, "ignoredItems", "trident of the seas");
         Transaction later = f.engine.add(estimatedCharge(NOW + 2_000L, "Trident of the Seas",
             new Flow(560, "Death rune", -1L, 100L, -100L)), false);
-        assertEquals("the shared rule matcher is case-insensitive", Correction.IGNORE, later.correction());
+        assertEquals("the shared rule matcher is case-insensitive", Correction.IGNORE, later.fix());
     }
 
     /** Owner 2026-11-21: an estimated cast row uses the weapon in its note for the same match. */
@@ -401,10 +401,10 @@ public class RemoveRowsFlowTest
 
         Transaction later = f.engine.add(estimatedCharge(NOW + 2_000L, "Trident of the Seas",
             new Flow(560, "Death rune", -1L, 100L, -100L)), false);
-        assertEquals(Correction.IGNORE, later.correction());
+        assertEquals(Correction.IGNORE, later.fix());
         Transaction other = f.engine.add(estimatedCharge(NOW + 3_000L, "Sanguinesti staff",
             new Flow(560, "Death rune", -1L, 100L, -100L)), false);
-        assertEquals("a different weapon still books", Correction.AUTO, other.correction());
+        assertEquals("a different weapon still books", Correction.AUTO, other.fix());
     }
 
     /** Owner 2026-11-21: Hide this charge is presentation-only and skips both charge shapes. */
@@ -436,12 +436,12 @@ public class RemoveRowsFlowTest
         assertFalse("a cast-shaped charge hides too", f.hasRecent(estimated));
 
         // The hidden rows must not consume the row limit: one visible row still fits under 1.
-        f.manager.setConfiguration(GpManagerConfig.GROUP, "recentRows", "1");
+        f.manager.setConfiguration(Settings.GROUP, "recentRows", "1");
         f.refresh();
         assertTrue("a skipped charge does not spend the limit", f.hasRecent(visible));
 
-        f.manager.setConfiguration(GpManagerConfig.GROUP, "hiddenCharges", "");
-        f.manager.setConfiguration(GpManagerConfig.GROUP, "recentRows", "15");
+        f.manager.setConfiguration(Settings.GROUP, "hiddenCharges", "");
+        f.manager.setConfiguration(Settings.GROUP, "recentRows", "15");
         f.refresh();
         assertTrue(f.hasRecent(measured));
         assertTrue(f.hasRecent(estimated));
@@ -454,21 +454,21 @@ public class RemoveRowsFlowTest
     @Test public void ignoredCoinsEntryCannotAutoIgnoreACoinsOnlyFee() throws Exception
     {
         Fixture f = new Fixture();
-        f.manager.setConfiguration(GpManagerConfig.GROUP, "ignoredItems", "Coins");
+        f.manager.setConfiguration(Settings.GROUP, "ignoredItems", "Coins");
         Transaction fee = f.engine.add(Tx.of(NOW + 1_000L, Kind.CONSUMPTION, Context.GENERIC,
             "Instance fee (bank)", true, List.of(new Flow(995, "Coins", -12_500L, 1L, -12_500L))), false);
-        assertEquals("a Coins entry cannot hide a fee", Correction.AUTO, fee.correction());
+        assertEquals("a Coins entry cannot hide a fee", Correction.AUTO, fee.fix());
         assertTrue(fee.counts());
         assertEquals(-12_500L, f.engine.metrics(NOW + 5_000L).net);
 
-        f.manager.setConfiguration(GpManagerConfig.GROUP, "ignoredItems", "Dragon bones");
+        f.manager.setConfiguration(Settings.GROUP, "ignoredItems", "Dragon bones");
         Transaction bones = f.book("Dragon bones", 536, 1L, 100L);
-        assertEquals(Correction.IGNORE, bones.correction());
+        assertEquals(Correction.IGNORE, bones.fix());
 
         Transaction mixed = f.engine.add(Tx.of(NOW + 2_000L, Kind.GAIN, Context.GENERIC, "", true,
             List.of(new Flow(536, "Dragon bones", 1L, 100L, 100L),
                 new Flow(995, "Coins", 50L, 1L, 50L))), false);
-        assertEquals("a mixed receipt still books normally", Correction.AUTO, mixed.correction());
+        assertEquals("a mixed receipt still books normally", Correction.AUTO, mixed.fix());
     }
 
     /** Owner 2026-11-21: a refusal after the preview is not a stale-preview complaint. */
@@ -562,7 +562,7 @@ public class RemoveRowsFlowTest
     private static final class Fixture
     {
         final ConfigManager manager = IsolatedConfigManager.create(null);
-        final GpManagerConfig config = manager.getConfig(GpManagerConfig.class);
+        final Settings config = manager.getConfig(Settings.class);
         final Engine engine = new Engine(deltas -> List.of(), new TransactionClassifier(), config);
         final Sidebar panel;
 
@@ -581,13 +581,13 @@ public class RemoveRowsFlowTest
                 {
                     List<String> names = new ArrayList<>(Text.fromCSV(config.hiddenCharges()));
                     if (!names.contains(weapon)) names.add(weapon);
-                    manager.setConfiguration(GpManagerConfig.GROUP, "hiddenCharges", Text.toCSV(names));
+                    manager.setConfiguration(Settings.GROUP, "hiddenCharges", Text.toCSV(names));
                 }
                 public void ignoreItem(String name)
                 {
                     List<String> names = new ArrayList<>(Text.fromCSV(config.ignoredItems()));
                     if (!names.contains(name)) names.add(name);
-                    manager.setConfiguration(GpManagerConfig.GROUP, "ignoredItems", Text.toCSV(names));
+                    manager.setConfiguration(Settings.GROUP, "ignoredItems", Text.toCSV(names));
                 }
             });
         }
@@ -617,7 +617,7 @@ public class RemoveRowsFlowTest
         {
             return onEdt(() ->
             {
-                Semantics.Group group = panel.ledger.data.income.groups.stream()
+                Meaning.Group group = panel.ledger.data.income.groups.stream()
                     .filter(candidate -> name.equals(candidate.name)).findFirst().orElseThrow();
                 return panel.ledger.groupRow(group, Kit.Tone.GAIN);
             });

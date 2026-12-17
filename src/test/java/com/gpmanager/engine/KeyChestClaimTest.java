@@ -241,13 +241,13 @@ public class KeyChestClaimTest
     @Test
     public void ambiguousChestUseNeedsAnObservedChestTarget()
     {
-        KeyClaims lifecycle = new KeyClaims();
+        Claims lifecycle = new Claims();
         Map<Integer, Long> keyLoss = Collections.singletonMap(ItemID.SLAYER_WILDERNESS_KEY, 1L);
         Map<Integer, Long> contents = Collections.singletonMap(CONTENTS_ITEM, 1L);
         assertNull(lifecycle.matchChest(keyLoss, contents, null));
 
         lifecycle.chestClick("Open", "Larran's big chest");
-        KeyClaims.ChestOpen match = lifecycle.matchChest(keyLoss, contents, null);
+        Claims.Open match = lifecycle.matchChest(keyLoss, contents, null);
         assertNotNull(match);
         assertEquals("Larran's big chest", match.chest);
     }
@@ -255,7 +255,7 @@ public class KeyChestClaimTest
     @Test
     public void clickThenMeasuredKeyLossOneTickBeforeContentsUsesClickedLarranChest()
     {
-        KeyClaims lifecycle = new KeyClaims();
+        Claims lifecycle = new Claims();
         Map<Integer, Long> keyLoss = Collections.singletonMap(ItemID.SLAYER_WILDERNESS_KEY, 1L);
         Map<Integer, Long> contents = Collections.singletonMap(CONTENTS_ITEM, 1L);
 
@@ -264,7 +264,7 @@ public class KeyChestClaimTest
             lifecycle.matchChest(keyLoss, Collections.emptyMap(), null));
         lifecycle.tick();
 
-        KeyClaims.ChestOpen match =
+        Claims.Open match =
             lifecycle.matchChest(Collections.emptyMap(), contents, null);
 
         assertNotNull(match);
@@ -276,7 +276,7 @@ public class KeyChestClaimTest
     @Test
     public void uncorroboratedContentsConsumeChestClickWindow()
     {
-        KeyClaims lifecycle = new KeyClaims();
+        Claims lifecycle = new Claims();
         Map<Integer, Long> keyLoss = Collections.singletonMap(ItemID.SLAYER_WILDERNESS_KEY, 1L);
         Map<Integer, Long> contents = Collections.singletonMap(CONTENTS_ITEM, 1L);
 
@@ -289,7 +289,7 @@ public class KeyChestClaimTest
     @Test
     public void chestClickAloneCannotAttributeUnrelatedPickupAndLaterMenuCancelsWindow()
     {
-        KeyClaims lifecycle = new KeyClaims();
+        Claims lifecycle = new Claims();
         Map<Integer, Long> contents = Collections.singletonMap(CONTENTS_ITEM, 1L);
         lifecycle.chestClick("Open", "Brimstone chest");
         assertNull("a click without a settled contents gain is not a claim",
@@ -305,7 +305,7 @@ public class KeyChestClaimTest
     @Test
     public void chestClickCannotOverrideMeasuredDifferentKeyUse()
     {
-        KeyClaims lifecycle = new KeyClaims();
+        Claims lifecycle = new Claims();
         lifecycle.chestClick("Unlock", "Brimstone chest");
 
         assertNull(lifecycle.matchChest(Collections.singletonMap(ItemID.CRYSTAL_KEY, 1L),
@@ -330,7 +330,7 @@ public class KeyChestClaimTest
 
     private static Engine engine(Snapshot baseline)
     {
-        GpManagerConfig config = new GpManagerConfig()
+        Settings config = new Settings()
         {
             @Override public int stabilizationTicks() { return 0; }
             @Override public boolean keepTransferAuditRows() { return true; }

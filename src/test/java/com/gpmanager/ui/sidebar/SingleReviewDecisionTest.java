@@ -21,7 +21,7 @@ public class SingleReviewDecisionTest
     {
         RecordingActions actions = new RecordingActions();
         LedgerPage page = onEdt(() -> new LedgerPage(actions, id -> null));
-        ReviewRow receiptA = row("A");
+        Pending receiptA = row("A");
         JPopupMenu menu = onEdt(() -> LedgerPageProbe.reviewMenu(page, receiptA));
 
         onEdt(() ->
@@ -36,9 +36,9 @@ public class SingleReviewDecisionTest
         assertFalse("single decision must not invoke Decide All", actions.bulkCalled);
     }
 
-    private static ReviewRow row(String id)
+    private static Pending row(String id)
     {
-        return new ReviewRow(id, "session", 1L,
+        return new Pending(id, "session", 1L,
             Arrays.asList("Unpriced item"), -10L,
             "Needs a decision", EnumSet.allOf(Decision.class));
     }
@@ -64,12 +64,12 @@ public class SingleReviewDecisionTest
         boolean bulkCalled;
 
         @Override public void openScopeMenu(javax.swing.JComponent anchor) { }
-        @Override public void costViewChanged(Ledger.CostView view) { }
+        @Override public void costViewChanged(Ledger.Cost view) { }
         @Override public void searchChanged(String text) { }
-        @Override public Ledger.CorrectionPreview preview(String id, Correction correction) { return null; }
-        @Override public LedgerPage.CorrectionOutcome correct(String id, Correction correction, long revision)
+        @Override public Ledger.Preview preview(String id, Correction fix) { return null; }
+        @Override public LedgerPage.CorrectionOutcome correct(String id, Correction fix, long revision)
         { return LedgerPage.CorrectionOutcome.REFUSED; }
-        @Override public void split(String id, java.util.function.BiConsumer<long[], Ledger.CorrectionPreview> previewed) { }
+        @Override public void split(String id, java.util.function.BiConsumer<long[], Ledger.Preview> previewed) { }
         @Override public void undoEdit() { }
         @Override public void decide(String id, Decision decision)
         {

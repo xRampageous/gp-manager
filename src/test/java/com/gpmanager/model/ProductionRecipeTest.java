@@ -16,7 +16,7 @@ public class ProductionRecipeTest
     static final long T0 = 1_700_000_000_000L;
     static Flow leg(int id, String name, long quantity)
     {
-        return new Flow(id, name, quantity, 7, SafeMath.multiply(quantity, 7), Quote.GRAND_EXCHANGE, T0);
+        return new Flow(id, name, quantity, 7, Safe.multiply(quantity, 7), Quote.GRAND_EXCHANGE, T0);
     }
     static Transaction receipt(String skill, Flow... flows)
     {
@@ -159,7 +159,7 @@ public class ProductionRecipeTest
             if(boundary.equals("corrected")) row.applyCorrection(Correction.COST,"fixture");
             if(boundary.equals("split")) row.stampSplit("Split keep 1/2");
             Engine e=engine(); e.session().addTransaction(row,2000,false);
-            List<Semantics.Group> groups=SemanticProbe.capture(List.of(row),List.of(),"",null).groups;
+            List<Meaning.Group> groups=SemanticProbe.capture(List.of(row),List.of(),"",null).groups;
             assertTrue(boundary,groups.stream().noneMatch(g->g.entries.size()>1));
         }
     }

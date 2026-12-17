@@ -19,8 +19,8 @@ public class AllRaidChestMatrixTest {
             InterfaceID.ToaChests.ITEMS,InterfaceID.TfaChests.ITEMS};
     static final List<String[]> BUTTONS=GameData.rows("all_raid_chest_buttons");
     LongSupplier previous;
-    @Before public void clock(){previous=SafeMath.clock;SafeMath.clock=()->FracturedArchiveReadinessTest.T0;}
-    @After public void restoreClock(){SafeMath.clock=previous;}
+    @Before public void clock(){previous=Safe.clock;Safe.clock=()->FracturedArchiveReadinessTest.T0;}
+    @After public void restoreClock(){Safe.clock=previous;}
     static String[] buttonRow(int kind,String field){return BUTTONS.stream().filter(r->Integer.parseInt(r[0])==kind&&r[4].equals(field)).findFirst().orElseThrow();}
     static MenuOptionClicked button(int kind,String field){var r=buttonRow(kind,field);return TfaLootButtonsTest.button(r[6],Integer.parseInt(r[5]));}
 
@@ -42,7 +42,7 @@ public class AllRaidChestMatrixTest {
             plugin.targets=GpManagerPluginProbe.tracker(plugin.client,engine,plugin.config);
             plugin.charges=new ChargeIntake(plugin.client,null,plugin.config,engine,null);
         }
-        @Override void observe(){plugin.onLootReceived(new LootReceived(Raids.RULES.get(kind)[1],0,
+        @Override void observe(){plugin.onLootReceived(new LootReceived(Raid.RULES.get(kind)[1],0,
                 LootRecordType.EVENT,List.of(new ItemStack(FracturedArchiveReadinessTest.SHARD,50)),1,null));}
         void click(String field){plugin.onMenuOptionClicked(button(kind,field));}
         @Override void shrink(int q){items=q==0?new Item[0]:new Item[]{new Item(FracturedArchiveReadinessTest.SHARD,q)};
@@ -56,9 +56,9 @@ public class AllRaidChestMatrixTest {
         final String[] rule;
         String run;
         Native(int kind,int mode){
-            this.kind=kind;this.mode=mode;rule=Raids.RULES.get(kind);
+            this.kind=kind;this.mode=mode;rule=Raid.RULES.get(kind);
             f.nativeRaids.pulse(f.now());inside(true);f.tick++;f.nativeRaids.pulse(f.now());
-            assertNotNull(f.engine.raids.active);assertEquals(kind,Raids.kind(f.engine.raids.active.id));
+            assertNotNull(f.engine.raids.active);assertEquals(kind,Raid.kind(f.engine.raids.active.id));
             run=f.engine.raids.active.id;
             String[] counters=rule[11].split(",");int index=kind==0||kind==1?mode:kind==2?mode:0;
             f.vars.put(Integer.parseInt(counters[index]),1);f.tick++;f.nativeRaids.pulse(f.now());

@@ -20,14 +20,14 @@ import static com.gpmanager.LiveCategoryLayoutTest.*;
 
 public class CategoryToggleTest {
     java.util.function.LongSupplier clock;
-    @Before public void clock() { clock=SafeMath.clock; SafeMath.clock=()->NOW; }
-    @After public void restore() { SafeMath.clock=clock; }
-    static final Semantics.Table[] CATEGORIES={Semantics.Table.GAINS,Semantics.Table.COSTS_SUPPLIES,Semantics.Table.COSTS_LOSS,Semantics.Table.MARKET,Semantics.Table.valueOf("DEATH")};
+    @Before public void clock() { clock=Safe.clock; Safe.clock=()->NOW; }
+    @After public void restore() { Safe.clock=clock; }
+    static final Meaning.Table[] CATEGORIES={Meaning.Table.GAINS,Meaning.Table.COSTS_SUPPLIES,Meaning.Table.COSTS_LOSS,Meaning.Table.MARKET,Meaning.Table.valueOf("DEATH")};
     static Sidebar panel() {
         var engine=engine();for(int i=0;i<40;i++)gain(engine,i,1000+i);
         engine.session().addTransaction(SavedSessionTest.trade(5000),2000,false);
         var panel=SavedSessionTest.panel(engine);
-        panel.bindPvp(()->new PvpState(true,false,false,0));SidebarPanelProbe.refresh(panel);return panel;
+        panel.bindPvp(()->new Risk(true,false,false,0));SidebarPanelProbe.refresh(panel);return panel;
     }
     static JButton find(LedgerPage page) {
         var found=find(page.bar);return found!=null?found:Objects.requireNonNull(find(page.body));
@@ -39,8 +39,8 @@ public class CategoryToggleTest {
         }
         return null;
     }
-    static Table table(LedgerPage page,Semantics.Table category) {
-        return category==Semantics.Table.GAINS?page.income:category==Semantics.Table.MARKET?page.market:page.cost;
+    static Table table(LedgerPage page,Meaning.Table category) {
+        return category==Meaning.Table.GAINS?page.income:category==Meaning.Table.MARKET?page.market:page.cost;
     }
     @Test public void everyCategoryTogglesBackWithoutChangingBookings() throws Exception {
         onEdt(()->{
@@ -129,7 +129,7 @@ public class CategoryToggleTest {
             var items=itemManager(Map.of(
                 10136,composition("Rainbow fish","Eat","Drop"),
                 13441,composition("Sacred eel","Eat","Drop")));
-            var panel=new Sidebar(engine,new GpManagerConfig(){},items,null,null);
+            var panel=new Sidebar(engine,new Settings(){},items,null,null);
             SidebarPanelProbe.refresh(panel);open(panel,"GAINS");var page=focused(panel);
             assertNotNull("the live category page follows the live Eat action",page.eatsItem);
             assertTrue("Rainbow fish offers Eat",page.eatsItem.test(10136));
@@ -158,14 +158,14 @@ public class CategoryToggleTest {
     }
     /** Actual offscreen Swing layouts; no client or game input. */
     static void previews(java.io.File out) throws java.io.IOException {
-        var previous=SafeMath.clock;SafeMath.clock=()->NOW;
+        var previous=Safe.clock;Safe.clock=()->NOW;
         try {
             for(int width:new int[]{213,225,300}) for(var category:CATEGORIES)
                 preview(out,width,category,false);
-            preview(out,225,Semantics.Table.GAINS,true);
-        } finally {SafeMath.clock=previous;}
+            preview(out,225,Meaning.Table.GAINS,true);
+        } finally {Safe.clock=previous;}
     }
-    static void preview(java.io.File out,int width,Semantics.Table category,boolean detail) throws java.io.IOException {
+    static void preview(java.io.File out,int width,Meaning.Table category,boolean detail) throws java.io.IOException {
         var panel=panel();var frame=new JFrame("GP Manager offline category preview");
         frame.setUndecorated(true);
         frame.setFocusableWindowState(false);frame.setLocation(-10_000,-10_000);

@@ -12,7 +12,7 @@ public class PresentationFilterAccountingIsolationEngineTest
 {
     private Engine engine()
     {
-        GpManagerConfig config = new GpManagerConfig() {
+        Settings config = new Settings() {
             public int stabilizationTicks() { return 2; }
             public boolean keepTransferAuditRows() { return true; }
         };

@@ -27,7 +27,7 @@ public class ReviewSortOrderTest
 
         Ledger data = Ledger.capture(engine, T0 + 10_000L,
             new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null,
-                Ledger.CostView.ALL, "", null, null, null, null));
+                Ledger.Cost.ALL, "", null, null, null, null));
         LedgerPage page = onEdt(() ->
         {
             LedgerPage created = new LedgerPage(new NoopActions(), id -> null);
@@ -71,12 +71,12 @@ public class ReviewSortOrderTest
     private static final class NoopActions implements LedgerPage.Actions
     {
         @Override public void openScopeMenu(javax.swing.JComponent anchor) { }
-        @Override public void costViewChanged(Ledger.CostView view) { }
+        @Override public void costViewChanged(Ledger.Cost view) { }
         @Override public void searchChanged(String text) { }
-        @Override public Ledger.CorrectionPreview preview(String id, Correction correction) { return null; }
-        @Override public LedgerPage.CorrectionOutcome correct(String id, Correction correction, long previewRevision)
+        @Override public Ledger.Preview preview(String id, Correction fix) { return null; }
+        @Override public LedgerPage.CorrectionOutcome correct(String id, Correction fix, long previewRevision)
         { return LedgerPage.CorrectionOutcome.REFUSED; }
-        @Override public void split(String id, java.util.function.BiConsumer<long[], Ledger.CorrectionPreview> previewed) { }
+        @Override public void split(String id, java.util.function.BiConsumer<long[], Ledger.Preview> previewed) { }
         @Override public void undoEdit() { }
         @Override public void refresh() { }
     }

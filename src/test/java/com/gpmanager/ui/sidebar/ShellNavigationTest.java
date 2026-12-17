@@ -67,7 +67,7 @@ public class ShellNavigationTest
     public void flatRunsStayInsideGrindsAndAddNoTab() throws Exception
     {
         Engine engine = PresentationLifecycleTest.engine();
-        Save.SavedGrind plan = engine.saveGrind("Vorkath", null, null, false);
+        Save.Plan plan = engine.saveGrind("Vorkath", null, null, false);
         Sidebar panel = onEdt(() -> new Sidebar(engine,
             PresentationLifecycleTest.config(), null, null, null));
         onEdt(() ->

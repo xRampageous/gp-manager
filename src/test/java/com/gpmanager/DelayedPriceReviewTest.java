@@ -7,9 +7,9 @@ import static org.junit.Assert.*;
 public class DelayedPriceReviewTest {
  static final long START=1700000000000L,AT=START+60000;
  java.util.function.LongSupplier old;
- @Before public void setup(){old=SafeMath.clock;SafeMath.clock=()->START;JsonCodec.bind(new com.google.gson.Gson());}
- @After public void restore(){SafeMath.clock=old;}
- void retry(DelayedPriceFixture h){SafeMath.clock=()->AT;for(var session:h.engine.sessions())for(var row:session.transactions())h.engine.recoverDose(session,row,AT);}
+ @Before public void setup(){old=Safe.clock;Safe.clock=()->START;JsonCodec.bind(new com.google.gson.Gson());}
+ @After public void restore(){Safe.clock=old;}
+ void retry(DelayedPriceFixture h){Safe.clock=()->AT;for(var session:h.engine.sessions())for(var row:session.transactions())h.engine.recoverDose(session,row,AT);}
  String snapshot(Transaction row){return new com.google.gson.Gson().toJson(row);}
  void unchanged(DelayedPriceFixture h,Transaction row,String before){assertEquals(before,snapshot(row));assertTrue(ReviewRules.needsReview(row));assertEquals(0,h.engine.metrics(AT).net);}
 
@@ -17,7 +17,7 @@ public class DelayedPriceReviewTest {
   var h=new DelayedPriceFixture();var row=h.sip();String id=row.id();long time=row.timestamp;
   h.ready();retry(h);
   assertFalse(ReviewRules.needsReview(row));assertEquals(-1000,h.engine.metrics(AT).net);
-  assertEquals(id,row.id());assertEquals(time,row.timestamp);assertEquals(Verb.DRINK,row.action());assertEquals(Correction.AUTO,row.correction());
+  assertEquals(id,row.id());assertEquals(time,row.timestamp);assertEquals(Verb.DRINK,row.action());assertEquals(Correction.AUTO,row.fix());
   assertEquals(1,h.engine.session().transactions().size());
   assertTrue(row.flows().stream().allMatch(f->f.pricedAt()==AT));
   long revision=h.engine.revision();String first=snapshot(row);retry(h);assertEquals(first,snapshot(row));assertEquals(revision,h.engine.revision());

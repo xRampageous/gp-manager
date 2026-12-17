@@ -38,7 +38,7 @@ public class SidebarSheetTest
         });
         assertTrue(engine.customActive());
         assertEquals(1, engine.plans(true).size());
-        Save.SavedGrind saved = engine.plans(true).get(0);
+        Save.Plan saved = engine.plans(true).get(0);
         assertEquals("the name is trimmed", "Vorkath", saved.name());
         assertEquals("the run is that Grind", saved.id(), engine.session().grindId());
         assertEquals("starting shows it on Live", Shell.LIVE, onEdt(() -> shell.current));

@@ -34,7 +34,7 @@ public class RevenantChargeTest
         ChargeIntake intake = new ChargeIntake(client, null, HudBuilderTest.config(true), engine, null);
         intake.startCheck(Charges.Charge.WEBWEAVER, "worn:webweaver", 10, 2);
         assertTrue(intake.observeCheck("Your bow has 198 charges left powering it.", 1_000L));
-        MeasuredChargeReadTracker.Baseline read = engine.checks.baseline.get("worn:webweaver");
+        ChargeReads.Baseline read = engine.checks.baseline.get("worn:webweaver");
         assertNotNull("a Check of the Webweaver bow is kept for that bow", read);
         assertEquals(Charges.Charge.WEBWEAVER, read.getRead().variant);
     }

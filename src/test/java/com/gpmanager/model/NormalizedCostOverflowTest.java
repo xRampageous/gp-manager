@@ -28,14 +28,14 @@ public class NormalizedCostOverflowTest {
         var total = Accounting.transaction(row);
         assertEquals(income, total.income);
         assertEquals(cost, total.cost);
-        var detail = new ValueTotal();
+        var detail = new Total();
         for (var flow : row.flows()) {
             var money = Accounting.flow(row, flow);
             detail.add(money.income, money.cost);
         }
         assertEquals(total.net(), detail.value());
-        var projected = new ValueTotal();
-        Contribution.project(row).forEach(part -> projected.add(part.value));
+        var projected = new Total();
+        Part.project(row).forEach(part -> projected.add(part.value));
         assertEquals(total.net(), projected.value());
         assertEquals(cost, Accounting.costSplit(row).supplies);
     }
@@ -65,13 +65,13 @@ public class NormalizedCostOverflowTest {
 
     @Test public void ordinarySipsAndExplicitCorrectionsRetainTheirMeaning() {
         agree(sips(false, 4, 100), 0, 400);
-        for (var correction : new Correction[]{Correction.COST, Correction.REVENUE}) {
+        for (var fix : new Correction[]{Correction.COST, Correction.REVENUE}) {
             var row = sips(false, 4, UNIT);
-            row.applyCorrection(correction, "Owner decision");
+            row.applyCorrection(fix, "Owner decision");
             assertTrue(Accounting.consumePairs(row).isEmpty());
             var money = Accounting.transaction(row);
-            assertEquals(correction == Correction.REVENUE ? Long.MAX_VALUE : 0, money.income);
-            assertEquals(correction == Correction.COST ? Long.MAX_VALUE : 0, money.cost);
+            assertEquals(fix == Correction.REVENUE ? Long.MAX_VALUE : 0, money.income);
+            assertEquals(fix == Correction.COST ? Long.MAX_VALUE : 0, money.cost);
         }
     }
 

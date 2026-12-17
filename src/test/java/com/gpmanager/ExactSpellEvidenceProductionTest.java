@@ -410,10 +410,10 @@ public class ExactSpellEvidenceProductionTest
 
         Ledger data = Ledger.capture(harness.engine, T0 + 5_000L,
             new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null,
-                Ledger.CostView.SUPPLIES, "", null, null, null, null));
-        Semantics.Group burstGroup = groupNamed(data.cost.groups, "Ice Burst", "Cast");
-        Semantics.Group barrage = groupNamed(data.cost.groups, "Ice Barrage", "Cast");
-        Semantics.Group generic = groupNamed(data.cost.groups, "Cast", "Cast");
+                Ledger.Cost.SUPPLIES, "", null, null, null, null));
+        Meaning.Group burstGroup = groupNamed(data.cost.groups, "Ice Burst", "Cast");
+        Meaning.Group barrage = groupNamed(data.cost.groups, "Ice Barrage", "Cast");
+        Meaning.Group generic = groupNamed(data.cost.groups, "Cast", "Cast");
         assertNotNull(burstGroup);
         assertNotNull(barrage);
         assertNotNull(generic);
@@ -534,10 +534,10 @@ public class ExactSpellEvidenceProductionTest
             .findFirst().orElseThrow(AssertionError::new);
     }
 
-    private static Semantics.Group groupNamed(
-        List<Semantics.Group> groups, String name, String action)
+    private static Meaning.Group groupNamed(
+        List<Meaning.Group> groups, String name, String action)
     {
-        for (Semantics.Group group : groups)
+        for (Meaning.Group group : groups)
         {
             if (name.equals(group.name) && action.equals(group.label.isEmpty() ? ""
                 : group.label))
@@ -566,7 +566,7 @@ public class ExactSpellEvidenceProductionTest
 
     private static Engine productionEngine()
     {
-        GpManagerConfig config = new GpManagerConfig()
+        Settings config = new Settings()
         {
             @Override public int stabilizationTicks() { return 2; }
             @Override public boolean keepTransferAuditRows() { return true; }
@@ -587,7 +587,7 @@ public class ExactSpellEvidenceProductionTest
 
     private static GpManagerPlugin plugin(Engine engine, Client client) throws Exception
     {
-        GpManagerConfig config = new GpManagerConfig() {};
+        Settings config = new Settings() {};
         GpManagerPlugin plugin = new GpManagerPluginProbe();
         set(plugin, "engine", engine);
         set(plugin, "config", config);

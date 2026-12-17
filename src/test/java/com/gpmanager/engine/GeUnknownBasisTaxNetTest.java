@@ -1,6 +1,6 @@
 package com.gpmanager;
 
-import com.gpmanager.GpManagerConfig.Keep;
+import com.gpmanager.Settings.Keep;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -51,7 +51,7 @@ public class GeUnknownBasisTaxNetTest
         market.sellUnknown(0, VIAL, 4L, 8_536, 33_804, 33_128);
 
         MarketRows.Row row = market.row(VIAL);
-        assertEquals(4L, row.settledQty);
+        assertEquals(4L, row.done);
         assertEquals("Received is the actual after-tax cash", 33_128L, row.cashGp);
         assertEquals(33_804L, MarketFacts.realizedGrossGp(MarketFacts.record(market.engine, row)));
         assertEquals(-676L, row.adjustGp);
@@ -61,13 +61,13 @@ public class GeUnknownBasisTaxNetTest
         assertEquals("coverage is genuinely unknown", 0L, MarketFacts.trackedQtyConsumed(MarketFacts.record(market.engine, row)));
         assertTrue("the booked state is KNOWN_COST_ONLY", row.costOnly);
         assertTrue(row.resultKnown);
-        assertEquals("the booked Net contribution is exactly -tax", -676L, row.realizedResultGp);
+        assertEquals("the booked Net contribution is exactly -tax", -676L, row.gain);
 
-        Transaction settlement = market.transaction(row.settlementId);
+        Transaction settlement = market.transaction(row.deal);
         assertNotNull(settlement);
         assertTrue("one counted MARKET settlement", settlement.counts());
         assertEquals(Kind.TRADE, settlement.type());
-        assertEquals(Correction.AUTO, settlement.correction());
+        assertEquals(Correction.AUTO, settlement.fix());
         assertEquals("automatic Net is exactly -accepted tax", -676L, settlement.net());
         assertEquals(-33_804L, flow(settlement, VIAL));
         assertEquals(33_128L, flow(settlement, COINS));
@@ -91,7 +91,7 @@ public class GeUnknownBasisTaxNetTest
         assertEquals(MarketRows.Coverage.FULLY_UNKNOWN, row.coverage);
         assertEquals("an exempt item never proves a tax", 0L, row.taxGp);
         assertFalse(row.costOnly);
-        assertEquals(0L, row.realizedResultGp);
+        assertEquals(0L, row.gain);
         assertEquals(0L, market.net());
         assertEquals("an exempt sale stays uncounted", 0, market.counted());
     }
@@ -108,12 +108,12 @@ public class GeUnknownBasisTaxNetTest
         assertEquals(MarketRows.Coverage.FULLY_KNOWN, row.coverage);
         assertEquals(104L, row.taxGp);
         assertEquals(5_000L, row.basisUsed);
-        assertEquals("Result = after-tax Received - proven basis", 356L, row.realizedResultGp);
+        assertEquals("Result = after-tax Received - proven basis", 356L, row.gain);
         assertFalse("a full result is never KNOWN_COST_ONLY", row.costOnly);
         assertEquals("Net = Result; no separate tax contribution", 356L,
             Accounting.marketFold(market.transactions()).net());
         assertEquals("the earlier counted gain plus the sale Result", 5_356L, market.net());
-        assertNoSyntheticTaxFlow(market.transaction(row.settlementId));
+        assertNoSyntheticTaxFlow(market.transaction(row.deal));
     }
 
     @Test
@@ -123,7 +123,7 @@ public class GeUnknownBasisTaxNetTest
         exempt.prices.put(CHICKEN, 66L);
         exempt.sellUnknown(0, CHICKEN, 5L, 69, 315, 315);
         Transaction exemptSettlement =
-            exempt.transaction(exempt.row(CHICKEN).settlementId);
+            exempt.transaction(exempt.row(CHICKEN).deal);
         assertEquals("the exempt booking keeps the frozen-reference flow exactly", -330L,
             flow(exemptSettlement, CHICKEN));
         assertEquals(315L, flow(exemptSettlement, COINS));
@@ -134,7 +134,7 @@ public class GeUnknownBasisTaxNetTest
         known.prices.put(RUNE, 420L);
         gain(known.engine, RUNE, 13L, 5_000L, known.now - 60_000L);
         known.sellUnknown(0, RUNE, 13L, 420, 5_460, 5_356);
-        Transaction knownSettlement = known.transaction(known.row(RUNE).settlementId);
+        Transaction knownSettlement = known.transaction(known.row(RUNE).deal);
         assertEquals("the known-basis booking keeps its consumed-basis flow exactly", -5_000L,
             flow(knownSettlement, RUNE));
         assertEquals(5_356L, flow(knownSettlement, COINS));
@@ -148,7 +148,7 @@ public class GeUnknownBasisTaxNetTest
         Market market = new Market();
         market.prices.put(VIAL, 8_536L);
         market.sellUnknown(0, VIAL, 4L, 8_536, 33_804, 33_128);
-        Transaction settlement = market.transaction(market.row(VIAL).settlementId);
+        Transaction settlement = market.transaction(market.row(VIAL).deal);
         Session session = market.engine.session();
 
         // Retention folds the older ordinary row and keeps the Market settlement's detail.
@@ -188,7 +188,7 @@ public class GeUnknownBasisTaxNetTest
         assertEquals(220L, row.taxGp);
         assertEquals(135L, row.eachGp);
         assertTrue(row.costOnly);
-        assertEquals(-220L, row.realizedResultGp);
+        assertEquals(-220L, row.gain);
         assertEquals(-220L, market.net());
         assertEquals(1, market.counted());
     }
@@ -201,7 +201,7 @@ public class GeUnknownBasisTaxNetTest
         Market market = new Market();
         market.prices.put(VIAL, 8_536L);
         market.sellUnknown(0, VIAL, 4L, 8_536, 33_804, 33_128);
-        Transaction settlement = market.transaction(market.row(VIAL).settlementId);
+        Transaction settlement = market.transaction(market.row(VIAL).deal);
 
         // The 804fa72 shape: an uncounted unknown-basis sale with the item flow at the frozen
         // reference (4 x 8,536) and the same observed Received cash.
@@ -228,28 +228,28 @@ public class GeUnknownBasisTaxNetTest
     @Test
     public void everyCorrectionReplacesTheTaxAndUndoRestoresItExactly()
     {
-        for (Correction correction : new Correction[] {
+        for (Correction fix : new Correction[] {
             Correction.REVENUE, Correction.COST,
             Correction.TRANSFER, Correction.IGNORE})
         {
             Market market = new Market();
             market.prices.put(VIAL, 8_536L);
             market.sellUnknown(0, VIAL, 4L, 8_536, 33_804, 33_128);
-            String settlementId = market.row(VIAL).settlementId;
-            Transaction settlement = market.transaction(settlementId);
-            long expectedAfter = FixtureReads.netUnder(settlement, correction);
+            String deal = market.row(VIAL).deal;
+            Transaction settlement = market.transaction(deal);
+            long expectedAfter = FixtureReads.netUnder(settlement, fix);
 
             assertEquals(-676L, market.net());
-            assertTrue(FixtureReads.correct(market.engine, settlementId, correction,
-                "test " + correction));
+            assertTrue(FixtureReads.correct(market.engine, deal, fix,
+                "test " + fix));
             assertEquals("the correction REPLACES the automatic tax (never stacks)",
                 expectedAfter, market.net());
             MarketRows.Row corrected = market.row(VIAL);
             assertNotEquals(Correction.AUTO,
-                market.engine.transactionById(corrected.settlementId).correction());
+                market.engine.transactionById(corrected.deal).fix());
             assertFalse("a corrected sale is no longer KNOWN_COST_ONLY",
                 corrected.costOnly);
-            assertEquals(expectedAfter, corrected.realizedResultGp);
+            assertEquals(expectedAfter, corrected.gain);
             assertEquals("no second tax contribution appears",
                 expectedAfter, Accounting.marketFold(market.transactions()).net());
 
@@ -257,8 +257,8 @@ public class GeUnknownBasisTaxNetTest
             assertEquals("Undo restores exactly -accepted tax", -676L, market.net());
             MarketRows.Row undone = market.row(VIAL);
             assertTrue("the automatic booked state returns", undone.costOnly);
-            assertEquals(-676L, undone.realizedResultGp);
-            assertEquals(Correction.AUTO, market.transaction(settlementId).correction());
+            assertEquals(-676L, undone.gain);
+            assertEquals(Correction.AUTO, market.transaction(deal).fix());
         }
     }
 
@@ -268,9 +268,9 @@ public class GeUnknownBasisTaxNetTest
         Market market = new Market();
         market.prices.put(VIAL, 8_536L);
         market.sellUnknown(0, VIAL, 4L, 8_536, 33_804, 33_128);
-        String settlementId = market.row(VIAL).settlementId;
+        String deal = market.row(VIAL).deal;
 
-        assertTrue(FixtureReads.correct(market.engine, settlementId, Correction.TRANSFER, "test"));
+        assertTrue(FixtureReads.correct(market.engine, deal, Correction.TRANSFER, "test"));
         assertEquals(0L, market.net());
         assertTrue(market.engine.undoEdit());
         assertEquals(-676L, market.net());
@@ -290,7 +290,7 @@ public class GeUnknownBasisTaxNetTest
         MarketRows.Row row = market.row(RUNE);
         assertEquals(0L, row.taxGp);
         assertFalse(row.costOnly);
-        assertEquals(0L, row.realizedResultGp);
+        assertEquals(0L, row.gain);
         assertEquals("expected/reference tax never affects Net", 0L, market.net());
     }
 
@@ -346,7 +346,7 @@ public class GeUnknownBasisTaxNetTest
         market.sellUnknown(0, VIAL, 4L, 8_536, 33_804, 33_128);
 
         assertEquals("both contributions are counted exactly once", legacyNet - 676L, market.net());
-        Transaction settlement = market.transaction(market.row(VIAL).settlementId);
+        Transaction settlement = market.transaction(market.row(VIAL).deal);
         assertNoSyntheticTaxFlow(settlement);
         for (Transaction transaction : market.transactions())
         {
@@ -376,7 +376,7 @@ public class GeUnknownBasisTaxNetTest
         assertEquals(380L, row.basisUsed);
         assertEquals(400L, MarketFacts.knownProceedsGp(MarketFacts.record(market.engine, row)));
         assertEquals(600L, MarketFacts.unknownLiquidationGp(MarketFacts.record(market.engine, row)));
-        assertEquals(20L, row.realizedResultGp);
+        assertEquals(20L, row.gain);
         assertFalse("partial basis is never KNOWN_COST_ONLY", row.costOnly);
         assertEquals("the known gain plus the known partial Result", 380L + 20L, market.net());
     }
@@ -390,7 +390,7 @@ public class GeUnknownBasisTaxNetTest
 
         assertEquals("no fake known coverage is created", 0L, EngineProbe.knownCoverageQty(market.engine, VIAL));
         assertEquals(0L, EngineProbe.knownCoverageBasisGp(market.engine, VIAL));
-        Transaction settlement = market.transaction(market.row(VIAL).settlementId);
+        Transaction settlement = market.transaction(market.row(VIAL).deal);
     }
 
     // ── persistence ────────────────────────────────────────────────────────────────────────────
@@ -401,7 +401,7 @@ public class GeUnknownBasisTaxNetTest
         Market market = new Market();
         market.prices.put(VIAL, 8_536L);
         market.sellUnknown(0, VIAL, 4L, 8_536, 33_804, 33_128);
-        String settlementId = market.row(VIAL).settlementId;
+        String deal = market.row(VIAL).deal;
         int transactions = market.transactions().size();
 
         Save state = market.engine.savedState();
@@ -412,12 +412,12 @@ public class GeUnknownBasisTaxNetTest
         assertEquals("no second booking after reload", transactions,
             restored.engine.session().transactions().size());
         MarketRows.Row row = restored.row(VIAL);
-        assertEquals(settlementId, row.settlementId);
+        assertEquals(deal, row.deal);
         assertTrue(row.costOnly);
-        assertEquals("Result stays unknown", -676L, row.realizedResultGp);
+        assertEquals("Result stays unknown", -676L, row.gain);
         assertEquals(-676L, restored.engine.metrics(market.now + 2_000L).net);
 
-        assertTrue(FixtureReads.correct(restored.engine, settlementId, Correction.REVENUE, "after reload"));
+        assertTrue(FixtureReads.correct(restored.engine, deal, Correction.REVENUE, "after reload"));
         assertEquals(33_128L + 33_804L, restored.engine.metrics(market.now + 4_000L).net);
         assertTrue(restored.engine.undoEdit());
         assertEquals(-676L, restored.engine.metrics(market.now + 6_000L).net);
@@ -494,7 +494,7 @@ public class GeUnknownBasisTaxNetTest
                         (int) unit, delta.getValue() * unit, source));
                 }
                 return flows;
-            }, new TransactionClassifier(), new GpManagerConfig()
+            }, new TransactionClassifier(), new Settings()
             {
                 @Override
                 public Keep receiptRetentionDays()

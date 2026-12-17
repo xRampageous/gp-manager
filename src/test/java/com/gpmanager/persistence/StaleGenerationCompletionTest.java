@@ -49,7 +49,7 @@ public class StaleGenerationCompletionTest
         }
 
         @Override
-        public boolean save(WriteIntent intent)
+        public boolean save(Write intent)
         {
             if (intent.generation == gatedGeneration)
             {
@@ -80,7 +80,7 @@ public class StaleGenerationCompletionTest
         {
             repository = new GatedRepository(root);
             writer = new PersistenceWriter(repository, executor);
-            engine = EngineTestFixtures.engine(new GpManagerConfig()
+            engine = EngineTestFixtures.engine(new Settings()
             {
                 @Override public boolean autoStartSession() { return false; }
             });

@@ -21,7 +21,7 @@ final class ChargeProbes
         long total = 0L;
         for (ChargeJournal.Receipt receipt : journal.receipts(sessionId, targetIdentity, itemId))
         {
-            total = SafeMath.sum(total, Math.max(0L, receipt.remaining));
+            total = Safe.sum(total, Math.max(0L, receipt.remaining));
         }
         return total;
     }

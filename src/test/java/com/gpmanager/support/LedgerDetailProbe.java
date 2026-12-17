@@ -36,7 +36,7 @@ public final class LedgerDetailProbe {
         }
     }
 
-    public static List<Card> cards(Semantics.Group group) {
+    public static List<Card> cards(Meaning.Group group) {
         var result = new ArrayList<Card>();
         for (var card : Ledger.receiptCards(group)) result.add(card(card));
         return result;
@@ -49,7 +49,7 @@ public final class LedgerDetailProbe {
                 card.incomplete, card.representative, resources);
     }
 
-    public static List<Resource> itemTotals(Semantics.Group group) {
+    public static List<Resource> itemTotals(Meaning.Group group) {
         var result = new ArrayList<Resource>();
         for (var total : Ledger.itemTotals(group)) result.add(resource(total));
         return result;

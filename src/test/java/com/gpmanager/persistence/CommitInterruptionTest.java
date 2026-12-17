@@ -87,7 +87,7 @@ public class CommitInterruptionTest
 
             Repository failing = failingAt(root, crashPoint);
             failing.load();
-            assertFalse(crashPoint, failing.save(new WriteIntent(IDENTITY, failing.generation, 1L, named("New", 2L), null)));
+            assertFalse(crashPoint, failing.save(new Write(IDENTITY, failing.generation, 1L, named("New", 2L), null)));
 
             // Old valid state, byte-identical primary; the next load sees exactly that.
             Repository reload = bound(root);
@@ -98,7 +98,7 @@ public class CommitInterruptionTest
 
             // Recovery finishes idempotently: the next save advances from the old lineage and
             // leaves no staged leftovers behind.
-            assertTrue(reload.save(new WriteIntent(IDENTITY, reload.generation, 1L, named("After", 2L), null)));
+            assertTrue(reload.save(new Write(IDENTITY, reload.generation, 1L, named("After", 2L), null)));
             assertEquals("After", activeName(bound(root)));
             assertFalse(reload.dataDir().joinSegment("sessions.commit.stage").exists());
             assertFalse(reload.dataDir().joinSegment("sessions.next.json").exists());
@@ -120,7 +120,7 @@ public class CommitInterruptionTest
         noAtomic.bindIdentity(IDENTITY);
         assertTrue(PersistenceProbe.save(noAtomic, named("First", 1L)));
         assertTrue(PersistenceProbe.save(noAtomic, named("Second", 2L)));
-        assertTrue(noAtomic.replaceStateDetailed(new WriteIntent(IDENTITY, noAtomic.generation, 2L, named("Reset", 3L), null)).isCommitted());
+        assertTrue(noAtomic.replaceStateDetailed(new Write(IDENTITY, noAtomic.generation, 2L, named("Reset", 3L), null)).isCommitted());
         assertEquals("Reset", activeName(bound(root)));
         try (Stream<Path> files = Files.list(FilepathTestSupport.path(noAtomic.dataDir())))
         {
@@ -150,7 +150,7 @@ public class CommitInterruptionTest
                 files.map(path -> path.getFileName().toString()).anyMatch(name -> name.startsWith("sessions.corrupt-")));
         }
         // The next save continues from the recovered lineage.
-        assertTrue(reload.save(new WriteIntent(IDENTITY, reload.generation, 2L, named("Four", 3L), null)));
+        assertTrue(reload.save(new Write(IDENTITY, reload.generation, 2L, named("Four", 3L), null)));
         assertEquals("Four", activeName(bound(root)));
         assertEquals("", bound(root).recovery);
     }

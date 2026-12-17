@@ -257,7 +257,7 @@ public class QuestReviewFallbackTest
     private Engine engine()
     {
         JsonCodec.bind(new com.google.gson.Gson());
-        var config = new GpManagerConfig()
+        var config = new Settings()
         {
             @Override public int stabilizationTicks() { return 0; }
         };

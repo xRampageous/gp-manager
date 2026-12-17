@@ -121,7 +121,7 @@ public class LivePresentationTest
         assertEquals("the three priced rows stay separate while unpriced rows wait in Ledger", 3, snapshot.recent.size());
         var ledger = Ledger.capture(engine, now + 6_000L, Ledger.Entry.current());
         assertEquals("the classification decision remains in Review", 1, ledger.review.rows.size());
-        assertTrue("the unpriced acquisition remains in Ledger", ledger.income.groups.stream().anyMatch(Semantics.Group::incomplete));
+        assertTrue("the unpriced acquisition remains in Ledger", ledger.income.groups.stream().anyMatch(Meaning.Group::incomplete));
         assertEquals(5, engine.session().transactions().size());
         long valueSum = 0L;
         for (Live.Recent row : snapshot.recent)
@@ -298,8 +298,8 @@ public class LivePresentationTest
     @Test
     public void endGoalButtonReturnsToWholeRunInFreePlay() throws Exception
     {
-        java.util.function.LongSupplier savedClock = SafeMath.clock;
-        SafeMath.clock = () -> 2L * TargetFreshStartTest.MINUTE;
+        java.util.function.LongSupplier savedClock = Safe.clock;
+        Safe.clock = () -> 2L * TargetFreshStartTest.MINUTE;
         try
         {
             Engine engine = TargetFreshStartTest.engine();
@@ -352,7 +352,7 @@ public class LivePresentationTest
         }
         finally
         {
-            SafeMath.clock = savedClock;
+            Safe.clock = savedClock;
         }
     }
 
@@ -360,8 +360,8 @@ public class LivePresentationTest
     @Test
     public void endGoalFinishesTheGrindAndKeepsItsSavedDefinition() throws Exception
     {
-        java.util.function.LongSupplier savedClock = SafeMath.clock;
-        SafeMath.clock = () -> 2L * TargetFreshStartTest.MINUTE;
+        java.util.function.LongSupplier savedClock = Safe.clock;
+        Safe.clock = () -> 2L * TargetFreshStartTest.MINUTE;
         try
         {
             Engine engine = TargetFreshStartTest.engine();
@@ -418,7 +418,7 @@ public class LivePresentationTest
         }
         finally
         {
-            SafeMath.clock = savedClock;
+            Safe.clock = savedClock;
         }
     }
 
@@ -426,8 +426,8 @@ public class LivePresentationTest
     @Test
     public void endGoalButtonIsAbsentWithoutAGoal() throws Exception
     {
-        java.util.function.LongSupplier savedClock = SafeMath.clock;
-        SafeMath.clock = () -> 2L * TargetFreshStartTest.MINUTE;
+        java.util.function.LongSupplier savedClock = Safe.clock;
+        Safe.clock = () -> 2L * TargetFreshStartTest.MINUTE;
         try
         {
             Engine engine = TargetFreshStartTest.engine();
@@ -451,7 +451,7 @@ public class LivePresentationTest
         }
         finally
         {
-            SafeMath.clock = savedClock;
+            Safe.clock = savedClock;
         }
     }
 
@@ -459,8 +459,8 @@ public class LivePresentationTest
     @Test
     public void milestoneOnlyFromTheTargetsSheetShowsWholeRunGoalWithoutAWindow() throws Exception
     {
-        java.util.function.LongSupplier savedClock = SafeMath.clock;
-        SafeMath.clock = () -> 2L * TargetFreshStartTest.MINUTE;
+        java.util.function.LongSupplier savedClock = Safe.clock;
+        Safe.clock = () -> 2L * TargetFreshStartTest.MINUTE;
         try
         {
             Engine engine = TargetFreshStartTest.engine();
@@ -504,7 +504,7 @@ public class LivePresentationTest
         }
         finally
         {
-            SafeMath.clock = savedClock;
+            Safe.clock = savedClock;
         }
     }
 
@@ -512,8 +512,8 @@ public class LivePresentationTest
     @Test
     public void endGoalClearsAMilestoneOnlyGoalAndReturnsSetGoal() throws Exception
     {
-        java.util.function.LongSupplier savedClock = SafeMath.clock;
-        SafeMath.clock = () -> 2L * TargetFreshStartTest.MINUTE;
+        java.util.function.LongSupplier savedClock = Safe.clock;
+        Safe.clock = () -> 2L * TargetFreshStartTest.MINUTE;
         try
         {
             Engine engine = TargetFreshStartTest.engine();
@@ -550,7 +550,7 @@ public class LivePresentationTest
         }
         finally
         {
-            SafeMath.clock = savedClock;
+            Safe.clock = savedClock;
         }
     }
 
@@ -558,8 +558,8 @@ public class LivePresentationTest
     @Test
     public void topTargetWinsAndEndGoalThenSurfacesTheMilestone() throws Exception
     {
-        java.util.function.LongSupplier savedClock = SafeMath.clock;
-        SafeMath.clock = () -> 2L * TargetFreshStartTest.MINUTE;
+        java.util.function.LongSupplier savedClock = Safe.clock;
+        Safe.clock = () -> 2L * TargetFreshStartTest.MINUTE;
         try
         {
             Engine engine = TargetFreshStartTest.engine();
@@ -603,7 +603,7 @@ public class LivePresentationTest
         }
         finally
         {
-            SafeMath.clock = savedClock;
+            Safe.clock = savedClock;
         }
     }
 
@@ -611,8 +611,8 @@ public class LivePresentationTest
     @Test
     public void endGoalOnAGrindFinishesItAndSurfacesTheFreePlayMilestone() throws Exception
     {
-        java.util.function.LongSupplier savedClock = SafeMath.clock;
-        SafeMath.clock = () -> 2L * TargetFreshStartTest.MINUTE;
+        java.util.function.LongSupplier savedClock = Safe.clock;
+        Safe.clock = () -> 2L * TargetFreshStartTest.MINUTE;
         try
         {
             Engine engine = TargetFreshStartTest.engine();
@@ -657,7 +657,7 @@ public class LivePresentationTest
         }
         finally
         {
-            SafeMath.clock = savedClock;
+            Safe.clock = savedClock;
         }
     }
 
@@ -1021,16 +1021,16 @@ public class LivePresentationTest
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now);
 
-        LiveContext target = new LiveContext(false, null, 0L, PvpState.NONE, "Woodcutting", false, "Goblin", false);
+        LiveContext target = new LiveContext(false, null, 0L, Risk.NONE, "Woodcutting", false, "Goblin", false);
         assertEquals("the named run, never the activity", "Vorkath",
             LivePage.identityOf(Live.capture(engine, now + 1_000L, target)));
 
         Engine free = PresentationLifecycleTest.engine();
         free.ensureSession(now);
         // Owner live 2026-10-14: free play shows the detected activity label ("Trade").
-        LiveContext trade = new LiveContext(false, null, 0L, PvpState.NONE, "Trade", false, "", false);
+        LiveContext trade = new LiveContext(false, null, 0L, Risk.NONE, "Trade", false, "", false);
         assertEquals("Trade", LivePage.identityOf(Live.capture(free, now + 1_000L, trade)));
-        LiveContext quiet = new LiveContext(false, null, 0L, PvpState.NONE, "", false, "", false);
+        LiveContext quiet = new LiveContext(false, null, 0L, Risk.NONE, "", false, "", false);
         assertEquals("", LivePage.identityOf(Live.capture(free, now + 1_000L, quiet)));
     }
 
@@ -1109,7 +1109,7 @@ public class LivePresentationTest
         Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
         onEdt(() ->
         {
-            panel.bindPvp(() -> new PvpState(true, true, true, 0L));
+            panel.bindPvp(() -> new Risk(true, true, true, 0L));
             SidebarPanelProbe.refresh(panel);
             return null;
         });
@@ -1121,7 +1121,7 @@ public class LivePresentationTest
 
         onEdt(() ->
         {
-            panel.bindPvp(() -> new PvpState(false, false, false, 0L));
+            panel.bindPvp(() -> new Risk(false, false, false, 0L));
             SidebarPanelProbe.refresh(panel);
             return null;
         });

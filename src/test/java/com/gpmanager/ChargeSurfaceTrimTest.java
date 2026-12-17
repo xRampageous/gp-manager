@@ -5,7 +5,7 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 import static com.gpmanager.Charges.Charge.*;
 import com.gpmanager.Charges.Charge;
-import static com.gpmanager.ActionSignals.rule;
+import static com.gpmanager.Signals.rule;
 import static com.gpmanager.GameData.msg;
 import static com.gpmanager.Phrases.lower;
 import static com.gpmanager.FlowFilters.firstMatch;

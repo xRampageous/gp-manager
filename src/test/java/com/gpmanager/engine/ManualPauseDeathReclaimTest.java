@@ -41,7 +41,7 @@ public class ManualPauseDeathReclaimTest
         for (int i = 0; i < 3; i++) engine.processIfDirty(FixtureReads.empty(), 1_600L + i * 600L, null);
         engine.togglePause(4_000L);
         engine.setBaseline(FixtureReads.empty());
-        assertTrue(engine.death.noteReclaimIntent(BossRetrievalCatalogue.serviceFor("Talk-to", "Torfinn"), 40));
+        assertTrue(engine.death.noteReclaimIntent(Retrieval.serviceFor("Talk-to", "Torfinn"), 40));
         engine.markDirty();
         Transaction returned = null;
         for (int i = 0; i < 3; i++)
@@ -65,7 +65,7 @@ public class ManualPauseDeathReclaimTest
         engine.markPvmDeath(20, gear.items, Map.of(), engine.events.owner);
         engine.markDirty();
         for (int i = 0; i < 3; i++) engine.processIfDirty(FixtureReads.empty(), 1_600L + i * 600L, null);
-        assertTrue(engine.death.noteReclaimIntent(BossRetrievalCatalogue.serviceFor("Talk-to", "Torfinn"), 40));
+        assertTrue(engine.death.noteReclaimIntent(Retrieval.serviceFor("Talk-to", "Torfinn"), 40));
         engine.markDirty();
         for (int i = 0; i < 3; i++) engine.processIfDirty(gear, 5_000L + i * 600L, null);
         assertEquals(0L, engine.metrics(9_000L).income);
@@ -92,9 +92,9 @@ public class ManualPauseDeathReclaimTest
         };
     }
 
-    private static GpManagerConfig config()
+    private static Settings config()
     {
-        return new GpManagerConfig()
+        return new Settings()
         {
             @Override public int stabilizationTicks() { return 2; }
             @Override public boolean keepTransferAuditRows() { return true; }

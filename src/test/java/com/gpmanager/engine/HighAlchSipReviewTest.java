@@ -14,16 +14,16 @@ public class HighAlchSipReviewTest {
             "Prayer potion(3)", 141, "Prayer potion(2)", 143, "Prayer potion(1)");
 
     static Prices service(Map<Integer, Integer> values) {
-        return ModelProbe.valuation(new GpManagerConfig() {}, id -> ReviewFixesTest.proxy(
+        return ModelProbe.valuation(new Settings() {}, id -> ReviewFixesTest.proxy(
                 ItemComposition.class, Map.of("getName", NAMES.getOrDefault(id, "Item " + id),
                         "getHaPrice", values.getOrDefault(id, 0), "isTradeable", true)), id -> 1000);
     }
 
     static List<Flow> pair(long quantity, int loss, int rest, Quote source) {
         return List.of(new Flow(2434, "Prayer potion(4)", -quantity, loss,
-                        SafeMath.multiply(-quantity, loss), source),
+                        Safe.multiply(-quantity, loss), source),
                 new Flow(139, "Prayer potion(3)", quantity, rest,
-                        SafeMath.multiply(quantity, rest), source));
+                        Safe.multiply(quantity, rest), source));
     }
 
     @Test public void unsupportedAlchPairsStayReview() {

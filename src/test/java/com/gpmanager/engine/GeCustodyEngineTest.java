@@ -345,7 +345,7 @@ public class GeCustodyEngineTest
 
         // A duplicate terminal replay and a restart must not book again.
         assertTrue(h.engine.exchange.records().isEmpty()
-            || h.engine.exchange.records().get(0).getSettledQty() == 10L);
+            || h.engine.exchange.records().get(0).getDone() == 10L);
         assertEquals(2, h.counted().size());
     }
 
@@ -417,7 +417,7 @@ public class GeCustodyEngineTest
         assertEquals("only the 30 filled units realize", 700L, h.net());
         assertEquals(0L, settlement.net());
         assertEquals("the reservation consumed exactly the filled basis", 210L,
-            h.engine.exchange.records().get(0).getConsumedTrackedBasisGp());
+            h.engine.exchange.records().get(0).getUsedBasis());
         assertEquals("the returned reservation is available again", 70L,
             EngineProbe.knownCoverageQty(h.engine, RUNE));
         assertEquals(2, h.counted().size());
@@ -441,7 +441,7 @@ public class GeCustodyEngineTest
         h.offer(0, SOLD, RUNE, 100, 100, 7, 600);
         h.settle(with(h.inventory, COINS, 100_600L));
         assertEquals("second collection settles only the new 60 units", 600L, h.net());
-        assertEquals(100L, h.engine.exchange.records().get(0).getSettledQty());
+        assertEquals(100L, h.engine.exchange.records().get(0).getDone());
         assertEquals(3, h.counted().size());
     }
 
@@ -457,14 +457,14 @@ public class GeCustodyEngineTest
 
         // An alch or shop sale lands coins while the sale waits in the GE, with no Collect click.
         h.settle(with(h.inventory, COINS, 100_050L));
-        GeOffer sale = h.engine.exchange.records().get(0);
-        assertEquals("the sale is still waiting to be collected", 0L, sale.getSettledQty());
+        Offer sale = h.engine.exchange.records().get(0);
+        assertEquals("the sale is still waiting to be collected", 0L, sale.getDone());
         h.settle(with(h.inventory, COINS, 101_550L));
-        assertEquals("a bigger alch never claims it either", 0L, sale.getSettledQty());
+        assertEquals("a bigger alch never claims it either", 0L, sale.getDone());
 
         h.engine.noteGeCollect(h.now);
         h.settle(with(h.inventory, COINS, 101_620L));
-        assertEquals("the real collect settles it", 10L, sale.getSettledQty());
+        assertEquals("the real collect settles it", 10L, sale.getDone());
     }
 
     @Test
@@ -496,7 +496,7 @@ public class GeCustodyEngineTest
         h.offer(0, CANCELLED_SELL, RUNE, 10, 0, 7, 0);
         h.settle(with(h.inventory, RUNE, 10L));
 
-        GeOffer record = h.engine.exchange.records().get(0);
+        Offer record = h.engine.exchange.records().get(0);
         assertEquals("custody basis is not repriced by a later quote", 6L, record.getBasisUnitPrice());
         assertEquals(0L, h.net());
         assertEquals(0L, record.heldQty());
@@ -654,12 +654,12 @@ public class GeCustodyEngineTest
         h.offer(1, SELLING, RUNE, 200, 0, 7, 0);
         h.settle(with(h.inventory, RUNE, 0L));
 
-        List<GeOffer> records = h.engine.exchange.records();
+        List<Offer> records = h.engine.exchange.records();
         assertEquals(2, records.size());
         long captured = 0L;
-        for (GeOffer record : records)
+        for (Offer record : records)
         {
-            captured += record.getCapturedQty();
+            captured += record.getCaptured();
         }
         assertEquals("the whole 300 is partitioned by exact evidence", 300L, captured);
         assertEquals(0L, h.net());
@@ -678,7 +678,7 @@ public class GeCustodyEngineTest
 
         assertNotNull(cast);
         assertEquals(Kind.CONSUMPTION, cast.type());
-        assertEquals("Cast", Semantics.verbOf(cast));
+        assertEquals("Cast", Meaning.verbOf(cast));
         assertEquals(-6L, h.net());
     }
 
@@ -705,7 +705,7 @@ public class GeCustodyEngineTest
         assertEquals("7 each pays no tax and its prior value is unknown: Net-neutral", 0L, h.net());
         assertEquals("nothing is handed to Review", 0, h.reviews().size());
         assertTrue("the sale is settled and closed", h.engine.exchange.records().stream()
-            .allMatch(record -> record.getStage() == GeOffer.Stage.CLOSED && record.reserved() == 0L));
+            .allMatch(record -> record.getStage() == Offer.Stage.CLOSED && record.reserved() == 0L));
     }
 
     @Test
@@ -731,7 +731,7 @@ public class GeCustodyEngineTest
         assertEquals("coins never seen: they went to the bank and the sale settles from its offer",
             0, h.reviews().size());
         assertEquals("the waiting sale settled; the new offer stays open", 1, h.engine.exchange.records().stream()
-            .filter(record -> record.getStage() != GeOffer.Stage.CLOSED).count());
+            .filter(record -> record.getStage() != Offer.Stage.CLOSED).count());
     }
 
     // ---- derived projection ---------------------------------------------------------------
@@ -752,12 +752,12 @@ public class GeCustodyEngineTest
         assertEquals(1, pending.size());
         assertEquals(MarketRows.Lifecycle.EXECUTED_UNSETTLED,
             pending.get(0).lifecycle);
-        assertEquals("pending edge is never realized", 0L, pending.get(0).realizedResultGp);
+        assertEquals("pending edge is never realized", 0L, pending.get(0).gain);
 
         h.settle(with(h.inventory, COINS, 100_070L));
         List<MarketRows.Row> realized = h.engine.marketRows();
         assertEquals(MarketRows.Lifecycle.REALIZED, realized.get(0).lifecycle);
-        assertEquals("the realized known-basis result", 10L, realized.get(0).realizedResultGp);
+        assertEquals("the realized known-basis result", 10L, realized.get(0).gain);
     }
 
     // ---- identity windows -----------------------------------------------------------------
@@ -797,11 +797,11 @@ public class GeCustodyEngineTest
         assertEquals("exact long arithmetic, never a rounded average",
             2_000_000_000L - basis, settlement.net());
         assertEquals("end to end the received cash is the realization", 2_000_000_000L, h.net());
-        GeOffer record = h.engine.exchange.records().get(0);
-        assertEquals(2_000_000_000L, record.getSpentGp());
+        Offer record = h.engine.exchange.records().get(0);
+        assertEquals(2_000_000_000L, record.getSpent());
         assertEquals(basis, record.basisFor(quantity));
         assertEquals("the whole known basis was consumed exactly", basis,
-            record.getConsumedTrackedBasisGp());
+            record.getUsedBasis());
     }
 
     @Test
@@ -1009,19 +1009,19 @@ public class GeCustodyEngineTest
         Transaction settlement = h.settle(with(h.inventory, COINS, 100_070L));
 
         MarketRows.Row before = h.engine.marketRows().get(0);
-        assertEquals(10L, before.realizedResultGp);
+        assertEquals(10L, before.gain);
         assertTrue(before.resultKnown);
 
         FixtureReads.correct(h.engine, settlement.id(),
             Correction.IGNORE, "audit test");
         MarketRows.Row after = h.engine.marketRows().get(0);
-        assertEquals("the projection consumes effective corrected truth", 0L, after.realizedResultGp);
+        assertEquals("the projection consumes effective corrected truth", 0L, after.gain);
         assertEquals("the counted gain remains", 60L, h.net());
     }
 
     private static Engine engine(int[] quote)
     {
-        GpManagerConfig config = new GpManagerConfig()
+        Settings config = new Settings()
         {
             @Override public int stabilizationTicks() { return 0; }
             @Override public boolean keepTransferAuditRows() { return true; }
@@ -1053,11 +1053,11 @@ public class GeCustodyEngineTest
             assertEquals("a partial buy returns its own price improvement",0,h.reviews().size());
             assertEquals(0,h.net());
             var record=h.engine.exchange.records().get(0);
-            assertEquals(5928,record.refundedGp);assertEquals(156,record.settledQty);
+            assertEquals(5928,record.refunded);assertEquals(156,record.done);
             h.offer(3,CANCELLED_BUY,LOGS,200,156,1054,158496);
             h.offer(3,EMPTY,0,0,0,0,0);h.engine.noteGeCollect(h.now);h.engine.markContext(Context.MARKET,10,GameData.msg("geCollect"));
             h.settle(with(h.inventory,COINS,h.inventory.getOrDefault(COINS,0L)+46376));
-            assertEquals(0,h.reviews().size());assertEquals(0,h.net());assertEquals(52304,record.refundedGp);
+            assertEquals(0,h.reviews().size());assertEquals(0,h.net());assertEquals(52304,record.refunded);
             assertEquals(158496,EngineProbe.knownCoverageBasisGp(h.engine,LOGS));
         }
     }
@@ -1073,7 +1073,7 @@ public class GeCustodyEngineTest
         h.offer(3,BUYING,LOGS,200,0,1054,0);h.settle(with(h.inventory,COINS,789200L));
         h.offer(3,BUYING,LOGS,200,156,1054,158496);
         h.engine.noteGeCollect(h.now);h.engine.markContext(Context.MARKET,10,GameData.msg("geCollect"));h.settle(with(h.inventory,LOGS,156L,COINS,841504L));
-        assertEquals(5928,h.engine.exchange.records().get(0).refundedGp);
+        assertEquals(5928,h.engine.exchange.records().get(0).refunded);
         assertEquals("the unfilled reserve is not released",1,h.reviews().size());
     }
 
@@ -1092,7 +1092,7 @@ public class GeCustodyEngineTest
         Harness h=new Harness(48);h.inventory=with(h.inventory,COINS,0L);h.engine.setBaseline(new Snapshot(h.inventory));
         h.offer(0,BUYING,LOGS,1,0,47,0);h.offer(0,BOUGHT,LOGS,1,1,47,41);
         h.settle(with(h.inventory,COINS,6L));
-        assertEquals(0,h.reviews().size());assertEquals(6,h.engine.exchange.records().get(0).refundedGp);
+        assertEquals(0,h.reviews().size());assertEquals(6,h.engine.exchange.records().get(0).refunded);
         assertEquals(0L,h.net());
     }
     @Test public void bankPaidFinishedBuyCanReturnChangeWithItsItemsBeforeSlotClear() {
@@ -1122,7 +1122,7 @@ public class GeCustodyEngineTest
     @Test public void anActivePartialBuyDoesNotOwnAnUnrelatedCoinPickup() {
         Harness h=new Harness(1016);h.offer(3,BUYING,LOGS,200,0,1054,0);
         h.offer(3,BUYING,LOGS,200,156,1054,158496);
-        h.settle(with(h.inventory,COINS,105928L));assertEquals(0,h.engine.exchange.records().get(0).refundedGp);
+        h.settle(with(h.inventory,COINS,105928L));assertEquals(0,h.engine.exchange.records().get(0).refunded);
         assertEquals(5928,h.net());
     }
 

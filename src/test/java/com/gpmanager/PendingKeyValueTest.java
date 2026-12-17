@@ -29,7 +29,7 @@ public class PendingKeyValueTest
     private static final long FANG_PRICE = 400_000L;
     private static final long RING_PRICE = 15_000L;
 
-    private static final GpManagerConfig CONFIG = new GpManagerConfig()
+    private static final Settings CONFIG = new Settings()
     {
         @Override
         public int stabilizationTicks()

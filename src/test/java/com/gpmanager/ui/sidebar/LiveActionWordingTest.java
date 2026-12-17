@@ -42,14 +42,14 @@ public class LiveActionWordingTest
         Ledger.Entry deepLink = LivePage.entryFor(exactRow);
         assertEquals("deep link has no hidden action-name search", "", deepLink.search);
         assertEquals("an exact Cast links to Costs/Supplies",
-            Ledger.CostView.SUPPLIES, exactRow.cost);
+            Ledger.Cost.SUPPLIES, exactRow.cost);
         Ledger linked = Ledger.capture(engine, now + 10L, deepLink);
         assertNotNull("the stable receipt opens its semantic group", linked.detail);
         assertTrue(linked.detail.group.containsContribution(exactRow.id));
 
         Ledger searched = Ledger.capture(engine, now + 10L,
             new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null,
-                Ledger.CostView.SUPPLIES, "Ice Burst", null, null, null, null));
+                Ledger.Cost.SUPPLIES, "Ice Burst", null, null, null, null));
         assertEquals("exact action text search keeps the whole group", 1, searched.cost.groups.size());
         assertEquals("Ice Burst", searched.cost.groups.get(0).name);
     }
@@ -114,10 +114,10 @@ public class LiveActionWordingTest
             blowpipeRows.size());
         Live.Recent darts = blowpipeRows.stream().filter(row -> "Dragon dart".equals(row.name))
             .findFirst().orElseThrow(AssertionError::new);
-        assertEquals(Ledger.CostView.SUPPLIES, darts.cost);
+        assertEquals(Ledger.Cost.SUPPLIES, darts.cost);
         Live.Recent scales = blowpipeRows.stream().filter(row -> "Zulrah's scales".equals(row.name))
             .findFirst().orElseThrow(AssertionError::new);
-        assertEquals(Ledger.CostView.CHARGES, scales.cost);
+        assertEquals(Ledger.Cost.CHARGES, scales.cost);
 
         Transaction trident = action(10L, Verb.CAST,
             rune("Death rune", 560, -1L, -100L), rune("Chaos rune", 562, -1L, -50L),
@@ -126,7 +126,7 @@ public class LiveActionWordingTest
         List<Live.Recent> tridentRows = recents(trident);
         assertFalse("charge use is listed now (owner 1.3.4)", tridentRows.isEmpty());
         assertTrue("every trident row is a Ledger charge row",
-            tridentRows.stream().allMatch(row -> row.cost == Ledger.CostView.CHARGES));
+            tridentRows.stream().allMatch(row -> row.cost == Ledger.Cost.CHARGES));
     }
 
     private static List<Live.Recent> recents(Transaction transaction)

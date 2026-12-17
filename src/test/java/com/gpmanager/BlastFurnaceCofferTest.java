@@ -41,7 +41,7 @@ public class BlastFurnaceCofferTest
     private final class Rig
     {
         final Engine engine = new Engine(d -> Collections.emptyList(), new TransactionClassifier(),
-            new GpManagerConfig() {});
+            new Settings() {});
         final Gate plugin = new Gate();
         int tick = 100;
         int balance = 100_000;
@@ -53,7 +53,7 @@ public class BlastFurnaceCofferTest
                 (proxy, method, args) -> "getTickCount".equals(method.getName()) ? tick : null);
             set(plugin, "engine", engine);
             set(plugin, "client", client);
-            set(plugin, "config", new GpManagerConfig() {});
+            set(plugin, "config", new Settings() {});
             engine.ensureSession(1_000L);
             read(balance);
         }

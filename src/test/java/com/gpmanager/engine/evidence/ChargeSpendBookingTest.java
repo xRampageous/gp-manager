@@ -14,7 +14,7 @@ import static org.junit.Assert.assertTrue;
 public class ChargeSpendBookingTest
 {
     private static Delta observe(
-        MeasuredChargeReadTracker tracker,
+        ChargeReads tracker,
         Charges read)
     {
         return tracker.observe(read, "single-target", System.currentTimeMillis());
@@ -23,7 +23,7 @@ public class ChargeSpendBookingTest
     @Test
     public void booksOnlyCompleteExactBlowpipeMeasurement()
     {
-        MeasuredChargeReadTracker tracker = new MeasuredChargeReadTracker();
+        ChargeReads tracker = new ChargeReads();
         assertEquals(Delta.Check.SEED, observe(tracker, blowpipe(100, 1_000)).result);
         Delta delta = observe(tracker, blowpipe(96, 997));
 
@@ -39,7 +39,7 @@ public class ChargeSpendBookingTest
     @Test
     public void missingExtraOrMismatchedPriceFailsClosedAsWholeRead()
     {
-        MeasuredChargeReadTracker tracker = new MeasuredChargeReadTracker();
+        ChargeReads tracker = new ChargeReads();
         observe(tracker, blowpipe(100, 1_000));
         Delta delta = observe(tracker, blowpipe(96, 997));
 
@@ -63,7 +63,7 @@ public class ChargeSpendBookingTest
     @Test
     public void aggregateCostOverflowFailsClosedAtBookingBoundary()
     {
-        MeasuredChargeReadTracker tracker = new MeasuredChargeReadTracker();
+        ChargeReads tracker = new ChargeReads();
         observe(tracker, Charges.parse(
             "Darts: Adamant dart x 4,000,000,000,000,000,000. "
                 + "Scales: 4,000,000,000,000,000,000 (1.0%)."));
@@ -82,7 +82,7 @@ public class ChargeSpendBookingTest
     @Test
     public void tridentRecipeComesFromMeasuredChargeDifferenceAndCoinsUseFaceValue()
     {
-        MeasuredChargeReadTracker tracker = new MeasuredChargeReadTracker();
+        ChargeReads tracker = new ChargeReads();
         observe(tracker, Charges.parse("Your Trident of the seas has 10 charges."));
         Delta delta = observe(tracker,
             Charges.parse("Your Trident of the seas has 8 charges."));
@@ -100,9 +100,9 @@ public class ChargeSpendBookingTest
     public void engineAddsMeasuredChargeSpendAsCountedLedgerConsumption()
     {
         Engine engine = new Engine(
-            deltas -> Collections.emptyList(), new TransactionClassifier(), new GpManagerConfig() {});
+            deltas -> Collections.emptyList(), new TransactionClassifier(), new Settings() {});
         engine.ensureSession(1_000L);
-        MeasuredChargeReadTracker tracker = new MeasuredChargeReadTracker();
+        ChargeReads tracker = new ChargeReads();
         observe(tracker, blowpipe(100, 1_000));
         Delta delta = observe(tracker, blowpipe(96, 997));
 
@@ -176,7 +176,7 @@ public class ChargeSpendBookingTest
 
     private static Delta tridentDelta()
     {
-        MeasuredChargeReadTracker tracker = new MeasuredChargeReadTracker();
+        ChargeReads tracker = new ChargeReads();
         observe(tracker, Charges.parse("Your Trident of the seas has 10 charges."));
         return observe(tracker,
             Charges.parse("Your Trident of the seas has 8 charges."));

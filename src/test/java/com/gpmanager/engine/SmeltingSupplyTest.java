@@ -40,8 +40,8 @@ public class SmeltingSupplyTest
     public void takingOffWornEquipmentStartsNoProductionRun()
     {
         // "Remove" is the worn-equipment option; removing furniture returns nothing to book.
-        assertEquals("", ActionSignals.transformSkill("Remove"));
-        assertEquals("Construction", ActionSignals.transformSkill("Build"));
+        assertEquals("", Signals.transformSkill("Remove"));
+        assertEquals("Construction", Signals.transformSkill("Build"));
     }
 
     @Test
@@ -76,7 +76,7 @@ public class SmeltingSupplyTest
 
     private static Engine engine()
     {
-        GpManagerConfig config = new GpManagerConfig()
+        Settings config = new Settings()
         {
             @Override
             public int stabilizationTicks()

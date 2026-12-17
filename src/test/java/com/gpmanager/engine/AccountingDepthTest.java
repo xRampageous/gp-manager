@@ -49,19 +49,19 @@ public class AccountingDepthTest
     @Test
     public void rewardChestsAndNeutralStorageAndCrates()
     {
-        assertTrue(RewardChestCatalogue.isRewardChest("Barrows chest"));
+        assertTrue(Rewards.isRewardChest("Barrows chest"));
         for (Chests.Entry chest : FixtureReads.entries())
         {
-            assertTrue(chest.getChestName(), RewardChestCatalogue.isRewardChest(chest.getChestName()));
+            assertTrue(chest.getChestName(), Rewards.isRewardChest(chest.getChestName()));
         }
-        assertTrue(RewardChestCatalogue.isRewardChest("Corrupted Gauntlet"));
-        assertTrue(RewardChestCatalogue.isRewardChest("Tempoross"));
-        assertTrue(RewardChestCatalogue.isRewardChest("Wintertodt"));
-        assertTrue(RewardChestCatalogue.isRewardChest("Doom of Mokhaiotl"));
+        assertTrue(Rewards.isRewardChest("Corrupted Gauntlet"));
+        assertTrue(Rewards.isRewardChest("Tempoross"));
+        assertTrue(Rewards.isRewardChest("Wintertodt"));
+        assertTrue(Rewards.isRewardChest("Doom of Mokhaiotl"));
         // GOTR rewards arrive as received loot (no held window): they ride the tray as loot, not
         // the claim path (owner 2026-10-13).
-        assertFalse(RewardChestCatalogue.isRewardChest("Guardians of the Rift"));
-        assertFalse(RewardChestCatalogue.isRewardChest("Goblin"));
+        assertFalse(Rewards.isRewardChest("Guardians of the Rift"));
+        assertFalse(Rewards.isRewardChest("Goblin"));
 
         assertEquals(GameData.msg("seed-vault"), Neutral.storage("Seed vault"));
         assertEquals(GameData.msg("toolLeprechaun"), Neutral.storage("Tool Leprechaun"));
@@ -70,9 +70,9 @@ public class AccountingDepthTest
         assertEquals(GameData.msg("deposit-pool"),
             Neutral.storage("Deposit-runes Deposit Pool"));
 
-        assertTrue(RewardChestCatalogue.isRewardChest("Bird house"));
-        assertTrue(RewardChestCatalogue.isRewardChest("Herbiboar"));
-        assertTrue(RewardChestCatalogue.isRewardChest("Giants' Foundry"));
+        assertTrue(Rewards.isRewardChest("Bird house"));
+        assertTrue(Rewards.isRewardChest("Herbiboar"));
+        assertTrue(Rewards.isRewardChest("Giants' Foundry"));
     }
 
     @Test
@@ -126,7 +126,7 @@ public class AccountingDepthTest
     @Test
     public void clueCostPairingAttachesDig()
     {
-        ClueCostPairing pairing = new ClueCostPairing();
+        Clues pairing = new Clues();
         pairing.beginClue("clue-1", "Hard clue");
         assertTrue(pairing.isClueCost("Dig"));
         assertFalse(pairing.isClueCost("Eat shark"));

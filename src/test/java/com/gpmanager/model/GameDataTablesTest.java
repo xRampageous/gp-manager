@@ -282,7 +282,7 @@ public class GameDataTablesTest
         "vanstrom_klause|Sins of the Father (Vanstrom Klause)|Veliaf Hurtz|50000||false",
         "song_of_the_elves|Song of the Elves|Rebel Scout|80000||false",
         "jormungand|The Fremennik Exiles (The Jormungand)|Brundt the Chieftain|50000||false",
-        "retrieval_chest|Raid / boss retrieval chest|Chest|" + BossRetrievalCatalogue.VARIABLE_FEE
+        "retrieval_chest|Raid / boss retrieval chest|Chest|" + Retrieval.VARIABLE_FEE
             + "|Nex and Theatre of Blood 100,000; Tombs of Amascut up to 500,000 by raid level|true",
         "gravestone|Gravestone|Gravestone|-2"
             + "|Tiered per item, 500,000 cap; paid from Death's Coffer or bank when carried coins are absent|true",
@@ -360,13 +360,13 @@ public class GameDataTablesTest
         for (String row : RETRIEVAL_SERVICES)
         {
             String[] f = row.split("\\|", -1);
-            BossRetrievalCatalogue.Service service = BossRetrievalCatalogue.serviceFor("Claim", f[2]);
+            Retrieval.Service service = Retrieval.serviceFor("Claim", f[2]);
             assertNotNull(f[2], service);
             assertEquals(row, service.key + "|" + service.activity + "|" + service.interactable + "|"
                 + service.fee + "|" + service.note + "|" + service.ambiguous);
         }
-        assertTrue(BossRetrievalCatalogue.serviceFor("Claim", "Gravestone of Zezima") != null);
-        assertEquals(null, BossRetrievalCatalogue.serviceFor("Claim", "Banker"));
+        assertTrue(Retrieval.serviceFor("Claim", "Gravestone of Zezima") != null);
+        assertEquals(null, Retrieval.serviceFor("Claim", "Banker"));
     }
 
     @Test
@@ -374,10 +374,10 @@ public class GameDataTablesTest
     {
         for (String name : REWARD_SOURCES)
         {
-            assertTrue(name, RewardChestCatalogue.isRewardChest("The " + name.toUpperCase() + " pool"));
+            assertTrue(name, Rewards.isRewardChest("The " + name.toUpperCase() + " pool"));
         }
-        assertFalse(RewardChestCatalogue.isRewardChest("Goblin"));
-        assertFalse(RewardChestCatalogue.isRewardChest("Abyssal demon"));
+        assertFalse(Rewards.isRewardChest("Goblin"));
+        assertFalse(Rewards.isRewardChest("Abyssal demon"));
     }
 
     @Test
@@ -497,15 +497,15 @@ public class GameDataTablesTest
             "player-trade", "review-note", "raid-name", "gp-suffix", "cannon", "sawmill", "object-option", "take-out",
             "ava-cape", "blowpipe-check", "sailors-check", "pickaxe-store", "take-or-buy", "clue-activity",
             "net-to-hold", "net-take-all", "coffer-sacrifice", "special-world", "spell-reserved"),
-            ActionSignals.RULES.keySet());
+            Signals.RULES.keySet());
         Set<net.runelite.api.MenuAction> expected = Set.of(net.runelite.api.MenuAction.WIDGET_TARGET,
             net.runelite.api.MenuAction.WIDGET_TARGET_ON_NPC, net.runelite.api.MenuAction.WIDGET_TARGET_ON_PLAYER,
             net.runelite.api.MenuAction.WIDGET_TARGET_ON_WIDGET, net.runelite.api.MenuAction.WIDGET_TARGET_ON_GROUND_ITEM,
             net.runelite.api.MenuAction.WIDGET_TARGET_ON_GAME_OBJECT);
-        assertEquals(expected.size(), ActionSignals.RULES.get("widget").length);
+        assertEquals(expected.size(), Signals.RULES.get("widget").length);
         for (net.runelite.api.MenuAction action : net.runelite.api.MenuAction.values())
-            assertEquals(action.name(), expected.contains(action), ActionSignals.isWidgetAction(action));
-        assertFalse(ActionSignals.isWidgetAction(null));
+            assertEquals(action.name(), expected.contains(action), Signals.isWidgetAction(action));
+        assertFalse(Signals.isWidgetAction(null));
     }
 
     @Test public void movedWorldFlagsKeepTheirExactClassificationAndNullOrdering() {
@@ -515,7 +515,7 @@ public class GameDataTablesTest
             net.runelite.api.WorldType.BETA_WORLD, net.runelite.api.WorldType.TOURNAMENT_WORLD,
             net.runelite.api.WorldType.NOSAVE_MODE);
         for(var type:net.runelite.api.WorldType.values())
-            assertEquals(type.name(),special.contains(type),ActionSignals.rule("special-world",type.name()));
+            assertEquals(type.name(),special.contains(type),Signals.rule("special-world",type.name()));
         assertEquals(Prices.Economy.UNKNOWN,Prices.economyFor(null));
         assertEquals(Prices.Economy.UNKNOWN,Prices.economyFor(java.util.Arrays.asList(null,net.runelite.api.WorldType.DEADMAN)));
         assertEquals(Prices.Economy.UNSUPPORTED_SPECIAL,Prices.economyFor(java.util.Arrays.asList(net.runelite.api.WorldType.DEADMAN,null)));
@@ -565,10 +565,10 @@ public class GameDataTablesTest
             String key = row[0].replace("!", "");
             for (int i = 1; i < row.length; i++)
             {
-                assertEquals(key + " " + row[i], match, ActionSignals.rule(key, row[i]));
+                assertEquals(key + " " + row[i], match, Signals.rule(key, row[i]));
             }
         }
-        assertFalse(ActionSignals.rule("custody", null));
+        assertFalse(Signals.rule("custody", null));
     }
 
     /** d25 uses names, not item ids; each row is a consumed verb or item predicate. */
@@ -624,10 +624,10 @@ public class GameDataTablesTest
     }
 
     @Test public void rewardFragmentsKeepEveryUsedKeyAndCompiledWitness() {
-        assertEquals(new java.util.LinkedHashSet<>(REWARD_SOURCES), RewardChestCatalogue.RULES.keySet());
+        assertEquals(new java.util.LinkedHashSet<>(REWARD_SOURCES), Rewards.RULES.keySet());
         for (String[] row : GameData.rows("reward_chests")) {
             assertEquals(2, row.length); assertEquals(row[0], row[1]);
-            assertTrue(Phrases.has(row[0], RewardChestCatalogue.RULES.get(row[0])));
+            assertTrue(Phrases.has(row[0], Rewards.RULES.get(row[0])));
         }
     }
 
@@ -690,8 +690,8 @@ public class GameDataTablesTest
         List<String[]> keys=GameData.rows("loot_key_slots"); assertEquals(5,keys.size());
         for (int i=0;i<keys.size();i++) {
             String[] row=keys.get(i);
-            assertEquals(ItemID.class.getField(row[2]).getInt(null),KeyClaims.KEY_ITEM_IDS[i]);
-            assertEquals(net.runelite.api.gameval.InventoryID.class.getField(row[3]).getInt(null),KeyClaims.KEY_CONTAINER_IDS[i]);
+            assertEquals(ItemID.class.getField(row[2]).getInt(null),Claims.KEY_ITEM_IDS[i]);
+            assertEquals(net.runelite.api.gameval.InventoryID.class.getField(row[3]).getInt(null),Claims.KEY_CONTAINER_IDS[i]);
         }
     }
 

@@ -193,7 +193,7 @@ public class ChargeEstimateTriggerTest
     {
         // Owner live 2026-10-13: the carry used to be wiped at every logout/hop, so a scythe
         // vial never booked for players whose 100 hits spanned logins.
-        GpManagerConfig config = new GpManagerConfig() { };
+        Settings config = new Settings() { };
         Engine engine = new Engine(deltas -> new ArrayList<Flow>(), new TransactionClassifier(), config);
         ChargeIntake intake = new ChargeIntake(null, null, config, engine, null);
         String key = Charges.Charge.SCYTHE.name() + ":" + ItemID.VIAL_BLOOD;

@@ -5,8 +5,8 @@ import static org.junit.Assert.*;
 public class DelayedPriceRetryTest {
  static final long START=1700000000000L;
  java.util.function.LongSupplier old;
- @Before public void setup(){old=SafeMath.clock;SafeMath.clock=()->START;JsonCodec.bind(new com.google.gson.Gson());}
- @After public void restore(){SafeMath.clock=old;}
+ @Before public void setup(){old=Safe.clock;Safe.clock=()->START;JsonCodec.bind(new com.google.gson.Gson());}
+ @After public void restore(){Safe.clock=old;}
  void freshQueue(DelayedPriceFixture h,Transaction row){h.engine.doseRetries.clear();h.engine.queueDose(h.engine.session(),row);}
  void tick(DelayedPriceFixture h,long at){h.engine.processIfDirty(new Snapshot(Map.of(139,1L)),at,null);}
  String json(Object value){return new com.google.gson.Gson().toJson(value);}
@@ -71,7 +71,7 @@ public class DelayedPriceRetryTest {
  }
  @Test public void exhaustedReviewsWaitForTheNextProfileLoad(){
   var h=new DelayedPriceFixture();var row=h.sip();freshQueue(h,row);while(!h.engine.doseRetries.isEmpty())h.engine.retryDose(Math.max(START,h.engine.doseRetries.peek().at));
-  h.ready();SafeMath.clock=()->START+2000000;h.engine.recheck();assertTrue(ReviewRules.needsReview(row));
+  h.ready();Safe.clock=()->START+2000000;h.engine.recheck();assertTrue(ReviewRules.needsReview(row));
   h.engine.restore(Copy.copy(h.engine.savedState()),START+2000000);h.engine.retryDose(START+2000000);assertFalse(ReviewRules.needsReview(h.engine.session().transactions.get(0)));assertEquals(-1000,h.engine.metrics(START+2000000).net);
  }
  @Test public void normalizerIsTheSinglePairAuthority(){

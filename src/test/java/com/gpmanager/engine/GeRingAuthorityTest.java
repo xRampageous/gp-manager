@@ -289,7 +289,7 @@ public class GeRingAuthorityTest
 
     private static Engine engine(int[] quote)
     {
-        GpManagerConfig config = new GpManagerConfig()
+        Settings config = new Settings()
         {
             @Override public int stabilizationTicks() { return 0; }
             @Override public boolean keepTransferAuditRows() { return true; }

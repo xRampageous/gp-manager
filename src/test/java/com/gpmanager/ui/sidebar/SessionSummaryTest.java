@@ -13,8 +13,8 @@ import static org.junit.Assert.*;
 public class SessionSummaryTest
 {
     LongSupplier clock;
-    @Before public void setUp() { clock = SafeMath.clock; JsonCodec.bind(new Gson()); }
-    @After public void tearDown() { SafeMath.clock = clock; }
+    @Before public void setUp() { clock = Safe.clock; JsonCodec.bind(new Gson()); }
+    @After public void tearDown() { Safe.clock = clock; }
 
     @Test public void supplyTooltipShowsTheUncappedShareOfBookedGains()
     {

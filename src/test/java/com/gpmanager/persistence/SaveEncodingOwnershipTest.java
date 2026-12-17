@@ -84,7 +84,7 @@ public class SaveEncodingOwnershipTest {
             if(!entered.await(3,TimeUnit.SECONDS))throw new AssertionError("worker did not enter serializer");
             engine.session().rename("Second snapshot");
             java.util.concurrent.ExecutorService captures=java.util.concurrent.Executors.newSingleThreadExecutor();
-            WriteIntent second;
+            Write second;
             try { second=captures.submit(()->disk.currentIntent()).get(2,TimeUnit.SECONDS); }
             finally { captures.shutdownNow(); }
             writer.submit(second);

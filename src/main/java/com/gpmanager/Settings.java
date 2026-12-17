@@ -4,8 +4,8 @@ import lombok.AllArgsConstructor;
 
 import net.runelite.client.config.*;
 
-@ConfigGroup(GpManagerConfig.GROUP)
-public interface GpManagerConfig extends Config {
+@ConfigGroup(Settings.GROUP)
+public interface Settings extends Config {
     String GROUP = "gpmanager";
 
     // Sections in SIDEBAR_SPEC.md §6b order; defaults are the product. Internal timing/limit knobs

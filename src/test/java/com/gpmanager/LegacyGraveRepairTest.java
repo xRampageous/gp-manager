@@ -37,7 +37,7 @@ public class LegacyGraveRepairTest
 
         assertEquals("a later grave cannot erase earlier NPC loot", VALUE,
                 session.metrics(T0 + MINUTE).net);
-        assertEquals(Correction.AUTO, loot.correction());
+        assertEquals(Correction.AUTO, loot.fix());
         assertEquals("no automatic correction was invented", 0, session.correctionHistory.size());
     }
 
@@ -55,7 +55,7 @@ public class LegacyGraveRepairTest
 
         assertEquals("a new confirmed NPC drop is not a grave recovery", VALUE,
                 session.metrics(T0 + 31L * MINUTE).net);
-        assertEquals(Correction.AUTO, loot.correction());
+        assertEquals(Correction.AUTO, loot.fix());
     }
 
     @Test
@@ -74,13 +74,13 @@ public class LegacyGraveRepairTest
         engine.recheck();
 
         assertEquals(0, session.metrics(T0 + MINUTE).net);
-        assertEquals(Correction.AUTO, loot.correction());
+        assertEquals(Correction.AUTO, loot.fix());
 
         engine.restoreProfile("grave-reload", engine.savedState(), T0 + 2L * MINUTE);
         assertEquals("reload keeps the same booked offset", 0, engine.metrics(T0 + 3L * MINUTE).net);
         engine.recheck();
         assertEquals(0, engine.metrics(T0 + 4L * MINUTE).net);
-        assertEquals(Correction.AUTO, engine.session().lookup(loot.id()).correction());
+        assertEquals(Correction.AUTO, engine.session().lookup(loot.id()).fix());
     }
 
     @Test
@@ -103,9 +103,9 @@ public class LegacyGraveRepairTest
         engine.recheck();
 
         assertEquals(1_000_612L, session.metrics(T0 + MINUTE).net);
-        assertEquals(Correction.AUTO, raid.correction());
-        assertEquals(Correction.AUTO, pk.correction());
-        assertEquals(Correction.AUTO, chest.correction());
+        assertEquals(Correction.AUTO, raid.fix());
+        assertEquals(Correction.AUTO, pk.fix());
+        assertEquals(Correction.AUTO, chest.fix());
     }
 
     @Test
@@ -152,13 +152,13 @@ public class LegacyGraveRepairTest
 
         assertEquals("item overlap alone cannot prove a recovery", VALUE,
                 session.metrics(T0 + MINUTE).net);
-        assertEquals(Correction.AUTO, ambiguous.correction());
+        assertEquals(Correction.AUTO, ambiguous.fix());
 
         assertTrue(FixtureReads.correct(session, ambiguous.id(), Correction.IGNORE, "not income"));
         assertEquals(0, session.metrics(T0 + MINUTE).net);
         engine.recheck();
         assertEquals("an explicit decision is never re-derived", 0, session.metrics(T0 + MINUTE).net);
-        assertEquals(Correction.IGNORE, ambiguous.correction());
+        assertEquals(Correction.IGNORE, ambiguous.fix());
         assertEquals(1, session.correctionHistory.size());
     }
 
@@ -174,8 +174,8 @@ public class LegacyGraveRepairTest
 
         engine.recheck();
 
-        assertEquals("an old IGNORE is never bulk-reversed", Correction.IGNORE, legacyIgnored.correction());
-        assertEquals(Correction.AUTO, loot.correction());
+        assertEquals("an old IGNORE is never bulk-reversed", Correction.IGNORE, legacyIgnored.fix());
+        assertEquals(Correction.AUTO, loot.fix());
         assertEquals("the captured quote is kept, not repriced", 12L, loot.flows().get(0).unitPrice);
         assertEquals(12L, loot.flows().get(0).value);
         assertEquals(0, session.metrics(T0 + MINUTE).net);
@@ -202,7 +202,7 @@ public class LegacyGraveRepairTest
         assertEquals(VALUE, engine.metrics(T0 + 3L * MINUTE).net);
         assertEquals(0, engine.session().correctionHistory.size());
         assertNotNull(engine.session().lookup(loot.id()));
-        assertEquals(Correction.AUTO, engine.session().lookup(loot.id()).correction());
+        assertEquals(Correction.AUTO, engine.session().lookup(loot.id()).fix());
     }
 
     private static Transaction loot(long at, int item, String name, long value)

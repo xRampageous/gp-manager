@@ -91,7 +91,7 @@ public class ClosedRateReadinessTest
     private static Engine engine()
     {
         return new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(),
-            new GpManagerConfig()
+            new Settings()
             {
             });
     }

@@ -31,7 +31,7 @@ public final class EngineProbe
         }
     }
 
-    public static String saveLiveSession(Engine engine, Session expected, Long start, Save.SavedSession copy) {
+    public static String saveLiveSession(Engine engine, Session expected, Long start, Save.Saved copy) {
         return engine.saveLiveSession(start, copy);
     }
 
@@ -39,35 +39,35 @@ public final class EngineProbe
     {
     }
 
-    private static BasisPool pool(Engine engine, int itemId) {
+    private static Pool pool(Engine engine, int itemId) {
         synchronized (engine.basis) {
             return engine.basis.stock.get(itemId);
         }
     }
 
     public static long availableQty(Engine engine, int itemId) {
-        BasisPool pool = pool(engine, itemId);
+        Pool pool = pool(engine, itemId);
         return pool == null ? 0L : pool.availableQty;
     }
 
     public static long availableBasisGp(Engine engine, int itemId) {
-        BasisPool pool = pool(engine, itemId);
+        Pool pool = pool(engine, itemId);
         return pool == null ? 0L : pool.availableBasisGp;
     }
 
     /** Known coverage held out by the item's open SELL custody records. */
     public static long reservedQty(Engine engine, int itemId) {
         long total = 0L;
-        for (GeOffer record : engine.exchange.records()) {
-            if (record.itemId == itemId && record.getSide() == GeOffer.Side.SELL) total += record.reservedQty();
+        for (Offer record : engine.exchange.records()) {
+            if (record.itemId == itemId && record.getSide() == Offer.Side.SELL) total += record.reservedQty();
         }
         return total;
     }
 
     public static long reservedBasisGp(Engine engine, int itemId) {
         long total = 0L;
-        for (GeOffer record : engine.exchange.records()) {
-            if (record.itemId == itemId && record.getSide() == GeOffer.Side.SELL) total += record.reservedBasis();
+        for (Offer record : engine.exchange.records()) {
+            if (record.itemId == itemId && record.getSide() == Offer.Side.SELL) total += record.reservedBasis();
         }
         return total;
     }

@@ -62,14 +62,14 @@ public class BankDepositClickTest
     @Before
     public void fixedClock()
     {
-        previousClock = SafeMath.clock;
-        SafeMath.clock = () -> now;
+        previousClock = Safe.clock;
+        Safe.clock = () -> now;
     }
 
     @After
     public void restoreClock()
     {
-        SafeMath.clock = previousClock;
+        Safe.clock = previousClock;
     }
 
     /**
@@ -210,7 +210,7 @@ public class BankDepositClickTest
     private Fixture start(int item, long quantity, long unit, Client client) throws Exception
     {
         now = BASE;
-        GpManagerConfig config = new GpManagerConfig()
+        Settings config = new Settings()
         {
             @Override public int stabilizationTicks() { return 0; }
             @Override public boolean keepTransferAuditRows() { return true; }

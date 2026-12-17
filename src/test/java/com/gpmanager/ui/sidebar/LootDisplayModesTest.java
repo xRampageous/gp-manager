@@ -19,7 +19,7 @@ public class LootDisplayModesTest
             WorldType.HARDCORE_MAIN, WorldType.QUEST_SPEEDRUNNING, WorldType.BETA_WORLD,
             WorldType.TOURNAMENT_WORLD, WorldType.NOSAVE_MODE)))
         {
-            Prices valuation = new Prices(new GpManagerConfig() {}, id -> null,
+            Prices valuation = new Prices(new Settings() {}, id -> null,
                 (id, active) -> 52, id -> false,
                 Prices.economyFor(EnumSet.of(WorldType.MEMBERS, flag)));
             Flow drop = valuation.value(Collections.singletonMap(1420, 1L), T0).get(0);

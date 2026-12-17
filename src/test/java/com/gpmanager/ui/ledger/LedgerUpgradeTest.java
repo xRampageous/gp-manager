@@ -23,11 +23,11 @@ public class LedgerUpgradeTest {
 
     static final class Noop implements LedgerPage.Actions {
         @Override public void openScopeMenu(javax.swing.JComponent anchor) { }
-        @Override public void costViewChanged(Ledger.CostView view) { }
+        @Override public void costViewChanged(Ledger.Cost view) { }
         @Override public void searchChanged(String text) { }
-        @Override public Ledger.CorrectionPreview preview(String id, Correction decision) { return null; }
+        @Override public Ledger.Preview preview(String id, Correction decision) { return null; }
         @Override public LedgerPage.CorrectionOutcome correct(String id, Correction decision, long revision) { return LedgerPage.CorrectionOutcome.REFUSED; }
-        @Override public void split(String id, java.util.function.BiConsumer<long[], Ledger.CorrectionPreview> previewed) { }
+        @Override public void split(String id, java.util.function.BiConsumer<long[], Ledger.Preview> previewed) { }
         @Override public void undoEdit() { }
         @Override public void refresh() { }
         public void select(@Nullable String identifier, @Nullable String id, @Nullable String group) { }

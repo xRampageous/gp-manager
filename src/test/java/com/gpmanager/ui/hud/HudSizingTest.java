@@ -36,7 +36,7 @@ public class HudSizingTest
     @Test
     public void aLongNameShortensButKeepsItsCount()
     {
-        GpManagerConfig config = config(true);
+        Settings config = config(true);
         Builder builder = new Builder(config, null);
         Hud overlay = new Hud(builder, config);
         builder.tray.booked(receipt(NOW, Kind.LOOT, flow(21817, "Bracelet of ethereum (uncharged)", 2L, 90_000)), NOW, NOW);
@@ -63,7 +63,7 @@ public class HudSizingTest
     @Test
     public void autoWidthHugsContentAndStopsAtTheCeiling()
     {
-        GpManagerConfig config = config(true);
+        Settings config = config(true);
         Builder builder = new Builder(config, null);
         Hud overlay = new Hud(builder, config);
         builder.update(grind(46L, null), f -> true, NOW);
@@ -81,7 +81,7 @@ public class HudSizingTest
     @Test
     public void theRateSharesTheNetLineWhenItFits()
     {
-        GpManagerConfig config = config(true);
+        Settings config = config(true);
         Builder builder = new Builder(config, null);
         Hud overlay = new Hud(builder, config);
         builder.update(grind(-3_800L, 5_000_000L), f -> true, NOW);
@@ -92,7 +92,7 @@ public class HudSizingTest
     @Test
     public void tickingDigitsNeverWobbleTheWidth()
     {
-        GpManagerConfig config = config(true);
+        Settings config = config(true);
         Builder builder = new Builder(config, null);
         Hud overlay = new Hud(builder, config);
         builder.interaction("Ancient Wyvern of the Long Tail", true);
@@ -110,9 +110,9 @@ public class HudSizingTest
     @Test
     public void emptyFreePlayFitsTimerAndRateOnOneLineAtEveryTextSize()
     {
-        for (GpManagerConfig.Size textSize : GpManagerConfig.Size.values())
+        for (Settings.Size textSize : Settings.Size.values())
         {
-            GpManagerConfig config = new GpManagerConfig()
+            Settings config = new Settings()
             {
                 @Override
                 public boolean hudHideWhenIdle() { return false; }
@@ -122,7 +122,7 @@ public class HudSizingTest
             Engine engine = HudBuilderTest.engine();
             engine.ensureSession(NOW);
             Builder builder = new Builder(config, null);
-            HudFrame snapshot = builder.update(Live.capture(engine, NOW + 533_000L, null),
+            Frame snapshot = builder.update(Live.capture(engine, NOW + 533_000L, null),
                 f -> true, NOW + 533_000L);
             assertEquals("8m53s", snapshot.timer);
             assertEquals("0/h", snapshot.rate);
@@ -146,7 +146,7 @@ public class HudSizingTest
     {
         for (int ceiling : new int[] {320, 120})
         {
-            GpManagerConfig config = new GpManagerConfig()
+            Settings config = new Settings()
             {
                 @Override
                 public int hudMaxWidth() { return ceiling; }
@@ -169,7 +169,7 @@ public class HudSizingTest
     {
         for (int ceiling : new int[] {320, 100})
         {
-            GpManagerConfig config = new GpManagerConfig()
+            Settings config = new Settings()
             {
                 @Override
                 public int hudMaxWidth() { return ceiling; }

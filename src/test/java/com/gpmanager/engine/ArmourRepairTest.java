@@ -19,8 +19,8 @@ public class ArmourRepairTest {
         {29022,29043,29067},{29025,29045,29070},{29028,29047,29073}
     };
     LongSupplier previous;
-    @Before public void clock() { previous = SafeMath.clock; SafeMath.clock = () -> 120000; }
-    @After public void restoreClock() { SafeMath.clock = previous; }
+    @Before public void clock() { previous = Safe.clock; Safe.clock = () -> 120000; }
+    @After public void restoreClock() { Safe.clock = previous; }
 
     static class Fixture {
         final Map<Integer,Long> held = new HashMap<>();
@@ -42,7 +42,7 @@ public class ArmourRepairTest {
                             id == COINS ? Quote.FACE_VALUE : price == 0 ? Quote.UNPRICED : Quote.GRAND_EXCHANGE));
                 });
                 return flows;
-            },new TransactionClassifier(),new GpManagerConfig() {
+            },new TransactionClassifier(),new Settings() {
                 @Override public int stabilizationTicks() { return 0; }
             });
             engine.startCustom("Repairs",now);

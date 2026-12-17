@@ -13,7 +13,7 @@ public class RaidLiveDeathTest {
         var f=new RaidHistoryTest();f.nativeRaids.pulse(f.now());
         f.instance=true;f.bits.put(14345,1);f.bits.put(14354,1);f.bits.put(14380,200);
         f.names.put(1099,"Player");f.widgets.add(481<<16);f.tick++;f.nativeRaids.pulse(f.now());
-        assertNotNull(f.engine.raids.active);assertEquals(2,Raids.kind(f.engine.raids.activeId()));
+        assertNotNull(f.engine.raids.active);assertEquals(2,Raid.kind(f.engine.raids.activeId()));
         assertEquals("Level 200",f.engine.raids.active.mode);assertFalse(f.engine.raids.active.partial);
     }
     @Test public void retryDeathKeepsGearWithoutArmingAGraveOrInventingLoss() {
@@ -36,12 +36,12 @@ public class RaidLiveDeathTest {
         assertEquals(0,e.metrics(5000).net);
     }
     @Test public void savedPhantomRaidOnlyRecoveryIsDroppedWithoutErasingRealOwnedGear() {
-        var life=new DeathReclaimLifecycle();
+        var life=new Reclaim();
         life.onPvmDeath(HELD, false);
         life.removed(List.of(new Flow(27297,"Neutralising potion",-99,0,0),new Flow(4151,"Whip",-1,100,-100)));
-        var restored=new DeathReclaimLifecycle();restored.restore(life.snapshot());
+        var restored=new Reclaim();restored.restore(life.snapshot());
         assertEquals(Map.of(4151,1L),restored.items);assertEquals(1,restored.outstanding());
-        life=new DeathReclaimLifecycle();life.onPvmDeath(Map.of(27297,99L), false);
+        life=new Reclaim();life.onPvmDeath(Map.of(27297,99L), false);
         life.removed(List.of(new Flow(27297,"Neutralising potion",-99,0,0)));
         restored.restore(life.snapshot());assertFalse(restored.isAwaiting());assertEquals(0,restored.outstanding());
     }
@@ -65,16 +65,16 @@ public class RaidLiveDeathTest {
     }
     @Test public void actualOutsideSampleCannotHideANewPveDeathDuringTheRaidExitGrace() {
         for(int kind:new int[]{0,2}){
-            var f=new RaidHistoryTest();f.engine.raids.observe(new Raids.Sample(kind,true,"Test",new int[]{0}),f.now(),1);
+            var f=new RaidHistoryTest();f.engine.raids.observe(new Raid.Sample(kind,true,"Test",new int[]{0}),f.now(),1);
             var old=f.engine.raids.active;
-            f.engine.raids.observe(new Raids.Sample(kind,false,"Test",new int[]{0}),f.now()+600,2);
+            f.engine.raids.observe(new Raid.Sample(kind,false,"Test",new int[]{0}),f.now()+600,2);
             f.engine.markPvmDeath(10,Map.of(4151,1L),Map.of(),f.engine.events.owner);
             assertTrue(f.engine.death.wipePending());assertNull(f.engine.raids.state.death);assertFalse(old.died);
             assertNull(f.engine.bookDeathFee(1000,null,f.now()).flows().get(0).raid);
         }
     }
     @Test public void coxDeathIsSafeButOrdinaryPveStillCreatesItsNeutralGrave() {
-        var f=new RaidHistoryTest();f.engine.raids.observe(new Raids.Sample(0,true,"Normal",new int[]{0}),f.now(),1);
+        var f=new RaidHistoryTest();f.engine.raids.observe(new Raid.Sample(0,true,"Normal",new int[]{0}),f.now(),1);
         f.engine.markPvmDeath(10,HELD,Map.of(),f.engine.events.owner);
         assertFalse(f.engine.death.wipePending());assertTrue(f.engine.raids.active.died);
         f.engine.raids.end(f.now());f.engine.markPvmDeath(10,Map.of(4151,1L),Map.of(),f.engine.events.owner);
@@ -86,7 +86,7 @@ public class RaidLiveDeathTest {
         f.engine.setBaseline(new Snapshot(gear));
         f.engine.markPvmDeath(10,gear,Map.of(),f.engine.events.owner);
         assertTrue(f.engine.raids.active.died);
-        assertEquals("the ToB death hint stays on the raid",1,Raids.kind(f.engine.raids.state.death));
+        assertEquals("the ToB death hint stays on the raid",1,Raid.kind(f.engine.raids.state.death));
         assertTrue("a ToB full-team wipe is the ver Sinhaza chest case: held stacks arm",f.engine.death.wipePending());
         f.engine.markDirty();
         assertNull(f.engine.processIfDirty(FixtureReads.empty(),f.now()+1000,null));

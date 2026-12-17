@@ -23,12 +23,12 @@ public class GrindsAllTimeCardTest
         Session freePlay = session("Free play", 200_000L, false);
 
         Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(),
-            new GpManagerConfig()
+            new Settings()
             {
             });
         engine.restore(new Save(freePlay, null, Arrays.asList(vorkath, flipping, vorkathAgain)), HOUR);
 
-        Grinds.AllTime card = Grinds.allTime(engine, HOUR);
+        Runs.AllTime card = Runs.allTime(engine, HOUR);
         assertEquals("Free play counts toward all-time Net", 6_200_000L, card.net);
         assertEquals("open Free play never becomes a best", "Flipping", card.bestName);
         assertEquals(5_000_000L, card.bestNet);
@@ -38,10 +38,10 @@ public class GrindsAllTimeCardTest
     public void emptyProfileHasNoBests()
     {
         Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(),
-            new GpManagerConfig()
+            new Settings()
             {
             });
-        Grinds.AllTime card = Grinds.allTime(engine, HOUR);
+        Runs.AllTime card = Runs.allTime(engine, HOUR);
         assertEquals(0L, card.net);
         assertNull(card.bestName);
         assertNull(card.rate);

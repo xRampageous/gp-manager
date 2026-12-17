@@ -86,7 +86,7 @@ public class LedgerOverviewModesTest
 
         onEdt(() ->
         {
-            harness.entry = entry().live(Semantics.Table.COSTS_LOSS);
+            harness.entry = entry().live(Meaning.Table.COSTS_LOSS);
             page.apply(harness.data());
             return null;
         });
@@ -182,17 +182,17 @@ public class LedgerOverviewModesTest
 
         onEdt(() ->
         {
-            harness.costViewChanged(Ledger.CostView.LOSS);
+            harness.costViewChanged(Ledger.Cost.LOSS);
             return null;
         });
-        assertEquals(Ledger.CostView.LOSS, onEdt(() -> LedgerPageProbe.data(page).entry.view));
+        assertEquals(Ledger.Cost.LOSS, onEdt(() -> LedgerPageProbe.data(page).entry.view));
         onEdt(() ->
         {
             harness.auz(groupId);
             return null;
         });
         assertTrue(onEdt(() -> clickButton(page.body(), "\u2039 Ledger")));
-        assertEquals("Back restores the exact prior subfilter", Ledger.CostView.LOSS,
+        assertEquals("Back restores the exact prior subfilter", Ledger.Cost.LOSS,
             onEdt(() -> LedgerPageProbe.data(page).entry.view));
     }
 
@@ -221,7 +221,7 @@ public class LedgerOverviewModesTest
             onEdt(() -> LedgerPageProbe.overviewRows(page, LedgerPageProbe.FinancialTable.COSTS)).size());
 
         String groupId = null;
-        for (Semantics.Group group : harness.data().cost.groups)
+        for (Meaning.Group group : harness.data().cost.groups)
         {
             if ("Ice Burst".equals(group.name))
             {
@@ -460,7 +460,7 @@ public class LedgerOverviewModesTest
     private static Ledger.Entry entry()
     {
         return new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null,
-            Ledger.CostView.SUPPLIES, "", null, null, null, null);
+            Ledger.Cost.SUPPLIES, "", null, null, null, null);
     }
 
     private static Transaction gain(long at, String name, int itemId, long quantity,
@@ -504,7 +504,7 @@ public class LedgerOverviewModesTest
 
         MarketFixture()
         {
-            GpManagerConfig config = new GpManagerConfig()
+            Settings config = new Settings()
             {
                 @Override public int stabilizationTicks() { return 0; }
                 @Override public boolean keepTransferAuditRows() { return true; }
@@ -631,7 +631,7 @@ public class LedgerOverviewModesTest
         }
 
         @Override
-        public void costViewChanged(Ledger.CostView view)
+        public void costViewChanged(Ledger.Cost view)
         {
             entry = entry.withCostView(view);
             page.apply(data());
@@ -648,19 +648,19 @@ public class LedgerOverviewModesTest
         @Override public void openScopeMenu(JComponent anchor) { }
 
         @Override
-        public Ledger.CorrectionPreview preview(String id, Correction correction)
+        public Ledger.Preview preview(String id, Correction fix)
         {
             return null;
         }
 
         @Override
-        public LedgerPage.CorrectionOutcome correct(String id, Correction correction,
+        public LedgerPage.CorrectionOutcome correct(String id, Correction fix,
             long previewRevision)
         {
             return LedgerPage.CorrectionOutcome.REFUSED;
         }
 
-        @Override public void split(String id, java.util.function.BiConsumer<long[], Ledger.CorrectionPreview> previewed) { }
+        @Override public void split(String id, java.util.function.BiConsumer<long[], Ledger.Preview> previewed) { }
 
         @Override public void undoEdit() { }
 

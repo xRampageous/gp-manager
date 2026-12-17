@@ -48,7 +48,7 @@ public class HudRunLootContractTest {
         builder.update(grind(10_000L, null), f -> true, NOW - 1L);
         builder.interaction("Vorkath", true);
         for (int i = 0; i < 3; i++) builder.tray.kill("Vorkath");
-        HudFrame s = builder.update(grind(100_000L, null), f -> true, NOW);
+        Frame s = builder.update(grind(100_000L, null), f -> true, NOW);
         assertEquals("KC: 3", s.title);
         assertEquals("the run's whole Net over every kill, one numerator with the Net line",
                 "Looted · +33.3k/kill", s.trayLabel);

@@ -12,7 +12,7 @@ import static org.junit.Assert.assertTrue;
 
 /**
  * The row menus both surfaces draw: Live's Recent rows and the Ledger's grouped rows name the
- * same row kinds with the same GpManagerConfig action, and neither offers an action a row cannot keep.
+ * same row kinds with the same Settings action, and neither offers an action a row cannot keep.
  */
 public class RowActionPolicyTest
 {
@@ -48,7 +48,7 @@ public class RowActionPolicyTest
         Sidebar panel = onEdt(() ->
         {
             var markets = new java.util.ArrayList<MarketRows.Row>();
-            Engine engine = new Engine(deltas -> List.of(), new TransactionClassifier(), new GpManagerConfig() {})
+            Engine engine = new Engine(deltas -> List.of(), new TransactionClassifier(), new Settings() {})
             {
                 @Override synchronized List<MarketRows.Row> marketRows() { return markets; }
             };
@@ -58,7 +58,7 @@ public class RowActionPolicyTest
                 List.of(new Flow(537, "Market test item", 2L, 200, 400)));
             engine.session().addTransaction(trade, 2_000, false);
             MarketRows.Row offer = LiveCategoryLayoutTest.marketRow(engine);
-            offer.itemId = 537; offer.itemName = "Market test item"; offer.settlementId = trade.id();
+            offer.itemId = 537; offer.itemName = "Market test item"; offer.deal = trade.id();
             markets.add(offer);
             Sidebar created = SavedSessionTest.panel(engine);
             created.shell.show(Shell.LEDGER);
@@ -97,13 +97,13 @@ public class RowActionPolicyTest
     {
         return onEdt(() ->
         {
-            for (Semantics.Group group : panel.ledger.data.cost.groups)
+            for (Meaning.Group group : panel.ledger.data.cost.groups)
                 if (group.charge == charge && group.name.equals(name))
                     return ignoreLabel(panel.ledger.groupRow(group, Kit.Tone.SUPPLY).menu);
-            for (Semantics.Group group : panel.ledger.data.income.groups)
+            for (Meaning.Group group : panel.ledger.data.income.groups)
                 if (group.charge == charge && group.name.equals(name))
                     return ignoreLabel(panel.ledger.groupRow(group, Kit.Tone.GAIN).menu);
-            for (Semantics.Group group : panel.ledger.data.market.groups)
+            for (Meaning.Group group : panel.ledger.data.market.groups)
                 if (group.name.equals(name))
                     return ignoreLabel(panel.ledger.groupRow(group, Kit.Tone.MARKET).menu);
             throw new AssertionError("no Ledger group named " + name + " in "

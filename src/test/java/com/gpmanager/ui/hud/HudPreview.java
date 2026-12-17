@@ -25,7 +25,7 @@ public final class HudPreview
 
     public static void write(File out) throws IOException
     {
-        long now = SafeMath.now();
+        long now = Safe.now();
         compactRows(out, now);
         emptyAndFiltered(out, now);
         Engine free = HudBuilderTest.engine();
@@ -33,11 +33,11 @@ public final class HudPreview
         free.session().addTransaction(receipt(now - 1_000L, Kind.LOOT,
             flow(995, "Coins", 100_000L, 1)), 2_000, false);
         free.setMilestone(100_000L);
-        GpManagerConfig milestoneConfig = HudBuilderTest.config(false);
+        Settings milestoneConfig = HudBuilderTest.config(false);
         Builder milestone = new Builder(milestoneConfig, HudPreview::icon);
         milestone.update(Live.capture(free, now, null), f -> true, now);
         canvas(out, "hud-milestone.png", milestone, milestoneConfig, 520, 160);
-        GpManagerConfig config = new GpManagerConfig()
+        Settings config = new Settings()
         {
             @Override
             public int stabilizationTicks()
@@ -127,7 +127,7 @@ public final class HudPreview
     {
         for (int width : new int[]{120, 213, 225, 300})
         {
-            GpManagerConfig config = new GpManagerConfig()
+            Settings config = new Settings()
             {
                 @Override public boolean hudHideWhenIdle() { return false; }
                 @Override public boolean reducedMotion() { return true; }
@@ -143,7 +143,7 @@ public final class HudPreview
 
     private static void emptyAndFiltered(File out, long now) throws IOException
     {
-        GpManagerConfig config = new GpManagerConfig()
+        Settings config = new Settings()
         {
             @Override
             public boolean hudHideWhenIdle() { return false; }
@@ -159,7 +159,7 @@ public final class HudPreview
         engine.session().addTransaction(receipt(now, Kind.LOOT, flow(526, "Bones", 1L, 41)), 2_000, false);
         builder.update(Live.capture(engine, now + 10L, null), f -> false, now + 10L);
         shot(out, "hud-filtered.png", builder, config);
-        shot(out, "hud-narrow.png", builder, new GpManagerConfig()
+        shot(out, "hud-narrow.png", builder, new Settings()
         {
             @Override
             public int hudMaxWidth() { return 120; }
@@ -169,7 +169,7 @@ public final class HudPreview
     }
 
     /** A full-size HUD+ canvas over the game-coloured backdrop. */
-    private static void canvas(File out, String name, Builder builder, GpManagerConfig config, int width, int height)
+    private static void canvas(File out, String name, Builder builder, Settings config, int width, int height)
             throws IOException
     {
         BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
@@ -183,7 +183,7 @@ public final class HudPreview
         ImageIO.write(image, "png", new File(out, name));
     }
 
-    private static void shot(File out, String name, Builder builder, GpManagerConfig config) throws IOException
+    private static void shot(File out, String name, Builder builder, Settings config) throws IOException
     {        BufferedImage image = new BufferedImage(350, 240, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = image.createGraphics();
         g.setColor(new Color(62, 74, 44));

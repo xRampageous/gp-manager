@@ -28,7 +28,7 @@ public class ResetStateLifecycleTest
 
     private static Engine engine(AtomicBoolean autoStart)
     {
-        GpManagerConfig config = new GpManagerConfig()
+        Settings config = new Settings()
         {
             @Override public boolean autoStartSession() { return autoStart.get(); }
             @Override public int stabilizationTicks() { return 0; }

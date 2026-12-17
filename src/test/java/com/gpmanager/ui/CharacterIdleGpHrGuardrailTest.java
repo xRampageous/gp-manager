@@ -46,7 +46,7 @@ public class CharacterIdleGpHrGuardrailTest
     public void theActivityNameWaitsTheLabelTimeout()
     {
         CharacterIdleModel idle = new CharacterIdleModel();
-        idle.delay = GpManagerPlugin.idleDelay(new GpManagerConfig() {});
+        idle.delay = GpManagerPlugin.idleDelay(new Settings() {});
         assertEquals(15_000L, idle.delay);
         assertFalse(idle.tick(true, true, 0L));
         assertFalse("still named 6 s after the kill", idle.tick(false, false, 1_000L));

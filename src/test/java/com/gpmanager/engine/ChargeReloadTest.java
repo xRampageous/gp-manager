@@ -15,7 +15,7 @@ public class ChargeReloadTest
     private static final int SCALES = 12934;
     private static final String PIPE = "pipe";
 
-    private static final GpManagerConfig CONFIG = new GpManagerConfig()
+    private static final Settings CONFIG = new Settings()
     {
         @Override
         public int stabilizationTicks()

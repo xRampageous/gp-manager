@@ -28,7 +28,7 @@ public class UnpricedRecentTest {
         assertTrue(snapshot.recent.isEmpty());
         var ledger=Ledger.capture(engine,NOW+100,Ledger.Entry.current());
         assertEquals(3,ledger.income.groups.size());
-        assertTrue(ledger.income.groups.stream().allMatch(Semantics.Group::incomplete));
+        assertTrue(ledger.income.groups.stream().allMatch(Meaning.Group::incomplete));
         assertEquals(3,engine.session().transactions().size());
         assertEquals(0,snapshot.net);assertEquals(revision,engine.revision());
         assertTrue(engine.session().transactions().stream().allMatch(value->value.flows().get(0).source()==Quote.UNPRICED));
@@ -41,7 +41,7 @@ public class UnpricedRecentTest {
             changes.forEach((id,quantity)->flows.add(new Flow(id,"Iron dagger",quantity,ready.get()?21:0,
                     ready.get()?21*quantity:0,ready.get()?Quote.GRAND_EXCHANGE:Quote.UNPRICED)));
             return flows;
-        },new TransactionClassifier(),new GpManagerConfig(){});
+        },new TransactionClassifier(),new Settings(){});
         engine.startCustom("Price readiness",NOW);
         var receipt=row(NOW,10_000,"Iron dagger",Quote.UNPRICED,0);
         engine.session().addTransaction(receipt,2000,false);

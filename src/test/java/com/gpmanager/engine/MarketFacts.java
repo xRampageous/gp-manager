@@ -14,14 +14,14 @@ public final class MarketFacts
     }
 
     /** The read-model row for one record (the projection's own constructor is private). */
-    public static MarketRows.Row row(GeOffer record)
+    public static MarketRows.Row row(Offer record)
     {
         return MarketRows.rows(Collections.singletonList(record), null, null).get(0);
     }
 
-    public static GeOffer record(Engine engine, MarketRows.Row row)
+    public static Offer record(Engine engine, MarketRows.Row row)
     {
-        for (GeOffer record : engine.exchange.records())
+        for (Offer record : engine.exchange.records())
         {
             if (record.getOfferId().equals(row.presentationId))
             {
@@ -31,57 +31,57 @@ public final class MarketFacts
         throw new AssertionError("no custody record for " + row.presentationId);
     }
 
-    private static boolean sell(GeOffer r)
+    private static boolean sell(Offer r)
     {
-        return r.getSide() == GeOffer.Side.SELL;
+        return r.getSide() == Offer.Side.SELL;
     }
 
-    private static boolean basisKnown(GeOffer r)
+    private static boolean basisKnown(Offer r)
     {
         return r.hasFrozenBasis() && !r.unbased();
     }
 
-    public static long basisValueGp(GeOffer r)
+    public static long basisValueGp(Offer r)
     {
         return !basisKnown(r) ? -1L : !sell(r) && r.collectedValueGp != 0L
-            ? SafeMath.abs(r.collectedValueGp) : r.basisFor(r.getFilledQty());
+            ? Safe.abs(r.collectedValueGp) : r.basisFor(r.getFilled());
     }
 
-    public static long realizedGrossGp(GeOffer r)
+    public static long realizedGrossGp(Offer r)
     {
-        long settled = r.getSettledQty();
-        long adjustment = sell(r) && settled > 0L ? r.settledCashGp - r.getSettledExecutionGp() : 0L;
-        return settled <= 0L ? 0L : sell(r) ? r.settledCashGp - adjustment : SafeMath.abs(r.settledCashGp);
+        long settled = r.getDone();
+        long adjustment = sell(r) && settled > 0L ? r.cash - r.getExecution() : 0L;
+        return settled <= 0L ? 0L : sell(r) ? r.cash - adjustment : Safe.abs(r.cash);
     }
 
-    public static long trackedQtyConsumed(GeOffer r)
+    public static long trackedQtyConsumed(Offer r)
     {
-        long settled = r.getSettledQty();
-        return settled <= 0L ? 0L : sell(r) ? Math.min(r.getConsumedTrackedQty(), settled) : settled;
+        long settled = r.getDone();
+        return settled <= 0L ? 0L : sell(r) ? Math.min(r.getUsedQty(), settled) : settled;
     }
 
-    public static long unknownQtyRealized(GeOffer r)
+    public static long unknownQtyRealized(Offer r)
     {
-        long settled = r.getSettledQty();
+        long settled = r.getDone();
         return settled <= 0L ? 0L : Math.max(0L, settled - trackedQtyConsumed(r));
     }
 
-    public static long knownProceedsGp(GeOffer r)
+    public static long knownProceedsGp(Offer r)
     {
-        long settled = r.getSettledQty();
-        long observed = Math.abs(r.settledCashGp);
+        long settled = r.getDone();
+        long observed = Math.abs(r.cash);
         return settled <= 0L ? 0L : sell(r)
-            ? BasisMath.shareOf(settled, observed, trackedQtyConsumed(r)) : observed;
+            ? Shares.shareOf(settled, observed, trackedQtyConsumed(r)) : observed;
     }
 
-    public static long unknownLiquidationGp(GeOffer r)
+    public static long unknownLiquidationGp(Offer r)
     {
-        return r.getSettledQty() <= 0L ? 0L : Math.max(0L, Math.abs(r.settledCashGp) - knownProceedsGp(r));
+        return r.getDone() <= 0L ? 0L : Math.max(0L, Math.abs(r.cash) - knownProceedsGp(r));
     }
 
-    public static long grossGeReferenceGp(GeOffer r)
+    public static long grossGeReferenceGp(Offer r)
     {
-        long settled = r.getSettledQty();
+        long settled = r.getDone();
         return settled <= 0L || !basisKnown(r) ? -1L : r.basisFor(settled);
     }
 }

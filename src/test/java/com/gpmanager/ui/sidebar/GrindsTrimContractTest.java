@@ -73,7 +73,7 @@ public class GrindsTrimContractTest {
     }
 
     static javax.swing.JComponent header(Sidebar panel) {
-        Grinds.Activity activity = panel.plans.data.activities.stream()
+        Runs.Activity activity = panel.plans.data.activities.stream()
             .filter(a -> SidebarPanelProbe.currentRun(a) != null && SidebarPanelProbe.currentRun(a).live
                 && !"free".equals(a.id))
             .findFirst().orElseThrow();
@@ -142,7 +142,7 @@ public class GrindsTrimContractTest {
         onEdt(() -> {
             panel.shell.show(Shell.GRINDS);
             panel.refreshNow();
-            Grinds.Activity activity = SidebarPanelProbe.activity(panel.plans.data, engine.plans(false).get(0).id());
+            Runs.Activity activity = SidebarPanelProbe.activity(panel.plans.data, engine.plans(false).get(0).id());
             assertEquals("the section menu carries every definition action",
                     java.util.List.of("Start", "Edit…", "★ Favourite", "Delete…"),
                     panel.plans.activityMenu(activity).stream().map(menu -> menu.label)

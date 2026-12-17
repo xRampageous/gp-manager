@@ -27,7 +27,7 @@ public class VyreWellFillTest
     private static final int VIAL = 22446;
     private static final int RUNE = 565;
 
-    private static final GpManagerConfig CONFIG = new GpManagerConfig()
+    private static final Settings CONFIG = new Settings()
     {
         @Override
         public int stabilizationTicks()

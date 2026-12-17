@@ -25,8 +25,8 @@ public class FracturedArchiveReadinessTest {
     static final int SHARD=ItemID.ASCENSION_SHARDS;
     static final long T0=ReviewFixesTest.T0;
     LongSupplier previous;
-    @Before public void clock() { previous=SafeMath.clock; SafeMath.clock=()->T0; }
-    @After public void restoreClock() { SafeMath.clock=previous; }
+    @Before public void clock() { previous=Safe.clock; Safe.clock=()->T0; }
+    @After public void restoreClock() { Safe.clock=previous; }
 
     static class Probe extends GpManagerPlugin {
         @Override boolean canIngest() { return true; }
@@ -77,8 +77,8 @@ public class FracturedArchiveReadinessTest {
         assertEquals(973,InterfaceID.TFA_CHESTS);
         assertEquals(1029,InventoryID.TFA_CHESTS);
         assertEquals(Integer.valueOf(InventoryID.TFA_CHESTS),GpManagerPlugin.CHESTS.get(InterfaceID.TFA_CHESTS));
-        assertTrue(RewardChestCatalogue.isRewardChest(RAID));
-        assertFalse(RewardChestCatalogue.isRewardChest("Archive Guardian"));
+        assertTrue(Rewards.isRewardChest(RAID));
+        assertFalse(Rewards.isRewardChest("Archive Guardian"));
     }
     @Test public void previewNamesTheActivityWithoutBookingAndDuplicateSignalsStaySingle() {
         Fixture f=new Fixture(); f.observe(); f.observe();
@@ -136,7 +136,7 @@ public class FracturedArchiveReadinessTest {
         Fixture f=new Fixture(); f.plugin.activity.observe("Mining",true);
         f.plugin.onLootReceived(new LootReceived("Reward",0,LootRecordType.EVENT,List.of(),1,null));
         assertEquals("Mining",f.engine.session().activity());
-        GpManagerConfig off=new GpManagerConfig(){@Override public boolean autoActivityDetection(){return false;}};
+        Settings off=new Settings(){@Override public boolean autoActivityDetection(){return false;}};
         f.plugin.activity=new ActivityDetector(off,f.engine); f.observe();
         assertEquals("Mining",f.engine.session().activity());
     }
@@ -152,7 +152,7 @@ public class FracturedArchiveReadinessTest {
         f.visible=true; f.hidden=true; f.plugin.raidActivity();
         assertEquals("Mining",f.engine.session().activity());
         f.hidden=false;
-        f.plugin.activity=new ActivityDetector(new GpManagerConfig(){@Override public boolean autoActivityDetection(){return false;}},f.engine);
+        f.plugin.activity=new ActivityDetector(new Settings(){@Override public boolean autoActivityDetection(){return false;}},f.engine);
         f.plugin.raidActivity(); assertEquals("Mining",f.engine.session().activity());
         f.engine.session().mode=Mode.GENERAL;
         f.plugin.activity=new ActivityDetector(f.plugin.config,f.engine); f.plugin.raidActivity();

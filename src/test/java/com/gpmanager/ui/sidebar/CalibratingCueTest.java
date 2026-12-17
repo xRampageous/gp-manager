@@ -15,7 +15,7 @@ public class CalibratingCueTest
     private static Engine engine()
     {
         return new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(),
-            new GpManagerConfig() {});
+            new Settings() {});
     }
 
     @Test
@@ -51,7 +51,7 @@ public class CalibratingCueTest
         Live during = Live.capture(engine, NOW + 2_500L, null);
         assertTrue(during.warming);
         assertEquals("CALIBRATING", LivePage.wordOf(during));
-        Builder builder = new Builder(new GpManagerConfig() {}, null);
+        Builder builder = new Builder(new Settings() {}, null);
         assertEquals("Calibrating\u2026", builder.update(during, f -> true, NOW + 2_500L).context);
 
         Live after = Live.capture(engine, NOW + 5_000L, null);

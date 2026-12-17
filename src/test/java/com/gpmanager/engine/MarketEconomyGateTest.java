@@ -82,7 +82,7 @@ public class MarketEconomyGateTest
     public void unsupportedWorldLeavesItemsUnpricedWithoutReviewFlood() throws Exception
     {
         Seam seam = new Seam();
-        Prices service = new Prices(new GpManagerConfig() {}, id -> null,
+        Prices service = new Prices(new Settings() {}, id -> null,
             (id, active) -> seam.quote, id -> false,
             Prices.Economy.UNSUPPORTED_SPECIAL);
         Engine engine = new Engine(service, new TransactionClassifier(), config());
@@ -111,7 +111,7 @@ public class MarketEconomyGateTest
     @Test
     public void unsupportedWorldStillAllowsManualOverrideAndFaceValue()
     {
-        GpManagerConfig config = new GpManagerConfig()
+        Settings config = new Settings()
         {
             @Override public String manualPriceOverrides()
             {
@@ -139,7 +139,7 @@ public class MarketEconomyGateTest
     @Test
     public void unknownEconomyAlsoFailsClosedUntilTheWorldIsKnown()
     {
-        Prices service = new Prices(new GpManagerConfig() {}, id -> null,
+        Prices service = new Prices(new Settings() {}, id -> null,
             (id, active) -> 100, id -> false, Prices.Economy.UNKNOWN);
         Engine engine = new Engine(service, new TransactionClassifier(), config());
         engine.ensureSession(T0);
@@ -158,7 +158,7 @@ public class MarketEconomyGateTest
     public void pluginRefreshSeamTracksLoginWorldHopAndLogout() throws Exception
     {
         GpManagerPlugin plugin = new GpManagerPlugin();
-        Prices service = new Prices(new GpManagerConfig() {}, id -> null,
+        Prices service = new Prices(new Settings() {}, id -> null,
             (id, active) -> 100, id -> false, Prices.Economy.UNKNOWN);
         set(plugin, "valuation", service);
 
@@ -196,9 +196,9 @@ public class MarketEconomyGateTest
                 java.util.Arrays.asList(types))));
     }
 
-    private static GpManagerConfig config()
+    private static Settings config()
     {
-        return new GpManagerConfig()
+        return new Settings()
         {
             @Override public int stabilizationTicks()
             {

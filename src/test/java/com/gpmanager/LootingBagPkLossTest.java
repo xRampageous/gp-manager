@@ -28,11 +28,11 @@ public class LootingBagPkLossTest {
     LongSupplier previous;
 
     @Before public void clock() {
-        previous = SafeMath.clock;
-        SafeMath.clock = () -> T0 + 5_000;
+        previous = Safe.clock;
+        Safe.clock = () -> T0 + 5_000;
         JsonCodec.bind(new Gson());
     }
-    @After public void restoreClock() { SafeMath.clock = previous; }
+    @After public void restoreClock() { Safe.clock = previous; }
 
     static class Probe extends GpManagerPlugin {
         boolean ready = true;
@@ -68,7 +68,7 @@ public class LootingBagPkLossTest {
         Fixture(Engine owner) {
             engine = owner;
             plugin.engine = engine;
-            plugin.config = new GpManagerConfig() {
+            plugin.config = new Settings() {
                 @Override public boolean enablePkTracking() { return pkEnabled; }
                 @Override public boolean autoActivityDetection() { return detectActivity; }
             };
@@ -283,9 +283,9 @@ public class LootingBagPkLossTest {
         assertFalse("a physical sink retains the existing basis fence",
             FixtureReads.correct(f.engine, loss.id(), Correction.IGNORE, "test"));
         assertTrue(FixtureReads.correct(f.engine, loss.id(), Correction.COST, "test"));
-        assertEquals(Correction.COST, loss.correction());
+        assertEquals(Correction.COST, loss.fix());
         f.engine.undoEdit();
-        assertEquals(Correction.AUTO, loss.correction());
+        assertEquals(Correction.AUTO, loss.fix());
         assertEquals(-300L, f.engine.metrics(T0 + 8_000).net);
         assertEquals(1, f.engine.session().pk().deaths);
     }

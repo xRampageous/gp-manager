@@ -31,14 +31,14 @@ public class AllianceSuppliesTest
     @Before
     public void clock()
     {
-        previous = SafeMath.clock;
-        SafeMath.clock = () -> FracturedArchiveReadinessTest.T0;
+        previous = Safe.clock;
+        Safe.clock = () -> FracturedArchiveReadinessTest.T0;
     }
 
     @After
     public void restoreClock()
     {
-        SafeMath.clock = previous;
+        Safe.clock = previous;
     }
 
     @Test

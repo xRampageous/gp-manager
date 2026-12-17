@@ -48,13 +48,13 @@ public class HunterPouchReceiptTest
 
     @Before public void fixedClock()
     {
-        previousClock = SafeMath.clock;
-        SafeMath.clock = () -> T0;
+        previousClock = Safe.clock;
+        Safe.clock = () -> T0;
     }
 
     @After public void restoreClock()
     {
-        SafeMath.clock = previousClock;
+        Safe.clock = previousClock;
     }
 
     /** The pack holds the carried containers and real items; equipment and other containers are empty. */
@@ -145,7 +145,7 @@ public class HunterPouchReceiptTest
         void pickUp(int item)
         {
             engine.markLoot(Map.of(item, 1L), 100, "Loot from Pyre fox", "Pyre fox");
-            Observation click = ReviewFixesTest.take(plugin);
+            Note click = ReviewFixesTest.take(plugin);
             click.item = item;
             click.at = tick;
             click.x = 10;

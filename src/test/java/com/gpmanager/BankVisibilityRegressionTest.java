@@ -16,7 +16,7 @@ public class BankVisibilityRegressionTest
         for (int itemId : new int[] {1942, 1947, 1511, 1519, 385})
         {
             boolean consuming = itemId == 385;
-            GpManagerConfig config = new GpManagerConfig() {
+            Settings config = new Settings() {
                 public int stabilizationTicks() { return 0; }
             };
             Engine engine = new Engine(deltas -> {

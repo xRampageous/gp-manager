@@ -10,8 +10,8 @@ import static org.junit.Assert.*;
 public class BondSettlementTest {
     java.util.function.LongSupplier previous;
 
-    @Before public void clock() {previous=SafeMath.clock; SafeMath.clock=()->ProductionRecipeTest.T0;}
-    @After public void restore() {SafeMath.clock=previous;}
+    @Before public void clock() {previous=Safe.clock; Safe.clock=()->ProductionRecipeTest.T0;}
+    @After public void restore() {Safe.clock=previous;}
 
     static void nativeResult(BondConversionTest.Fixture f,long coins) {
         f.inventory.clear(); f.inventory.put(BondConversionTest.NEW,1L);
@@ -52,7 +52,7 @@ public class BondSettlementTest {
 
     @Test public void inventoryPaidRecentLedgerAndNeutralPricesReconcile() {
         var f=new BondConversionTest.Fixture(1_000_000); f.accept();
-        f.f.engine.config=new GpManagerConfig() {
+        f.f.engine.config=new Settings() {
             @Override public int stabilizationTicks() { return 0; }
             @Override public boolean keepTransferAuditRows() { return true; }
         };

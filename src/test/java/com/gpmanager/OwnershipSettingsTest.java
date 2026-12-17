@@ -16,15 +16,15 @@ import static org.junit.Assert.*;
 /** Legacy false preferences must never split the player's owned containers. */
 public class OwnershipSettingsTest {
     @Test public void containerExclusionSettingsAreRetired() {
-        for (var method : GpManagerConfig.class.getDeclaredMethods()) {
+        for (var method : Settings.class.getDeclaredMethods()) {
             assertNotEquals("includeEquipment", method.getName());
             assertNotEquals("includeRunePouch", method.getName());
         }
     }
 
     @Test public void legacyFalsePreferencesStillBaselineEquipmentAndPouch() throws Exception {
-        GpManagerConfig defaults = new GpManagerConfig() {};
-        GpManagerConfig config = proxy(GpManagerConfig.class, (ignored, method, args) -> {
+        Settings defaults = new Settings() {};
+        Settings config = proxy(Settings.class, (ignored, method, args) -> {
             if (method.getName().equals("includeEquipment") || method.getName().equals("includeRunePouch"))
                 return false;
             return method.invoke(defaults, args);

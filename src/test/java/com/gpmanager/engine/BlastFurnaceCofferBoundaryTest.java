@@ -17,7 +17,7 @@ public class BlastFurnaceCofferBoundaryTest
     private static final class Rig
     {
         final Engine engine = new Engine(deltas -> Collections.emptyList(),
-            new TransactionClassifier(), new GpManagerConfig() {});
+            new TransactionClassifier(), new Settings() {});
         int tick = 100;
         int balance = 100_000;
         Session session;

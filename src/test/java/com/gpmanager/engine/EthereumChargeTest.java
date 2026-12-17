@@ -35,7 +35,7 @@ public class EthereumChargeTest
     }
 
     private static final String BRACELET = "149:0:9764864:21816:ETHEREUM";
-    private static final GpManagerConfig CONFIG = new GpManagerConfig()
+    private static final Settings CONFIG = new Settings()
     {
         @Override public int stabilizationTicks() { return 2; }
         @Override public boolean keepTransferAuditRows() { return true; }
@@ -46,7 +46,7 @@ public class EthereumChargeTest
     {
         // RuneLite's ItemMapping carries no bracelet entry; the charged form prices from the
         // uncharged form's live quote (Muse review 2026-10-12).
-        Prices valuation = ModelProbe.valuation(new GpManagerConfig() { }, EthereumChargeTest::composition,
+        Prices valuation = ModelProbe.valuation(new Settings() { }, EthereumChargeTest::composition,
             id -> id == ItemID.WILD_CAVE_BRACELET_UNCHARGED ? 40_000 : 0);
         Flow bracelet = valuation.valueComponent(ItemID.WILD_CAVE_BRACELET_CHARGED, 1L, 0L);
         assertEquals(40_000, bracelet.unitPrice);

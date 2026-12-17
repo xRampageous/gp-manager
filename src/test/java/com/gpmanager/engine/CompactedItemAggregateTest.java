@@ -40,7 +40,7 @@ public class CompactedItemAggregateTest
         assertEquals("the old receipt is compacted", 1, FixtureReads.compactOlderThan(engine, 1, T0));
 
         FixtureReads.LedgerView data = FixtureReads.ledger(engine, T0, Ledger.Entry.current());
-        Semantics.Group row = groupNamed(data.income.groups, "Dragon bones");
+        Meaning.Group row = groupNamed(data.income.groups, "Dragon bones");
         assertNotNull("the item does not disappear", row);
         assertEquals("quantity survives compaction", 3L, row.quantity);
         assertEquals("value survives compaction", 3_000L, row.value);
@@ -58,7 +58,7 @@ public class CompactedItemAggregateTest
         assertEquals(1, FixtureReads.compactOlderThan(engine, 1, T0));
 
         FixtureReads.LedgerView data = FixtureReads.ledger(engine, T0, Ledger.Entry.current());
-        Semantics.Group row = groupNamed(data.cost.groups, "Shark");
+        Meaning.Group row = groupNamed(data.cost.groups, "Shark");
         assertNotNull(row);
         assertEquals(1L, row.quantity);
         assertEquals(-950L, row.value);
@@ -78,7 +78,7 @@ public class CompactedItemAggregateTest
         assertEquals(1, FixtureReads.compactOlderThan(engine, 1, T0));
 
         FixtureReads.LedgerView data = FixtureReads.ledger(engine, T0, Ledger.Entry.current());
-        List<Semantics.Group> rows = matchingGroups(data.income.groups, "Dragon bones");
+        List<Meaning.Group> rows = matchingGroups(data.income.groups, "Dragon bones");
         assertEquals("one merged row, never a second compacted row", 1, rows.size());
         assertEquals(4L, rows.get(0).quantity);
         assertEquals(4_000L, rows.get(0).value);
@@ -101,7 +101,7 @@ public class CompactedItemAggregateTest
         restored.restoreProfile(null, saved, T0);
 
         FixtureReads.LedgerView data = FixtureReads.ledger(restored, T0, Ledger.Entry.current());
-        Semantics.Group row = groupNamed(data.income.groups, "Dragon bones");
+        Meaning.Group row = groupNamed(data.income.groups, "Dragon bones");
         assertNotNull(row);
         assertEquals(3_000L, row.value);
         assertEquals(3_000L, data.income.total);
@@ -150,7 +150,7 @@ public class CompactedItemAggregateTest
         Session live = engine.session();
         live.sessionStartAt = T0 - DAY;
 
-        Save.SavedSession saved = engine.captureLiveSession(live, live.sessionStartAt, T0);
+        Save.Saved saved = engine.captureLiveSession(live, live.sessionStartAt, T0);
 
         assertNotNull(saved);
         assertNull("the window has no retained money to explain", saved.session.compactedItems);
@@ -165,7 +165,7 @@ public class CompactedItemAggregateTest
         assertEquals(1, FixtureReads.compactOlderThan(engine, 1, T0));
 
         FixtureReads.LedgerView data = FixtureReads.ledger(engine, T0,
-            new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null, Ledger.CostView.ALL,
+            new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null, Ledger.Cost.ALL,
                 "Dragon", null, null, null, null));
 
         assertEquals(1, data.income.groups.size());
@@ -194,10 +194,10 @@ public class CompactedItemAggregateTest
         return engine;
     }
 
-    private static List<Semantics.Group> matchingGroups(List<Semantics.Group> groups, String name)
+    private static List<Meaning.Group> matchingGroups(List<Meaning.Group> groups, String name)
     {
-        java.util.ArrayList<Semantics.Group> rows = new java.util.ArrayList<>();
-        for (Semantics.Group group : groups)
+        java.util.ArrayList<Meaning.Group> rows = new java.util.ArrayList<>();
+        for (Meaning.Group group : groups)
         {
             if (name.equals(group.name))
             {
@@ -207,9 +207,9 @@ public class CompactedItemAggregateTest
         return rows;
     }
 
-    private static Semantics.Group groupNamed(List<Semantics.Group> groups, String name)
+    private static Meaning.Group groupNamed(List<Meaning.Group> groups, String name)
     {
-        for (Semantics.Group group : groups)
+        for (Meaning.Group group : groups)
         {
             if (name.equals(group.name))
             {

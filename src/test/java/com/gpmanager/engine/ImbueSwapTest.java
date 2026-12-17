@@ -58,7 +58,7 @@ public class ImbueSwapTest
     @Test
     public void theImbuedLegPricesFromItsPlainItem()
     {
-        Prices valuation = ModelProbe.valuation(new GpManagerConfig() { }, id -> null,
+        Prices valuation = ModelProbe.valuation(new Settings() { }, id -> null,
             id -> id == ItemID.BERZERKER_RING ? 2_800_000
                 : id == ItemID.RING_OF_WEALTH_5 ? 400_000
                 : id == ItemID.MAGIC_SHORTBOW ? 1_800 : 0);
@@ -221,7 +221,7 @@ public class ImbueSwapTest
                 flows.add(new Flow(id, "Item " + id, quantity, price, quantity * price));
             });
             return flows;
-        }, new TransactionClassifier(), new GpManagerConfig()
+        }, new TransactionClassifier(), new Settings()
         {
         });
         engine.ensureSession(1_000_000L);

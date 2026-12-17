@@ -23,7 +23,7 @@ public class ChargeLoadReviewLifecycleTest
     }
 
     private static final String TARGET = "149:0:9764864:12934:BLOWPIPE";
-    private static final GpManagerConfig CONFIG = new GpManagerConfig()
+    private static final Settings CONFIG = new Settings()
     {
         @Override public int stabilizationTicks() { return 2; }
         @Override public boolean keepTransferAuditRows() { return true; }
@@ -282,8 +282,8 @@ public class ChargeLoadReviewLifecycleTest
         engine.markDirty();
         settle(engine, snapshot(12934, 50L), start + 600L);
 
-        MeasuredChargeReadTracker tracker =
-            new MeasuredChargeReadTracker();
+        ChargeReads tracker =
+            new ChargeReads();
         tracker.observe(blowpipe(50, 10), TARGET, System.currentTimeMillis());
         Delta use = tracker.observe(blowpipe(49, 10), TARGET, System.currentTimeMillis());
         assertNotNull(use);

@@ -21,7 +21,7 @@ public class ReadOnlyProfileC3Test
     public void aLockedProfileDisablesBackupAndSidebarMutations() throws Exception
     {
         Engine engine = new Engine(changes -> Collections.emptyList(), new TransactionClassifier(),
-            new GpManagerConfig() {});
+            new Settings() {});
         Save newer = new Save(null, new Session("Newer", 1_700_000_000_000L,
             Mode.GENERAL), Collections.emptyList());
         newer.setFormatVersion(Save.CURRENT_FORMAT_VERSION + 1);
@@ -38,7 +38,7 @@ public class ReadOnlyProfileC3Test
                 return false;
             }
         };
-        Sidebar panel = onEdt(() -> new Sidebar(engine, new GpManagerConfig() {}, null, null, storage));
+        Sidebar panel = onEdt(() -> new Sidebar(engine, new Settings() {}, null, null, storage));
 
         boolean[] ran = {false};
         onEdt(() ->

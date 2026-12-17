@@ -7,7 +7,7 @@ public class DataManagementEngineTest
 {
     private Engine engine()
     {
-        return new Engine(deltas -> java.util.Collections.emptyList(), new TransactionClassifier(), new GpManagerConfig() {});
+        return new Engine(deltas -> java.util.Collections.emptyList(), new TransactionClassifier(), new Settings() {});
     }
 
     @Test public void clearHistoryPreservesOwnersAndTargets()

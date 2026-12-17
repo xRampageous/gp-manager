@@ -44,14 +44,14 @@ public class LedgerDetailSaturationTest {
         assertEquals(-Long.MAX_VALUE,card.knownSubtotal);
     }
 
-    private static Semantics.Receipt receipt(long value, boolean unknown, long quantity) {
+    private static Meaning.Receipt receipt(long value, boolean unknown, long quantity) {
         var transaction=Tx.of(NOW,Kind.GAIN,Context.GENERIC,"",true,List.of(
                 new Flow(526,"Bones",value<0?-quantity:quantity,unknown?0:Math.abs(value)/quantity,value,
                         unknown?Quote.UNPRICED:Quote.MANUAL_OVERRIDE)));
         return SemanticProbe.capture(List.of(transaction),List.of(),"",null).groups.get(0).entries.get(0);
     }
 
-    private static LedgerDetailProbe.Card card(Semantics.Receipt... receipts) {
+    private static LedgerDetailProbe.Card card(Meaning.Receipt... receipts) {
         var total=new Ledger.ReceiptCard(receipts[0]);
         for(var receipt:receipts)total.add(receipt);
         return LedgerDetailProbe.card(total);
@@ -59,7 +59,7 @@ public class LedgerDetailSaturationTest {
 
     @Test public void mixedEntryTotalsClampIncomeAndCostBeforeSubtractingInEveryOrder() {
         var gain=receipt(UNIT,false,1);var cost=receipt(-300,false,1);
-        for(var receipts:new Semantics.Receipt[][]{
+        for(var receipts:new Meaning.Receipt[][]{
                 {gain,gain,gain,cost},{gain,cost,gain,gain},{cost,gain,gain,gain}}) {
             var card=card(receipts);
             assertEquals(Long.MAX_VALUE-300,card.value);
@@ -70,7 +70,7 @@ public class LedgerDetailSaturationTest {
 
     @Test public void mixedCostsAndKnownSubtotalsDoNotWrapOrLoseTheirUnpricedChild() {
         var gain=receipt(300,false,1);var cost=receipt(-UNIT,false,1);var unknown=receipt(0,true,2);
-        for(var receipts:new Semantics.Receipt[][]{
+        for(var receipts:new Meaning.Receipt[][]{
                 {cost,cost,cost,gain,unknown},{cost,gain,cost,unknown,cost},{gain,unknown,cost,cost,cost}}) {
             var card=card(receipts);
             assertEquals(300-Long.MAX_VALUE,card.value);

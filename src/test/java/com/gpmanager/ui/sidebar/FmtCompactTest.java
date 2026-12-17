@@ -108,15 +108,15 @@ public class FmtCompactTest
             "2562047788015:12:55"};
         String[] compact = {"0m00s", "0m00s", "0m00s", "0m00s", "0m01s", "0m59s", "1m00s", "59m59s", "1h00m", "1h01m",
             "2562047788015h12m"};
-        for (var mode : GpManagerConfig.Style.values())
+        for (var mode : Settings.Style.values())
         {
-            var builder = new Builder(new GpManagerConfig() {
+            var builder = new Builder(new Settings() {
                 @Override public Style hudTimer() { return mode; }
             }, null);
             for (int i = 0; i < times.length; i++)
             {
                 assertEquals("full " + times[i], full[i], Fmt.clock(times[i]));
-                assertEquals(mode + " " + times[i], mode == GpManagerConfig.Style.Full ? full[i] : compact[i],
+                assertEquals(mode + " " + times[i], mode == Settings.Style.Full ? full[i] : compact[i],
                     builder.timer(times[i]));
             }
         }

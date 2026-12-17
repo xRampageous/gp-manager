@@ -52,42 +52,42 @@ public class ReleasePerfTest
         report("Bp.transaction x2000", () -> all.stream().mapToLong(t -> Accounting.transaction(t).cost).sum());
         report("Bp.costSplit x2000", () -> all.stream().mapToLong(t -> Accounting.costSplit(t).supplies).sum());
         report("spellName x2000", () -> all.stream().mapToLong(t -> t.spellName().length()).sum());
-        report("Ledger contributions x2000", () -> all.stream().mapToLong(t -> Contribution.project(t).size()).sum());
+        report("Ledger contributions x2000", () -> all.stream().mapToLong(t -> Part.project(t).size()).sum());
         report("session metrics", () -> engine.session().metrics(now).net);
         int[] flip = {0};
         report("Live capture (cold)", () -> Live.capture(engine, now,
-            new LiveContext(false, null, flip[0]++ % 2, PvpState.NONE, "", false, "", false)).net);
+            new LiveContext(false, null, flip[0]++ % 2, Risk.NONE, "", false, "", false)).net);
         report("Live capture (warm)", () -> Live.capture(engine, now, LiveContext.NONE).net);
         report("Ledger capture", () -> Ledger.capture(engine, now, Ledger.Entry.current()).net);
-        report("Grinds capture", () -> Grinds.capture(engine, now).activities.size());
+        report("Grinds capture", () -> Runs.capture(engine, now).activities.size());
         // A flipper-sized G.E. history (the 64 retained closed lifecycles plus 8 open slots), each
         // settled by a receipt deep in the finished Grinds, so Market rows pay their receipt lookups.
         for (int i = 0; i < 72; i++)
         {
-            GeOffer offer = new GeOffer("perf-offer-" + i, i < 64 ? -1 : i - 64,
-                i % 2 == 0 ? GeOffer.Side.SELL : GeOffer.Side.BUY, 1_319, "Rune axe", 10L, 7_202L,
+            Offer offer = new Offer("perf-offer-" + i, i < 64 ? -1 : i - 64,
+                i % 2 == 0 ? Offer.Side.SELL : Offer.Side.BUY, 1_319, "Rune axe", 10L, 7_202L,
                 T0 - i * 60_000L, engine.session().id());
             Session holder = engine.history.get(engine.history.size() - 1 - i);
-            offer.settlementId = holder.transactions().get(holder.transactions().size() - 1).id();
-            offer.stage = i < 64 ? GeOffer.Stage.CLOSED : GeOffer.Stage.OPEN;
+            offer.deal = holder.transactions().get(holder.transactions().size() - 1).id();
+            offer.stage = i < 64 ? Offer.Stage.CLOSED : Offer.Stage.OPEN;
             engine.exchange.records.add(offer);
         }
         report("Market rows x72 (old)", () -> engine.marketRows().size());
         report("Live capture (warm, G.E.)", () -> Live.capture(engine, now, LiveContext.NONE).net);
         // Settlements in the newest Grinds, then settlements whose receipts retention has compacted.
-        List<GeOffer> offers = engine.exchange.records;
+        List<Offer> offers = engine.exchange.records;
         for (int i = 0; i < offers.size(); i++)
         {
             Session holder = engine.history.get(i);
-            offers.get(i).settlementId = holder.transactions().get(0).id();
+            offers.get(i).deal = holder.transactions().get(0).id();
         }
         report("Market rows x72 (recent)", () -> engine.marketRows().size());
-        for (GeOffer offer : offers)
+        for (Offer offer : offers)
         {
-            offer.settlementId = "compacted-" + offer.offerId;
+            offer.deal = "compacted-" + offer.offerId;
         }
         report("Market rows x72 (compacted)", () -> engine.marketRows().size());
-        GpManagerConfig config = HudBuilderTest.config(true);
+        Settings config = HudBuilderTest.config(true);
         Builder builder = new Builder(config, null);
         Hud overlay = new Hud(builder, config);
         Graphics2D g = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB).createGraphics();

@@ -31,7 +31,7 @@ public class PotionBasisTest
                 flows.add(new Flow(id, name, quantity, price, quantity * price, Quote.GRAND_EXCHANGE));
             });
             return flows;
-        }, new TransactionClassifier(), new GpManagerConfig()
+        }, new TransactionClassifier(), new Settings()
         {
             @Override public int stabilizationTicks() { return 2; }
         });

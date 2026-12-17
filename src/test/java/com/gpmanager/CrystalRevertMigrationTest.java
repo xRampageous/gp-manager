@@ -9,8 +9,8 @@ import static org.junit.Assert.*;
 public class CrystalRevertMigrationTest {
     static final long T0 = ProductionRecipeTest.T0;
     java.util.function.LongSupplier previous;
-    @Before public void clock() { previous = SafeMath.clock; SafeMath.clock = () -> T0; }
-    @After public void restore() { SafeMath.clock = previous; }
+    @Before public void clock() { previous = Safe.clock; Safe.clock = () -> T0; }
+    @After public void restore() { Safe.clock = previous; }
 
     static Flow flow(int id, String name, long qty, long price) {
         return new Flow(id, name, qty, price, qty * price, Quote.GRAND_EXCHANGE);
@@ -49,7 +49,7 @@ public class CrystalRevertMigrationTest {
 
         engine.recheck();
 
-        assertEquals(Correction.AUTO, row.correction());
+        assertEquals(Correction.AUTO, row.fix());
         assertTrue(ReviewRules.needsReview(row));
         assertEquals(before, engine.metrics(T0 + 1000).net);
         assertTrue(shardRows(engine).isEmpty());
@@ -66,7 +66,7 @@ public class CrystalRevertMigrationTest {
         engine.recheck();
 
         for (var row : List.of(noSeed, twoAxes, extraLoss)) {
-            assertEquals(Correction.AUTO, row.correction());
+            assertEquals(Correction.AUTO, row.fix());
             assertTrue(ReviewRules.needsReview(row));
         }
         assertTrue(shardRows(engine).isEmpty());

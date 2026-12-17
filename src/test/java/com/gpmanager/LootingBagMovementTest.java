@@ -213,7 +213,7 @@ public class LootingBagMovementTest {
             LootingBagPkLossTest.Fixture f=new LootingBagPkLossTest.Fixture();
             f.engine.rememberBag(Map.of());f.pack=Map.of(FOOD,1L);
             f.engine.setBaseline(new Snapshot(Map.of(FOOD,1L,ItemID.LOOTING_BAG,1L)));
-            Observation e=f.engine.events.add(kind,FOOD,1,30,null);e.flag=true;e.held=1;
+            Note e=f.engine.events.add(kind,FOOD,1,30,null);e.flag=true;e.held=1;
             f.die();f.pack=Map.of();f.carried=false;
             f.plugin.onItemContainerChanged(new ItemContainerChanged(InventoryID.INV,f.inventory));
             f.plugin.bagSettle();

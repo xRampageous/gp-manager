@@ -20,7 +20,7 @@ public class InjectedInteractionTrackerTest
     @Test
     public void guiceBuildsAndReusesTheTrackerThatPublishesCombatTargets()
     {
-        GpManagerConfig config = new GpManagerConfig() {};
+        Settings config = new Settings() {};
         Engine engine = new Engine(deltas -> Collections.emptyList(),
             new TransactionClassifier(), config);
         engine.ensureSession(1L);
@@ -35,7 +35,7 @@ public class InjectedInteractionTrackerTest
             {
                 bind(Client.class).toInstance(client);
                 bind(Engine.class).toProvider(() -> engine);
-                bind(GpManagerConfig.class).toInstance(config);
+                bind(Settings.class).toInstance(config);
             }
         });
         Interactions tracker = injector.getInstance(Interactions.class);

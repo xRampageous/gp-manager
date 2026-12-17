@@ -95,7 +95,7 @@ public class HerbSackHarvestTest
     private void pickUp(ReviewFixesTest.Plugin p, int item)
     {
         p.engine.markLoot(Collections.singletonMap(item, 1L), 100, "Loot from Chaos druid", "Chaos druid");
-        Observation click = ReviewFixesTest.take(p);
+        Note click = ReviewFixesTest.take(p);
         click.item = item;
         click.at = tick[0];
         click.x = 10;

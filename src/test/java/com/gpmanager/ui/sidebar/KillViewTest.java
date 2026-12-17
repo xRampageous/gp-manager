@@ -10,9 +10,9 @@ import static com.gpmanager.LiveCategoryLayoutTest.*;
 /** KILLS is a derived history view: no booking, key value estimate or opponent information. */
 public class KillViewTest {
     java.util.function.LongSupplier previous;
-    @Before public void clock(){previous=SafeMath.clock;SafeMath.clock=()->NOW;}
-    @After public void restoreClock(){SafeMath.clock=previous;}
-    static Semantics.Table kills(){return Semantics.Table.valueOf("KILL");}
+    @Before public void clock(){previous=Safe.clock;Safe.clock=()->NOW;}
+    @After public void restoreClock(){Safe.clock=previous;}
+    static Meaning.Table kills(){return Meaning.Table.valueOf("KILL");}
     static Transaction loot(Engine engine,String encounter,int item,long gp,long at){
         var row=Tx.of(at,Kind.PK_LOOT,Context.PK_LOOT,"PK loot",true,
                 List.of(new Flow(item,"Loot "+item,1,gp,gp,Quote.GRAND_EXCHANGE)));
@@ -45,7 +45,7 @@ public class KillViewTest {
     @Test public void heroAddsClickableKillsAndLeavesBestKillNonClickable()throws Exception{
         MilestoneTest.onEdt(()->{
             var engine=populated();var panel=SavedSessionTest.panel(engine);
-            panel.bindPvp(()->new PvpState(true,false,false,0));SidebarPanelProbe.refresh(panel);
+            panel.bindPvp(()->new Risk(true,false,false,0));SidebarPanelProbe.refresh(panel);
             var cells=panel.live.strips(panel.snapshot).stream().flatMap(Collection::stream).toArray(Hero.Cell[]::new);
             var kill=Arrays.stream(cells).filter(cell->cell.label.equals("KILLS")).findFirst().orElse(null);
             assertNotNull("KILLS beside DEATHS",kill);assertNotNull(kill.open);assertEquals("2",kill.value);
@@ -85,7 +85,7 @@ public class KillViewTest {
         assertTrue(kills.income.groups.stream().flatMap(group->group.entries.stream())
                 .noneMatch(entry->entry.transaction.equals(corrected.id())));
         assertEquals(9600,engine.metrics(NOW).income);
-        assertEquals(9600,Ledger.capture(engine,NOW,category(Semantics.Table.GAINS)).income.total);
+        assertEquals(9600,Ledger.capture(engine,NOW,category(Meaning.Table.GAINS)).income.total);
     }
     @Test public void keyContentsJoinTheirKillAfterClaimWithoutCountingTheKeyAsIncome(){
         var engine=StoredChargeFixture.engine();var encounter=engine.session().addEncounter(true);
@@ -124,7 +124,7 @@ public class KillViewTest {
     @Test public void emptyAndCompactedKillsExplainTheRetainedCount()throws Exception{
         MilestoneTest.onEdt(()->{
             var engine=StoredChargeFixture.engine();var encounter=engine.session().addEncounter(true);
-            var panel=SavedSessionTest.panel(engine);panel.bindPvp(()->new PvpState(true,false,false,0));
+            var panel=SavedSessionTest.panel(engine);panel.bindPvp(()->new Risk(true,false,false,0));
             SidebarPanelProbe.refresh(panel);open(panel,"KILLS");SidebarPanelProbe.refresh(panel);
             var page=focused(panel);assertTrue(page.data.income.groups.isEmpty());
             assertEquals(0,engine.metrics(NOW).net);
@@ -160,7 +160,7 @@ public class KillViewTest {
         engine.session().addTransaction(unknown,2000,false);engine.session().attachToEncounter(unknown.id(),encounter,false);
         var data=Ledger.capture(engine,NOW,category(kills()));
         assertEquals(3,data.income.groups.size());assertEquals(600,data.income.total);
-        assertTrue(data.income.groups.stream().anyMatch(Semantics.Group::incomplete));
+        assertTrue(data.income.groups.stream().anyMatch(Meaning.Group::incomplete));
         assertTrue(data.income.groups.stream().flatMap(group->group.entries.stream())
                 .noneMatch(entry->entry.transaction.equals(loot.id())));
         assertTrue(data.corrected.stream().anyMatch(entry->entry.transaction.equals(loot.id())));
@@ -171,7 +171,7 @@ public class KillViewTest {
         MilestoneTest.onEdt(()->{
             var engine=StoredChargeFixture.engine();var encounter=engine.session().addEncounter(true);
             var audit=key(engine,encounter,ItemID.WILDY_LOOT_KEY0);
-            var panel=SavedSessionTest.panel(engine);panel.bindPvp(()->new PvpState(true,false,false,0));
+            var panel=SavedSessionTest.panel(engine);panel.bindPvp(()->new Risk(true,false,false,0));
             SidebarPanelProbe.refresh(panel);open(panel,"KILLS");SidebarPanelProbe.refresh(panel);
             var page=focused(panel);assertEquals(1,page.income.rows.size());assertEquals(0,page.data.income.total);
             var group=page.data.income.groups.get(0);assertTrue(group.incomplete());
@@ -215,7 +215,7 @@ public class KillViewTest {
         assertEquals(300,engine.metrics(NOW).income);assertTrue(engine.pendingClaims().isEmpty());
     }
     static Engine nativeEngine(){
-        var config=new GpManagerConfig(){public int stabilizationTicks(){return 0;}};
+        var config=new Settings(){public int stabilizationTicks(){return 0;}};
         var engine=new Engine(deltas->{var flows=new ArrayList<Flow>();
             deltas.forEach((id,quantity)->flows.add(new Flow(id,"Item "+id,quantity,100,quantity*100)));
             return flows;},new TransactionClassifier(),config);
@@ -227,12 +227,12 @@ public class KillViewTest {
         if(engine.processIfDirty(snapshot,at,null)==null)engine.processIfDirty(snapshot,at+1,null);
     }
     static void previews(java.io.File out)throws java.io.IOException{
-        var clock=SafeMath.clock;
+        var clock=Safe.clock;
         try{
         for(int width:new int[]{213,225,300}){
             var engine=populated();var encounter=engine.session().addEncounter(true);
             key(engine,encounter,ItemID.WILDY_LOOT_KEY0);var panel=SavedSessionTest.panel(engine);
-            panel.bindPvp(()->new PvpState(true,false,false,0));SidebarPanelProbe.refresh(panel);
+            panel.bindPvp(()->new Risk(true,false,false,0));SidebarPanelProbe.refresh(panel);
             var frame=new javax.swing.JFrame("Offline KILLS view");
             frame.setUndecorated(true);frame.setFocusableWindowState(false);frame.setLocation(-10000,-10000);
             try{
@@ -243,7 +243,7 @@ public class KillViewTest {
                 shot(panel,out,"kills-pending-"+width,width);
             }finally{frame.dispose();}
         }
-        }finally{SafeMath.clock=clock;}
+        }finally{Safe.clock=clock;}
     }
     static void shot(Sidebar panel,java.io.File out,String name,int width)throws java.io.IOException{
         var image=new java.awt.image.BufferedImage(width,760,java.awt.image.BufferedImage.TYPE_INT_RGB);

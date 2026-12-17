@@ -39,7 +39,7 @@ public class WearAndCurrencyTest
         deltas.forEach((id, quantity) -> flows.add(new Flow(id, NAMES.get(id), quantity, PRICES.get(id),
             quantity * PRICES.get(id), id == COINS ? Quote.FACE_VALUE : Quote.GRAND_EXCHANGE)));
         return flows;
-    }, new TransactionClassifier(), new GpManagerConfig()
+    }, new TransactionClassifier(), new Settings()
     {
         @Override
         public int stabilizationTicks()

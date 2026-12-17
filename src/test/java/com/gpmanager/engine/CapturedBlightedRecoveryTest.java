@@ -10,10 +10,10 @@ public class CapturedBlightedRecoveryTest {
     static final int[] IDS=BlightedDoseTest.RESTORE;
     static final long AT=1700000000000L;
     java.util.function.LongSupplier previous;
-    @Before public void clock(){previous=SafeMath.clock;SafeMath.clock=()->AT;JsonCodec.bind(new Gson());}
-    @After public void restore(){SafeMath.clock=previous;}
+    @Before public void clock(){previous=Safe.clock;Safe.clock=()->AT;JsonCodec.bind(new Gson());}
+    @After public void restore(){Safe.clock=previous;}
     static Engine engine(){var e=new Engine(BlightedDoseTest.service(IDS,"Blighted super restore",2720,""),
-            new TransactionClassifier(),new GpManagerConfig(){});e.ensureSession(AT);return e;}
+            new TransactionClassifier(),new Settings(){});e.ensureSession(AT);return e;}
     static Transaction sip(int[] ids,String family,int dose,int unit,long at){
         var flows=new ArrayList<Flow>();flows.add(new Flow(ids[dose-1],family+"("+dose+")",-1,unit*dose,-unit*dose,Quote.GRAND_EXCHANGE,at));
         if(dose>1)flows.add(new Flow(ids[dose-2],family+"("+(dose-1)+")",1,unit*(dose-1),unit*(dose-1),Quote.GRAND_EXCHANGE,at));
@@ -99,9 +99,9 @@ public class CapturedBlightedRecoveryTest {
         locked(e);for(var row:pending)assertTrue(e.recoverDose(e.session(),row,AT+100000));return e;
     }
     static void previews(java.io.File out)throws java.io.IOException{
-        var previous=SafeMath.clock;SafeMath.clock=()->AT+100000;
+        var previous=Safe.clock;Safe.clock=()->AT+100000;
         try{for(int width:new int[]{213,225,300}){
-            var e=previewEngine();var panel=new Sidebar(e,new GpManagerConfig(){@Override public boolean discordInviteSeen(){return true;}},null,null,null);
+            var e=previewEngine();var panel=new Sidebar(e,new Settings(){@Override public boolean discordInviteSeen(){return true;}},null,null,null);
             var frame=new javax.swing.JFrame("Offline captured-dose preview");
             frame.setUndecorated(true);frame.setFocusableWindowState(false);frame.setLocation(-10000,-10000);
             try{
@@ -112,6 +112,6 @@ public class CapturedBlightedRecoveryTest {
                 var g=image.createGraphics();panel.printAll(g);g.dispose();
                 javax.imageio.ImageIO.write(image,"png",new java.io.File(out,"captured-blighted-"+width+".png"));
             }finally{frame.dispose();}
-        }}finally{SafeMath.clock=previous;}
+        }}finally{Safe.clock=previous;}
     }
 }

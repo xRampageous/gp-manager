@@ -71,7 +71,7 @@ public class EstimateBasisReleaseTest
 
         engine.closeChargeWindow(TARGET);
 
-        assertEquals(Correction.IGNORE, estimate.correction());
+        assertEquals(Correction.IGNORE, estimate.fix());
         assertPool(engine, 10L, 1_000L, "a void returns the whole consumed share");
     }
 
@@ -86,7 +86,7 @@ public class EstimateBasisReleaseTest
 
         engine.forfeitEstimate(TARGET, estimate.id());
 
-        assertEquals(Correction.IGNORE, estimate.correction());
+        assertEquals(Correction.IGNORE, estimate.fix());
         assertPool(engine, 10L, 1_000L,
             "a refused teleport spent nothing and returns the whole receipt");
     }
@@ -132,7 +132,7 @@ public class EstimateBasisReleaseTest
 
         assertTrue(engine.correctEntries(Collections.singleton(estimate.id()),
             Correction.IGNORE));
-        assertEquals(Correction.IGNORE, estimate.correction());
+        assertEquals(Correction.IGNORE, estimate.fix());
         assertPool(engine, 8L, 800L,
             "a manual removal is not an automatic settlement and releases nothing");
 
@@ -169,7 +169,7 @@ public class EstimateBasisReleaseTest
 
         engine.closeChargeWindow(TARGET);
 
-        assertEquals(Correction.IGNORE, estimate.correction());
+        assertEquals(Correction.IGNORE, estimate.fix());
         assertPool(engine, 0L, 0L,
             "releasing a receipt that consumed nothing must invent no quantity or basis");
     }
@@ -254,6 +254,6 @@ public class EstimateBasisReleaseTest
     private static Engine engine()
     {
         return new Engine(deltas -> Collections.emptyList(),
-            new TransactionClassifier(), new GpManagerConfig() {});
+            new TransactionClassifier(), new Settings() {});
     }
 }

@@ -24,7 +24,7 @@ public class ChugBarrelTest
     private static final int BREW = 6691;
     private static final int RESTORE = 3030;
     private static final Map<Integer, String> NAMES = Map.of(BREW, "Saradomin brew(1)", RESTORE, "Super restore(1)");
-    private static final GpManagerConfig CONFIG = new GpManagerConfig()
+    private static final Settings CONFIG = new Settings()
     {
         @Override
         public int stabilizationTicks()

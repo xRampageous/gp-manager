@@ -15,7 +15,7 @@ import static org.junit.Assert.*;
  */
 public class PkChestAndReclaimSettlementTest
 {
-    private final GpManagerConfig config = new GpManagerConfig() {
+    private final Settings config = new Settings() {
         public int stabilizationTicks() { return 0; }
         public boolean keepTransferAuditRows() { return true; }
     };

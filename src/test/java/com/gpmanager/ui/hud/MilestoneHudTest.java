@@ -54,7 +54,7 @@ public class MilestoneHudTest {
         assertEquals("(!) 1 item needs review", hud.contextLine(snapshot));
         snapshot.reviews = 0;
         assertEquals("Milestone reached · 100k", hud.contextLine(snapshot));
-        Builder hidden = new Builder(new GpManagerConfig() {
+        Builder hidden = new Builder(new Settings() {
             public boolean showHud() { return false; }
         }, null);
         assertFalse(hidden.update(snapshot, f -> true, 10L).visible);

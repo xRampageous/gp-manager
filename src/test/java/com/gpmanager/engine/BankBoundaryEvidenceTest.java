@@ -33,7 +33,7 @@ public class BankBoundaryEvidenceTest
             BOLTS, 10L);
     private static final Map<Integer, String> NAMES = Map.of(LOGS, "Logs", AIR, "Air rune", 995, "Coins",
             1515, "Yew logs", 66, "Yew longbow (u)", 13441, "Anglerfish", BOLTS, "Iron bolts");
-    private static final GpManagerConfig CONFIG = new GpManagerConfig()
+    private static final Settings CONFIG = new Settings()
     {
         @Override public int stabilizationTicks() { return 2; }
         @Override public boolean keepTransferAuditRows() { return true; }
@@ -42,10 +42,10 @@ public class BankBoundaryEvidenceTest
     private long now = 1_000;
     private java.util.function.LongSupplier previousClock;
     @Before public void fixedClock() {
-        previousClock = SafeMath.clock;
-        SafeMath.clock = () -> now;
+        previousClock = Safe.clock;
+        Safe.clock = () -> now;
     }
-    @After public void restoreClock() { SafeMath.clock = previousClock; }
+    @After public void restoreClock() { Safe.clock = previousClock; }
     private boolean bankShown;
     private Engine e;
     private GpManagerPlugin plugin;

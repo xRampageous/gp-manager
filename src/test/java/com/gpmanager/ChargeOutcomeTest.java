@@ -41,7 +41,7 @@ public class ChargeOutcomeTest
     @Test
     public void firstAndUnchangedReadsNameDifferentOutcomes()
     {
-        MeasuredChargeReadTracker tracker = new MeasuredChargeReadTracker();
+        ChargeReads tracker = new ChargeReads();
         outcome(Delta.Check.SEED, tracker.observe(seasCheck(10), "a", 1));
         Delta same = outcome(Delta.Check.SAME, tracker.observe(seasCheck(10), "a", 2));
         assertTrue(same.componentDeltas.isEmpty());
@@ -51,7 +51,7 @@ public class ChargeOutcomeTest
     @Test
     public void loadSeedsTheNextExactSpendWithoutAComponentLoss()
     {
-        MeasuredChargeReadTracker tracker = new MeasuredChargeReadTracker();
+        ChargeReads tracker = new ChargeReads();
         outcome(Delta.Check.SEED, tracker.observe(seasCheck(10), "a", 1));
         Delta load = outcome(Delta.Check.LOAD, tracker.observe(seasCheck(20), "a", 2));
         assertTrue(load.componentDeltas.isEmpty());
@@ -64,7 +64,7 @@ public class ChargeOutcomeTest
     @Test
     public void aMixedBlowpipeLoadKeepsIndependentMeasuredScaleSpend()
     {
-        MeasuredChargeReadTracker tracker = new MeasuredChargeReadTracker();
+        ChargeReads tracker = new ChargeReads();
         tracker.observe(Charges.parse("Darts: Adamant dart x 10. Scales: 100 (1.0%)."), "a", 1);
         Delta spend = outcome(Delta.Check.SPEND,
             tracker.observe(Charges.parse("Darts: Adamant dart x 12. Scales: 98 (1.0%)."), "a", 2));
@@ -76,7 +76,7 @@ public class ChargeOutcomeTest
     @Test
     public void anUnsupportedReadMismatchesAndClearsThePriorBaseline()
     {
-        MeasuredChargeReadTracker tracker = new MeasuredChargeReadTracker();
+        ChargeReads tracker = new ChargeReads();
         tracker.observe(seasCheck(10), "a", 1);
         outcome(Delta.Check.MISMATCH,
             tracker.observe(Charges.parse("Darts: Exotic dart x 100. Scales: 90 (1.0%)."), "a", 2));
@@ -87,7 +87,7 @@ public class ChargeOutcomeTest
     @Test
     public void aMissingReadKeepsTheLastExactBaselineAsBefore()
     {
-        MeasuredChargeReadTracker tracker = new MeasuredChargeReadTracker();
+        ChargeReads tracker = new ChargeReads();
         tracker.observe(seasCheck(10), "a", 1);
         outcome(Delta.Check.MISMATCH, tracker.observe(null, "a", 2));
         assertNotNull(tracker.baseline.get("a"));
@@ -97,7 +97,7 @@ public class ChargeOutcomeTest
     @Test
     public void aVariantMismatchAndTwoPhysicalTargetsRemainIsolated()
     {
-        MeasuredChargeReadTracker tracker = new MeasuredChargeReadTracker();
+        ChargeReads tracker = new ChargeReads();
         outcome(Delta.Check.SEED, tracker.observe(seasCheck(10), "a", 1));
         outcome(Delta.Check.SEED, tracker.observe(seasCheck(2), "b", 2));
         outcome(Delta.Check.SPEND, tracker.observe(seasCheck(9), "a", 3));
@@ -111,7 +111,7 @@ public class ChargeOutcomeTest
     @Test
     public void aMeasuredLoadArmsTransferWithoutRequiringChargeWordingOrPrices()
     {
-        GpManagerConfig config = new GpManagerConfig() {};
+        Settings config = new Settings() {};
         Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), config);
         engine.ensureSession(1_000L);
         Client client = (Client) Proxy.newProxyInstance(Client.class.getClassLoader(),
@@ -136,7 +136,7 @@ public class ChargeOutcomeTest
     @Test
     public void aFreshStartLeavesEarlierEstimatesBookedButOutOfTheNextCheck()
     {
-        GpManagerConfig config = new GpManagerConfig() {};
+        Settings config = new Settings() {};
         Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), config);
         engine.ensureSession(1_000L);
         Client client = (Client) Proxy.newProxyInstance(Client.class.getClassLoader(),

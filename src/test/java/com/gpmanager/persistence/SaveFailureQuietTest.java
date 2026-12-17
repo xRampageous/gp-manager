@@ -56,7 +56,7 @@ public class SaveFailureQuietTest
             FilepathTestSupport.root(temporary.newFolder("writer").toPath()), false)
         {
             @Override
-            synchronized boolean save(WriteIntent intent)
+            synchronized boolean save(Write intent)
             {
                 return !fail[0];
             }
@@ -99,7 +99,7 @@ public class SaveFailureQuietTest
     {
         Save state = new Save();
         state.setRevision(revision);
-        writer.submit(new WriteIntent(null, repository.generation, repository.revision, state, null));
+        writer.submit(new Write(null, repository.generation, repository.revision, state, null));
         assertEquals(durable, writer.flush(Duration.ofSeconds(5)));
     }
 }

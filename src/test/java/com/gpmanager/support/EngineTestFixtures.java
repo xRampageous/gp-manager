@@ -19,9 +19,9 @@ public final class EngineTestFixtures
     {
     }
 
-    public static GpManagerConfig config()
+    public static Settings config()
     {
-        return new GpManagerConfig()
+        return new Settings()
         {
             @Override
             public boolean autoStartSession()
@@ -51,7 +51,7 @@ public final class EngineTestFixtures
         return engine(config());
     }
 
-    public static Engine engine(GpManagerConfig config)
+    public static Engine engine(Settings config)
     {
         if (!FixtureReads.isBound())
         {

@@ -63,14 +63,14 @@ public class BankWithdrawLifecycleTest
     @Before
     public void fixedClock()
     {
-        previousClock = SafeMath.clock;
-        SafeMath.clock = () -> now;
+        previousClock = Safe.clock;
+        Safe.clock = () -> now;
     }
 
     @After
     public void restoreClock()
     {
-        SafeMath.clock = previousClock;
+        Safe.clock = previousClock;
     }
 
     /**
@@ -277,7 +277,7 @@ public class BankWithdrawLifecycleTest
     private Fixture start(Client client) throws Exception
     {
         now = BASE;
-        GpManagerConfig config = new GpManagerConfig()
+        Settings config = new Settings()
         {
             @Override public int stabilizationTicks() { return 2; }
             @Override public boolean keepTransferAuditRows() { return true; }

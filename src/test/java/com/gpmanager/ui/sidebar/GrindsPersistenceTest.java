@@ -19,7 +19,7 @@ public class GrindsPersistenceTest
         JsonCodec.bind(new com.google.gson.Gson());
         Engine source = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
-        Save.SavedGrind grind = source.saveGrind("Vorkath", 5_000_000L, null, true);
+        Save.Plan grind = source.saveGrind("Vorkath", 5_000_000L, null, true);
         assertNotNull(grind);
         Save alice = source.savedState();
 
@@ -77,7 +77,7 @@ public class GrindsPersistenceTest
         engine.session().addTransaction(booked(now + 1_000L, "Dragon bones", 1, 1, 3_200, 3_200), 2_000, false);
         engine.finishCustom(now + 2_000L);
         Save state = engine.savedState();
-        Save.SavedGrind grind = engine.saveGrind("Vorkath", null, null, false);
+        Save.Plan grind = engine.saveGrind("Vorkath", null, null, false);
         assertNotNull(grind);
         state.setSavedGrinds(engine.plans(true));
 
@@ -100,7 +100,7 @@ public class GrindsPersistenceTest
         ModelProbe.pauseTimeTarget(engine.session(), now + 500L);
         engine.session().profitTargetSetNet = 12_345L;
         String sessionId = engine.session().id();
-        Save.SavedGrind grind = engine.saveGrind("Vorkath", 5_000_000L, 3L * 3_600_000L, true);
+        Save.Plan grind = engine.saveGrind("Vorkath", 5_000_000L, 3L * 3_600_000L, true);
         engine.session().setGrindId(grind.id());
         assertNotNull(grind);
         engine.finishCustom(now + 1_000L);
@@ -108,7 +108,7 @@ public class GrindsPersistenceTest
 
         Engine restored = PresentationLifecycleTest.engine();
         restored.restore(state, now + 2_000L);
-        Save.SavedGrind reloaded = restored.plan(grind.id());
+        Save.Plan reloaded = restored.plan(grind.id());
         assertNotNull("the definition round-trips", reloaded);
         assertEquals("Vorkath", reloaded.name());
         assertEquals(Long.valueOf(5_000_000L), reloaded.targetGp());

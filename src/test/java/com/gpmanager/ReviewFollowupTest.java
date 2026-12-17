@@ -107,7 +107,7 @@ public class ReviewFollowupTest {
                 backupFinished.countDown();
                 return result;
             }
-            @Override synchronized ResetOutcome factoryReset(long now, boolean backup) {
+            @Override synchronized Reset factoryReset(long now, boolean backup) {
                 resetOwner.set(account());
                 return super.factoryReset(now, true);
             }

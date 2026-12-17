@@ -128,7 +128,7 @@ public class LedgerUndoScopeTest
             try
             {
                 Sidebar[] holder = new Sidebar[1];
-                SwingUtilities.invokeAndWait(() -> holder[0] = new Sidebar(engine, new GpManagerConfig() {}, null, null, null));
+                SwingUtilities.invokeAndWait(() -> holder[0] = new Sidebar(engine, new Settings() {}, null, null, null));
                 panel = holder[0];
             }
             catch (Exception ex)
@@ -159,7 +159,7 @@ public class LedgerUndoScopeTest
 
         UndoSpy()
         {
-            super(deltas -> Collections.emptyList(), new TransactionClassifier(), new GpManagerConfig() {});
+            super(deltas -> Collections.emptyList(), new TransactionClassifier(), new Settings() {});
         }
 
         @Override

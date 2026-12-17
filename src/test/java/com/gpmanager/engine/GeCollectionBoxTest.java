@@ -31,7 +31,7 @@ public class GeCollectionBoxTest {
                         quantity * (id == COINS ? 1 : 210),
                         id == COINS ? Quote.FACE_VALUE : Quote.GRAND_EXCHANGE)));
                 return flows;
-            }, new TransactionClassifier(), new GpManagerConfig() {
+            }, new TransactionClassifier(), new Settings() {
                 public int stabilizationTicks() { return 0; }
             });
             engine.ensureSession(START);
@@ -68,7 +68,7 @@ public class GeCollectionBoxTest {
                     IntUnaryOperator.identity(), at);
         }
 
-        GeOffer record(int slot) {
+        Offer record(int slot) {
             return engine.exchange.records().stream().filter(row -> row.slot == slot).findFirst().get();
         }
 
@@ -94,8 +94,8 @@ public class GeCollectionBoxTest {
             h.box(0, 0, START + 6200);
             if (!cashFirst) h.cash(START + 6300);
             h.engine.tickGe(START + 8500);
-            assertEquals(10, h.record(0).settledQty);
-            assertEquals(0, h.record(1).settledQty);
+            assertEquals(10, h.record(0).done);
+            assertEquals(0, h.record(1).done);
             assertEquals(0, h.reviews());
             assertEquals(-40, h.engine.metrics(START + 8600).net);
         }
@@ -200,16 +200,16 @@ public class GeCollectionBoxTest {
         var h = new Harness();
         for (int slot = 0; slot < 8; slot++) h.place(slot, START + 1000 + slot * 2000);
         var plugin = new GpManagerPluginProbe(); GpManagerPluginProbe.set(plugin, "engine", h.engine);
-        var clock = SafeMath.clock;
+        var clock = Safe.clock;
         try {
-            SafeMath.clock = () -> START + 20000;
+            Safe.clock = () -> START + 20000;
             for (int slot = 0; slot < 8; slot++) {
                 plugin.geBox(slot < 6 ? 518 + slot : slot == 6 ? 539 : 540, container());
                 assertEquals(h.record(slot).offerId, h.engine.exchange.boxes.get(slot).offer);
             }
             assertEquals(8, h.engine.exchange.boxes.size());
             assertEquals(0, h.trades());
-        } finally { SafeMath.clock = clock; }
+        } finally { Safe.clock = clock; }
     }
 
     @Test public void loginAndUnrelatedContainersCannotSeedNativeProof() throws Exception {

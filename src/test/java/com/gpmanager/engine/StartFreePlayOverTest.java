@@ -124,8 +124,8 @@ public class StartFreePlayOverTest
         engine.startFreePlayOver(HOUR);
         engine.startCustom("Vorkath", HOUR);
         engine.finishCustom(2 * HOUR);
-        Grinds data = Grinds.capture(engine, 2 * HOUR);
-        Grinds.Activity free = SidebarPanelProbe.activity(data, "free");
+        Runs data = Runs.capture(engine, 2 * HOUR);
+        Runs.Activity free = SidebarPanelProbe.activity(data, "free");
         assertEquals("the reset run and the current Free play", 2, free.runs.size());
         assertTrue(free.runs.stream().allMatch(run -> run.general));
         assertTrue(SidebarPanelProbe.activity(data, "other").runs.stream()

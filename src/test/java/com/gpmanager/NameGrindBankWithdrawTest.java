@@ -34,20 +34,20 @@ public class NameGrindBankWithdrawTest
     @Before
     public void fixedClock()
     {
-        previousClock = SafeMath.clock;
-        SafeMath.clock = () -> now;
+        previousClock = Safe.clock;
+        Safe.clock = () -> now;
     }
 
     @After
     public void restoreClock()
     {
-        SafeMath.clock = previousClock;
+        Safe.clock = previousClock;
     }
 
     @Test
     public void namedGrindWithdrawalIsANeutralTransfer()
     {
-        GpManagerConfig config = new GpManagerConfig()
+        Settings config = new Settings()
         {
             @Override public int stabilizationTicks() { return 2; }
             @Override public boolean keepTransferAuditRows() { return true; }

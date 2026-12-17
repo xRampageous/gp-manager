@@ -12,7 +12,7 @@ public class CustodyTrimContractTest {
     private static final int ITEM = 1203;
 
     @Test public void aNullSinkOwnerStillCannotBorrowAnotherReviewsFence() {
-        var basis = new BasisLedger();
+        var basis = new Holding();
         basis.epoch = NOW;
         basis.fenceRealized(ITEM, NOW + 1, "its-review");
         var gson = new com.google.gson.Gson();
@@ -24,49 +24,49 @@ public class CustodyTrimContractTest {
         assertEquals(before, gson.toJson(basis.stock));
     }
 
-    private static GeOffer record(GeOffer.Side side) {
-        var row = new GeOffer("audit-offer", 0, side, ITEM, "Iron dagger", 2, 150, NOW, "origin");
-        row.offerState = side == GeOffer.Side.SELL ? "SOLD" : "BOUGHT";
-        row.filledQty = row.settledQty = row.collectedQty = row.capturedQty = 2;
-        row.reserveGp = row.spentGp = 300;
+    private static Offer record(Offer.Side side) {
+        var row = new Offer("audit-offer", 0, side, ITEM, "Iron dagger", 2, 150, NOW, "origin");
+        row.state = side == Offer.Side.SELL ? "SOLD" : "BOUGHT";
+        row.filled = row.done = row.collectedQty = row.captured = 2;
+        row.reserve = row.spent = 300;
         return row;
     }
 
     @Test public void sellRetirementRequiresNoPendingFillOrHeldItemsAndATerminalState() {
-        var row = record(GeOffer.Side.SELL);
+        var row = record(Offer.Side.SELL);
         assertTrue(row.reconciled());
-        row.settledQty = 1;
+        row.done = 1;
         assertFalse(row.reconciled());
-        row.settledQty = 2;
-        row.capturedQty = 3;
+        row.done = 2;
+        row.captured = 3;
         assertFalse(row.reconciled());
-        row.capturedQty = 2;
-        row.offerState = "SELLING";
+        row.captured = 2;
+        row.state = "SELLING";
         assertFalse(row.reconciled());
         row.cleared = true;
         assertTrue(row.reconciled());
-        row.capturedQty = 3;
+        row.captured = 3;
         assertFalse(row.reconciled());
     }
 
     @Test public void buyRetirementRequiresCollectedItemsAndReturnedChange() {
-        var row = record(GeOffer.Side.BUY);
+        var row = record(Offer.Side.BUY);
         assertTrue(row.reconciled());
         row.collectedQty = 1;
         assertFalse(row.reconciled());
         row.collectedQty = 2;
-        row.reserveGp = 320;
+        row.reserve = 320;
         assertFalse(row.reconciled());
-        row.refundedGp = 20;
+        row.refunded = 20;
         assertTrue(row.reconciled());
-        row.offerState = null;
+        row.state = null;
         assertFalse(row.reconciled());
         row.cleared = true;
         assertTrue(row.reconciled());
         row.side = null;
         assertTrue(row.reconciled());
-        row.reserveGp = row.spentGp = Long.MAX_VALUE;
-        row.refundedGp = 0;
+        row.reserve = row.spent = Long.MAX_VALUE;
+        row.refunded = 0;
         assertTrue(row.reconciled());
     }
 

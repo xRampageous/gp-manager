@@ -12,7 +12,7 @@ public class LiveRateTest {
 
     private static Engine engine() {
         JsonCodec.bind(new Gson());
-        Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), new GpManagerConfig() {});
+        Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), new Settings() {});
         engine.startCustom("Rate", START);
         Session session = engine.session();
         for (long at : new long[] {START + 30_000L, START + 240_000L}) {
@@ -26,7 +26,7 @@ public class LiveRateTest {
         Engine engine = engine();
         String id = engine.session().id();
         Live live = Live.capture(engine, NOW, null);
-        Grinds grinds = Grinds.capture(engine, NOW);
+        Runs grinds = Runs.capture(engine, NOW);
         assertEquals(24_000L, live.rate);
         assertEquals(live.rate, grinds.rate);
         assertEquals(Long.valueOf(live.rate),

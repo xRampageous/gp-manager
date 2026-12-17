@@ -41,7 +41,7 @@ public class SnapshotCopyReuseTest
         Persistence disk = new Persistence(null, null, repository,
             new PersistenceWriter(repository, null), engine);
 
-        WriteIntent one = disk.currentIntent();
+        Write one = disk.currentIntent();
         Transaction firstCopy = one.state.generalSession.transactions.get(0);
         Session finishedCopy = one.state.history.get(0);
         assertNull("capture leaves encoding to the writer", one.json);
@@ -49,7 +49,7 @@ public class SnapshotCopyReuseTest
         assertNotSame("history source remains detached", done.transactions().get(0),
             finishedCopy.transactions.get(0));
 
-        WriteIntent two = disk.currentIntent();
+        Write two = disk.currentIntent();
         assertSame("unchanged closed history copy is reused across snapshots", finishedCopy,
             two.state.history.get(0));
         assertEquals("the earlier intent is immutable", 1, one.state.generalSession.transactions.size());
@@ -57,31 +57,31 @@ public class SnapshotCopyReuseTest
         Transaction second = Tx.of(now + 2_000L, null, Kind.GAIN, Context.GENERIC, "", "Probe", true,
             Collections.singletonList(new Flow(995, "Coins", 100L, 1, 100L)));
         open.addTransaction(second, 2_000, false);
-        WriteIntent three = disk.currentIntent();
+        Write three = disk.currentIntent();
         assertEquals(2, three.state.generalSession.transactions.size());
         assertEquals("the earlier open intent is immutable", 1, two.state.generalSession.transactions.size());
 
         open.rename("Renamed");
-        WriteIntent four = disk.currentIntent();
+        Write four = disk.currentIntent();
         assertEquals("metadata changes are still captured", "Renamed", four.state.generalSession.name());
         assertEquals("the earlier intent keeps its old name", "Probe", three.state.generalSession.name());
 
         assertTrue(FixtureReads.correct(open, first.id(), Correction.IGNORE, "probe"));
-        WriteIntent five = disk.currentIntent();
+        Write five = disk.currentIntent();
         assertNotSame("a correction rebuilds the open session copy", firstCopy,
             five.state.generalSession.transactions.get(0));
-        assertEquals(Correction.IGNORE, five.state.generalSession.transactions.get(0).correction());
-        assertEquals(Correction.AUTO, three.state.generalSession.transactions.get(0).correction());
+        assertEquals(Correction.IGNORE, five.state.generalSession.transactions.get(0).fix());
+        assertEquals(Correction.AUTO, three.state.generalSession.transactions.get(0).fix());
 
         assertTrue(FixtureReads.correct(done, old.id(), Correction.IGNORE, "probe"));
-        WriteIntent six = disk.currentIntent();
+        Write six = disk.currentIntent();
         assertNotSame("a history correction invalidates its cached copy", finishedCopy,
             six.state.history.get(0));
-        assertEquals(Correction.IGNORE, six.state.history.get(0).transactions.get(0).correction());
-        assertEquals(Correction.AUTO, finishedCopy.transactions.get(0).correction());
+        assertEquals(Correction.IGNORE, six.state.history.get(0).transactions.get(0).fix());
+        assertEquals(Correction.AUTO, finishedCopy.transactions.get(0).fix());
 
         done.rename("Renamed history");
-        WriteIntent seven = disk.currentIntent();
+        Write seven = disk.currentIntent();
         assertEquals("closed history metadata changes are not hidden by copy reuse", "Renamed history",
             seven.state.history.get(0).name());
         assertEquals("the earlier intent keeps its old history name", "Finished",

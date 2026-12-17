@@ -38,9 +38,9 @@ public class AgilityBagRewardTest
         Transaction bag = engine.session().transactions().stream()
             .filter(row -> msg("bag-reward").equals(row.note())).findFirst().orElseThrow();
 
-        var captured = Semantics.capture(List.of(bag), List.of(), java.util.Set.of(), null);
+        var captured = Meaning.capture(List.of(bag), List.of(), java.util.Set.of(), null);
         var gains = captured.groups.stream()
-            .filter(group -> group.table == Semantics.Table.GAINS).collect(java.util.stream.Collectors.toList());
+            .filter(group -> group.table == Meaning.Table.GAINS).collect(java.util.stream.Collectors.toList());
 
         assertEquals(2, gains.size());
         assertTrue(gains.stream().allMatch(group -> group.entries.size() == 1));
@@ -97,7 +97,7 @@ public class AgilityBagRewardTest
     public void aLateProvingSettleCapturesTheAwardTimeForPricing()
     {
         java.util.List<long[]> captures = new java.util.ArrayList<>();
-        GpManagerConfig config = new GpManagerConfig()
+        Settings config = new Settings()
         {
             @Override public int stabilizationTicks() { return 0; }
         };
@@ -149,7 +149,7 @@ public class AgilityBagRewardTest
     @Test
     public void anUnpricedLateAwardStaysInReviewInsteadOfVanishing()
     {
-        GpManagerConfig config = new GpManagerConfig()
+        Settings config = new Settings()
         {
             @Override public int stabilizationTicks() { return 0; }
         };

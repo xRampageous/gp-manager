@@ -44,6 +44,6 @@ public class FactoryResetResumeTest
     private static Engine engine()
     {
         return new Engine(deltas -> Collections.emptyList(),
-            new TransactionClassifier(), new GpManagerConfig() {});
+            new TransactionClassifier(), new Settings() {});
     }
 }

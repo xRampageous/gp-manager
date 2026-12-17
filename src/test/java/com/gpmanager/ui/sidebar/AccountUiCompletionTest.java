@@ -65,7 +65,7 @@ public class AccountUiCompletionTest
     {
         try (Fixture fixture = new Fixture())
         {
-            fixture.completeBeforeDelivery(() -> new Persistence.ResetOutcome(true, "reset"),
+            fixture.completeBeforeDelivery(() -> new Persistence.Reset(true, "reset"),
                 fixture.controller::reset, fixture::changeAccount);
             assertEquals(0, fixture.panel.resets.get());
             fixture.assertNotice("Current account · ready");
@@ -107,7 +107,7 @@ public class AccountUiCompletionTest
             fixture.completeBeforeDelivery(() ->
             {
                 fixture.disk.fence();
-                return new Persistence.ResetOutcome(true, "reset");
+                return new Persistence.Reset(true, "reset");
             }, fixture.controller::reset, () -> { });
             assertEquals(1, fixture.panel.resets.get());
             assertTrue(fixture.disk.request.get() > 0L);

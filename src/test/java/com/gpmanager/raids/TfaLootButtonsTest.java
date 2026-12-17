@@ -13,8 +13,8 @@ import static org.junit.Assert.*;
 /** Native TFA button labels, accounting and raid proof must describe the same collection. */
 public class TfaLootButtonsTest {
     LongSupplier previous;
-    @Before public void clock() { previous=SafeMath.clock;SafeMath.clock=()->FracturedArchiveReadinessTest.T0; }
-    @After public void restoreClock() { SafeMath.clock=previous; }
+    @Before public void clock() { previous=Safe.clock;Safe.clock=()->FracturedArchiveReadinessTest.T0; }
+    @After public void restoreClock() { Safe.clock=previous; }
 
     static MenuOptionClicked button(String option,int widget) {
         int operation=option.equals("Bank-all")||option.equals("Discard-all")?6:1;

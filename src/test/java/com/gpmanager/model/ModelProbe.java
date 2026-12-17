@@ -11,23 +11,23 @@ public final class ModelProbe
     }
 
     /** A valuation from a plain price per item id: NORMAL economy, no guard (moved out of the plugin). */
-    public static Prices valuation(GpManagerConfig config, java.util.function.IntFunction<net.runelite.api.ItemComposition> compositions,
+    public static Prices valuation(Settings config, java.util.function.IntFunction<net.runelite.api.ItemComposition> compositions,
         java.util.function.IntUnaryOperator prices)
     {
         return new Prices(config, compositions, (id, active) -> prices.applyAsInt(id), id -> false, Prices.Economy.NORMAL);
     }
 
-    public static Prices valuation(GpManagerConfig config, java.util.function.IntFunction<net.runelite.api.ItemComposition> compositions,
+    public static Prices valuation(Settings config, java.util.function.IntFunction<net.runelite.api.ItemComposition> compositions,
         Prices.MarketQuote quotes)
     {
         return new Prices(config, compositions, quotes, id -> false, Prices.Economy.NORMAL);
     }
 
     /** The session's corrections that have not been undone, oldest first. */
-    public static List<CorrectionRecord> activeCorrections(Session session)
+    public static List<Record> activeCorrections(Session session)
     {
-        List<CorrectionRecord> active = new ArrayList<>();
-        for (CorrectionRecord record : session.correctionHistory)
+        List<Record> active = new ArrayList<>();
+        for (Record record : session.correctionHistory)
         {
             if (record != null && !record.undone)
             {

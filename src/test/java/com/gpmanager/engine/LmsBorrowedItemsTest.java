@@ -92,7 +92,7 @@ public class LmsBorrowedItemsTest {
             var flows=new ArrayList<Flow>();
             deltas.forEach((id,qty) -> flows.add(new Flow(id,"Item "+id,qty,100,qty*100)));
             return flows;
-        }, new TransactionClassifier(), new GpManagerConfig() {
+        }, new TransactionClassifier(), new Settings() {
             @Override public int stabilizationTicks() { return 0; }
             @Override public boolean keepTransferAuditRows() { return true; }
         });

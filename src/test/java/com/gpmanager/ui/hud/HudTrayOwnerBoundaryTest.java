@@ -17,7 +17,7 @@ public class HudTrayOwnerBoundaryTest
     private static GpManagerPlugin plugin()
     {
         GpManagerPlugin plugin = new GpManagerPlugin();
-        plugin.config = new GpManagerConfig() {};
+        plugin.config = new Settings() {};
         plugin.engine = new Engine(d -> Collections.emptyList(), new TransactionClassifier(), plugin.config);
         plugin.hud = new Builder(plugin.config, null);
         return plugin;
@@ -49,7 +49,7 @@ public class HudTrayOwnerBoundaryTest
         assertEquals("a hop never resets the run's kills", 2, plugin.hud.tray.kills());
         assertEquals("a hop never drops the run's loot rows", 1, plugin.hud.tray.entries().size());
 
-        HudFrame frame = plugin.hud.update(grind(100_000L, null), f -> true, NOW);
+        Frame frame = plugin.hud.update(grind(100_000L, null), f -> true, NOW);
         assertEquals("the whole-run Net per kill stays coherent", "Looted · +50.0k/kill", frame.trayLabel);
     }
 

@@ -23,7 +23,7 @@ public class GeDeviceCollectionTest {
                 delta.forEach((id,q)->flows.add(new Flow(id,id==COINS?"Coins":"Nature rune",q,
                     id==COINS?1:210,q*(id==COINS?1:210),id==COINS?Quote.FACE_VALUE:Quote.GRAND_EXCHANGE)));
                 return flows;
-            },new TransactionClassifier(),new GpManagerConfig(){public int stabilizationTicks(){return 1;}});
+            },new TransactionClassifier(),new Settings(){public int stabilizationTicks(){return 1;}});
             engine.ensureSession(now);
             engine.setBaseline(new Snapshot(inventory));
         }
@@ -108,7 +108,7 @@ public class GeDeviceCollectionTest {
         String id=h.engine.session().transactions().stream().filter(t->t.type()==Kind.TRADE).findFirst().get().id();
         h.event(SOLD,RUNE,20,20,210,4200);long net=h.net();h.absentLogin(0);
         assertEquals(1,h.trades());assertEquals(0,h.reviews());assertEquals(net,h.net());
-        assertTrue(h.engine.exchange.records().stream().anyMatch(r->r.settlementId.equals(id)&&r.settledQty==4));
+        assertTrue(h.engine.exchange.records().stream().anyMatch(r->r.deal.equals(id)&&r.done==4));
     }
     @Test public void awayClaimsNeverReturnReservedStockAsFreshKnownCoverage() {
         H h=new H();var pool=h.engine.basis.pool(RUNE);pool.availableQty=10;pool.availableBasisGp=2100;pool.acquiredAt=START;

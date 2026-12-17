@@ -21,7 +21,7 @@ import static org.junit.Assert.*;
 public class ReviewFixesTest {
     static final long T0 = 1_700_000_000_000L;
     static final int BONES = 526;
-    static final GpManagerConfig CONFIG = new GpManagerConfig() {
+    static final Settings CONFIG = new Settings() {
         @Override public int stabilizationTicks() { return 0; }
         @Override public boolean autoStartSession() { return false; }
         @Override public boolean discordInviteSeen() { return true; }
@@ -63,15 +63,15 @@ public class ReviewFixesTest {
         return p;
     }
 
-    static Observation take(Plugin p) {
-        Observation e = p.engine.events.peek(Inbox.GROUND_CLICK);
+    static Note take(Plugin p) {
+        Note e = p.engine.events.peek(Inbox.GROUND_CLICK);
         return e == null ? p.engine.events.add(Inbox.GROUND_CLICK, -1, 1, 5, null) : e;
     }
 
-    static Observation bag(Plugin p) {
-        Observation e = p.engine.events.open.stream().filter(v -> v.kind == Inbox.BAG_GAIN).findFirst().orElse(null);
+    static Note bag(Plugin p) {
+        Note e = p.engine.events.open.stream().filter(v -> v.kind == Inbox.BAG_GAIN).findFirst().orElse(null);
         if (e == null) {
-            Observation click = take(p);
+            Note click = take(p);
             e = p.engine.events.add(Inbox.BAG_GAIN, click.item, 0, 5, null);
             e.held = click.held;
         }
@@ -79,7 +79,7 @@ public class ReviewFixesTest {
     }
 
     static long qty(Plugin p, int kind) {
-        Observation e = p.engine.events.peek(kind);
+        Note e = p.engine.events.peek(kind);
         return e == null ? 0L : e.qty;
     }
 
@@ -183,11 +183,11 @@ public class ReviewFixesTest {
         CountDownLatch diskCanFinish = new CountDownLatch(1);
         CountDownLatch uiHeartbeat = new CountDownLatch(1);
         Persistence disk = new Persistence(null, null, null, null, null) {
-            @Override synchronized ResetOutcome factoryReset(long now, boolean backup) {
+            @Override synchronized Reset factoryReset(long now, boolean backup) {
                 diskEntered.countDown();
                 try { diskCanFinish.await(2, TimeUnit.SECONDS); }
                 catch (InterruptedException ex) { throw new AssertionError(ex); }
-                return new ResetOutcome(false, "test reset refused");
+                return new Reset(false, "test reset refused");
             }
         };
         AtomicReference<GrindsController> controller = new AtomicReference<>();

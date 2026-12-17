@@ -34,7 +34,7 @@ public class HistoryCorrectionsC4Test
             List<Flow> flows = new ArrayList<>();
             changes.forEach((id, quantity) -> flows.add(new Flow(id, "Item " + id, quantity, 100, quantity * 100)));
             return flows;
-        }, new TransactionClassifier(), new GpManagerConfig()
+        }, new TransactionClassifier(), new Settings()
         {
             @Override public int maxHistorySessions()
             {
@@ -98,11 +98,11 @@ public class HistoryCorrectionsC4Test
         assertTrue(engine.correctEntries(id, List.of(removed.id()), Correction.IGNORE, "Ledger correction"));
         assertTrue(engine.correctEntries(id, List.of(food.id()), Correction.COST, "Review decision: ATE"));
 
-        assertEquals(Correction.COST, session.lookup(gain.id()).correction());
-        assertEquals(Correction.REVENUE, session.lookup(madeGain.id()).correction());
-        assertEquals(Correction.TRANSFER, session.lookup(neutral.id()).correction());
-        assertEquals(Correction.IGNORE, session.lookup(removed.id()).correction());
-        assertEquals(Correction.COST, session.lookup(food.id()).correction());
+        assertEquals(Correction.COST, session.lookup(gain.id()).fix());
+        assertEquals(Correction.REVENUE, session.lookup(madeGain.id()).fix());
+        assertEquals(Correction.TRANSFER, session.lookup(neutral.id()).fix());
+        assertEquals(Correction.IGNORE, session.lookup(removed.id()).fix());
+        assertEquals(Correction.COST, session.lookup(food.id()).fix());
         assertEquals("the run total follows its corrected receipts", before - 4_000 + 500 - 750,
             engine.historyMetrics(id, NOW + 60_000L).net);
 
@@ -168,7 +168,7 @@ public class HistoryCorrectionsC4Test
         assertFalse("a pre-epoch row may be displayed but not given ownership",
             engine.correctEntries(session.id(), List.of(row.id()), Correction.REVENUE, "Ledger correction"));
         assertFalse("no basis was created for it", engine.basis.stock.containsKey(BONES));
-        assertEquals(Correction.AUTO, row.correction());
+        assertEquals(Correction.AUTO, row.fix());
     }
 
     @Test
@@ -210,7 +210,7 @@ public class HistoryCorrectionsC4Test
 
         assertTrue(engine.correctEntries(id, List.of(second.id()), Correction.IGNORE, "Ledger correction"));
         assertEquals("a revision change makes the preview stale", -1, engine.applyDecision(id, preview));
-        assertEquals(Correction.AUTO, session.lookup(first.id()).correction());
+        assertEquals(Correction.AUTO, session.lookup(first.id()).fix());
     }
 
     @Test
@@ -264,8 +264,8 @@ public class HistoryCorrectionsC4Test
             engine.correctEntries(firstId, List.of(secondRow.id()), Correction.IGNORE, "Ledger correction"));
         assertFalse("the live run cannot touch a finished run's receipt",
             engine.correctEntries(secondId, List.of(firstRow.id()), Correction.IGNORE, "Ledger correction"));
-        assertEquals(Correction.AUTO, firstRow.correction());
-        assertEquals(Correction.AUTO, secondRow.correction());
+        assertEquals(Correction.AUTO, firstRow.fix());
+        assertEquals(Correction.AUTO, secondRow.fix());
     }
 
     @Test
@@ -294,11 +294,11 @@ public class HistoryCorrectionsC4Test
         engine.finishCustom(NOW + 10_000L);
 
         Session copy = Copy.copy(engine.saved(id));
-        engine.saved.add(new Save.SavedSession("saved:" + id, copy, Collections.emptyList()));
+        engine.saved.add(new Save.Saved("saved:" + id, copy, Collections.emptyList()));
         Ledger saved = ledger(engine, Ledger.Scope.HISTORY, "saved:" + id, "Saved copy");
         assertTrue("a saved copy is frozen", saved.readonly);
         assertFalse(engine.correctEntries("saved:" + id, List.of(bones.id()), Correction.IGNORE, "Ledger correction"));
-        assertEquals(Correction.AUTO, copy.lookup(bones.id()).correction());
+        assertEquals(Correction.AUTO, copy.lookup(bones.id()).fix());
 
         Ledger today = ledger(engine, Ledger.Scope.TODAY, null, null);
         assertTrue("Runs today mixes owners and stays read-only", today.readonly);

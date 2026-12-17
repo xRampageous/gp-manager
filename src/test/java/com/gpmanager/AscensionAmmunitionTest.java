@@ -52,7 +52,7 @@ public class AscensionAmmunitionTest
     private static final long T0 = 1_800_000_000_000L;
     private static final long TICK = 600L;
 
-    private static final GpManagerConfig CONFIG = new GpManagerConfig()
+    private static final Settings CONFIG = new Settings()
     {
         @Override public int stabilizationTicks() { return 0; }
     };

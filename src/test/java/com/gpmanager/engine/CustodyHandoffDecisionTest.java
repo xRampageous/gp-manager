@@ -25,16 +25,16 @@ public class CustodyHandoffDecisionTest {
                     List.of(new Flow(ITEM, "Iron dagger", units + spare, price, (units + spare) * price, source)));
             engine.session().addTransaction(acquisition, 2000, false);
             var reserved = engine.basis.reserve(ITEM, units);
-            var record = new GeOffer("handoff-sale", 0, GeOffer.Side.SELL, ITEM, "Iron dagger",
+            var record = new Offer("handoff-sale", 0, Offer.Side.SELL, ITEM, "Iron dagger",
                     units, 150, NOW + 2, engine.session().id());
-            record.capturedQty = units;
-            record.filledQty = filled;
-            record.spentGp = filled * 150;
+            record.captured = units;
+            record.filled = filled;
+            record.spent = filled * 150;
             record.basisUnitPrice = price;
             record.basisSource = source;
-            record.basisCapturedAtEpochMillis = NOW + 3;
-            record.reservedTrackedQty = reserved.trackedQty;
-            record.reservedTrackedBasisGp = reserved.basisGp;
+            record.basisAt = NOW + 3;
+            record.stockQty = reserved.trackedQty;
+            record.heldBasis = reserved.basisGp;
             engine.exchange.records.add(record);
             engine.exchange.now = NOW + 10;
             engine.exchange.handoff(record, "Ambiguous terminal");
@@ -124,10 +124,10 @@ public class CustodyHandoffDecisionTest {
 
     @Test public void anotherCapturedSaleAtTheSameTimeStillBlocksTheDecision() {
         var f = new Fixture(1, 1, 100, Quote.GRAND_EXCHANGE);
-        var next = new GeOffer("later-sale", 1, GeOffer.Side.SELL, ITEM, "Iron dagger", 1, 150,
+        var next = new Offer("later-sale", 1, Offer.Side.SELL, ITEM, "Iron dagger", 1, 150,
                 f.review.timestamp, f.engine.session().id());
-        next.capturedQty = 1;
-        next.basisCapturedAtEpochMillis = f.review.timestamp;
+        next.captured = 1;
+        next.basisAt = f.review.timestamp;
         f.engine.exchange.records.add(next);
         assertFalse(f.engine.session().canCorrect(f.review, Correction.REVENUE));
     }
@@ -198,15 +198,15 @@ public class CustodyHandoffDecisionTest {
             var f = new Fixture(1, 1, 100, Quote.GRAND_EXCHANGE, 1);
             var reserved = f.engine.basis.reserve(ITEM, 1);
             assertEquals("the second independently captured share is known", 100, reserved.basisGp);
-            var record = new GeOffer("second-handoff", 1, GeOffer.Side.SELL, ITEM, "Iron dagger",
+            var record = new Offer("second-handoff", 1, Offer.Side.SELL, ITEM, "Iron dagger",
                     1, 150, NOW + 11, f.engine.session().id());
-            record.capturedQty = record.filledQty = 1;
-            record.spentGp = 150;
+            record.captured = record.filled = 1;
+            record.spent = 150;
             record.basisUnitPrice = 100;
             record.basisSource = Quote.GRAND_EXCHANGE;
-            record.basisCapturedAtEpochMillis = NOW + 11;
-            record.reservedTrackedQty = reserved.trackedQty;
-            record.reservedTrackedBasisGp = reserved.basisGp;
+            record.basisAt = NOW + 11;
+            record.stockQty = reserved.trackedQty;
+            record.heldBasis = reserved.basisGp;
             f.engine.exchange.records.add(record);
             f.engine.exchange.now = NOW + 12;
             f.engine.exchange.handoff(record, "Second ambiguous terminal");

@@ -1,6 +1,6 @@
 package com.gpmanager;
 
-import com.gpmanager.GpManagerConfig.Keep;
+import com.gpmanager.Settings.Keep;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -228,8 +228,8 @@ public class MarketActivityValueSemanticsTest
 
         Ledger data = Ledger.capture(market.engine, market.now + 1_000L,
             Ledger.Entry.current());
-        Semantics.Group group = null;
-        for (Semantics.Group candidate : data.market.groups)
+        Meaning.Group group = null;
+        for (Meaning.Group candidate : data.market.groups)
         {
             if (candidate.market)
             {
@@ -292,7 +292,7 @@ public class MarketActivityValueSemanticsTest
                     unit, delta.getValue() * unit, source));
             }
             return flows;
-        }, new TransactionClassifier(), new GpManagerConfig()
+        }, new TransactionClassifier(), new Settings()
         {
             @Override
             public Keep receiptRetentionDays()
@@ -432,14 +432,14 @@ public class MarketActivityValueSemanticsTest
     private static final class LedgerNoop implements LedgerPage.Actions
     {
         @Override public void openScopeMenu(javax.swing.JComponent anchor) { }
-        @Override public void costViewChanged(Ledger.CostView view) { }
+        @Override public void costViewChanged(Ledger.Cost view) { }
         @Override public void searchChanged(String text) { }
-        @Override public Ledger.CorrectionPreview preview(String id,
-            Correction correction) { return null; }
+        @Override public Ledger.Preview preview(String id,
+            Correction fix) { return null; }
         @Override public LedgerPage.CorrectionOutcome correct(String id,
-            Correction correction, long previewRevision)
+            Correction fix, long previewRevision)
         { return LedgerPage.CorrectionOutcome.REFUSED; }
-        @Override public void split(String id, java.util.function.BiConsumer<long[], Ledger.CorrectionPreview> previewed) { }
+        @Override public void split(String id, java.util.function.BiConsumer<long[], Ledger.Preview> previewed) { }
         @Override public void undoEdit() { }
         @Override public void refresh() { }
     }

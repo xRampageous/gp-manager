@@ -19,14 +19,14 @@ public class LabelTablesTest
         StringBuilder out = new StringBuilder();
         for (Verb kind : Verb.values())
         {
-            out.append("action ").append(kind).append(" = ").append(Semantics.actionVerb(kind)).append('\n');
+            out.append("action ").append(kind).append(" = ").append(Meaning.actionVerb(kind)).append('\n');
         }
-        out.append("correction null = ").append(Semantics.correctionLabel(null)).append('\n');
-        for (Correction correction : Correction.values())
+        out.append("correction null = ").append(Meaning.correctionLabel(null)).append('\n');
+        for (Correction fix : Correction.values())
         {
-            out.append("correction ").append(correction).append(" = ")
-                .append(Semantics.correctionLabel(correction)).append(" | ")
-                .append(LedgerPage.correctionLabel(correction)).append('\n');
+            out.append("correction ").append(fix).append(" = ")
+                .append(Meaning.correctionLabel(fix)).append(" | ")
+                .append(LedgerPage.correctionLabel(fix)).append('\n');
         }
         for (Decision decision : Decision.values())
         {
@@ -41,19 +41,19 @@ public class LabelTablesTest
                     Transaction tx = Tx.of(1_000L, type, Context.GENERIC, "", counted,
                         Collections.singletonList(new Flow(526, "Bones", value > 0 ? 1 : -1, 250, value)));
                     out.append("type ").append(type).append(' ').append(counted).append(' ').append(value).append(" = ")
-                        .append(Semantics.verbOf(tx)).append(" | ")
-                        .append(Semantics.why(tx, false, false)).append('\n');
+                        .append(Meaning.verbOf(tx)).append(" | ")
+                        .append(Meaning.why(tx, false, false)).append('\n');
                 }
             }
-            for (Correction correction : Correction.values())
+            for (Correction fix : Correction.values())
             {
                 Transaction tx = Tx.of(1_000L, type, Context.GENERIC, "", true,
                     Collections.singletonList(new Flow(526, "Bones", 1, 250, 250L)));
-                tx.correction = correction;
-                out.append("why ").append(type).append(' ').append(correction).append(" = ")
-                    .append(Semantics.why(tx, false, false)).append(" | ")
-                    .append(Semantics.why(tx, true, false)).append(" | ")
-                    .append(Semantics.why(tx, false, true)).append('\n');
+                tx.fix = fix;
+                out.append("why ").append(type).append(' ').append(fix).append(" = ")
+                    .append(Meaning.why(tx, false, false)).append(" | ")
+                    .append(Meaning.why(tx, true, false)).append(" | ")
+                    .append(Meaning.why(tx, false, true)).append('\n');
             }
         }
         return out.toString();

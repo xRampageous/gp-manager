@@ -114,7 +114,7 @@ public class MinigameItemsTest
             deltas.forEach((id, quantity) -> flows.add(new Flow(id, NAMES.get(id), quantity, PRICES.get(id),
                 quantity * PRICES.get(id))));
             return flows;
-        }, new TransactionClassifier(), new GpManagerConfig()
+        }, new TransactionClassifier(), new Settings()
         {
         });
         engine.ensureSession(1_000_000L);

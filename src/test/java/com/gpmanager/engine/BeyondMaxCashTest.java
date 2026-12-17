@@ -160,7 +160,7 @@ public class BeyondMaxCashTest
                         delta.getValue() * unit, id == COINS ? Quote.FACE_VALUE : Quote.GRAND_EXCHANGE));
                 }
                 return flows;
-            }, new TransactionClassifier(), new GpManagerConfig()
+            }, new TransactionClassifier(), new Settings()
             {
                 @Override
                 public int stabilizationTicks()

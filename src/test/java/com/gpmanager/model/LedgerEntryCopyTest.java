@@ -9,24 +9,24 @@ import static org.junit.Assert.assertSame;
 /** The with-* copiers keep their documented field matrix and .live(table) asymmetry. */
 public class LedgerEntryCopyTest
 {
-    private static Ledger.Entry base(Semantics.Table table)
+    private static Ledger.Entry base(Meaning.Table table)
     {
         return new Ledger.Entry(Ledger.Scope.HISTORY, "session", "history",
-            Ledger.CostView.CHARGES, "query", "receipt", "contribution", "group",
+            Ledger.Cost.CHARGES, "query", "receipt", "contribution", "group",
             Ledger.Audit.REVIEW).live(table);
     }
 
     @Test
     public void costViewAndScopeKeepTheirOwnShapesWithoutLiveTable()
     {
-        Semantics.Table table = Semantics.Table.GAINS;
+        Meaning.Table table = Meaning.Table.GAINS;
         Ledger.Entry base = base(table);
 
-        Ledger.Entry view = base.withCostView(Ledger.CostView.SUPPLIES);
+        Ledger.Entry view = base.withCostView(Ledger.Cost.SUPPLIES);
         assertSame(Ledger.Scope.HISTORY, view.scope);
         assertEquals("session", view.session);
         assertEquals("history", view.historyName);
-        assertEquals(Ledger.CostView.SUPPLIES, view.view);
+        assertEquals(Ledger.Cost.SUPPLIES, view.view);
         assertEquals("query", view.search);
         assertNull(view.transaction);
         assertNull(view.highlightId);
@@ -38,7 +38,7 @@ public class LedgerEntryCopyTest
         assertSame(Ledger.Scope.CURRENT_GRIND, scope.scope);
         assertEquals("next", scope.session);
         assertEquals("next name", scope.historyName);
-        assertEquals(Ledger.CostView.CHARGES, scope.view);
+        assertEquals(Ledger.Cost.CHARGES, scope.view);
         assertEquals("query", scope.search);
         assertNull(scope.transaction);
         assertNull(scope.focusAudit);
@@ -48,12 +48,12 @@ public class LedgerEntryCopyTest
     @Test
     public void searchSelectionAndAuditKeepLiveTableAndTheirOwnResetRules()
     {
-        Semantics.Table table = Semantics.Table.GAINS;
+        Meaning.Table table = Meaning.Table.GAINS;
         Ledger.Entry base = base(table);
 
         Ledger.Entry search = base.withSearch("next");
         assertEquals("next", search.search);
-        assertEquals(Ledger.CostView.CHARGES, search.view);
+        assertEquals(Ledger.Cost.CHARGES, search.view);
         assertNull(search.transaction);
         assertNull(search.focusAudit);
         assertSame(table, search.table);

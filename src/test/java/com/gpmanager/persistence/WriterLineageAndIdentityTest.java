@@ -41,7 +41,7 @@ public class WriterLineageAndIdentityTest
         Repository repository = new Repository(new Gson(), FilepathTestSupport.root(directory), false)
         {
             @Override
-            public boolean save(WriteIntent intent)
+            public boolean save(Write intent)
             {
                 if (intent.state.revision == 1L)
                 {
@@ -65,14 +65,14 @@ public class WriterLineageAndIdentityTest
         try
         {
             Save first = named("First", 1L);
-            writer.submit(new WriteIntent(null,
+            writer.submit(new Write(null,
                 repository.generation,
                 repository.revision,
                 first, null));
             assertTrue(entered.await(5, TimeUnit.SECONDS));
 
             Save latest = named("Latest", 2L);
-            writer.submit(new WriteIntent(null,
+            writer.submit(new Write(null,
                 repository.generation,
                 repository.revision,
                 latest, null));
@@ -96,9 +96,9 @@ public class WriterLineageAndIdentityTest
         try
         {
             long generation = repository.generation;
-            writer.submit(new WriteIntent(null, generation, 0L, named("A", 1L), null));
-            writer.submit(new WriteIntent(null, generation, 0L, named("B", 2L), null));
-            writer.submit(new WriteIntent(null, generation, 0L, named("C", 3L), null));
+            writer.submit(new Write(null, generation, 0L, named("A", 1L), null));
+            writer.submit(new Write(null, generation, 0L, named("B", 2L), null));
+            writer.submit(new Write(null, generation, 0L, named("C", 3L), null));
             assertTrue(writer.flush(Duration.ofSeconds(5)));
             assertEquals("C", FixtureReads.currentSession(repository.load()).name());
             assertEquals(3L, repository.load().revision);
@@ -118,7 +118,7 @@ public class WriterLineageAndIdentityTest
 
         Repository external = new Repository(new Gson(), FilepathTestSupport.root(directory), false);
         external.load();
-        assertTrue(external.save(new WriteIntent(null,
+        assertTrue(external.save(new Write(null,
             external.generation,
             1L,
             named("External", 2L), null)));
@@ -128,7 +128,7 @@ public class WriterLineageAndIdentityTest
         {
             writer.resetRevision(1L);
             // Stale base against external tip must conflict, not overwrite.
-            writer.submit(new WriteIntent(null,
+            writer.submit(new Write(null,
                 shared.generation,
                 1L,
                 named("Local stale", 2L), null));
@@ -159,7 +159,7 @@ public class WriterLineageAndIdentityTest
         Engine engine = new Engine(
             deltas -> Collections.emptyList(),
             new TransactionClassifier(),
-            new GpManagerConfig() {});
+            new Settings() {});
         Persistence coordinator = new Persistence(
             null, null, repository, writer, engine);
 
@@ -184,7 +184,7 @@ public class WriterLineageAndIdentityTest
     {
         Path root = temporary.newFolder().toPath();
         java.util.List<Boolean> copiedLocked = new java.util.concurrent.CopyOnWriteArrayList<>();
-        Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), new GpManagerConfig() {})
+        Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), new Settings() {})
         {
             @Override Save savedState()
             {
@@ -260,7 +260,7 @@ public class WriterLineageAndIdentityTest
         Engine engine = new Engine(
             deltas -> Collections.emptyList(),
             new TransactionClassifier(),
-            new GpManagerConfig() {});
+            new Settings() {});
         Persistence coordinator = new Persistence(
             null, null, repository, writer, engine);
         try
@@ -288,7 +288,7 @@ public class WriterLineageAndIdentityTest
         Engine engine = new Engine(
             deltas -> Collections.emptyList(),
             new TransactionClassifier(),
-            new GpManagerConfig() {});
+            new Settings() {});
         Persistence coordinator = new Persistence(
             null, null, repository, writer, engine);
         try

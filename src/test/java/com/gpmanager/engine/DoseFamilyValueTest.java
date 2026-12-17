@@ -33,7 +33,7 @@ public class DoseFamilyValueTest
     @Test
     public void aPartialDoseIsPricedFromItsFamilyFullQuote()
     {
-        Prices service = service(new GpManagerConfig() { }, Map.of(BURNING_5, 2_231));
+        Prices service = service(new Settings() { }, Map.of(BURNING_5, 2_231));
 
         assertEquals("the full amulet keeps its own quote", 2_231, one(service, BURNING_5).unitPrice);
         assertEquals(1_784, one(service, BURNING_4).unitPrice);
@@ -53,7 +53,7 @@ public class DoseFamilyValueTest
     @Test
     public void aManualOverrideAnywhereInTheFamilyIsAuthoritative()
     {
-        GpManagerConfig full = new GpManagerConfig()
+        Settings full = new Settings()
         {
             @Override
             public String manualPriceOverrides()
@@ -65,7 +65,7 @@ public class DoseFamilyValueTest
         assertEquals(2_000, one(fromFull, BURNING_4).unitPrice);
         assertEquals(Quote.MANUAL_OVERRIDE, one(fromFull, BURNING_4).source());
 
-        GpManagerConfig oneDose = new GpManagerConfig()
+        Settings oneDose = new Settings()
         {
             @Override
             public String manualPriceOverrides()
@@ -82,13 +82,13 @@ public class DoseFamilyValueTest
     @Test
     public void withoutAnyFamilyQuoteNothingIsInvented()
     {
-        Prices service = service(new GpManagerConfig() { }, Map.of());
+        Prices service = service(new Settings() { }, Map.of());
         assertEquals(0, one(service, BURNING_4).unitPrice);
         assertEquals(Quote.UNPRICED, one(service, BURNING_4).source());
         assertEquals(Quote.UNPRICED, one(service, 999_999).source());
     }
 
-    static Prices service(GpManagerConfig config, Map<Integer, Integer> prices)
+    static Prices service(Settings config, Map<Integer, Integer> prices)
     {
         return ModelProbe.valuation(config,
             id -> composition(NAMES.getOrDefault(id, "Item " + id)),

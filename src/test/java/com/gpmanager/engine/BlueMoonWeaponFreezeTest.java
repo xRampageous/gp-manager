@@ -152,7 +152,7 @@ public class BlueMoonWeaponFreezeTest
             List<Flow> flows = new ArrayList<>();
             deltas.forEach((id, quantity) -> flows.add(new Flow(id, "Dragon dart", quantity, 1_000, quantity * 1_000)));
             return flows;
-        }, new TransactionClassifier(), new GpManagerConfig()
+        }, new TransactionClassifier(), new Settings()
         {
             @Override
             public int stabilizationTicks()

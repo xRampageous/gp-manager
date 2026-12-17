@@ -42,7 +42,7 @@ public class BondPouchTest
             deltas.forEach((id, quantity) -> flows.add(new Flow(id, "Old school bond", quantity, 1_200_000,
                 quantity * 1_200_000, Quote.GRAND_EXCHANGE)));
             return flows;
-        }, new TransactionClassifier(), new GpManagerConfig()
+        }, new TransactionClassifier(), new Settings()
         {
             @Override
             public int stabilizationTicks()
@@ -58,7 +58,7 @@ public class BondPouchTest
     {
         GpManagerPluginProbe plugin = new GpManagerPluginProbe();
         plugin.engine = engine;
-        plugin.config = new GpManagerConfig() {};
+        plugin.config = new Settings() {};
         plugin.client = LootingBagMovementTest.proxy(Client.class, (method, args) ->
         {
             if (method.equals("getGameState")) return GameState.LOGGED_IN;

@@ -24,11 +24,11 @@ public class HistoryNeverTrimsTest {
             session.close(at + 100);
             engine.history.add(0, session);
         }
-        assertEquals(200_100, Grinds.allTime(engine, NOW).net);
+        assertEquals(200_100, Runs.allTime(engine, NOW).net);
         Engine restored = StoredChargeFixture.engine();
         restored.restore(engine.savedState(), NOW + 1000);
         assertEquals(2001, restored.history.size());
-        assertEquals(200_100, Grinds.allTime(restored, NOW + 1000).net);
+        assertEquals(200_100, Runs.allTime(restored, NOW + 1000).net);
         assertEquals(1, restored.sessions().stream().flatMap(session -> session.transactions().stream())
                 .filter(ReviewRules::needsReview).count());
         assertEquals("ordinary old details still compact", 1,
@@ -37,7 +37,7 @@ public class HistoryNeverTrimsTest {
 
     @Test public void finishingGrindsCannotEvictOlderCanonicalSessions() {
         Engine engine = new Engine(StoredChargeFixture.engine().valuation, new TransactionClassifier(),
-                new GpManagerConfig() { @Override public int maxHistorySessions() { return 1; } });
+                new Settings() { @Override public int maxHistorySessions() { return 1; } });
         engine.ensureSession(NOW);
         for (int index = 0; index < 3; index++) {
             engine.startCustom("Trip " + index, NOW + index * 1000);
@@ -45,7 +45,7 @@ public class HistoryNeverTrimsTest {
             engine.finishCustom(NOW + index * 1000 + 500);
         }
         assertEquals(3, engine.history.size());
-        assertEquals(300, Grinds.allTime(engine, NOW + 10_000).net);
+        assertEquals(300, Runs.allTime(engine, NOW + 10_000).net);
     }
 
     static Transaction gain(long at) {

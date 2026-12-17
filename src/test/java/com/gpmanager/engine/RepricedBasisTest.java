@@ -69,7 +69,7 @@ public class RepricedBasisTest {
         settle(engine, Map.of(995, 10_147L), NOW + 4200);
         assertEquals(147, engine.metrics(NOW + 6000).net);
         assertEquals(100, engine.marketRows().get(0).basisUsed);
-        assertEquals(47, engine.marketRows().get(0).realizedResultGp);
+        assertEquals(47, engine.marketRows().get(0).gain);
         coverage(engine, 0, 0);
     }
 
@@ -124,8 +124,8 @@ public class RepricedBasisTest {
         var engine = engine(100, Quote.GRAND_EXCHANGE);
         var row = gain(engine, NOW + 1);
         var record = custody(engine);
-        record.reservedTrackedQty = 1;
-        record.reservedTrackedBasisGp = 80;
+        record.stockQty = 1;
+        record.heldBasis = 80;
         engine.recheck();
         assertEquals(Quote.UNPRICED, row.flows().get(0).source());
         assertEquals(80, record.reservedBasis());
@@ -155,7 +155,7 @@ public class RepricedBasisTest {
         var engine = engine(100, Quote.GRAND_EXCHANGE);
         gain(engine, NOW + 1);
         var record = custody(engine);
-        record.returnedQty = 1;
+        record.returned = 1;
         engine.recheck();
         coverage(engine, 1, 100);
     }
@@ -164,8 +164,8 @@ public class RepricedBasisTest {
         var engine = engine(100, Quote.GRAND_EXCHANGE);
         var row = gain(engine, NOW + 1);
         var record = custody(engine);
-        record.capturedQty = record.offeredQty = 2;
-        record.returnedQty = 1;
+        record.captured = record.offered = 2;
+        record.returned = 1;
         engine.recheck();
         assertEquals(Quote.UNPRICED, row.flows().get(0).source());
         coverage(engine, 0, 0);
@@ -182,7 +182,7 @@ public class RepricedBasisTest {
         engine.recheck();
         assertEquals(revision, engine.revision());
         assertEquals(Quote.UNPRICED, ignored.flows().get(0).source());
-        assertEquals(Correction.IGNORE, ignored.correction());
+        assertEquals(Correction.IGNORE, ignored.fix());
         assertEquals(7, known.flows().get(0).value);
         assertEquals(Quote.MANUAL_OVERRIDE, known.flows().get(0).source());
     }
@@ -205,13 +205,13 @@ public class RepricedBasisTest {
         coverage(engine, 0, 0);
     }
 
-    private static GeOffer custody(Engine engine) {
-        var record = new GeOffer();
+    private static Offer custody(Engine engine) {
+        var record = new Offer();
         record.offerId = "synthetic-custody";
         record.itemId = ITEM;
-        record.side = GeOffer.Side.SELL;
-        record.offeredQty = record.capturedQty = 1;
-        record.placedAtEpochMillis = record.basisCapturedAtEpochMillis = NOW + 10;
+        record.side = Offer.Side.SELL;
+        record.offered = record.captured = 1;
+        record.placedAt = record.basisAt = NOW + 10;
         record.basisSource = Quote.UNPRICED;
         engine.exchange.records.add(record);
         engine.exchange.now = NOW + 20;

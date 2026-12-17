@@ -60,7 +60,7 @@ public class AccountSwitchNoticeTest {
 
     @Test public void warningStaysVisibleWhileThePanelIsSuspended() throws Exception {
         try (Harness h = new Harness(temporary.newFolder().toPath())) {
-            Sidebar panel = onEdt(() -> new Sidebar(h.engine, new GpManagerConfig() {}, null, h.repository, h.disk));
+            Sidebar panel = onEdt(() -> new Sidebar(h.engine, new Settings() {}, null, h.repository, h.disk));
             h.refuse();
             onEdt(() -> {
                 panel.active = true;

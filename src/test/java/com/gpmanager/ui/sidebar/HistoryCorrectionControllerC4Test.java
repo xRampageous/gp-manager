@@ -26,7 +26,7 @@ public class HistoryCorrectionControllerC4Test
     public void theControllerCorrectsTheFinishedRunsSession() throws Exception
     {
         Fixture fixture = new Fixture();
-        Ledger.CorrectionPreview preview = onEdt(() -> fixture.controller.preview(fixture.bones.id(),
+        Ledger.Preview preview = onEdt(() -> fixture.controller.preview(fixture.bones.id(),
             Correction.IGNORE));
         assertNotNull(preview);
         assertTrue(preview.revision == fixture.engine.revision());
@@ -37,7 +37,7 @@ public class HistoryCorrectionControllerC4Test
             return null;
         });
         assertEquals("the real controller targets the finished run", fixture.id, fixture.engine.corrected);
-        assertEquals(Correction.IGNORE, fixture.engine.saved(fixture.id).lookup(fixture.bones.id()).correction());
+        assertEquals(Correction.IGNORE, fixture.engine.saved(fixture.id).lookup(fixture.bones.id()).fix());
     }
 
     @Test
@@ -45,7 +45,7 @@ public class HistoryCorrectionControllerC4Test
     {
         Fixture fixture = new Fixture();
         long[] pending = new long[3];
-        Ledger.CorrectionPreview[] previewed = new Ledger.CorrectionPreview[1];
+        Ledger.Preview[] previewed = new Ledger.Preview[1];
         onEdt(() ->
         {
             fixture.controller.split(fixture.bones.id(), (split, preview) ->
@@ -88,7 +88,7 @@ public class HistoryCorrectionControllerC4Test
             engine.session().addTransaction(bones, 2_000, false);
             id = engine.session().id();
             engine.finishCustom(NOW + 2_000L);
-            panel = onEdt(() -> new Sidebar(engine, new GpManagerConfig() {}, null, null, null));
+            panel = onEdt(() -> new Sidebar(engine, new Settings() {}, null, null, null));
             panel.scope = new Ledger.Entry(Ledger.Scope.HISTORY, id, "Vorkath");
             controller = new LedgerController(panel);
         }
@@ -107,7 +107,7 @@ public class HistoryCorrectionControllerC4Test
                 changes.forEach((id, quantity) -> flows.add(new Flow(id, "Item " + id, quantity, 100,
                     quantity * 100)));
                 return flows;
-            }, new TransactionClassifier(), new GpManagerConfig() {});
+            }, new TransactionClassifier(), new Settings() {});
         }
 
         @Override

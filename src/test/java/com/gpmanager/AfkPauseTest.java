@@ -74,6 +74,6 @@ public class AfkPauseTest
     @Test
     public void afkPauseIsThreeMinutesByDefault()
     {
-        assertEquals(3, new GpManagerConfig() {}.afkPauseMinutes());
+        assertEquals(3, new Settings() {}.afkPauseMinutes());
     }
 }

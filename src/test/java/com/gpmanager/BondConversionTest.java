@@ -11,8 +11,8 @@ import static org.junit.Assert.*;
 /** Native conversion quote plus the measured state transition, never a guessed GE percentage. */
 public class BondConversionTest {
     java.util.function.LongSupplier previous;
-    @Before public void clock() {previous=SafeMath.clock;SafeMath.clock=()->ProductionRecipeTest.T0;}
-    @After public void restoreClock() {SafeMath.clock=previous;}
+    @Before public void clock() {previous=Safe.clock;Safe.clock=()->ProductionRecipeTest.T0;}
+    @After public void restoreClock() {Safe.clock=previous;}
     static final int OLD=ItemID.OSRS_BOND_UNTRADEABLE,NEW=ItemID.OSRS_BOND;
     static class Fixture {
         final ProductionRecentTest.Fixture f;
@@ -26,7 +26,7 @@ public class BondConversionTest {
                 deltas.forEach((id,q)->{
                     long price=id==995?1:id==OLD?1_200_000:12_000_000;
                     flows.add(new Flow(id,id==995?"Coins":id==OLD?"Old school bond (untradeable)":"Old school bond",q,
-                        price,SafeMath.multiply(q,price),id==995?Quote.FACE_VALUE:Quote.GRAND_EXCHANGE));
+                        price,Safe.multiply(q,price),id==995?Quote.FACE_VALUE:Quote.GRAND_EXCHANGE));
                 });return flows;
             };
             f.plugin.client=LootingBagMovementTest.proxy(Client.class,(method,args)->{

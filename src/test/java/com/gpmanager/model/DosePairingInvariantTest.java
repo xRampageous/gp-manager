@@ -47,7 +47,7 @@ public class DosePairingInvariantTest
             String where = "case " + i + " " + transaction.flows();
             assertEquals(where, total.income, revenue);
             assertEquals(where, total.cost, costs);
-            if (transaction.correction() == Correction.AUTO)
+            if (transaction.fix() == Correction.AUTO)
             {
                 assertEquals("Net stays the raw flow sum: " + where, raw, total.net());
             }
@@ -57,7 +57,7 @@ public class DosePairingInvariantTest
                 assertEquals("the split covers the costs: " + where, total.cost, split.supplies + split.other);
             }
             long ledger = 0L;
-            for (Contribution contribution : Contribution.project(transaction))
+            for (Part contribution : Part.project(transaction))
             {
                 ledger += contribution.value;
             }
@@ -123,10 +123,10 @@ public class DosePairingInvariantTest
         Transaction transaction = new Transaction(1_000L + i, type, Context.GENERIC, "",
             "Vorkath", true, flows, Confidence.LIKELY, "fixture", null);
         transaction.setAction(ACTIONS[random.nextInt(ACTIONS.length)]);
-        Correction correction = CORRECTIONS[random.nextInt(CORRECTIONS.length)];
-        if (correction != Correction.AUTO)
+        Correction fix = CORRECTIONS[random.nextInt(CORRECTIONS.length)];
+        if (fix != Correction.AUTO)
         {
-            transaction.applyCorrection(correction, "Manual correction");
+            transaction.applyCorrection(fix, "Manual correction");
         }
         return transaction;
     }

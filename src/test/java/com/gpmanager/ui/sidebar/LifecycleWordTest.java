@@ -53,7 +53,7 @@ public class LifecycleWordTest
         Engine engine = engine();
         engine.startCustom("Vorkath", NOW);
         engine.pauseForLifecycle(NOW + 1_000L);
-        Sidebar panel = onEdt(() -> new Sidebar(engine, new GpManagerConfig() {}, null, null, null));
+        Sidebar panel = onEdt(() -> new Sidebar(engine, new Settings() {}, null, null, null));
         onEdt(() ->
         {
             panel.bindHopping(() -> true);
@@ -65,13 +65,13 @@ public class LifecycleWordTest
 
     private static LiveContext context(boolean offline, boolean hopping)
     {
-        return new LiveContext(false, null, 0L, PvpState.NONE, "", offline, "", hopping);
+        return new LiveContext(false, null, 0L, Risk.NONE, "", offline, "", hopping);
     }
 
     private static Engine engine()
     {
         return new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(),
-            new GpManagerConfig() {});
+            new Settings() {});
     }
 
     @SuppressWarnings("unchecked")

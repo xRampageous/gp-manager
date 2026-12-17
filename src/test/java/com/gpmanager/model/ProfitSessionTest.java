@@ -31,7 +31,7 @@ public class ProfitSessionTest
         assertEquals(400L, session.metrics(1_600L).net);
         assertTrue(session.undoEdit());
         assertEquals("", transaction.correctionReason());
-        assertEquals(Correction.AUTO, transaction.correction());
+        assertEquals(Correction.AUTO, transaction.fix());
     }
 
 
@@ -316,7 +316,7 @@ public class ProfitSessionTest
         assertEquals(-500L, session.metrics(4_000L).net);
         assertEquals(0, ModelProbe.activeCorrections(session).size());
         assertEquals(1, session.correctionHistory.size());
-        CorrectionRecord record = session.correctionHistory.get(0);
+        Record record = session.correctionHistory.get(0);
         assertTrue(record.undone);
 
         Session restored = new Gson().fromJson(new Gson().toJson(session), Session.class);
@@ -365,9 +365,9 @@ public class ProfitSessionTest
         FixtureReads.correct(session, transaction.id(), Correction.IGNORE, "Second");
 
         assertTrue(session.undoEdit());
-        assertEquals(Correction.REVENUE, transaction.correction());
+        assertEquals(Correction.REVENUE, transaction.fix());
         assertTrue(session.undoEdit());
-        assertEquals(Correction.AUTO, transaction.correction());
+        assertEquals(Correction.AUTO, transaction.fix());
         assertEquals(0, ModelProbe.activeCorrections(session).size());
         assertEquals(2, session.correctionHistory.size());
     }

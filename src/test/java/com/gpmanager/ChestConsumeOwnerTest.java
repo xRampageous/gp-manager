@@ -53,7 +53,7 @@ public class ChestConsumeOwnerTest
                 List<Flow> result = new ArrayList<>();
                 deltas.forEach((id, q) -> result.add(new Flow(id, "Item " + id, q, 100, q * 100)));
                 return result;
-            }, new TransactionClassifier(), new GpManagerConfig() {});
+            }, new TransactionClassifier(), new Settings() {});
             engine.ensureSession(T0);
             engine.setBaseline(FixtureReads.empty());
             persistence = new Persistence(null, null, null, null, engine);
@@ -85,7 +85,7 @@ public class ChestConsumeOwnerTest
             plugin.chestChanged(InventoryID.RAIDS_REWARDS, rewards);
         }
 
-        Observation chestProof()
+        Note chestProof()
         {
             return engine.events.peek(Inbox.CHEST, v -> true);
         }

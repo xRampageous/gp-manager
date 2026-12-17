@@ -1,6 +1,6 @@
 package com.gpmanager;
 
-import com.gpmanager.GpManagerConfig.Keep;
+import com.gpmanager.Settings.Keep;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -102,14 +102,14 @@ public class GePartialCollectAttributionTest
         assertEquals(MarketRows.Lifecycle.REALIZED, chicken.lifecycle);
         assertEquals("Received is the actual collected cash", 63L, chicken.cashGp);
         assertEquals("the exempt item proves no tax", 0L, chicken.taxGp);
-        assertEquals(0L, chicken.realizedResultGp);
+        assertEquals(0L, chicken.gain);
         assertFalse(chicken.costOnly);
         for (int slot = 1; slot < OWNER_ITEM.length; slot++)
         {
             MarketRows.Row pending = owner.row(OWNER_ITEM[slot]);
             assertEquals("slot " + slot + " is untouched",
                 MarketRows.Lifecycle.EXECUTED_UNSETTLED, pending.lifecycle);
-            assertEquals(0L, pending.settledQty);
+            assertEquals(0L, pending.done);
             assertFalse(pending.collectionAmbiguous);
         }
         assertEquals("the single collect never changes Net", 0L, owner.net(t + 22_000L));
@@ -144,12 +144,12 @@ public class GePartialCollectAttributionTest
             if (OWNER_TAX[slot] > 0L)
             {
                 assertTrue("a taxed sale is KNOWN_COST_ONLY", row.costOnly);
-                assertEquals(-OWNER_TAX[slot], row.realizedResultGp);
+                assertEquals(-OWNER_TAX[slot], row.gain);
             }
             else
             {
                 assertFalse("the tax-free maple sale stays UNCOUNTED", row.costOnly);
-                assertEquals(0L, row.realizedResultGp);
+                assertEquals(0L, row.gain);
             }
             assertFalse("a settled receipt is never titled by Coins", row.itemId == COINS);
         }
@@ -219,7 +219,7 @@ public class GePartialCollectAttributionTest
                 continue;
             }
             MarketRows.Row pending = owner.row(OWNER_ITEM[slot]);
-            assertEquals(0L, pending.settledQty);
+            assertEquals(0L, pending.done);
             assertFalse(pending.collectionAmbiguous);
         }
         assertEquals(0, owner.reviewCount());
@@ -234,13 +234,13 @@ public class GePartialCollectAttributionTest
         owner.clearSlot(1, CHICKEN, t + 20_600L);
         owner.collect(200L, t + 20_000L, true);
         for (int slot = 0; slot < 4; slot++) assertEquals("no arbitrary pair settles", 0L,
-            owner.rowAt(slot, CHICKEN).settledQty);
+            owner.rowAt(slot, CHICKEN).done);
         assertEquals(200L, EngineProbe.pendingSettlementCash(owner.engine.exchange));
         owner.maintenance(t + 22_500L);
         assertEquals(1, owner.unattributedCoinRows());
         assertTrue("only the cleared slot is quarantined", owner.rowAt(1, CHICKEN).collectionAmbiguous);
         for (int slot : new int[] {0, 2, 3}) assertEquals("uncleared offers remain pending", 0L,
-            owner.rowAt(slot, CHICKEN).settledQty);
+            owner.rowAt(slot, CHICKEN).done);
         assertEquals("ambiguous cash never becomes counted profit", 0L, owner.net(t + 23_000L));
     }
 
@@ -261,8 +261,8 @@ public class GePartialCollectAttributionTest
         owner.clearSlot(3, SHARK, t + 20_700L);
         owner.maintenance(t + 21_000L);
         assertEquals("a new login cannot settle the old held interaction", 0L,
-            owner.rowAt(3, SHARK).settledQty);
-        assertEquals(0L, owner.rowAt(5, SHARK).settledQty);
+            owner.rowAt(3, SHARK).done);
+        assertEquals(0L, owner.rowAt(5, SHARK).done);
         assertEquals(1, owner.unattributedCoinRows());
     }
 
@@ -301,7 +301,7 @@ public class GePartialCollectAttributionTest
 
         assertEquals("the CLEARED offer settles", 9_590L, owner.rowAt(3, SHARK).cashGp);
         assertEquals(MarketRows.Lifecycle.REALIZED, owner.rowAt(3, SHARK).lifecycle);
-        assertEquals("the identical uncleared offer stays pending", 0L, owner.rowAt(5, owner.otherItem).settledQty);
+        assertEquals("the identical uncleared offer stays pending", 0L, owner.rowAt(5, owner.otherItem).done);
         assertFalse(owner.rowAt(5, owner.otherItem).collectionAmbiguous);
         assertEquals(-190L, owner.net(t + 22_000L));
         assertEquals(0, owner.reviewCount());
@@ -320,8 +320,8 @@ public class GePartialCollectAttributionTest
             EngineProbe.pendingSettlementCash(owner.engine.exchange));
         owner.maintenance(t + 22_500L);
 
-        assertEquals("neither offer is settled arbitrarily", 0L, owner.rowAt(3, SHARK).settledQty);
-        assertEquals(0L, owner.rowAt(5, owner.otherItem).settledQty);
+        assertEquals("neither offer is settled arbitrarily", 0L, owner.rowAt(3, SHARK).done);
+        assertEquals(0L, owner.rowAt(5, owner.otherItem).done);
         assertEquals("nothing was slot-evidenced, so nothing is quarantined",
             0, owner.ambiguousCount());
         assertEquals("the tied cash fails closed as one uncounted row", 1,
@@ -342,7 +342,7 @@ public class GePartialCollectAttributionTest
         // A slot cleared OUTSIDE the unique match contradicts it.
         owner.clearSlot(5, SILVER, t + 20_000L + 600L);
 
-        assertEquals("the contradicted subset is not settled", 0L, owner.rowAt(3, SHARK).settledQty);
+        assertEquals("the contradicted subset is not settled", 0L, owner.rowAt(3, SHARK).done);
         assertFalse(owner.rowAt(3, SHARK).collectionAmbiguous);
         assertTrue("the slot-evidenced contradicted offer is quarantined",
             owner.rowAt(5, owner.otherItem).collectionAmbiguous);
@@ -367,7 +367,7 @@ public class GePartialCollectAttributionTest
 
         assertEquals("the slot-evidenced offer is quarantined", 1, owner.ambiguousCount());
         assertTrue(owner.rowAt(3, SHARK).collectionAmbiguous);
-        assertEquals("the uncleared offer stays pending", 0L, owner.rowAt(5, owner.otherItem).settledQty);
+        assertEquals("the uncleared offer stays pending", 0L, owner.rowAt(5, owner.otherItem).done);
         assertFalse(owner.rowAt(5, owner.otherItem).collectionAmbiguous);
         assertEquals(1, owner.unattributedCoinRows());
         assertEquals(0L, owner.net(t + 23_000L));
@@ -394,7 +394,7 @@ public class GePartialCollectAttributionTest
         owner.clearSlot(3, SHARK, t + 20_000L + 600L);
         owner.collect(9_590L, t + 20_000L, true);
         assertEquals(9_590L, owner.rowAt(3, SHARK).cashGp);
-        assertEquals(0L, owner.rowAt(5, owner.otherItem).settledQty);
+        assertEquals(0L, owner.rowAt(5, owner.otherItem).done);
         assertEquals(0, owner.reviewCount());
         assertEquals(-190L, owner.net(t + 22_000L));
 
@@ -426,7 +426,7 @@ public class GePartialCollectAttributionTest
         Owner waiting = new Owner();
         waiting.placeAndSell(3, SHARK, 10L, 9_780L, t);
         assertPickup(waiting, 19_949L, t + 20 * 60_000L);
-        assertEquals("the sale still waits for its own Collect", 0L, waiting.row(SHARK).settledQty);
+        assertEquals("the sale still waits for its own Collect", 0L, waiting.row(SHARK).done);
         waiting.clearSlot(3, SHARK, t + 30 * 60_000L + 600L);
         waiting.collect(9_590L, t + 30 * 60_000L, true);
         assertEquals(9_590L, waiting.row(SHARK).cashGp);
@@ -454,14 +454,14 @@ public class GePartialCollectAttributionTest
 
         owner.collect(240L, t + 2_000L, true);
         assertEquals("the partial slice settles exactly as before", 40L,
-            owner.row(RUNE).settledQty);
+            owner.row(RUNE).done);
         assertEquals(240L, owner.row(RUNE).cashGp);
         assertEquals(0, owner.reviewCount());
 
         owner.offer(0, SOLD, RUNE, 100, 100, (int) reference(RUNE), 600, t + 3_000L);
         owner.collect(360L, t + 4_000L, true);
         assertEquals("the second collect settles only the new 60 units", 100L,
-            owner.row(RUNE).settledQty);
+            owner.row(RUNE).done);
         assertEquals(0, owner.reviewCount());
     }
 
@@ -511,12 +511,12 @@ public class GePartialCollectAttributionTest
         MarketRows.Row row = owner.row(RUNE);
         assertEquals(MarketRows.Lifecycle.REALIZED, row.lifecycle);
         assertEquals(MarketRows.Coverage.FULLY_KNOWN, row.coverage);
-        assertEquals(2L, row.settledQty);
+        assertEquals(2L, row.done);
         assertEquals(38_906L, row.cashGp);
         assertEquals(794L, row.taxGp);
-        assertEquals(9_026L, row.realizedResultGp);
+        assertEquals(9_026L, row.gain);
         assertEquals(38_906L, owner.net(t + 6_000L));
-        GeOffer record = owner.engine.exchange.records().stream()
+        Offer record = owner.engine.exchange.records().stream()
             .filter(rowRecord -> rowRecord.itemId == RUNE).findFirst().orElseThrow(AssertionError::new);
         assertFalse(record.collectionAmbiguous);
     }
@@ -555,7 +555,7 @@ public class GePartialCollectAttributionTest
 
         assertEquals("the slot-evidenced offer settles regardless of insertion order",
             9_590L, owner.rowAt(3, SHARK).cashGp);
-        assertEquals(0L, owner.rowAt(5, owner.otherItem).settledQty);
+        assertEquals(0L, owner.rowAt(5, owner.otherItem).done);
         assertFalse(owner.rowAt(5, owner.otherItem).collectionAmbiguous);
         assertEquals(0, owner.reviewCount());
     }
@@ -575,7 +575,7 @@ public class GePartialCollectAttributionTest
         owner.maintenance(t + 22_500L);
 
         MarketRows.Row row = owner.row(RUNE);
-        assertEquals("no clean result is invented", 0L, row.settledQty);
+        assertEquals("no clean result is invented", 0L, row.done);
         assertEquals("the earlier counted gain is the only Net", 5_000L, owner.net(t + 23_000L));
         assertFalse(row.collectionAmbiguous);
         assertEquals(1, owner.unattributedCoinRows());
@@ -594,7 +594,7 @@ public class GePartialCollectAttributionTest
         MarketRows.Row row = owner.row(RUNE);
         assertEquals(MarketRows.Coverage.FULLY_KNOWN, row.coverage);
         assertEquals(5_356L, row.cashGp);
-        assertEquals("Result = after-tax Received - proven basis", 356L, row.realizedResultGp);
+        assertEquals("Result = after-tax Received - proven basis", 356L, row.gain);
         assertEquals("the counted gain plus the sale Result", 5_356L, owner.net(t + 21_000L));
         assertEquals(0, owner.reviewCount());
     }
@@ -724,7 +724,7 @@ public class GePartialCollectAttributionTest
                         id == COINS ? Quote.FACE_VALUE : Quote.GRAND_EXCHANGE));
                 }
                 return flows;
-            }, new TransactionClassifier(), new GpManagerConfig()
+            }, new TransactionClassifier(), new Settings()
             {
                 @Override
                 public Keep receiptRetentionDays()
@@ -883,7 +883,7 @@ public class GePartialCollectAttributionTest
         int ambiguousCount()
         {
             int ambiguous = 0;
-            for (GeOffer record : engine.exchange.records())
+            for (Offer record : engine.exchange.records())
             {
                 if (record.collectionAmbiguous)
                 {

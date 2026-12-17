@@ -117,7 +117,7 @@ public class RecentVisibilityTest
         // The older charge label must not return for an ordinary resource.
         Transaction bones = Tx.of(1_000L, Kind.CONSUMPTION, Context.GENERIC, "Buried", true,
             List.of(new Flow(526, "Bones", -1L, 90, -90L)));
-        LiveContext context = new LiveContext(false, null, 0L, PvpState.NONE, "", false, "", false);
+        LiveContext context = new LiveContext(false, null, 0L, Risk.NONE, "", false, "", false);
         List<Live.Recent> rows = LiveProbe.recent(List.of(bones), context);
         assertEquals(1, rows.size());
         LivePage page = new LivePage(new LivePage.Actions()
@@ -141,7 +141,7 @@ public class RecentVisibilityTest
 
     static LiveContext context(RecentFilter filter)
     {
-        return new LiveContext(false, filter, 0L, PvpState.NONE, "", false, "", false);
+        return new LiveContext(false, filter, 0L, Risk.NONE, "", false, "", false);
     }
 
     static LiveContext hiddenContext(String csv)
@@ -164,7 +164,7 @@ public class RecentVisibilityTest
     static Live.Recent supply(int itemId, String name, boolean market)
     {
         return new Live.Recent(itemId, name, null, 1_000L, false, false, market ? "market" : null, 1, "r", "c",
-            "", name, 200L, false, market, true, Ledger.CostView.SUPPLIES, false, 0L, market, market ? "Sold" : "",
+            "", name, 200L, false, market, true, Ledger.Cost.SUPPLIES, false, 0L, market, market ? "Sold" : "",
             false, false, java.util.Set.of("r"));
     }
 
@@ -192,7 +192,7 @@ public class RecentVisibilityTest
         Live after = Live.capture(engine, now + 3_600L,
             hiddenContext("Burning amulet*"));
         assertEquals("only the charge spend stays listed", 1, after.recent.size());
-        assertTrue("it is the supply row", after.recent.get(0).cost == Ledger.CostView.SUPPLIES);
+        assertTrue("it is the supply row", after.recent.get(0).cost == Ledger.Cost.SUPPLIES);
         assertTrue("and it is still a cost", after.recent.get(0).value < 0L);
         assertEquals(before.net, after.net);
         assertEquals(Ledger.capture(engine, now + 3_000L, Ledger.Entry.current()).cost.groups.size(),
@@ -213,7 +213,7 @@ public class RecentVisibilityTest
             hiddenContext("Death rune"));
         assertEquals("a charge cast stays listed", 1, visible.size());
         assertEquals("Trident of the Seas", visible.get(0).name);
-        assertEquals(Ledger.CostView.CHARGES, visible.get(0).cost);
+        assertEquals(Ledger.Cost.CHARGES, visible.get(0).cost);
     }
 
     /** Owner 1.5.0: Always show beats the Hidden items list on the real Recent path. */
@@ -251,7 +251,7 @@ public class RecentVisibilityTest
             List.of(new Flow(2351, "Iron bar", 1L, 187, 187L), new Flow(440, "Iron ore", -1L, 72, -72L))), 2_000, false);
         engine.session().addTransaction(Tx.of(now + 3_000L, Kind.CONSUMPTION, Context.PRODUCTION, "Smelting", true,
             List.of(new Flow(440, "Iron ore", -1L, 72, -72L))), 2_000, false);
-        Live live = Live.capture(engine, now + 3_600L, new LiveContext(false, null, 0L, PvpState.NONE, "", false, "", false));
+        Live live = Live.capture(engine, now + 3_600L, new LiveContext(false, null, 0L, Risk.NONE, "", false, "", false));
         LivePage page = new LivePage(new LivePage.Actions()
         {
             public void togglePause() { }
@@ -271,13 +271,13 @@ public class RecentVisibilityTest
         alone.startCustom("Smithing", now);
         alone.session().addTransaction(Tx.of(now, Kind.CONSUMPTION, Context.PRODUCTION, "Smelting", true,
             List.of(new Flow(440, "Iron ore", -1L, 72, -72L))), 2_000, false);
-        Live first = Live.capture(alone, now + 600L, new LiveContext(false, null, 0L, PvpState.NONE, "", false, "", false));
+        Live first = Live.capture(alone, now + 600L, new LiveContext(false, null, 0L, Risk.NONE, "", false, "", false));
         assertEquals("Iron ore (failed)", page.rowOf(first.recent.get(0)).name);
 
         // The Ledger shows the same single row, and its detail keeps both kinds of receipt.
-        Semantics.Result ledger = SemanticProbe.capture(engine.session().transactions(), List.of(), "", null);
-        var oreGroups = new ArrayList<Semantics.Group>();
-        for (Semantics.Group group : ledger.groups) if (group.item == 440) oreGroups.add(group);
+        Meaning.Result ledger = SemanticProbe.capture(engine.session().transactions(), List.of(), "", null);
+        var oreGroups = new ArrayList<Meaning.Group>();
+        for (Meaning.Group group : ledger.groups) if (group.item == 440) oreGroups.add(group);
         assertEquals("one Ledger ore row", 1, oreGroups.size());
         assertEquals("1/2", oreGroups.get(0).failedOf());
         assertEquals(2, oreGroups.get(0).entries.size());
@@ -299,7 +299,7 @@ public class RecentVisibilityTest
             Tx.of(2_000L, Kind.GAIN, Context.GENERIC, "", true, List.of(pouchPickup)),
             Tx.of(3_000L, Kind.GAIN, Context.GENERIC, "", true, List.of(pouchSpend,
                 new Flow(995, "Coins", 300L, 1, 300L, Quote.FACE_VALUE))));
-        LiveContext context = new LiveContext(false, flow -> true, 0L, PvpState.NONE, "", false, "", false);
+        LiveContext context = new LiveContext(false, flow -> true, 0L, Risk.NONE, "", false, "", false);
         List<Live.Recent> visible = LiveProbe.recent(receipts, context);
         assertEquals("one merged pickup row and one merged open row", 2, visible.size());
         Live.Recent open = visible.stream().filter(row -> "Coin pouch".equals(row.name)
@@ -319,7 +319,7 @@ public class RecentVisibilityTest
     {
         // The minimum loot value would hide a small coin gain; the open's net is the action's
         // income, so the merged row stays visible with both the count and the net.
-        LiveContext context = new LiveContext(false, null, 100L, PvpState.NONE, "", false, "", false);
+        LiveContext context = new LiveContext(false, null, 100L, Risk.NONE, "", false, "", false);
         List<Transaction> receipts = List.of(Tx.of(3_000L, Kind.GAIN, Context.GENERIC, "", true, List.of(
             new Flow(ItemID.PICKPOCKET_COIN_POUCH_ELF, "Coin pouch", -3L, 0, 0L, Quote.DEFERRED_CLAIM),
             new Flow(995, "Coins", 9L, 1, 9L, Quote.FACE_VALUE))));
@@ -344,7 +344,7 @@ public class RecentVisibilityTest
                 List.of(new Flow(385, "Shark", -1L, 900, -900L))));
         LiveContext context = new LiveContext(false,
             flow -> !ItemFilter.matches("Dragon*,Shark", flow.name),
-            0L, PvpState.NONE, "", false, "", false);
+            0L, Risk.NONE, "", false, "", false);
         List<Live.Recent> visible = LiveProbe.recent(receipts, context);
         assertEquals("hidden gains stay off Recent; costs remain discoverable", 1, visible.size());
         assertEquals(-900L, visible.get(0).value);

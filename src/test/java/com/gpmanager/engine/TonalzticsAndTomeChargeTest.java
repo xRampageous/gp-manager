@@ -33,7 +33,7 @@ public class TonalzticsAndTomeChargeTest
     }
 
     private static final String RALOS = "149:0:9764864:28922:TONALZTICS";
-    private static final GpManagerConfig CONFIG = new GpManagerConfig()
+    private static final Settings CONFIG = new Settings()
     {
         @Override public int stabilizationTicks() { return 2; }
         @Override public boolean keepTransferAuditRows() { return true; }

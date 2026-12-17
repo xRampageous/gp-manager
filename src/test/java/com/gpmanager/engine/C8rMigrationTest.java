@@ -1,6 +1,6 @@
 package com.gpmanager;
 
-import com.gpmanager.GpManagerConfig.Keep;
+import com.gpmanager.Settings.Keep;
 
 import com.google.gson.Gson;
 import java.time.Instant;
@@ -25,14 +25,14 @@ public class C8rMigrationTest
         JsonCodec.bind(new Gson());
     }
 
-    private static GpManagerConfig config()
+    private static Settings config()
     {
         return config(5_000);
     }
 
-    private static GpManagerConfig config(int maxHistory)
+    private static Settings config(int maxHistory)
     {
-        return new GpManagerConfig()
+        return new Settings()
         {
             @Override
             public int maxHistorySessions() { return maxHistory; }

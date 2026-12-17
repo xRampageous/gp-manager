@@ -25,7 +25,7 @@ public class StoredChargeDeathTest {
             engine.markPvmDeath(20, owned(factory).items, Map.of(), engine.events.owner);
             settle(engine, FixtureReads.empty(), NOW + 1000);
             assertEquals("death cost for " + family.charged, 0, engine.metrics(NOW + 10_000).cost);
-            var retrieval = BossRetrievalCatalogue.serviceFor(service.equals("Grave") ? "Loot" : "Collect", service);
+            var retrieval = Retrieval.serviceFor(service.equals("Grave") ? "Loot" : "Collect", service);
             assertNotNull(service, retrieval);
             assertTrue(engine.death.noteReclaimIntent(retrieval, 20));
             settle(engine, before, NOW + 20_000);

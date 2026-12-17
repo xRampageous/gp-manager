@@ -1,6 +1,6 @@
 package com.gpmanager;
 
-import com.gpmanager.GpManagerConfig.Keep;
+import com.gpmanager.Settings.Keep;
 
 import com.google.gson.Gson;
 import java.io.IOException;
@@ -181,11 +181,11 @@ public class RetentionCompactionSoakTest
             {
                 for (long[] item : session.compactedItems.values())
                 {
-                    itemValue = SafeMath.sum(itemValue, item[1]);
+                    itemValue = Safe.sum(itemValue, item[1]);
                 }
             }
             assertEquals(session.name() + " compacted item totals (" + days + "d)",
-                SafeMath.subtract(session.retainedRevenue, session.retainedCosts), itemValue);
+                Safe.subtract(session.retainedRevenue, session.retainedCosts), itemValue);
         }
         assertEquals("retained + compacted = every fixture row (" + days + "d)", truth.transactions, retained + compacted);
         assertTrue(days + "d window compacted nothing", compacted > 0L);
@@ -526,7 +526,7 @@ public class RetentionCompactionSoakTest
 
     private static Engine engine(Keep period)
     {
-        GpManagerConfig config = new GpManagerConfig()
+        Settings config = new Settings()
         {
             @Override public int maxHistorySessions() { return 5_000; }
             @Override public Keep receiptRetentionDays() { return period; }

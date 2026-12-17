@@ -210,7 +210,7 @@ public class CastWithPickupTest
 
     private static Engine engine()
     {
-        GpManagerConfig config = new GpManagerConfig()
+        Settings config = new Settings()
         {
             @Override
             public int stabilizationTicks()

@@ -46,7 +46,7 @@ public class MemoirsAndEssenceTest
     @Test
     public void activatingABloodEssenceIsUsedNotReview()
     {
-        assertTrue(ActionSignals.isSpend("activate"));
+        assertTrue(Signals.isSpend("activate"));
         Engine engine = HudBuilderTest.engine();
         engine.ensureSession(T0);
         engine.setBaseline(new Snapshot(new HashMap<>(Map.of(ItemID.BLOOD_ESSENCE_INACTIVE, 2L))));

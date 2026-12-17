@@ -168,14 +168,14 @@ public class LedgerSplitScopeTest
         Fixture() throws Exception
         {
             this(new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(),
-                new GpManagerConfig() {}));
+                new Settings() {}));
         }
 
         Fixture(Engine engine) throws Exception
         {
             this.engine = engine;
             JsonCodec.bind(new com.google.gson.Gson());
-            panel = onEdt(() -> new Sidebar(engine, new GpManagerConfig() {}, null, null, null));
+            panel = onEdt(() -> new Sidebar(engine, new Settings() {}, null, null, null));
             controller = new LedgerController(panel);
             engine.startCustom("Vorkath", NOW);
         }
@@ -193,7 +193,7 @@ public class LedgerSplitScopeTest
             return transaction;
         }
 
-        Ledger.CorrectionPreview previewed;
+        Ledger.Preview previewed;
         long[] pending;
         boolean confirm = true;
 
@@ -243,7 +243,7 @@ public class LedgerSplitScopeTest
         RefusingEngine()
         {
             super(deltas -> Collections.emptyList(), new TransactionClassifier(),
-                new GpManagerConfig() {});
+                new Settings() {});
         }
 
         @Override

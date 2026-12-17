@@ -17,10 +17,10 @@ public class ReleaseReviewFixesTest {
     java.util.function.LongSupplier previous;
 
     @Before public void clock() {
-        previous = SafeMath.clock;
-        SafeMath.clock = () -> ProductionRecipeTest.T0;
+        previous = Safe.clock;
+        Safe.clock = () -> ProductionRecipeTest.T0;
     }
-    @After public void restoreClock() { SafeMath.clock = previous; }
+    @After public void restoreClock() { Safe.clock = previous; }
 
     @Test public void crystalRevertReviewIsLeftForTheOwner() {
         var engine = CrystalRevertMigrationTest.engine();
@@ -29,7 +29,7 @@ public class ReleaseReviewFixesTest {
                 CrystalRevertMigrationTest.flow(385, "Shark", 1, 900));
         engine.session().addTransaction(row, 2000, false);
         engine.recheck();
-        assertEquals(Correction.AUTO, row.correction());
+        assertEquals(Correction.AUTO, row.fix());
         assertTrue(ReviewRules.needsReview(row));
     }
 
@@ -80,7 +80,7 @@ public class ReleaseReviewFixesTest {
         var restored = CrystalRevertMigrationTest.engine();
         restored.restore(saved, ProductionRecipeTest.T0 + 2000);
         restored.recheck();
-        assertEquals(Correction.AUTO, restored.session().lookup(row.id()).correction());
+        assertEquals(Correction.AUTO, restored.session().lookup(row.id()).fix());
         assertEquals(0L, restored.session().transactions().stream()
                 .filter(t -> t.flows().stream().anyMatch(f -> f.item == ItemID.PRIF_CRYSTAL_SHARD)).count());
     }

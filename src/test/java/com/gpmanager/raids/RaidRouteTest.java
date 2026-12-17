@@ -59,7 +59,7 @@ public class RaidRouteTest {
     }
     @Test public void allFourRaidsAndBothReceiptOrdersKeepBothRoutes() {
         for(int kind=0;kind<4;kind++)for(boolean bankFirst:new boolean[]{true,false}){
-            f=new RaidHistoryTest();var rule=Raids.RULES.get(kind);
+            f=new RaidHistoryTest();var rule=Raid.RULES.get(kind);
             int chest=Integer.parseInt(rule[2]),group=Integer.parseInt(rule[3]),flag=Integer.parseInt(rule[4]);
             f.bits.put(flag,1);if(kind==0){f.bits.put(5432,1);f.bits.put(5424,1);}
             f.widgets.add(group<<16);f.containers.put(chest,f.chest(50));
@@ -78,7 +78,7 @@ public class RaidRouteTest {
         }
     }
     @Test public void actualBankCallbackAndStabilizedInventoryCountExactlyOnce() {
-        var original=SafeMath.clock;SafeMath.clock=()->f.now();
+        var original=Safe.clock;Safe.clock=()->f.now();
         try{
             start();f.inv();remaining(30);f.nativeRaids.menu(f.click("Bank-all"),f.now());f.plugin.bankAll(771);
             remaining(0);f.plugin.chestChanged(811,f.containers.get(811));
@@ -90,13 +90,13 @@ public class RaidRouteTest {
             for(var receipt:f.engine.session().transactions())assertFalse(ReviewRules.needsReview(receipt));
             f.plugin.chestChanged(811,f.containers.get(811));assertNull(f.engine.processIfDirty(held,f.now(),null));
             assertEquals(5000,f.net(f.id()));
-        }finally{SafeMath.clock=original;}
+        }finally{Safe.clock=original;}
     }
     @Test public void sharedPositiveCopyKeepsAllRaidInputGuardsAndIsDetached() {
         var source=new LinkedHashMap<Integer,Long>();source.put(null,1L);source.put(-1,5L);source.put(0,2L);
         source.put(565,50L);source.put(560,null);source.put(554,-2L);source.put(555,0L);
-        var copy=Raids.positive(source);assertEquals(Map.of(565,50L),copy);
+        var copy=Raid.positive(source);assertEquals(Map.of(565,50L),copy);
         copy.put(565,20L);assertEquals(Long.valueOf(50),source.get(565));
-        Raids.positive(null).put(565,1L);
+        Raid.positive(null).put(565,1L);
     }
 }

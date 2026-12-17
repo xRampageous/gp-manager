@@ -16,7 +16,7 @@ public class WideValueArithmeticTest {
     }
     @Test public void riskMultipliesWithSaturation() {
         var held = new Flow(1, "Synthetic gear", 2, LARGE, Long.MAX_VALUE);
-        assertEquals(Long.MAX_VALUE, PvpState.risk(List.of(held), true, false));
+        assertEquals(Long.MAX_VALUE, Risk.risk(List.of(held), true, false));
     }
     @Test public void bagRiskAndCombinedRiskSaturate() {
         var fixture = new LootingBagMovementTest.Fixture(StoredChargeFixture.engine());
@@ -24,7 +24,7 @@ public class WideValueArithmeticTest {
             var flows = new ArrayList<Flow>();
             items.forEach((id, quantity) -> {
                 long price = id == 1 || id == 2 ? LARGE : 0;
-                flows.add(new Flow(id, "Synthetic gear", quantity, price, SafeMath.multiply(quantity, price)));
+                flows.add(new Flow(id, "Synthetic gear", quantity, price, Safe.multiply(quantity, price)));
             });
             return flows;
         };

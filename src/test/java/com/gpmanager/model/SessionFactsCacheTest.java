@@ -56,12 +56,12 @@ public class SessionFactsCacheTest
         Money.Facts corrected = engine.summary().fact(session);
         assertNotSame("a correction cannot reuse the stale receipt copy", priorCopy,
             corrected.transactions.get(0));
-        assertEquals(Correction.IGNORE, corrected.transactions.get(0).correction());
+        assertEquals(Correction.IGNORE, corrected.transactions.get(0).fix());
         assertEquals(0L, corrected.money.net);
 
         assertTrue(session.undoEdit());
         Money.Facts undone = engine.summary().fact(session);
-        assertEquals(Correction.AUTO, undone.transactions.get(0).correction());
+        assertEquals(Correction.AUTO, undone.transactions.get(0).fix());
         assertEquals(bookedNet, undone.money.net);
     }
 }

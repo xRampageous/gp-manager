@@ -37,7 +37,7 @@ public class SnapshotDetachCostTest
             session.addTransaction(tx, 100_000, false);
         }
 
-        Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), new GpManagerConfig() {});
+        Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), new Settings() {});
         engine.general = session;
         engine.current = session;
         Repository repository = new Repository(gson,
@@ -47,7 +47,7 @@ public class SnapshotDetachCostTest
         for (int i = 0; i < 8; i++)
         {
             long started = System.nanoTime();
-            WriteIntent captured = persistence.currentIntent();
+            Write captured = persistence.currentIntent();
             long elapsed = System.nanoTime() - started;
             org.junit.Assert.assertNull("capture leaves JSON encoding to the writer", captured.json);
             org.junit.Assert.assertEquals(txs.size(), captured.state.generalSession.transactions.size());

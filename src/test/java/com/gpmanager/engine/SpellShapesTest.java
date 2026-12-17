@@ -199,7 +199,7 @@ public class SpellShapesTest
         old.setAction(Verb.CAST);
         old.setActionLabel(Label.of("Bones to Peaches"));
         List<String> rows = new ArrayList<>();
-        for (Semantics.Group group : Semantics.transactionUnits(old, f -> true)) rows.add(group.name + " " + group.value);
+        for (Meaning.Group group : Meaning.transactionUnits(old, f -> true)) rows.add(group.name + " " + group.value);
         assertTrue("a gain the spell does not make keeps the rows apart: " + rows,
             rows.contains("Rune dart 3900") && rows.size() == 4);
     }
@@ -210,7 +210,7 @@ public class SpellShapesTest
     {
         Transaction coins = old(Kind.GAIN, Confidence.LIKELY, true, "",
             new Flow(COINS, "Coins", 19_911L, 1, 19_911L, Quote.FACE_VALUE));
-        assertNull(Live.quantityText(Semantics.transactionUnits(coins, f -> true).get(0)));
+        assertNull(Live.quantityText(Meaning.transactionUnits(coins, f -> true).get(0)));
     }
 
     @Test
@@ -224,7 +224,7 @@ public class SpellShapesTest
     @Test
     public void anUntradeableWithNoAlchValueIsWorthNothingNotUnpriced()
     {
-        Prices valuation = ModelProbe.valuation(new GpManagerConfig() { }, SpellShapesTest::composition, id -> 0);
+        Prices valuation = ModelProbe.valuation(new Settings() { }, SpellShapesTest::composition, id -> 0);
         Flow hat = valuation.valueComponent(HAT, 1L, 0L);
         assertSame("a known zero", Quote.NO_VALUE, hat.source());
         assertEquals(0, hat.unitPrice);
@@ -260,7 +260,7 @@ public class SpellShapesTest
 
     private static Engine engine()
     {
-        GpManagerConfig config = new GpManagerConfig()
+        Settings config = new Settings()
         {
             @Override
             public int stabilizationTicks()

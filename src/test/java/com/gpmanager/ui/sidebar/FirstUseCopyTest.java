@@ -13,20 +13,20 @@ public class FirstUseCopyTest
     @Test
     public void theEmptyCardNamesWhatStartsTracking() throws Exception
     {
-        Sidebar automatic = panel(new GpManagerConfig() {});
+        Sidebar automatic = panel(new Settings() {});
         onEdt(() -> { automatic.shell.show(Shell.GRINDS); return null; });
         refresh(automatic);
         assertEquals("Tracking starts with your first gameplay", automatic.live.recent.emptyText);
         assertNotNull("starting remains available on Grinds", DirectHeaderControlsTest.find(automatic.plans.runLists, "Start"));
 
-        Sidebar manual = panel(new GpManagerConfig()
+        Sidebar manual = panel(new Settings()
         {
             @Override public boolean autoStartSession() { return false; }
         });
         refresh(manual);
         assertEquals("Open Grinds to start tracking", manual.live.recent.emptyText);
 
-        GpManagerConfig namedConfig = new GpManagerConfig() {};
+        Settings namedConfig = new Settings() {};
         Engine namedEngine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(),
             namedConfig);
         namedEngine.startCustom("Vorkath", 1_700_000_000_000L);
@@ -34,13 +34,13 @@ public class FirstUseCopyTest
         refresh(named);
         assertEquals("Nothing booked yet", named.live.recent.emptyText);
 
-        Sidebar out = panel(new GpManagerConfig() {});
+        Sidebar out = panel(new Settings() {});
         out.bindLoggedIn(() -> false);
         refresh(out);
         assertEquals("Tracking waits until you log back in", out.live.recent.emptyText);
     }
 
-    private static Sidebar panel(GpManagerConfig config) throws Exception
+    private static Sidebar panel(Settings config) throws Exception
     {
         Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), config);
         return onEdt(() -> new Sidebar(engine, config, null, null, null));

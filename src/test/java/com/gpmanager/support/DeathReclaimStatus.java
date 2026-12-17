@@ -7,7 +7,7 @@ class DeathReclaimStatus {
     DeathReclaimStatus(boolean awaiting, boolean armed, long outstandingCount, long ageTicks) {
         pending = awaiting;
         this.armed = awaiting && armed;
-        items = SafeMath.positive(outstandingCount);
-        age = SafeMath.positive(ageTicks);
+        items = Safe.positive(outstandingCount);
+        age = Safe.positive(ageTicks);
     }
 }

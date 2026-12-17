@@ -47,7 +47,7 @@ public class ClueClaimTest
         NAMES.put(WATER_RUNE, "Water rune");
     }
 
-    private static final GpManagerConfig CONFIG = new GpManagerConfig()
+    private static final Settings CONFIG = new Settings()
     {
         @Override
         public int stabilizationTicks()

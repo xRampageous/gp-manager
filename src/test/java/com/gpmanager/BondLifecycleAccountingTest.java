@@ -9,8 +9,8 @@ import net.runelite.api.*;
 public class BondLifecycleAccountingTest {
     java.util.function.LongSupplier previous;
 
-    @Before public void clock() {previous=SafeMath.clock; SafeMath.clock=()->ProductionRecipeTest.T0;}
-    @After public void restore() {SafeMath.clock=previous;}
+    @Before public void clock() {previous=Safe.clock; Safe.clock=()->ProductionRecipeTest.T0;}
+    @After public void restore() {Safe.clock=previous;}
 
     static Transaction purchase(BondConversionTest.Fixture f) {
         return f.f.engine.session().transactions().stream().filter(t->t.flows().stream().anyMatch(fl->fl.item==BondConversionTest.OLD&&fl.quantity>0)).findFirst().orElseThrow();
@@ -25,7 +25,7 @@ public class BondLifecycleAccountingTest {
 
     @Test public void feeMustRemainInThePeriodWhenItWasPaid() {
         var f=BondSettlementTest.buy(); long feeAt=f.f.at+86400000;
-        SafeMath.clock=()->feeAt;
+        Safe.clock=()->feeAt;
         f.f.engine.bookFee(357123,GameData.msg("bond-fee"),"Bonds",feeAt);
         long laterCosts=f.f.engine.session().transactions().stream()
             .filter(t->t.timestamp>=feeAt&&t.counts()).mapToLong(Transaction::costs).sum();

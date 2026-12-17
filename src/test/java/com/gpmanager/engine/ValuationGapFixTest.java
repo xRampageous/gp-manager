@@ -28,7 +28,7 @@ public class ValuationGapFixTest {
     }
 
     private static Prices service(Map<Integer, ItemComposition> definitions, Map<Integer, Long> quotes) {
-        return new Prices(new GpManagerConfig() {}, definitions::get,
+        return new Prices(new Settings() {}, definitions::get,
                 (id, active) -> quotes.getOrDefault(id, 0L),
                 id -> Prices.hasUnsupportedMapping(ItemMapping.map(id)), Prices.Economy.NORMAL);
     }
@@ -43,7 +43,7 @@ public class ValuationGapFixTest {
             if (!Prices.hasUnsupportedMapping(ItemMapping.map(id))
                     || CurrencyProxyCatalogue.CURRENCIES.contains(id)) continue;
             int item = id;
-            var service = new Prices(new GpManagerConfig() {},
+            var service = new Prices(new Settings() {},
                     candidate -> candidate == item ? definition(item, "Known own value", ha, false) : null,
                     (candidate, active) -> { fail("upstream mapping must not price " + item); return 0; },
                     candidate -> Prices.hasUnsupportedMapping(ItemMapping.map(candidate)), Prices.Economy.NORMAL);
@@ -117,7 +117,7 @@ public class ValuationGapFixTest {
         int id = ItemID.SAILORS_AMULET_EMPTY, parent = ItemID.SAILORS_AMULET;
         var definitions = Map.of(id, definition(id, "Inert amulet", 210, false),
                 parent, definition(parent, "Charged amulet", 17, false));
-        var manual = new Prices(new GpManagerConfig() {
+        var manual = new Prices(new Settings() {
             @Override public String manualPriceOverrides() { return id + "=999"; }
         }, definitions::get, (candidate, active) -> { fail("manual override must bypass quotes"); return 0; },
                 candidate -> false, Prices.Economy.NORMAL);
@@ -170,7 +170,7 @@ public class ValuationGapFixTest {
     @Test public void aKnownZeroProxyPickupRetainsItsItemReceipt() {
         var service = service(Map.of(ItemID.SPIRIT_FLAKES,
                 definition(ItemID.SPIRIT_FLAKES, "Spirit flakes", 1, false)), Map.of(ItemID.SOAKED_PAGE, 239L));
-        var engine = new Engine(service, new TransactionClassifier(), new GpManagerConfig() {
+        var engine = new Engine(service, new TransactionClassifier(), new Settings() {
             @Override public int stabilizationTicks() { return 0; }
         });
         JsonCodec.bind(new com.google.gson.Gson());
@@ -188,7 +188,7 @@ public class ValuationGapFixTest {
 
     @Test public void spoilsOfWarIsADeferredContainerEvenWithOverride() {
         int id = ItemID.SOUL_WARS_SPOILS;
-        var service = new Prices(new GpManagerConfig() {
+        var service = new Prices(new Settings() {
             @Override public String manualPriceOverrides() { return id + "=999"; }
         }, candidate -> definition(candidate, "Spoils of War", 100, false),
                 (candidate, active) -> { fail("a deferred container never queries market"); return 0; },
@@ -200,7 +200,7 @@ public class ValuationGapFixTest {
     @Test public void openingSpoilsCountsOnlyItsActualContents() {
         int id = ItemID.SOUL_WARS_SPOILS;
         var service = service(Map.of(id, definition(id, "Spoils of War", 0, false)), Map.of());
-        var engine = new Engine(service, new TransactionClassifier(), new GpManagerConfig() {
+        var engine = new Engine(service, new TransactionClassifier(), new Settings() {
             @Override public int stabilizationTicks() { return 0; }
         });
         JsonCodec.bind(new com.google.gson.Gson());

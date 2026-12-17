@@ -32,7 +32,7 @@ public class PartialSaleRecentTest
         deltas.forEach((id, quantity) -> flows.add(new Flow(id, id == COINS ? "Coins" : "Revenant ether", quantity,
             id == COINS ? 1 : 174, quantity * (id == COINS ? 1 : 174), id == COINS ? Quote.FACE_VALUE : Quote.GRAND_EXCHANGE)));
         return flows;
-    }, new TransactionClassifier(), new GpManagerConfig()
+    }, new TransactionClassifier(), new Settings()
     {
         @Override
         public int stabilizationTicks()
@@ -73,7 +73,7 @@ public class PartialSaleRecentTest
         for (MarketRows.Row row : engine.marketRows())
         {
             rows.put(row.presentationId, row);
-            assertEquals(step + ": the Result adds every settlement", result, row.realizedResultGp);
+            assertEquals(step + ": the Result adds every settlement", result, row.gain);
         }
         List<Live.Recent> recent = Live.recentRows(engine.summary().view(engine.summary().scope(
             Collections.singletonList(engine.session())), LiveContext.NONE::flowVisible), rows, null);

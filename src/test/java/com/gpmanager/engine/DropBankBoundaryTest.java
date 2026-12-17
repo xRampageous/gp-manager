@@ -27,7 +27,7 @@ import static org.junit.Assert.assertEquals;
 public class DropBankBoundaryTest
 {
     private static final int LOGS = 1511, AIR = 556;
-    private static final GpManagerConfig CONFIG = new GpManagerConfig()
+    private static final Settings CONFIG = new Settings()
     {
         @Override public int stabilizationTicks() { return 2; }
         @Override public boolean keepTransferAuditRows() { return true; }
@@ -36,10 +36,10 @@ public class DropBankBoundaryTest
     private long now = 1_000;
     private java.util.function.LongSupplier previousClock;
     @Before public void fixedClock() {
-        previousClock = SafeMath.clock;
-        SafeMath.clock = () -> now;
+        previousClock = Safe.clock;
+        Safe.clock = () -> now;
     }
-    @After public void restoreClock() { SafeMath.clock = previousClock; }
+    @After public void restoreClock() { Safe.clock = previousClock; }
 
     private Engine engine(long logs, long air)
     {

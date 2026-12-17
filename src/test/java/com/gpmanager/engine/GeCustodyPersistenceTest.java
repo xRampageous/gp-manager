@@ -83,26 +83,26 @@ public class GeCustodyPersistenceTest
         assertEquals(Save.CURRENT_SCHEMA_VERSION, state.schemaVersion);
         assertEquals(110, state.schemaVersion);
         assertEquals(1, state.geCustody().size());
-        assertEquals(10L, state.geCustody().get(0).getCapturedQty());
+        assertEquals(10L, state.geCustody().get(0).getCaptured());
 
         Engine restored = engine();
         restored.restore(state, now + 1_000L);
         assertEquals("custody continuity survives restart", 1,
             restored.exchange.records().size());
-        assertEquals(10L, restored.exchange.records().get(0).getCapturedQty());
+        assertEquals(10L, restored.exchange.records().get(0).getCaptured());
         assertEquals("a restored offer keeps its confidence",
-            GeOffer.Trust.CONFIRMED,
+            Offer.Trust.CONFIRMED,
             restored.exchange.records().get(0).getConfidence());
     }
 
     @Test
     public void aRelogNeverTrustsAQuarantinedOrUnbasedOffer()
     {
-        for (GeOffer.Trust held : new GeOffer.Trust[] {
-            GeOffer.Trust.AMBIGUOUS, GeOffer.Trust.LEGACY_UNBASED})
+        for (Offer.Trust held : new Offer.Trust[] {
+            Offer.Trust.AMBIGUOUS, Offer.Trust.LEGACY_UNBASED})
         {
             Custody ledger = new Custody();
-            GeOffer record = new GeOffer();
+            Offer record = new Offer();
             record.setConfidence(held);
             ledger.now = 5_000L;
             ledger.resume(record, new Slots.Slot(0,
@@ -324,10 +324,10 @@ public class GeCustodyPersistenceTest
             {
                 assertEquals(label, MarketRows.Lifecycle.REALIZED, row.lifecycle);
             }
-            for (GeOffer record : engine.exchange.records())
+            for (Offer record : engine.exchange.records())
             {
                 assertEquals(label + ": reserve = spend + change, so the offer closes",
-                    GeOffer.Stage.CLOSED, record.getStage());
+                    Offer.Stage.CLOSED, record.getStage());
             }
         }
     }
@@ -344,13 +344,13 @@ public class GeCustodyPersistenceTest
         slots.put(0, new Slots.Slot(0, SELLING, RUNE, 10, 4, 7, 28));
         engine.seedGeSlots(slots, now, id -> "");
 
-        List<GeOffer> records = engine.exchange.records();
+        List<Offer> records = engine.exchange.records();
         assertEquals(1, records.size());
-        assertEquals(GeOffer.Trust.LEGACY_UNBASED, records.get(0).getConfidence());
+        assertEquals(Offer.Trust.LEGACY_UNBASED, records.get(0).getConfidence());
         assertFalse("no basis is invented for a pre-upgrade offer",
             records.get(0).hasFrozenBasis());
         assertEquals("the persisted cumulative is adopted as a baseline only", 4L,
-            records.get(0).getFilledQty());
+            records.get(0).getFilled());
 
         // Its movements follow the ordinary classification path; custody records nothing.
         Transaction loss = settle(engine, inventory(COINS, 100_000L, RUNE, 6L), now + 1_000L);
@@ -389,17 +389,17 @@ public class GeCustodyPersistenceTest
         state.setSchemaVersion(103);
         assertTrue("pre-104 files carry no custody", state.geCustody().isEmpty());
 
-        List<GeOffer> records = new ArrayList<>();
-        GeOffer invalid = new GeOffer();
+        List<Offer> records = new ArrayList<>();
+        Offer invalid = new Offer();
         records.add(invalid);
         state.setGeCustody(records);
         assertTrue("records without a stable offer id are dropped",
             state.geCustody().isEmpty());
 
-        GeOffer unknownEnums = new GeOffer("offer-1", 0, GeOffer.Side.BUY,
+        Offer unknownEnums = new Offer("offer-1", 0, Offer.Side.BUY,
             RUNE, "Nature rune", 10L, 7L, T0, "");
-        unknownEnums.setStage(GeOffer.Stage.OPEN);
-        unknownEnums.setConfidence(GeOffer.Trust.LEGACY_UNBASED);
+        unknownEnums.setStage(Offer.Stage.OPEN);
+        unknownEnums.setConfidence(Offer.Trust.LEGACY_UNBASED);
         state.setGeCustody(Collections.singletonList(unknownEnums));
 
         Engine engine = engine();
@@ -417,20 +417,20 @@ false, engine.exchange.records().get(0).hasFrozenBasis());
         json.addProperty("side", "NOT_A_SIDE");
         json.addProperty("filledQty", -5L);
         json.addProperty("spentGp", -70L);
-        GeOffer damaged = new com.google.gson.Gson().fromJson(json, GeOffer.class);
+        Offer damaged = new com.google.gson.Gson().fromJson(json, Offer.class);
         Save state = new Save();
         state.setGeCustody(Collections.singletonList(damaged));
 
         Engine engine = engine();
         engine.restore(state, T0);
-        GeOffer restored = engine.exchange.records().get(0);
+        Offer restored = engine.exchange.records().get(0);
         assertEquals("an unknown side fails closed instead of assuming a buy",
-            GeOffer.Side.AMBIGUOUS, restored.getSide());
-        assertEquals(GeOffer.Stage.OPEN, restored.getStage());
-        assertEquals(GeOffer.Trust.CONFIRMED, restored.getConfidence());
-        assertEquals(0L, restored.getFilledQty());
-        assertEquals(0L, restored.getSpentGp());
-        assertEquals("", restored.getSettlementId());
+            Offer.Side.AMBIGUOUS, restored.getSide());
+        assertEquals(Offer.Stage.OPEN, restored.getStage());
+        assertEquals(Offer.Trust.CONFIRMED, restored.getConfidence());
+        assertEquals(0L, restored.getFilled());
+        assertEquals(0L, restored.getSpent());
+        assertEquals("", restored.getDeal());
     }
 
     @Test
@@ -936,7 +936,7 @@ false, engine.exchange.records().get(0).hasFrozenBasis());
         assertEquals(5_000L, row.basisUsed);
         assertEquals(5_356L, MarketFacts.knownProceedsGp(MarketFacts.record(engine, row)));
         assertEquals("Result = after-tax Received - proven tracked basis", 356L,
-            row.realizedResultGp);
+            row.gain);
         assertEquals("tax is never booked a second time", 5_356L,
             engine.metrics(now + 3_000L).net);
     }
@@ -1097,12 +1097,12 @@ false, engine.exchange.records().get(0).hasFrozenBasis());
             {
                 assertTrue("every taxed unknown-basis receipt books exactly its proven tax",
                     row.costOnly);
-                assertEquals(-OWNER_BATCH_TAX[slot], row.realizedResultGp);
+                assertEquals(-OWNER_BATCH_TAX[slot], row.gain);
             }
             else
             {
                 assertFalse("the exempt sale is never KNOWN_COST_ONLY", row.costOnly);
-                assertEquals(0L, row.realizedResultGp);
+                assertEquals(0L, row.gain);
             }
             grossTotal += MarketFacts.realizedGrossGp(MarketFacts.record(engine, row));
             taxTotal += -row.adjustGp;
@@ -1267,7 +1267,7 @@ false, engine.exchange.records().get(0).hasFrozenBasis());
 
     private static Engine pricedEngine(java.util.function.IntToLongFunction unitOf)
     {
-        GpManagerConfig config = new GpManagerConfig()
+        Settings config = new Settings()
         {
             @Override public int stabilizationTicks() { return 1; }
             @Override public boolean keepTransferAuditRows() { return true; }

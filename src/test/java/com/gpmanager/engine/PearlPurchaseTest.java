@@ -29,7 +29,7 @@ public class PearlPurchaseTest
             ? new Flow(id, "Abyssal pearls", quantity, PEARL_ALCH, quantity * PEARL_ALCH, Quote.HIGH_ALCHEMY)
             : new Flow(id, "Ring of the elements", quantity, RING_PRICE, quantity * RING_PRICE, Quote.GRAND_EXCHANGE)));
         return flows;
-    }, new TransactionClassifier(), new GpManagerConfig()
+    }, new TransactionClassifier(), new Settings()
     {
         @Override
         public int stabilizationTicks()

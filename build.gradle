@@ -161,7 +161,6 @@ def checkPlayerCopy = { name, text ->
 
 tasks.register('publicCopyCheck') {
     group = 'verification'
-    description = 'Keeps internal validation and development markings out of public release copy.'
     doLast {
         checkPlayerCopy('README.md', file('README.md').getText('UTF-8'))
         fileTree('docs/release-notes') { include '*.md' }.each { notes -> checkPlayerCopy('Release notes ' + notes.name, notes.getText('UTF-8')) }
@@ -170,13 +169,11 @@ tasks.register('publicCopyCheck') {
         checkPlayerCopy('Current changelog section', sections[1])
         def update = providers.gradleProperty('hubUpdateFile').orNull
         if (update != null) checkPlayerCopy('Hub update', file(update).getText('UTF-8'))
-        println 'Player-facing release copy check passed.'
     }
 }
 
 tasks.register('publicCopyGateTest') {
     group = 'verification'
-    description = 'Rejects the historical verification paragraph and development labels in player copy.'
     doLast {
         checkPlayerCopy('Player example', 'Track loot and supplies. Review uncertain receipts. Screenshots use illustrative sample data.')
         [
@@ -189,7 +186,6 @@ tasks.register('publicCopyGateTest') {
             try { checkPlayerCopy('Negative fixture', text) } catch (GradleException expected) { rejected = true }
             require(rejected, 'internal wording accepted')
         }
-        println 'Player-facing release copy negative tests passed.'
     }
 }
 
@@ -207,7 +203,6 @@ def checkReleaseResourceEntries = { archive ->
 tasks.register('releaseMetadataCheck') {
     def buildVersion = project.version.toString()
     group = 'verification'
-    description = 'Checks release metadata and the actual distributable plugin JAR.'
     dependsOn 'jar'
     doLast {
         def metadata = new Properties()
@@ -269,7 +264,6 @@ tasks.register('releaseMetadataCheck') {
 
 tasks.register('releaseResourceGateTest') {
     group = 'verification'
-    description = 'Negative test: the release resource manifest rejects a JAR missing a runtime resource.'
     doLast {
         def paths = releaseResourcePaths(), missing = paths.first()
         def temp = File.createTempFile('gp-manager-resource-gate', '.jar')
@@ -282,7 +276,6 @@ tasks.register('releaseResourceGateTest') {
             def archive = new java.util.zip.ZipFile(temp)
             try { checkReleaseResourceEntries(archive) } catch (GradleException expected) { rejected = true } finally { archive.close() }
             require(rejected, "gate accepted missing ${missing}")
-            println "Release resource gate negative test passed: missing ${missing} was rejected."
         } finally {
             temp.delete()
         }
@@ -297,7 +290,6 @@ tasks.named('check') {
 
 tasks.register('releaseCheck') {
     group = 'verification'
-    description = 'Runs the current release gate: tests, simulations, safety, compatibility, and packaging.'
     dependsOn 'check'
 }
 
@@ -318,7 +310,6 @@ def publicSnapshotFiles = {
 
 tasks.register('publicSnapshotManifest') {
     group = 'distribution'
-    description = 'Exports the exact public allowlist matches for the local public assembler.'
     dependsOn 'publicSnapshotCheck'
     doLast {
         def paths = publicSnapshotFiles().collect(relPath).sort()
@@ -326,13 +317,11 @@ tasks.register('publicSnapshotManifest') {
         target.parentFile.mkdirs()
         def json = groovy.json.JsonOutput
         target.setText(json.prettyPrint(json.toJson(paths)) + '\n', 'UTF-8')
-        println "Public snapshot manifest: ${paths.size()} files -> ${target}"
     }
 }
 
 tasks.register('publicSnapshotCheck') {
     group = 'verification'
-    description = 'Fails if a tracked file outside the public Hub snapshot allowlist would be packaged, or an internal document is allowlisted.'
     doLast {
         def forbidden = ['BACKLOG', 'IMPLEMENTATION_PLAN', 'PROJECT_STATE', 'AGENT_HANDOFF', 'SKILLS.md',
             'PRE_CP4_PREFLIGHT', 'VALIDATION.md', 'HANDOFF', 'REVIEW', 'ROADMAP', 'RESEARCH', 'RELEASE_PLAN',
@@ -340,7 +329,6 @@ tasks.register('publicSnapshotCheck') {
         def packaged = publicSnapshotFiles(), violations = []
         packaged.each { f -> def path = relPath(f); forbidden.each { marker -> if (path.contains(marker)) violations << path } }
         require(violations.isEmpty(), 'Public snapshot contains internal material:\n - ' + violations.join('\n - '))
-        println "Public snapshot check passed: ${packaged.size()} files, no internal documents."
     }
 }
 
@@ -377,7 +365,6 @@ def gatedSafetyPackageAllowlist = [
 
 tasks.register('safetyAudit') {
     group = 'verification'
-    description = 'Fails if passive-only safety boundaries are violated.'
     doLast {
         def violations = []
         files(fileTree('src/main/java') { include '**/*.java' }, fileTree('src/simulation/java') { include '**/*.java' }).each { sourceFile ->
@@ -400,81 +387,66 @@ tasks.register('safetyAudit') {
         while (dependencyMatcher.find())
             violations << "build.gradle: unsupported runtime dependency declaration '${dependencyMatcher.group(1)}'"
         require(violations.isEmpty(), 'Passive-only safety audit failed:\n - ' + violations.join('\n - '))
-        println 'Passive-only safety audit passed.'
     }
 }
 
 tasks.register('safetyAuditGateTest') {
     group = 'verification'
-    description = 'Rejects a forbidden blocking-wait fixture before the production audit is trusted.'
     doLast {
         def sample = 'class BlockingRetry { void waitForRetry() throws Exception { Thread.sleep(1); } }'
         require(forbiddenSafetyPatterns.any { sample.contains(it) }, 'Safety audit accepted Thread.sleep.')
-        println 'Safety audit negative test passed: Thread.sleep was rejected.'
     }
 }
 
-def simulation = { name, desc, main, dir ->
+def simulation = { name, main, dir ->
     tasks.register(name, JavaExec) {
-        group = 'verification'; description = desc
+        group = 'verification'
         dependsOn 'simulationClasses', 'safetyAudit'
         classpath = sourceSets.simulation.runtimeClasspath; mainClass = main
         doFirst { args = [layout.buildDirectory.dir(dir).get().asFile.absolutePath] }
     }
 }
-simulation('generalSimulation', 'Runs the fully offline general-profit accounting simulation suite.', 'com.gpmanager.GeneralProfitSimulation', 'simulation/general')
-simulation('pkSimulation', 'Runs the fully offline PK-profit accounting simulation suite.', 'com.gpmanager.PkProfitSimulation', 'simulation/pk')
+simulation('generalSimulation', 'com.gpmanager.GeneralProfitSimulation', 'simulation/general')
+simulation('pkSimulation', 'com.gpmanager.PkProfitSimulation', 'simulation/pk')
 
 tasks.register('simulationIsolationCheck') {
     group = 'verification'
-    description = 'Verifies developer simulation classes are absent from normal plugin output.'
     dependsOn 'classes', 'simulationClasses'
     doLast {
         def leakedClasses = compiledClassPaths(sourceSets.main).intersect(compiledClassPaths(sourceSets.simulation))
         require(leakedClasses.isEmpty(), 'Simulation classes leaked into normal plugin output: ' + leakedClasses)
-        println 'Simulation isolation passed: developer harness is absent from normal plugin output.'
     }
 }
 
 tasks.register('simulationCheck') {
     group = 'verification'
-    description = 'Runs both offline simulation suites and fails on any accounting regression.'
     dependsOn 'generalSimulation', 'pkSimulation', 'simulationIsolationCheck'
-    doLast {
-        println 'Offline simulation checks passed: general accounting and PK ledger.'
-        println "Reports: ${layout.buildDirectory.dir('simulation').get().asFile}"
-    }
 }
 
 
 
 tasks.register('configurationStabilityAudit') {
     group = 'verification'
-    description = 'Checks current setting groups and raw-key migration continuity.'
     doLast {
-        def configSource = file('src/main/java/com/gpmanager/GpManagerConfig.java').getText('UTF-8')
-        [
-            'name = "Tracking"', 'name = "Accounting"', 'name = "Loot display"', 'name = "HUD+"', 'name = "History"'
-        ].each { marker -> requireText(configSource, marker, 'missing config section') }
-        require(configSource.contains('@ConfigGroup(GpManagerConfig.GROUP)')
+        def configSource = file('src/main/java/com/gpmanager/Settings.java').getText('UTF-8')
+        ['Tracking', 'Accounting', 'Loot display', 'HUD+', 'History'].each { n ->
+            requireText(configSource, 'name = "' + n + '"', 'missing config section')
+        }
+        require(configSource.contains('@ConfigGroup(Settings.GROUP)')
             && configSource.contains('String GROUP = "gpmanager"'), 'config group missing')
-        [
-            'keyName = "autoResumeOnActivity"', 'keyName = "defaultSessionName"', 'keyName = "defaultSessionMode"',
-            'keyName = "useHighAlchemyFallback"', 'keyName = "useCurrencyProxies"', 'keyName = "applyGeSellTax"',
-            'keyName = "geBookingObserved"', 'keyName = "geSellSpentIsNet"', 'keyName = "rollingRateMinutes"', 'keyName = "hudDetail"'
-        ].each { marker -> rejectText(configSource, marker, 'retired setting:') }
+        def keys = { prefix, list -> list.each { k -> rejectText(configSource, 'keyName = "' + k + '"', prefix) } }
+        keys('retired setting:', ['autoResumeOnActivity', 'defaultSessionName', 'defaultSessionMode',
+            'useHighAlchemyFallback', 'useCurrencyProxies', 'applyGeSellTax',
+            'geBookingObserved', 'geSellSpentIsNet', 'rollingRateMinutes', 'hudDetail'])
         require(!file('src/main/java/com/gpmanager/GpManagerConfigMigration.java').exists(), 'GpManagerConfigMigration must not exist')
-        [
-            'keyName = "trackingDisplay"', 'keyName = "infoBoxView"', 'keyName = "showLiveGpDrops"',
-            'keyName = "gpDropPresentationPreset"', 'keyName = "feedbackStyle"', 'keyName = "enableDebugTrace"',
-            'keyName = "accountingItemFilter"', 'keyName = "ignoreUnpricedItems"', 'keyName = "minimumTransactionValue"',
-            'keyName = "ignoredItemIds"', 'keyName = "correlationTicks"', 'keyName = "lootCorrelationSeconds"',
-            'keyName = "chargeLoadReviewMinutes"', 'keyName = "pkSupplyWindowSeconds"', 'keyName = "activityResetSeconds"'
-        ].each { marker -> rejectText(configSource, marker, 'deleted setting:') }
+        keys('deleted setting:', ['trackingDisplay', 'infoBoxView', 'showLiveGpDrops',
+            'gpDropPresentationPreset', 'feedbackStyle', 'enableDebugTrace',
+            'accountingItemFilter', 'ignoreUnpricedItems', 'minimumTransactionValue',
+            'ignoredItemIds', 'correlationTicks', 'lootCorrelationSeconds',
+            'chargeLoadReviewMinutes', 'pkSupplyWindowSeconds', 'activityResetSeconds'])
         def savedStateSource = file('src/main/java/com/gpmanager/model/Transaction.java').getText('UTF-8')
         require(savedStateSource.contains('CURRENT_SCHEMA_VERSION = 110')
             && savedStateSource.contains('return schemaVersion == CURRENT_SCHEMA_VERSION;'), 'schema 110 mismatch')
-        println 'Configuration stability audit passed.'
     }
 }
 
@@ -482,13 +454,12 @@ tasks.register('configurationStabilityAudit') {
 
 tasks.register('brandingCompatibilityAudit') {
     group = 'verification'
-    description = 'Checks the GP Manager public identity and stable compatibility identifiers.'
     doLast {
         def metadata = new Properties()
         file('runelite-plugin.properties').withInputStream { metadata.load(it) }
         def pluginFile = file('src/main/java/com/gpmanager/GpManagerPlugin.java')
         def pluginSource = pluginFile.getText('UTF-8')
-        def configSource = file('src/main/java/com/gpmanager/GpManagerConfig.java').getText('UTF-8')
+        def configSource = file('src/main/java/com/gpmanager/Settings.java').getText('UTF-8')
         def modelSource = file('src/main/java/com/gpmanager/model/Transaction.java').getText('UTF-8')
         def productionJava = fileTree('src/main/java') { include '**/*.java' }.files
 
@@ -499,7 +470,7 @@ tasks.register('brandingCompatibilityAudit') {
             && metadata.getProperty('plugins') == 'com.gpmanager.GpManagerPlugin'
             && descriptorBody.contains('name = "GP Manager"') && descriptorBody.contains('internalName = "gp-manager"'),
             'metadata/descriptor identity changed')
-        require(configSource.contains('@ConfigGroup(GpManagerConfig.GROUP)') && configSource.contains('String GROUP = "gpmanager"'),
+        require(configSource.contains('@ConfigGroup(Settings.GROUP)') && configSource.contains('String GROUP = "gpmanager"'),
             'config group handling missing')
         int rootCall = pluginSource.indexOf('repository.initialize(getPluginDirectory())')
         int persistenceStartCall = pluginSource.indexOf('storage.start()')
@@ -523,6 +494,5 @@ tasks.register('brandingCompatibilityAudit') {
         ['smartprofittracker', 'profitmanager'].each { pkg ->
             require(!['main', 'test', 'simulation'].any { file("src/${it}/java/com/${pkg}").exists() }, "obsolete ${pkg} tree remains")
         }
-        println 'Branding compatibility audit passed.'
     }
 }

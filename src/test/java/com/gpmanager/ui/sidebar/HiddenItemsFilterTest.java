@@ -61,12 +61,12 @@ public class HiddenItemsFilterTest
         assertFalse("under the minimum value", context("", "", 1_000L).flowVisible(logs));
         assertTrue("a wildcard always-show beats the minimum",
             context("", "Magic*", 1_000L).flowVisible(logs));
-        assertEquals("", new GpManagerConfig() {}.alwaysShowItems());
+        assertEquals("", new Settings() {}.alwaysShowItems());
     }
 
     private static LiveContext context(String hidden, String always, long minimum)
     {
-        return new LiveContext(false, filter(hidden, always), minimum, PvpState.NONE, "", false, "", false);
+        return new LiveContext(false, filter(hidden, always), minimum, Risk.NONE, "", false, "", false);
     }
 
     private static List<String> names(List<Live.Recent> rows)

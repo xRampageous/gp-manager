@@ -1,6 +1,6 @@
 package com.gpmanager;
 
-import com.gpmanager.Semantics.Receipt;
+import com.gpmanager.Meaning.Receipt;
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -66,16 +66,16 @@ public final class LedgerPageProbe
         }
         if (corrected)
         {
-            return Fmt.exactSigned(market.realizedResultGp) + " gp · corrected";
+            return Fmt.exactSigned(market.gain) + " gp · corrected";
         }
         if (market.costOnly)
         {
-            return Fmt.exactSigned(market.realizedResultGp) + " gp · GE tax";
+            return Fmt.exactSigned(market.gain) + " gp · GE tax";
         }
         boolean knownResult = market.coverage != MarketRows.Coverage.FULLY_UNKNOWN
             || market.manualResult;
-        return knownResult && market.settledQty > 0L
-            ? Fmt.exactSigned(market.realizedResultGp) + " gp · Result"
+        return knownResult && market.done > 0L
+            ? Fmt.exactSigned(market.gain) + " gp · Result"
             : "0 · not counted";
     }
 
@@ -83,15 +83,15 @@ public final class LedgerPageProbe
     public static String receiptTitle(Receipt receipt)
     {
         var market = receipt.market;
-        return MarketText.realized(receipt) && market.settledQty > 1
-            ? receipt.name + "  " + Fmt.times(market.settledQty) : receipt.name;
+        return MarketText.realized(receipt) && market.done > 1
+            ? receipt.name + "  " + Fmt.times(market.done) : receipt.name;
     }
 
     /** The production receipt cash probe, kept test-side after the one-use helper was inlined. */
     public static long receiptPrimary(Receipt receipt)
     {
         var market = receipt.market;
-        return !MarketText.realized(receipt) ? 0 : MarketText.settlementCash(market, market.side == GeOffer.Side.SELL);
+        return !MarketText.realized(receipt) ? 0 : MarketText.settlementCash(market, market.side == Offer.Side.SELL);
     }
 
     /** One rendered Market receipt row as "title|sub|value". */
@@ -189,7 +189,7 @@ public final class LedgerPageProbe
         {
             return texts;
         }
-        Semantics.Group group = p.data.detail.group;
+        Meaning.Group group = p.data.detail.group;
         if (group.market)
         {
             for (Receipt receipt : p.data.detail.entries)
@@ -212,10 +212,10 @@ public final class LedgerPageProbe
         p.actions.select(null, null, null);
     }
 
-    public static void preview(LedgerPage p, Ledger.CorrectionPreview preview, Correction correction)
+    public static void preview(LedgerPage p, Ledger.Preview preview, Correction fix)
     {
         p.preview = preview;
-        p.pendingCorrection = correction;
+        p.pendingCorrection = fix;
         p.transaction = p.data == null || p.data.detail == null || p.data.detail.exact == null ? null
             : p.data.detail.exact.transaction;
     }
@@ -227,7 +227,7 @@ public final class LedgerPageProbe
 
     public static String marketRowSemantics(LedgerPage p, String groupId)
     {
-        for (Semantics.Group group : p.data == null ? Collections.<Semantics.Group>emptyList()
+        for (Meaning.Group group : p.data == null ? Collections.<Meaning.Group>emptyList()
             : p.data.market.groups)
         {
             if (group.id.equals(groupId))
@@ -238,7 +238,7 @@ public final class LedgerPageProbe
         return "";
     }
 
-    public static JPopupMenu reviewMenu(LedgerPage p, ReviewRow row)
+    public static JPopupMenu reviewMenu(LedgerPage p, Pending row)
     {
         JPopupMenu menu = new JPopupMenu();
         for (Decision decision : Decision.values())

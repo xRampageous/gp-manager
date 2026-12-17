@@ -40,7 +40,7 @@ public class ShopCurrencyMatcherTest {
                     id == currency ? 30 : 100, quantity * (id == currency ? 30 : 100),
                     id == currency && !known ? Quote.UNPRICED : Quote.GRAND_EXCHANGE)));
             return flows;
-        }, new TransactionClassifier(), new GpManagerConfig() {
+        }, new TransactionClassifier(), new Settings() {
             @Override public int stabilizationTicks() { return 0; }
         });
         engine.startCustom("Shop currency", NOW);
@@ -99,7 +99,7 @@ public class ShopCurrencyMatcherTest {
         engine.markContext(Context.MARKET, 4, "buy 1 Logs");
         var row = change(engine, true);
         assertTrue(row.counts());
-        assertEquals("Exchanged", Semantics.verbOf(row));
+        assertEquals("Exchanged", Meaning.verbOf(row));
         assertEquals(-200, engine.metrics(NOW + 4000).net);
     }
 

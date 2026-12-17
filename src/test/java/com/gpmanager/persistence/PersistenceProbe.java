@@ -28,7 +28,7 @@ public final class PersistenceProbe
             persistence.repository.unbind();
             persistence.writer.resetRevision(0);
             persistence.next = 1;
-            persistence.engine.restoreProfile(null, new Save(), SafeMath.now());
+            persistence.engine.restoreProfile(null, new Save(), Safe.now());
             persistence.switchBlocked = false;
         }
     }
@@ -49,7 +49,7 @@ public final class PersistenceProbe
         var timeout = java.time.Duration.ofSeconds(5);
         try
         {
-            WriteIntent intent;
+            Write intent;
             synchronized (repository)
             {
                 intent = intentFromDisk(repository, state);
@@ -123,7 +123,7 @@ public final class PersistenceProbe
      * Expected base from the authoritative save header. Read I/O is a refusal that preserves the
      * good file; only a payload the header rejects as invalid data is healed like production.
      */
-    private static WriteIntent intentFromDisk(Repository repository, Save state)
+    private static Write intentFromDisk(Repository repository, Save state)
     {
         Repository.ScopeFiles files = repository.bound;
         long base;
@@ -150,10 +150,10 @@ public final class PersistenceProbe
         {
             throw new java.io.UncheckedIOException(ex);
         }
-        repository.revision = SafeMath.positive(base);
+        repository.revision = Safe.positive(base);
         return repository.owner == null
-            ? new WriteIntent(null, repository.generation, base, state, null)
-            : new WriteIntent(repository.owner, repository.generation, base, state, null);
+            ? new Write(null, repository.generation, base, state, null)
+            : new Write(repository.owner, repository.generation, base, state, null);
     }
 
     private static long headerRevision(Repository repository, net.runelite.client.util.Filepath file)

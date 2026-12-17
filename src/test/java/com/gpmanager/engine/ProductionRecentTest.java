@@ -43,7 +43,7 @@ public class ProductionRecentTest
                 deltas.forEach((id, qty) -> flows.add(new Flow(id, NAMES.getOrDefault(id, "Other"),
                     qty, price(id), qty * price(id), Quote.GRAND_EXCHANGE)));
                 return flows;
-            }, new TransactionClassifier(), new GpManagerConfig() {
+            }, new TransactionClassifier(), new Settings() {
                 @Override public int stabilizationTicks() { return 0; }
             });
             engine.ensureSession(at);
@@ -54,7 +54,7 @@ public class ProductionRecentTest
                 return null;
             });
             plugin.engine = engine;
-            plugin.config = new GpManagerConfig() {};
+            plugin.config = new Settings() {};
             plugin.containers = new Snapshots(plugin.client, null);
             plugin.targets = GpManagerPluginProbe.tracker(plugin.client, engine, plugin.config);
             plugin.charges = new ChargeIntake(plugin.client, null, plugin.config, engine, null);
@@ -107,7 +107,7 @@ public class ProductionRecentTest
         assertEquals(row.value, live.net);
         assertEquals(1, row.receipts.size());
         Ledger data = Ledger.capture(f.engine, f.at + 1, LivePage.entryFor(row));
-        Semantics.Group group = data.detail.group;
+        Meaning.Group group = data.detail.group;
         assertNotNull(group);
         assertEquals(5, group.entries.size());
         assertTrue(group.entries.stream().anyMatch(e -> e.name.equals("Pot of flour")));

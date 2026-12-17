@@ -16,7 +16,7 @@ public class GpManagerConfigLayoutTest
     @Test
     public void everyConfigMethodIsBackedByARuneLiteConfigItem()
     {
-        for (Method method : GpManagerConfig.class.getDeclaredMethods())
+        for (Method method : Settings.class.getDeclaredMethods())
         {
             assertNotNull(method.getName() + " must have @ConfigItem", method.getAnnotation(ConfigItem.class));
         }
@@ -31,12 +31,12 @@ public class GpManagerConfigLayoutTest
         assertSectionName("lootSection", "Loot display");
         assertSectionName("hudLiveSection", "HUD+");
         assertSectionName("grindsSection", "History");
-        assertTrue(GpManagerConfig.class.getField("hudLiveSection").getAnnotation(ConfigSection.class).closedByDefault());
-        assertTrue(GpManagerConfig.class.getField("grindsSection").getAnnotation(ConfigSection.class).closedByDefault());
+        assertTrue(Settings.class.getField("hudLiveSection").getAnnotation(ConfigSection.class).closedByDefault());
+        assertTrue(Settings.class.getField("grindsSection").getAnnotation(ConfigSection.class).closedByDefault());
     }
 
     /**
-     * GpManagerConfig help stays short for the 1.8.0 Hub size trade: the four longest list descriptions
+     * Settings help stays short for the 1.8.0 Hub size trade: the four longest list descriptions
      * are withheld, while the two policy lines the owner still relies on remain. Owner
      * 2026-10-01 (F12/F24) originally pinned the longer naming; owner 2026-11-23 approved the trim.
      */
@@ -55,22 +55,22 @@ public class GpManagerConfigLayoutTest
 
     private static String description(String method) throws Exception
     {
-        return GpManagerConfig.class.getMethod(method).getAnnotation(ConfigItem.class).description();
+        return Settings.class.getMethod(method).getAnnotation(ConfigItem.class).description();
     }
 
     /** Regrouping moves items between sections but never renames a key, so saved settings carry over. */
     @Test
     public void movedItemsKeepTheirKeysInTheirNewSections() throws Exception
     {
-        assertIn("hiddenItems", "hiddenItems", GpManagerConfig.lootSection);
-        assertIn("minimumDisplayedLootValue", "minimumDisplayedLootValue", GpManagerConfig.lootSection);
-        assertIn("reducedMotion", "reducedMotion", GpManagerConfig.hudLiveSection);
-        assertIn("manualPriceOverrides", "manualPriceOverrides", GpManagerConfig.accountingSection);
+        assertIn("hiddenItems", "hiddenItems", Settings.lootSection);
+        assertIn("minimumDisplayedLootValue", "minimumDisplayedLootValue", Settings.lootSection);
+        assertIn("reducedMotion", "reducedMotion", Settings.hudLiveSection);
+        assertIn("manualPriceOverrides", "manualPriceOverrides", Settings.accountingSection);
     }
 
     private static void assertIn(String method, String key, String section) throws Exception
     {
-        ConfigItem item = GpManagerConfig.class.getMethod(method).getAnnotation(ConfigItem.class);
+        ConfigItem item = Settings.class.getMethod(method).getAnnotation(ConfigItem.class);
         assertEquals(key, item.keyName());
         assertEquals(method, section, item.section());
     }
@@ -78,7 +78,7 @@ public class GpManagerConfigLayoutTest
     @Test
     public void hudPlusAndAccountingDefaultsRemainStable()
     {
-        GpManagerConfig defaults = new GpManagerConfig() {};
+        Settings defaults = new Settings() {};
         assertEquals(2_000, defaults.maxHistorySessions());
     }
 
@@ -132,7 +132,7 @@ public class GpManagerConfigLayoutTest
     public void ignoredListHasItsEditableSurface() throws Exception
     {
         assertFalse(hidden("ignoredItems"));
-        assertIn("ignoredItems", "ignoredItems", GpManagerConfig.accountingSection);
+        assertIn("ignoredItems", "ignoredItems", Settings.accountingSection);
     }
 
     /** Owner 2026-11-21: Hidden charges is a normal visible Loot display setting. */
@@ -140,12 +140,12 @@ public class GpManagerConfigLayoutTest
     public void hiddenChargesIsAVisibleLootSetting() throws Exception
     {
         assertFalse(hidden("hiddenCharges"));
-        assertIn("hiddenCharges", "hiddenCharges", GpManagerConfig.lootSection);
+        assertIn("hiddenCharges", "hiddenCharges", Settings.lootSection);
     }
 
     private static boolean hidden(String method) throws Exception
     {
-        return GpManagerConfig.class.getMethod(method).getAnnotation(ConfigItem.class).hidden();
+        return Settings.class.getMethod(method).getAnnotation(ConfigItem.class).hidden();
     }
 
     @Test
@@ -153,13 +153,13 @@ public class GpManagerConfigLayoutTest
     {
         for (String name : new String[] {"stabilizationTicks", "keepTransferAuditRows", "maxHistorySessions"})
         {
-            assertTrue(name, GpManagerConfig.class.getMethod(name).getAnnotation(ConfigItem.class).hidden());
+            assertTrue(name, Settings.class.getMethod(name).getAnnotation(ConfigItem.class).hidden());
         }
     }
 
     private static void assertSectionName(String fieldName, String expectedName) throws Exception
     {
-        ConfigSection section = GpManagerConfig.class.getField(fieldName).getAnnotation(ConfigSection.class);
+        ConfigSection section = Settings.class.getField(fieldName).getAnnotation(ConfigSection.class);
         assertNotNull(fieldName, section);
         assertEquals(expectedName, section.name());
     }
@@ -168,7 +168,7 @@ public class GpManagerConfigLayoutTest
     {
         try
         {
-            GpManagerConfig.class.getMethod(methodName);
+            Settings.class.getMethod(methodName);
             throw new AssertionError(methodName + " should be removed from visible configuration");
         }
         catch (NoSuchMethodException expected)

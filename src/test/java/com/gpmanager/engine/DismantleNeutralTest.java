@@ -27,12 +27,12 @@ public class DismantleNeutralTest
 
     private static Engine settle(int clicked, Map<Integer, Long> before, Map<Integer, Long> after)
     {
-        return settle(clicked, before, after, new GpManagerConfig()
+        return settle(clicked, before, after, new Settings()
         {
         });
     }
 
-    private static Engine settle(int clicked, Map<Integer, Long> before, Map<Integer, Long> after, GpManagerConfig config)
+    private static Engine settle(int clicked, Map<Integer, Long> before, Map<Integer, Long> after, Settings config)
     {
         Engine engine = new Engine(deltas ->
         {
@@ -108,7 +108,7 @@ public class DismantleNeutralTest
     {
         Engine engine = settle(ItemID.WILD_CAVE_BRACELET_UNCHARGED,
             Map.of(ItemID.WILD_CAVE_BRACELET_UNCHARGED, 1L), Map.of(ItemID.WILD_CAVE_SHARD, 250L),
-            new GpManagerConfig()
+            new Settings()
             {
                 @Override public boolean countUncertainMixedChanges()
                 {

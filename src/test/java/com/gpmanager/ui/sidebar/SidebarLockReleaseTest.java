@@ -190,7 +190,7 @@ public class SidebarLockReleaseTest
         });
         onEdt(() ->
         {
-            Grinds.capture(engine, now + 2_000L);
+            Runs.capture(engine, now + 2_000L);
             return null;
         });
         assertTrue("the Grinds fold ran outside the engine monitor", probed.get());

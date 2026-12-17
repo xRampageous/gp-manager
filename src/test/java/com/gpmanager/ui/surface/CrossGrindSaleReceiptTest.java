@@ -1,6 +1,6 @@
 package com.gpmanager;
 
-import com.gpmanager.GpManagerConfig.Keep;
+import com.gpmanager.Settings.Keep;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -126,7 +126,7 @@ public class CrossGrindSaleReceiptTest
                         id == COINS ? Quote.FACE_VALUE : Quote.GRAND_EXCHANGE));
                 }
                 return flows;
-            }, new TransactionClassifier(), new GpManagerConfig()
+            }, new TransactionClassifier(), new Settings()
             {
                 @Override
                 public Keep receiptRetentionDays()
@@ -163,7 +163,7 @@ public class CrossGrindSaleReceiptTest
 
         Transaction settlement()
         {
-            String id = row(SHARK).settlementId;
+            String id = row(SHARK).deal;
             for (Transaction transaction : engine.session().transactions())
             {
                 if (transaction.id().equals(id))
@@ -190,7 +190,7 @@ public class CrossGrindSaleReceiptTest
         {
             return Ledger.capture(engine, T0 + 20_000L,
                 new Ledger.Entry(scope, historyId, historyName,
-                    Ledger.CostView.SUPPLIES, "", null, null, null, null));
+                    Ledger.Cost.SUPPLIES, "", null, null, null, null));
         }
 
         private void offer(int slot, GrandExchangeOfferState state, int item, int total, int traded,

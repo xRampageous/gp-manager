@@ -20,7 +20,7 @@ public class ProductionCustodyRecipeTest {
             deltas.forEach((id,q)->{
                 long price=id==995?1:ProductionRecentTest.price(id);
                 flows.add(new Flow(id,id==995?"Coins":ProductionRecentTest.NAMES.getOrDefault(id,"Other"),q,
-                    price,SafeMath.multiply(q,price),id==995?Quote.FACE_VALUE:Quote.GRAND_EXCHANGE));
+                    price,Safe.multiply(q,price),id==995?Quote.FACE_VALUE:Quote.GRAND_EXCHANGE));
             });return flows;
         };
         var slots=new Slots();
@@ -37,7 +37,7 @@ public class ProductionCustodyRecipeTest {
         assertFalse(ReviewRules.needsReview(made));
         assertTrue(made.flows().stream().noneMatch(flow->flow.item==995));
         assertNotNull(ProductionRecipes.match(made.flows()));
-        assertEquals(100,f.engine.exchange.records.get(0).refundedGp);
+        assertEquals(100,f.engine.exchange.records.get(0).refunded);
         assertEquals(ProductionRecentTest.net(before,after),f.live().net);
         assertEquals(1,f.live().recent.size());
         var row=f.live().recent.get(0);

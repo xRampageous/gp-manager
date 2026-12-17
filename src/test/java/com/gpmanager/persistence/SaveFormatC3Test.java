@@ -47,7 +47,7 @@ public class SaveFormatC3Test
             List<Flow> flows = new ArrayList<>();
             changes.forEach((id, quantity) -> flows.add(new Flow(id, "Item " + id, quantity, 100, quantity * 100)));
             return flows;
-        }, new TransactionClassifier(), new GpManagerConfig() {});
+        }, new TransactionClassifier(), new Settings() {});
     }
 
     private static Save state(String name)
@@ -67,9 +67,9 @@ public class SaveFormatC3Test
     {
         Repository repository = repository(directory);
         repository.bindIdentity(ALICE);
-        assertTrue(repository.save(new WriteIntent(ALICE, repository.generation, repository.revision,
+        assertTrue(repository.save(new Write(ALICE, repository.generation, repository.revision,
             state("Older"), null)));
-        assertTrue(repository.save(new WriteIntent(ALICE, repository.generation, repository.revision,
+        assertTrue(repository.save(new Write(ALICE, repository.generation, repository.revision,
             state("Alice"), null)));
     }
 
@@ -149,7 +149,7 @@ public class SaveFormatC3Test
             assertTrue(loaded.disk.saveNow());
         }
         Save saved = boundLoad(directory);
-        assertEquals(Correction.IGNORE, saved.customSession.transactions().get(0).correction());
+        assertEquals(Correction.IGNORE, saved.customSession.transactions().get(0).fix());
     }
 
     @Test
@@ -174,7 +174,7 @@ public class SaveFormatC3Test
             assertFalse("no write may be attempted", loaded.disk.saveNow());
             Transaction row = loaded.engine.session().transactions().get(0);
             assertFalse(loaded.engine.correctEntries(Collections.singletonList(row.id()), Correction.IGNORE));
-            assertEquals(Correction.AUTO, row.correction());
+            assertEquals(Correction.AUTO, row.fix());
         }
         assertArrayEquals("the newer primary is untouched", primaryBytes, Files.readAllBytes(primary));
         assertArrayEquals("its backup is untouched", backupBytes, Files.readAllBytes(backup));
@@ -182,7 +182,7 @@ public class SaveFormatC3Test
         Repository writer = repository(directory);
         writer.bindIdentity(ALICE);
         assertEquals(Repository.Outcome.Kind.FAILED_UNCHANGED,
-            writer.commit(new WriteIntent(ALICE, writer.generation, writer.revision, state("Must not land"),
+            writer.commit(new Write(ALICE, writer.generation, writer.revision, state("Must not land"),
                 null), false).kind);
     }
 
@@ -212,7 +212,7 @@ public class SaveFormatC3Test
         Repository writer = repository(directory);
         writer.bindIdentity(ALICE);
         assertEquals(Repository.Outcome.Kind.FAILED_UNCHANGED,
-            writer.commit(new WriteIntent(ALICE, writer.generation, writer.revision, state("Must not land"),
+            writer.commit(new Write(ALICE, writer.generation, writer.revision, state("Must not land"),
                 null), false).kind);
     }
 
@@ -278,7 +278,7 @@ public class SaveFormatC3Test
         seed(directory);
         Repository bob = repository(directory);
         bob.bindIdentity(BOB);
-        assertTrue(bob.save(new WriteIntent(BOB, bob.generation, bob.revision, state("Bob"), null)));
+        assertTrue(bob.save(new Write(BOB, bob.generation, bob.revision, state("Bob"), null)));
 
         Path primary = primary(directory, ALICE);
         patch(primary, "schemaVersion", new com.google.gson.JsonPrimitive(Save.CURRENT_SCHEMA_VERSION + 1));

@@ -11,31 +11,31 @@ public class GeExplainingTrustTest
     @Test
     public void anAmbiguousSideCannotExplainAnItemLoss()
     {
-        Custody ledger = ledger(GeOffer.Side.AMBIGUOUS, GeOffer.Trust.CONFIRMED);
+        Custody ledger = ledger(Offer.Side.AMBIGUOUS, Offer.Trust.CONFIRMED);
         assertNull(ledger.explaining(new Flow(ItemID.ABYSSAL_WHIP, "Abyssal whip", -1L, 1_000L, -1_000L)));
     }
 
     @Test
     public void aNonConfirmedOfferCannotExplainACancelledGain()
     {
-        Custody ledger = ledger(GeOffer.Side.SELL, GeOffer.Trust.AMBIGUOUS);
+        Custody ledger = ledger(Offer.Side.SELL, Offer.Trust.AMBIGUOUS);
         ledger.records.get(0).cleared = true;
-        ledger.records.get(0).offerState = "CANCELLED_SELL";
+        ledger.records.get(0).state = "CANCELLED_SELL";
         assertNull(ledger.explaining(new Flow(ItemID.ABYSSAL_WHIP, "Abyssal whip", 1L, 1_000L, 1_000L)));
     }
 
-    private static Custody ledger(GeOffer.Side side, GeOffer.Trust confidence)
+    private static Custody ledger(Offer.Side side, Offer.Trust confidence)
     {
         Custody ledger = new Custody();
         ledger.now = 2_000L;
-        GeOffer record = new GeOffer();
+        Offer record = new Offer();
         record.offerId = "corrupt";
         record.side = side;
         record.confidence = confidence;
         record.itemId = ItemID.ABYSSAL_WHIP;
-        record.filledQty = 1L;
-        record.placedAtEpochMillis = 1_000L;
-        record.lastSeenAtEpochMillis = 1_000L;
+        record.filled = 1L;
+        record.placedAt = 1_000L;
+        record.seen = 1_000L;
         ledger.records.add(record);
         return ledger;
     }

@@ -314,7 +314,7 @@ public class GeEvidenceOwnershipTest
 
     private static Engine engine()
     {
-        GpManagerConfig config = new GpManagerConfig()
+        Settings config = new Settings()
         {
             @Override public int stabilizationTicks() { return 0; }
             @Override public boolean keepTransferAuditRows() { return true; }

@@ -38,7 +38,7 @@ public class HudBatchPresentationTest
         fixture.book(40, NOW - 600, 4151, "Older expensive item", 1, 500_000);
         fixture.book(41, NOW, 1201, "Rune kiteshield", 1, 31_799);
         fixture.book(41, NOW + 10, 526, "Bones", 2, 40);
-        HudFrame frame = fixture.frame(NOW + 20);
+        Frame frame = fixture.frame(NOW + 20);
         assertEquals("31,799 ×1", frame.rows.get(0).value);
         assertEquals("80 ×2", frame.rows.get(1).value);
         assertEquals("500,000 ×1", frame.rows.get(2).value);
@@ -48,7 +48,7 @@ public class HudBatchPresentationTest
     {
         Fixture fixture = new Fixture(true);
         fixture.book(41, NOW, 1201, "Rune kiteshield", 1, 31_799);
-        HudFrame.Row row = fixture.frame(NOW + 20).rows.get(0);
+        Frame.Row row = fixture.frame(NOW + 20).rows.get(0);
         assertNotNull(row.icon);
         assertEquals("", row.name);
         assertEquals("31,799 ×1", row.value);
@@ -139,7 +139,7 @@ public class HudBatchPresentationTest
         fixture.plugin.transactionBooked(new Transaction(NOW, Kind.CONSUMPTION, Context.GENERIC,
             "Dropped", "General", true, java.util.List.of(flow(1201, "Rune kiteshield", -2, 31_799)),
             Confidence.CONFIRMED, "fixture", null), NOW);
-        HudFrame.Row row = fixture.frame(NOW + 1).rows.get(0);
+        Frame.Row row = fixture.frame(NOW + 1).rows.get(0);
         assertEquals("−63,598 ×2", row.value);
         assertEquals(Kit.Tone.LOSS.color, row.color);
     }
@@ -148,7 +148,7 @@ public class HudBatchPresentationTest
     {
         for (int width : new int[]{120, 213, 225, 300})
         {
-            GpManagerConfig config = new GpManagerConfig()
+            Settings config = new Settings()
             {
                 @Override public boolean hudHideWhenIdle() { return false; }
                 @Override public int hudMaxWidth() { return width; }
@@ -156,7 +156,7 @@ public class HudBatchPresentationTest
             };
             Builder builder = new Builder(config, (id, quantity) -> new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB));
             builder.tray.booked(receipt(NOW, Kind.LOOT, flow(100, "Stacked loot", 20_000, 10_000)), NOW, NOW);
-            HudFrame frame = builder.update(grind(200_000_000L, null), item -> true, NOW + 1000);
+            Frame frame = builder.update(grind(200_000_000L, null), item -> true, NOW + 1000);
             Hud overlay = new Hud(builder, config);
             java.awt.Graphics2D graphics = new BufferedImage(640, 300, BufferedImage.TYPE_INT_ARGB).createGraphics();
             try
@@ -175,7 +175,7 @@ public class HudBatchPresentationTest
     static final class Fixture
     {
         final int[] tick = {0};
-        final GpManagerConfig config;
+        final Settings config;
         final GpManagerPlugin plugin = new GpManagerPlugin();
         Builder builder;
 
@@ -186,7 +186,7 @@ public class HudBatchPresentationTest
 
         Fixture(boolean icons, int width)
         {
-            config = new GpManagerConfig()
+            config = new Settings()
             {
                 @Override public int hudMaxWidth() { return width; }
                 @Override public boolean showItemIcons() { return icons; }
@@ -206,6 +206,6 @@ public class HudBatchPresentationTest
             plugin.transactionBooked(receipt(at, Kind.LOOT, flow(id, name, quantity, price)), at);
         }
 
-        HudFrame frame(long now) { return builder.update(grind(31_879L, null), item -> true, now); }
+        Frame frame(long now) { return builder.update(grind(31_879L, null), item -> true, now); }
     }
 }

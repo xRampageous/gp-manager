@@ -22,15 +22,15 @@ public class LedgerItemContributionProjectionTest
             Confidence.CONFIRMED, "Drink evidence", null);
         transaction.setAction(Verb.DRINK);
 
-        List<Contribution> contributions = Contribution.project(transaction);
+        List<Part> contributions = Part.project(transaction);
         assertEquals("one normalized potion plus the unrelated gain", 2, contributions.size());
-        Contribution supply = contributions.get(0);
+        Part supply = contributions.get(0);
         assertTrue(supply.dose);
         assertEquals("Prayer potion", supply.name);
         assertEquals(-40L, supply.value);
         assertEquals(2, supply.flows.size());
-        assertEquals(Contribution.Category.SUPPLY, supply.category);
-        Contribution companion = contributions.get(1);
+        assertEquals(Part.Category.SUPPLY, supply.category);
+        Part companion = contributions.get(1);
         assertFalse(companion.dose);
         assertEquals("Potato", companion.name);
         assertEquals(25L, companion.value);
@@ -45,7 +45,7 @@ public class LedgerItemContributionProjectionTest
     {
         Transaction pizza = transaction(new Flow(1, "Whole pizza", -1L, 500, -500L),
             new Flow(1, "Half pizza", 1L, 250, 250L), Verb.EAT);
-        List<Contribution> food = Contribution.project(pizza);
+        List<Part> food = Part.project(pizza);
         assertEquals(1, food.size());
         assertTrue(food.get(0).dose);
         assertEquals("pizza", food.get(0).name.toLowerCase(java.util.Locale.ROOT));
@@ -58,7 +58,7 @@ public class LedgerItemContributionProjectionTest
         assertFalse("dose conserving changes do not form consume pairs",
             Verbs.doseStep(decantFlows));
         Transaction decant = transaction(decantFlows, Verb.DECANT);
-        assertTrue(Contribution.project(decant).stream()
+        assertTrue(Part.project(decant).stream()
             .noneMatch((itemData -> itemData.dose)));
 
         List<Flow> ambiguous = Arrays.asList(
@@ -67,7 +67,7 @@ public class LedgerItemContributionProjectionTest
             new Flow(139, "Prayer potion(3)", 1L, 300, 300L));
         assertFalse("ambiguous remainders fail closed", Verbs.doseStep(ambiguous));
         Transaction ambiguousDrink = transaction(ambiguous, Verb.DRINK);
-        assertTrue(Contribution.project(ambiguousDrink).stream()
+        assertTrue(Part.project(ambiguousDrink).stream()
             .noneMatch((itemData -> itemData.dose)));
     }
 
@@ -80,7 +80,7 @@ public class LedgerItemContributionProjectionTest
             new Flow(143, "Prayer potion(1)", 1L, 1000, 1000L)), Verb.DECANT);
         assertEquals(3600L, Accounting.transaction(decant).income);
         assertEquals(3600L, Accounting.transaction(decant).cost);
-        assertTrue(Contribution.project(decant).stream()
+        assertTrue(Part.project(decant).stream()
             .noneMatch((itemData -> itemData.dose)));
     }
 
@@ -92,7 +92,7 @@ public class LedgerItemContributionProjectionTest
             new Flow(139, "Prayer potion(3)", 1L, 2600, 2600L, Quote.MANUAL_OVERRIDE), Verb.DRINK);
         assertEquals(2600L, Accounting.transaction(mixed).income);
         assertEquals(3600L, Accounting.transaction(mixed).cost);
-        assertTrue(Contribution.project(mixed).stream()
+        assertTrue(Part.project(mixed).stream()
             .noneMatch((itemData -> itemData.dose)));
     }
 
@@ -104,7 +104,7 @@ public class LedgerItemContributionProjectionTest
             List.of(new Flow(143, "Prayer potion(1)", -1L, 1000, -1000L)),
             Confidence.CONFIRMED, "", null);
         processing.setAction(Verb.DRINK);
-        assertFalse(Contribution.project(processing).get(0).dose);
+        assertFalse(Part.project(processing).get(0).dose);
     }
 
     private static Transaction transaction(Flow first, Flow second, Verb kind)

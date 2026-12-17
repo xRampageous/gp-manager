@@ -8,7 +8,7 @@ import static org.junit.Assert.*;
 public class ActivityMetadataTest {
     static class CountingEngine extends Engine {
         int folds;
-        CountingEngine() { super(d -> java.util.List.of(), new TransactionClassifier(), new GpManagerConfig(){}); }
+        CountingEngine() { super(d -> java.util.List.of(), new TransactionClassifier(), new Settings(){}); }
         @Override synchronized Metrics metrics(long now) { folds++; return super.metrics(now); }
     }
     @Test public void readingTheActivityDoesNotCalculateMoney() throws Exception {

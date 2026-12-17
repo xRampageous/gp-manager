@@ -18,7 +18,7 @@ public class D1LiteTest {
             assertTrue("Free play live", DirectHeaderControlsTest.anyLabel(
                 SidebarPanelProbe.grindsSection(panel, "free"), "Live"));
 
-            Save.SavedGrind plan = engine.saveGrind("Vorkath", null, null, false);
+            Save.Plan plan = engine.saveGrind("Vorkath", null, null, false);
             engine.startGrind("Vorkath", plan.id(), null, null, NOW);
             panel.pageForced = true; SidebarPanelProbe.refresh(panel);
             JComponent custom = SidebarPanelProbe.grindsSection(panel, plan.id());
@@ -137,7 +137,7 @@ public class D1LiteTest {
     @Test public void heroEndEndsTheGrindAndTheHeaderOffersGrindControlsOnly() throws Exception {
         onEdt(() -> {
             Engine engine = TargetFreshStartTest.engine();
-            Save.SavedGrind plan = engine.saveGrind("Vorkath", null, null, false);
+            Save.Plan plan = engine.saveGrind("Vorkath", null, null, false);
             engine.startGrind("Vorkath", plan.id(), null, null, NOW);
             Sidebar panel = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             panel.shell.show(Shell.GRINDS); SidebarPanelProbe.refresh(panel);

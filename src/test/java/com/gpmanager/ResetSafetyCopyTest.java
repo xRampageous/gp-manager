@@ -39,7 +39,7 @@ public class ResetSafetyCopyTest
             repository = new Repository(new Gson(), FilepathTestSupport.root(directory), true);
             writer = new PersistenceWriter(repository);
             Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(),
-                new GpManagerConfig() {});
+                new Settings() {});
             persistence = new Persistence(null, null, repository, writer, engine)
             {
                 @Override
@@ -93,7 +93,7 @@ public class ResetSafetyCopyTest
         {
             Persistence persistence = fixture.persistence;
             JsonObject before = Persistence.backupContent(persistence.engine.exportState());
-            Persistence.ResetOutcome reset = persistence.factoryReset(NOW + 1_000L, true);
+            Persistence.Reset reset = persistence.factoryReset(NOW + 1_000L, true);
             assertTrue(reset.getDetail(), reset.isApplied());
             assertEquals(1, persistence.backups().size());
             Save copy = read(persistence.backups().get(0));
@@ -112,7 +112,7 @@ public class ResetSafetyCopyTest
         try (Fixture fixture = new Fixture(temporary.newFolder().toPath()))
         {
             Persistence persistence = fixture.persistence;
-            Persistence.ResetOutcome reset = persistence.factoryReset(NOW + 1_000L, false);
+            Persistence.Reset reset = persistence.factoryReset(NOW + 1_000L, false);
             assertTrue(reset.getDetail(), reset.isApplied());
             assertEquals(0, persistence.backups().size());
             assertNull(persistence.engine.session());
@@ -127,21 +127,21 @@ public class ResetSafetyCopyTest
         try (Fixture fixture = new Fixture(directory))
         {
             Persistence persistence = fixture.persistence;
-            Save.SavedGrind grind = persistence.engine.saveGrind("Zulrah", 1_000_000L, null, true);
+            Save.Plan grind = persistence.engine.saveGrind("Zulrah", 1_000_000L, null, true);
             assertNotNull(grind);
             assertFalse(grind.id().isEmpty());
 
-            Persistence.ResetOutcome reset = persistence.factoryReset(NOW + 1_000L, false);
+            Persistence.Reset reset = persistence.factoryReset(NOW + 1_000L, false);
             assertTrue(reset.getDetail(), reset.isApplied());
             assertNull("the financial history still clears", persistence.engine.session());
 
-            Save.SavedGrind kept = persistence.engine.plan(grind.id());
+            Save.Plan kept = persistence.engine.plan(grind.id());
             assertNotNull("the saved Grind survives Delete Profile", kept);
             assertEquals("Zulrah", kept.name());
             assertTrue("its favourite flag survives", kept.favorite);
 
             assertEquals(1, persistence.engine.savedState().savedGrinds().size());
-            Save.SavedGrind saved = persistence.engine.savedState().savedGrinds().get(0);
+            Save.Plan saved = persistence.engine.savedState().savedGrinds().get(0);
             assertEquals("the saved payload keeps the same id", grind.id(), saved.id());
             assertEquals("Zulrah", saved.name());
 
@@ -153,7 +153,7 @@ public class ResetSafetyCopyTest
             Save reloaded = reopened.load();
             assertNull("the reset clears the financial history on disk", reloaded.generalSession);
             assertEquals(1, reloaded.savedGrinds().size());
-            Save.SavedGrind reloadedGrind = reloaded.savedGrinds().get(0);
+            Save.Plan reloadedGrind = reloaded.savedGrinds().get(0);
             assertEquals("the saved Grind survives a reload", grind.id(), reloadedGrind.id());
             assertEquals("Zulrah", reloadedGrind.name());
             assertTrue("its favourite flag survives a reload", reloadedGrind.favorite);
@@ -202,7 +202,7 @@ public class ResetSafetyCopyTest
             Persistence persistence = fixture.persistence;
             Files.writeString(directory.resolve("backups"), "blocked directory");
             JsonObject before = Persistence.backupContent(persistence.engine.exportState());
-            Persistence.ResetOutcome reset = persistence.factoryReset(NOW, true);
+            Persistence.Reset reset = persistence.factoryReset(NOW, true);
             assertFalse(reset.isApplied());
             assertTrue(reset.getDetail(), reset.getDetail().startsWith(GameData.msg("preRestore")));
             assertEquals(before, Persistence.backupContent(persistence.engine.exportState()));
@@ -244,7 +244,7 @@ public class ResetSafetyCopyTest
         try (Fixture fixture = new Fixture(temporary.newFolder().toPath(), true))
         {
             Persistence persistence = fixture.persistence;
-            Persistence.ResetOutcome reset = persistence.factoryReset(NOW, true);
+            Persistence.Reset reset = persistence.factoryReset(NOW, true);
             assertFalse(reset.isApplied());
             assertTrue(reset.getDetail(), reset.getDetail().contains("data changed"));
             assertEquals("Edited during copy", persistence.engine.session().name());
@@ -262,7 +262,7 @@ public class ResetSafetyCopyTest
             FilepathTestSupport.root(temporary.newFolder().toPath()), true);
         PersistenceWriter writer = new PersistenceWriter(repository);
         Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(),
-            new GpManagerConfig() {});
+            new Settings() {});
         Persistence persistence = new Persistence(null, null, repository, writer, engine);
         Identity identity = new Identity("Bad/Key:Name*?", -1L);
         assertTrue(persistence.switchIdentity(identity, true));

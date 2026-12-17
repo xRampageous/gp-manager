@@ -35,7 +35,7 @@ public class LiveRecentCacheTest
                 return version[0];
             }
         };
-        LiveContext context = new LiveContext(false, filter, 0L, PvpState.NONE, "", false, "", false);
+        LiveContext context = new LiveContext(false, filter, 0L, Risk.NONE, "", false, "", false);
         Live first = Live.capture(engine, now + 1_000L, context);
         Live tick = Live.capture(engine, now + 1_600L, context);
         assertSame("an unchanged tick reuses the list", first.recent, tick.recent);

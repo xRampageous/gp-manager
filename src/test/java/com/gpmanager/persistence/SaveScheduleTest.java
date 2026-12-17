@@ -41,12 +41,12 @@ public class SaveScheduleTest {
         Repository repository=new Repository(new Gson(),FilepathTestSupport.root(directory),false);
         var writer=new PersistenceWriter(repository,rejecting());
         long gen=repository.generation;
-        writer.merged.set(new PersistenceWriter.PendingWrite(new WriteIntent(null,gen,0L,named("Pending",9L),null)));
+        writer.merged.set(new PersistenceWriter.PendingWrite(new Write(null,gen,0L,named("Pending",9L),null)));
         assertTrue("a newer same-generation snapshot covers the request",
-                writer.submit(new WriteIntent(null,gen,0L,named("Covered",2L),null)));
-        writer.merged.set(new PersistenceWriter.PendingWrite(new WriteIntent(null,gen+1,0L,named("NewerScope",1L),null)));
+                writer.submit(new Write(null,gen,0L,named("Covered",2L),null)));
+        writer.merged.set(new PersistenceWriter.PendingWrite(new Write(null,gen+1,0L,named("NewerScope",1L),null)));
         assertFalse("a lower generation cannot replace a newer pending scope",
-                writer.submit(new WriteIntent(null,gen,0L,named("StaleScope",1L),null)));
+                writer.submit(new Write(null,gen,0L,named("StaleScope",1L),null)));
         writer.shutdown(Duration.ZERO);
     }
 
@@ -57,20 +57,20 @@ public class SaveScheduleTest {
         var writer=new PersistenceWriter(repository,executor);
         try{
             long gen=repository.generation;
-            assertTrue(writer.submit(new WriteIntent(null,gen,0L,named("A",1L),null)));
-            assertTrue(writer.submit(new WriteIntent(null,gen,0L,named("B",2L),null)));
+            assertTrue(writer.submit(new Write(null,gen,0L,named("A",1L),null)));
+            assertTrue(writer.submit(new Write(null,gen,0L,named("B",2L),null)));
             assertTrue(writer.flush(Duration.ofSeconds(5)));
             writer.accept=false;
-            assertFalse(writer.submit(new WriteIntent(null,gen,0L,named("Stopped",3L),null)));
+            assertFalse(writer.submit(new Write(null,gen,0L,named("Stopped",3L),null)));
             writer.accept=true;
             writer.conflict.set(gen);
-            assertFalse(writer.submit(new WriteIntent(null,gen,0L,named("Conflict",4L),null)));
+            assertFalse(writer.submit(new Write(null,gen,0L,named("Conflict",4L),null)));
         }finally{
             writer.shutdown(Duration.ofSeconds(5));executor.shutdown();
         }
         var rejecting=rejecting();
         var rejected=new PersistenceWriter(repository,rejecting);
-        assertFalse(rejected.submit(new WriteIntent(null,repository.generation,0L,named("Rejected",5L),null)));
+        assertFalse(rejected.submit(new Write(null,repository.generation,0L,named("Rejected",5L),null)));
         assertFalse(rejected.flush(Duration.ofMillis(50)));
         rejected.shutdown(Duration.ZERO);
     }

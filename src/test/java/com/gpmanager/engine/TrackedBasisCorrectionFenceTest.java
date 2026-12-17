@@ -78,7 +78,7 @@ public class TrackedBasisCorrectionFenceTest
             FixtureReads.correct(h.engine, gainId, Correction.IGNORE, "test"));
 
         assertEquals("the canonical acquisition is untouched", Correction.AUTO,
-            h.transaction(gainId).correction());
+            h.transaction(gainId).fix());
         assertEquals("the reservation is untouched", 5L, EngineProbe.reservedQty(h.engine, LOGS));
         assertEquals(775L, EngineProbe.reservedBasisGp(h.engine, LOGS));
         assertEquals(775L, h.net());
@@ -115,7 +115,7 @@ public class TrackedBasisCorrectionFenceTest
         assertFalse("realized known coverage cannot be changed retroactively",
             FixtureReads.correct(h.engine, gainId, Correction.IGNORE, "test"));
 
-        assertEquals(Correction.AUTO, h.transaction(gainId).correction());
+        assertEquals(Correction.AUTO, h.transaction(gainId).fix());
         assertEquals("the realized sale is untouched", 790L, h.net());
         assertEquals(0L, EngineProbe.availableQty(h.engine, LOGS));
         assertEquals(0L, EngineProbe.reservedQty(h.engine, LOGS));
@@ -148,7 +148,7 @@ public class TrackedBasisCorrectionFenceTest
         assertFalse(FixtureReads.correct(h.engine, sink.id(), Correction.TRANSFER, "bank deposit"));
         assertFalse(FixtureReads.correct(h.engine, sink.id(), Correction.IGNORE, "not spent"));
         assertNull(h.engine.undoTransaction());
-        assertEquals(Correction.AUTO, sink.correction());
+        assertEquals(Correction.AUTO, sink.fix());
         assertEquals(6L, EngineProbe.knownCoverageQty(h.engine, LOGS));
         assertEquals(600L, EngineProbe.knownCoverageBasisGp(h.engine, LOGS));
 
@@ -169,7 +169,7 @@ public class TrackedBasisCorrectionFenceTest
         h.engine.session().addTransaction(uncounted, 500, false);
 
         assertTrue(FixtureReads.correct(h.engine, uncounted.id(), Correction.COST, "spent"));
-        assertEquals(Correction.COST, uncounted.correction());
+        assertEquals(Correction.COST, uncounted.fix());
         assertEquals(6L, EngineProbe.knownCoverageQty(h.engine, LOGS));
         assertEquals(600L, EngineProbe.knownCoverageBasisGp(h.engine, LOGS));
         assertFalse("the counted sink cannot later be undone without exact reversal",
@@ -189,7 +189,7 @@ public class TrackedBasisCorrectionFenceTest
         h.gain(LOGS, 5L, 1_000L, h.now - 10_000L);
 
         assertFalse(FixtureReads.correct(h.engine, review.id(), Correction.COST, "late decision"));
-        assertEquals(Correction.AUTO, review.correction());
+        assertEquals(Correction.AUTO, review.fix());
         assertEquals(15L, EngineProbe.knownCoverageQty(h.engine, LOGS));
         assertEquals(2_000L, EngineProbe.knownCoverageBasisGp(h.engine, LOGS));
     }
@@ -219,21 +219,21 @@ public class TrackedBasisCorrectionFenceTest
         h.gain(LOGS, 5L, 775L, h.now - 60_000L);
         h.sell(0, LOGS, 5L, 159, 790L);
         MarketRows.Row before = h.rows().get(0);
-        assertEquals(15L, before.realizedResultGp);
+        assertEquals(15L, before.gain);
         assertEquals("after-tax cash", 790L, before.cashGp);
-        GeOffer record = h.engine.exchange.records().get(0);
+        Offer record = h.engine.exchange.records().get(0);
 
-        Transaction settlement = h.transaction(before.settlementId);
+        Transaction settlement = h.transaction(before.deal);
         assertNotNull(settlement);
         assertTrue("financial attribution corrections stay available",
             FixtureReads.correct(h.engine, settlement.id(), Correction.COST, "test"));
 
         assertEquals("physical basis consumption is unchanged", 775L,
-            record.getConsumedTrackedBasisGp());
+            record.getUsedBasis());
         MarketRows.Row after = h.rows().get(0);
         assertEquals("GE execution evidence is never rewritten", 790L, after.cashGp);
         assertTrue(after.resultKnown);
-        assertEquals("the corrected financial result is visible", -1_565L, after.realizedResultGp);
+        assertEquals("the corrected financial result is visible", -1_565L, after.gain);
     }
 
     @Test
@@ -252,7 +252,7 @@ public class TrackedBasisCorrectionFenceTest
 
         assertFalse("pre-106 coverage is unknown and cannot be changed retroactively",
             FixtureReads.correct(migrated, gainId, Correction.IGNORE, "test"));
-        assertEquals(Correction.AUTO, gain.correction());
+        assertEquals(Correction.AUTO, gain.fix());
     }
 
     @Test public void manualRemovalOfAUsedPickaxeChangesOnlyItsBookingAndUndo() throws Exception {
@@ -262,7 +262,7 @@ public class TrackedBasisCorrectionFenceTest
         long before = h.net();
         String stock = stock(h.engine);
         removeInLedger(h.engine, gain);
-        assertEquals(Correction.IGNORE, h.transaction(gain).correction());
+        assertEquals(Correction.IGNORE, h.transaction(gain).fix());
         assertEquals(before - 18_635, h.net());
         assertEquals(stock, stock(h.engine));
         assertTrue(h.engine.undoEdit());
@@ -291,13 +291,13 @@ public class TrackedBasisCorrectionFenceTest
         Harness h = new Harness(159);
         String gain = h.gain(LOGS, 5, 775, h.now - 60_000);
         h.sell(0, LOGS, 5, 159, 790);
-        long before = h.net(), result = h.rows().get(0).realizedResultGp;
+        long before = h.net(), result = h.rows().get(0).gain;
         String trades = new com.google.gson.Gson().toJson(h.engine.exchange.records());
         String stock = stock(h.engine);
         removeInLedger(h.engine, gain);
-        assertEquals(Correction.IGNORE, h.transaction(gain).correction());
+        assertEquals(Correction.IGNORE, h.transaction(gain).fix());
         assertEquals(before - 775, h.net());
-        assertEquals(result, h.rows().get(0).realizedResultGp);
+        assertEquals(result, h.rows().get(0).gain);
         assertEquals(trades, new com.google.gson.Gson().toJson(h.engine.exchange.records()));
         assertEquals(stock, stock(h.engine));
         assertTrue(h.engine.undoEdit());
@@ -364,10 +364,10 @@ public class TrackedBasisCorrectionFenceTest
         removeInLedger(h.engine, gain);
         assertFalse(FixtureReads.correct(h.engine, gain, Correction.COST, "owner"));
         assertFalse(FixtureReads.correct(h.engine, gain, Correction.TRANSFER, "owner"));
-        assertEquals(Correction.IGNORE, h.transaction(gain).correction());
+        assertEquals(Correction.IGNORE, h.transaction(gain).fix());
         assertEquals(stock, stock(h.engine));
         assertTrue(h.engine.undoEdit());
-        assertEquals(Correction.AUTO, h.transaction(gain).correction());
+        assertEquals(Correction.AUTO, h.transaction(gain).fix());
         assertEquals(stock, stock(h.engine));
         assertFalse(FixtureReads.correct(h.engine, gain, Correction.COST, "owner"));
         assertFalse(FixtureReads.correct(h.engine, gain, Correction.TRANSFER, "owner"));
@@ -477,7 +477,7 @@ public class TrackedBasisCorrectionFenceTest
         assertEquals("Picked back up", back.note());
         assertEquals("recovery adds no income", 775, h.net());
         assertEquals(0, drop.quantity(LOGS, false));
-        assertEquals(Correction.IGNORE, drop.correction());
+        assertEquals(Correction.IGNORE, drop.fix());
         assertEquals(1, h.engine.session().correctionHistory.size());
         h.expire();
         assertEquals(5, EngineProbe.availableQty(h.engine, LOGS));
@@ -537,7 +537,7 @@ public class TrackedBasisCorrectionFenceTest
         h.pickUp(LOGS, 7L, OAK, 1L);
         assertEquals(0, logs.quantity(LOGS, false));
         assertEquals(2, oak.quantity(OAK, false));
-        assertEquals(Correction.AUTO, oak.correction());
+        assertEquals(Correction.AUTO, oak.fix());
         // Two genuine extra logs count once (+318); the unrecovered oak stays a -318 loss.
         assertEquals(1_075, h.net());
         h.expire();
@@ -554,7 +554,7 @@ public class TrackedBasisCorrectionFenceTest
         h.hold(LOGS, 5L);
         Transaction drop = h.drop(LOGS, 5);
         assertEquals(Kind.TRANSFER, h.pickUp(LOGS, 2L).type());
-        assertEquals(Correction.AUTO, drop.correction());
+        assertEquals(Correction.AUTO, drop.fix());
         assertEquals(775 - 477, h.net());
         h.expire();
         assertEquals(298, h.net());
@@ -582,7 +582,7 @@ public class TrackedBasisCorrectionFenceTest
         Transaction drop = h.drop(LOGS, 5);
         assertTrue(FixtureReads.correct(h.engine, drop.id(), Correction.TRANSFER, "owner transfer"));
         assertEquals(Kind.GAIN, h.pickUp(LOGS, 5L).type());
-        assertEquals(Correction.TRANSFER, drop.correction());
+        assertEquals(Correction.TRANSFER, drop.fix());
         assertEquals(5, drop.quantity(LOGS, false));
     }
 
@@ -594,7 +594,7 @@ public class TrackedBasisCorrectionFenceTest
         removeInLedger(full.engine, all.id());
         full.pickUp(LOGS, 5L);
         assertTrue(full.engine.undoEdit());
-        assertEquals(Correction.AUTO, all.correction());
+        assertEquals(Correction.AUTO, all.fix());
         assertNull(all.ownershipCorrection);
         assertEquals(775, full.net());
         full.expire();
@@ -625,7 +625,7 @@ public class TrackedBasisCorrectionFenceTest
         done.pickUp(LOGS, 5L);
         done.reload();
         var restored = done.transaction(drop.id());
-        assertEquals(Correction.IGNORE, restored.correction());
+        assertEquals(Correction.IGNORE, restored.fix());
         assertEquals(Correction.AUTO, restored.ownershipCorrection);
         assertEquals(0, restored.quantity(LOGS, false));
         done.expire();
@@ -659,12 +659,12 @@ public class TrackedBasisCorrectionFenceTest
 
     private static void removeInLedger(Engine engine, String id) throws Exception {
         MilestoneTest.onEdt(() -> {
-            var panel = new Sidebar(engine, new GpManagerConfig() {}, null, null, null);
+            var panel = new Sidebar(engine, new Settings() {}, null, null, null);
             var controller = new LedgerController(panel, false);
             var preview = controller.preview(id, Correction.IGNORE);
             assertNotNull("explicit removal must have a usable preview", preview);
             controller.correct(id, Correction.IGNORE, preview.revision);
-            assertEquals(Correction.IGNORE, engine.session().lookup(id).correction());
+            assertEquals(Correction.IGNORE, engine.session().lookup(id).fix());
             return null;
         });
     }
@@ -849,7 +849,7 @@ public class TrackedBasisCorrectionFenceTest
 
     private static Engine engine(int[] quote)
     {
-        GpManagerConfig config = new GpManagerConfig()
+        Settings config = new Settings()
         {
             @Override public int stabilizationTicks() { return 0; }
             @Override public boolean keepTransferAuditRows() { return true; }

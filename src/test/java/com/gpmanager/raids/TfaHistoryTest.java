@@ -27,13 +27,13 @@ public class TfaHistoryTest {
         return row;
     }
     @Test public void tfaRuleMatchesPinnedApi() {
-        var rule=Raids.RULES.get(3);
+        var rule=Raid.RULES.get(3);
         assertEquals(net.runelite.api.gameval.InventoryID.TFA_CHESTS,Integer.parseInt(rule[2]));
         assertEquals(net.runelite.api.gameval.VarbitID.TFA_HAS_CLAIMABLE_LOOT,Integer.parseInt(rule[4]));
         assertEquals(net.runelite.api.gameval.VarPlayerID.TOTAL_COMPLETED_THEFRACTUREDARCHIVE,Integer.parseInt(rule[11]));
     }
     @Test public void oldThreeRaidArraysAreExpanded() {
-        var saved=new Raids.State();saved.clears=new long[]{4,5,6};
+        var saved=new Raid.State();saved.clears=new long[]{4,5,6};
         f.engine.raids.restore(saved);assertArrayEquals(new long[]{4,5,6,0},f.engine.raids.state.clears);
     }
     @Test public void absentTfaDoesNotShowTab() {f.nativeRaids.pulse(f.now());assertEquals(0,f.engine.raids.state.seen);}
@@ -49,8 +49,8 @@ public class TfaHistoryTest {
         var row=f.row(565,50,100,Kind.TRADE);f.nativeRaids.booked(row,false,0);assertNull(row.flows.get(0).raid);
     }
     void syntheticParticipant() {
-        f.engine.raids.observe(new Raids.Sample(3,false,"Observed mode",new int[]{0}),f.now(),f.tick);
-        f.tick++;f.engine.raids.observe(new Raids.Sample(3,true,"Observed mode",new int[]{0}),f.now(),f.tick);
+        f.engine.raids.observe(new Raid.Sample(3,false,"Observed mode",new int[]{0}),f.now(),f.tick);
+        f.tick++;f.engine.raids.observe(new Raid.Sample(3,true,"Observed mode",new int[]{0}),f.now(),f.tick);
     }
     @Test public void observedTfaFailureEndsWithoutMoney() {
         syntheticParticipant();f.nativeRaids.chat("You failed to survive the Fractured Archive.",f.now());
@@ -64,7 +64,7 @@ public class TfaHistoryTest {
         assertTrue(restored.raids.state.runs.get(0).failed);
     }
     @Test public void oldAmbiguousFailureWithoutFlagStaysUnknown() {
-        var saved=new Save();var raids=new Raids.State();var run=new Raids.Run();
+        var saved=new Save();var raids=new Raid.State();var run=new Raid.Run();
         run.id="3:"+java.util.UUID.randomUUID();run.started=1;run.ended=2;run.died=true;raids.runs.add(run);raids.seen=1<<3;saved.raidHistory=raids;
         var restored=ReviewFixesTest.engine();restored.restore(saved,f.now());
         assertFalse(restored.raids.state.runs.get(0).failed);
@@ -85,7 +85,7 @@ public class TfaHistoryTest {
         var gear=Map.of(4151,1L);
         f.engine.setBaseline(new Snapshot(gear));
         f.engine.markPvmDeath(5,gear,Map.of(),f.engine.events.owner);
-        assertEquals("the TFA death hint stays on the raid",3,Raids.kind(f.engine.raids.state.death));
+        assertEquals("the TFA death hint stays on the raid",3,Raid.kind(f.engine.raids.state.death));
         assertTrue("TFA's full-team death sends unprotected items to a gravestone",f.engine.death.wipePending());
         f.engine.markDirty();
         assertNull(f.engine.processIfDirty(FixtureReads.empty(),f.now()+1000,null));

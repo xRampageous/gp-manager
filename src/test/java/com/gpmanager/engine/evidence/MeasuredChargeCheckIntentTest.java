@@ -85,8 +85,8 @@ public final class MeasuredChargeCheckIntentTest
 
         void chat(ChatMessageType type, String text)
         {
-            LongSupplier clock = SafeMath.clock;
-            SafeMath.clock = () -> ReviewFixesTest.T0 + 2L;
+            LongSupplier clock = Safe.clock;
+            Safe.clock = () -> ReviewFixesTest.T0 + 2L;
             try
             {
                 ChatMessage event = new ChatMessage();
@@ -94,7 +94,7 @@ public final class MeasuredChargeCheckIntentTest
                 event.setMessage(text);
                 plugin.onChatMessage(event);
             }
-            finally { SafeMath.clock = clock; }
+            finally { Safe.clock = clock; }
         }
 
         long costs() { return engine.metrics(ReviewFixesTest.T0 + 3L).cost; }

@@ -33,7 +33,7 @@ public class SufferingCommittedLoadTest
     }
 
     private static final String RING = "149:0:9764864:20657:SUFFERING";
-    private static final GpManagerConfig CONFIG = new GpManagerConfig()
+    private static final Settings CONFIG = new Settings()
     {
         @Override public int stabilizationTicks() { return 2; }
         @Override public boolean keepTransferAuditRows() { return true; }

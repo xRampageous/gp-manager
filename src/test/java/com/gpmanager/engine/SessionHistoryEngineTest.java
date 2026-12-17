@@ -12,7 +12,7 @@ import static org.junit.Assert.assertTrue;
 
 public class SessionHistoryEngineTest
 {
-    private static final GpManagerConfig CONFIG = new GpManagerConfig()
+    private static final Settings CONFIG = new Settings()
     {
         @Override
         public int maxHistorySessions()
@@ -26,7 +26,7 @@ public class SessionHistoryEngineTest
     {
         Session interrupted = session("Interrupted", Context.LOOT, Kind.LOOT, 100L);
         Engine engine = engine();
-        engine.restore(new Save(interrupted, null, Collections.emptyList()), SafeMath.now());
+        engine.restore(new Save(interrupted, null, Collections.emptyList()), Safe.now());
 
         assertNotNull(engine.session());
         assertEquals(Pause.RECOVERY, engine.session().pauseReason());

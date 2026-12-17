@@ -16,11 +16,11 @@ import static org.junit.Assert.*;
 /** A frozen clock is presentation metadata, independent of receipts and the canonical run clock. */
 public class FrozenRateClockTest {
     LongSupplier previous;
-    @Before public void setUp() { previous = SafeMath.clock; JsonCodec.bind(new Gson()); }
-    @After public void tearDown() { SafeMath.clock = previous; JsonCodec.bind(new Gson()); }
+    @Before public void setUp() { previous = Safe.clock; JsonCodec.bind(new Gson()); }
+    @After public void tearDown() { Safe.clock = previous; JsonCodec.bind(new Gson()); }
 
     static void restart(Engine engine, long at, boolean save) {
-        SafeMath.clock = () -> at;
+        Safe.clock = () -> at;
         EngineProbe.restartRate(engine, at, save);
     }
 
@@ -72,7 +72,7 @@ public class FrozenRateClockTest {
             RateClockRestoreTest.choose(loaded, 24 * HOUR, "Restore time");
             assertEquals(19 * HOUR, live(loaded, 24 * HOUR).elapsed);
             assertEquals(20 * HOUR, live(loaded, 25 * HOUR).elapsed);
-            SafeMath.clock = () -> 25 * HOUR;
+            Safe.clock = () -> 25 * HOUR;
             var state = new Gson().fromJson(new Gson().toJson(loaded.exportState()), Save.class);
             state.savedAtEpochMillis = 25 * HOUR;
             var again = engine(); again.restoreProfile("rate-test", state, 30 * HOUR); again.togglePause(30 * HOUR);
@@ -98,7 +98,7 @@ public class FrozenRateClockTest {
             assertEquals(200, saved.metrics(22 * HOUR).net);
             assertEquals(1, saved.transactions().size());
             assertEquals(Long.valueOf(20 * HOUR), source.sessionStartAt);
-            assertEquals(1200, Grinds.allTime(engine, 21 * HOUR).net);
+            assertEquals(1200, Runs.allTime(engine, 21 * HOUR).net);
             var loaded = RateRestartTest.load(new Gson().toJsonTree(engine.exportState()).getAsJsonObject(), 22 * HOUR);
             assertEquals(19 * HOUR, loaded.saved(id).elapsed(22 * HOUR));
             assertEquals(20 * HOUR, loaded.saved(id).startedAt);

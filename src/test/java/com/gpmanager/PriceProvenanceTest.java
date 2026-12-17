@@ -22,10 +22,10 @@ public class PriceProvenanceTest
 
     private static Ledger capture(Engine engine, String transactionId)
     {
-        return capture(engine, transactionId, Ledger.CostView.SUPPLIES, null);
+        return capture(engine, transactionId, Ledger.Cost.SUPPLIES, null);
     }
 
-    private static Ledger capture(Engine engine, String transactionId, Ledger.CostView view,
+    private static Ledger capture(Engine engine, String transactionId, Ledger.Cost view,
         String receiptId)
     {
         return Ledger.capture(engine, T0 + 10_000L,
@@ -43,14 +43,14 @@ public class PriceProvenanceTest
         });
     }
 
-    private static List<String> detailLabels(Engine engine, Transaction transaction, Ledger.CostView view)
+    private static List<String> detailLabels(Engine engine, Transaction transaction, Ledger.Cost view)
         throws Exception
     {
         engine.session().addTransaction(transaction, 2_000, false);
         return labels(receiptPage(capture(engine, transaction.id(), view, null)));
     }
 
-    private static List<String> labels(Engine engine, String transactionId, Ledger.CostView view,
+    private static List<String> labels(Engine engine, String transactionId, Ledger.Cost view,
         String receiptId) throws Exception
     {
         return labels(receiptPage(capture(engine, transactionId, view, receiptId)));
@@ -72,7 +72,7 @@ public class PriceProvenanceTest
     private static void assertSource(Engine engine, Transaction transaction, Quote source)
         throws Exception
     {
-        List<String> labels = detailLabels(engine, transaction, Ledger.CostView.SUPPLIES);
+        List<String> labels = detailLabels(engine, transaction, Ledger.Cost.SUPPLIES);
         assertTrue("Price source row present: " + labels, labels.contains("Price source"));
         assertTrue("source value present: " + labels, labels.contains(source.toString()));
     }
@@ -123,14 +123,14 @@ public class PriceProvenanceTest
             Confidence.CONFIRMED, "Claim", null);
         engine.session().addTransaction(claim, 2_000, false);
 
-        Ledger data = capture(engine, claim.id(), Ledger.CostView.ALL, null);
+        Ledger data = capture(engine, claim.id(), Ledger.Cost.ALL, null);
         assertNotNull("claim detail opens", data.detail);
         var spend = data.detail.entries.stream()
             .filter(receipt -> receipt.priceSource == Quote.DEFERRED_CLAIM)
             .findFirst().orElse(null);
         assertNotNull("the deferred spend keeps its source: " + data.detail.entries, spend);
 
-        List<String> labels = labels(engine, claim.id(), Ledger.CostView.ALL, spend.id);
+        List<String> labels = labels(engine, claim.id(), Ledger.Cost.ALL, spend.id);
         assertTrue("Price source row present: " + labels, labels.contains("Price source"));
         assertTrue("deferred label present: " + labels, labels.contains("Claim on open"));
     }
@@ -145,7 +145,7 @@ public class PriceProvenanceTest
             Confidence.LIKELY, "Estimated", null);
         charge.setAction(Verb.CAST);
 
-        List<String> labels = detailLabels(engine, charge, Ledger.CostView.CHARGES);
+        List<String> labels = detailLabels(engine, charge, Ledger.Cost.CHARGES);
         assertTrue("the long-standing Price row stays: " + labels, labels.contains("Price"));
         assertTrue("its captured unit price stays: " + labels,
             labels.contains("100 gp each \u00b7 RuneLite market"));
@@ -159,7 +159,7 @@ public class PriceProvenanceTest
         Transaction note = new Transaction(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC,
             "Manual note", "Vorkath", true, List.of(),
             Confidence.CONFIRMED, "Note", null);
-        List<String> labels = detailLabels(session(), note, Ledger.CostView.ALL);
+        List<String> labels = detailLabels(session(), note, Ledger.Cost.ALL);
         assertFalse("a flow-less note has no priced source: " + labels, labels.contains("Price source"));
     }
 
@@ -202,12 +202,12 @@ public class PriceProvenanceTest
     private static final class NoopActions implements LedgerPage.Actions
     {
         @Override public void openScopeMenu(javax.swing.JComponent anchor) { }
-        @Override public void costViewChanged(Ledger.CostView view) { }
+        @Override public void costViewChanged(Ledger.Cost view) { }
         @Override public void searchChanged(String text) { }
-        @Override public Ledger.CorrectionPreview preview(String id, Correction correction) { return null; }
-        @Override public LedgerPage.CorrectionOutcome correct(String id, Correction correction, long previewRevision)
+        @Override public Ledger.Preview preview(String id, Correction fix) { return null; }
+        @Override public LedgerPage.CorrectionOutcome correct(String id, Correction fix, long previewRevision)
         { return LedgerPage.CorrectionOutcome.REFUSED; }
-        @Override public void split(String id, java.util.function.BiConsumer<long[], Ledger.CorrectionPreview> previewed) { }
+        @Override public void split(String id, java.util.function.BiConsumer<long[], Ledger.Preview> previewed) { }
         @Override public void undoEdit() { }
         @Override public void refresh() { }
     }

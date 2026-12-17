@@ -72,8 +72,8 @@ public class ItemSetExchangeTest
     @Test
     public void theUnpackMenuArmsProductionWithoutAnXpEvent()
     {
-        assertEquals("Production", ActionSignals.transformSkill("Unpack"));
-        assertTrue(ActionSignals.TRANSFORM.containsKey("unpack"));
+        assertEquals("Production", Signals.transformSkill("Unpack"));
+        assertTrue(Signals.TRANSFORM.containsKey("unpack"));
     }
 
     @Test

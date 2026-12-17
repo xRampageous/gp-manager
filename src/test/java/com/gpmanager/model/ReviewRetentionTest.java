@@ -45,7 +45,7 @@ public class ReviewRetentionTest {
     @Test public void retentionKeepsUndecidedReviewAndPreservesTotalsAcrossReload() {
         var gson = new com.google.gson.Gson();
         JsonCodec.bind(gson);
-        Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), new GpManagerConfig() {});
+        Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), new Settings() {});
         engine.ensureSession(1);
         var session = engine.session();
         var review = row(2, true);
@@ -76,7 +76,7 @@ public class ReviewRetentionTest {
         assertEquals(1, session.correctionHistory.size());
         assertEquals(0, session.metrics(10).net);
         assertTrue(session.undoEdit());
-        assertEquals(Correction.AUTO, retained.correction());
+        assertEquals(Correction.AUTO, retained.fix());
         assertEquals(200, session.metrics(10).net);
         assertFalse(session.undoEdit());
     }

@@ -14,10 +14,10 @@ import static com.gpmanager.MilestoneTest.onEdt;
 public class LiveCategoryLayoutTest {
     static final long NOW=120_000;
     LongSupplier previous;
-    @Before public void clock(){previous=SafeMath.clock;SafeMath.clock=()->NOW;}
-    @After public void restore(){SafeMath.clock=previous;}
+    @Before public void clock(){previous=Safe.clock;Safe.clock=()->NOW;}
+    @After public void restore(){Safe.clock=previous;}
     static Engine engine(){
-        var engine=new Engine(deltas->List.of(),new TransactionClassifier(),new GpManagerConfig(){});
+        var engine=new Engine(deltas->List.of(),new TransactionClassifier(),new Settings(){});
         engine.ensureSession(0);return engine;
     }
     static void gain(Engine engine,int index,long at){
@@ -29,7 +29,7 @@ public class LiveCategoryLayoutTest {
         try{var f=type.getDeclaredField(name);f.setAccessible(true);return f;}
         catch(ReflectiveOperationException ex){throw new AssertionError("Missing proposed presentation state: "+name,ex);}
     }
-    static Ledger.Entry category(Semantics.Table table){
+    static Ledger.Entry category(Meaning.Table table){
         var entry=Ledger.Entry.current();
         try{field(Ledger.Entry.class,"table").set(entry,table);return entry;}
         catch(IllegalAccessException ex){throw new AssertionError(ex);}
@@ -52,10 +52,10 @@ public class LiveCategoryLayoutTest {
         public int recentRows(){return rows;}
     }
     static Live snapshot(Engine engine,Limit limit){
-        return Live.capture(engine,NOW,new LiveContext(false,limit,0,PvpState.NONE,"",false,"",false));
+        return Live.capture(engine,NOW,new LiveContext(false,limit,0,Risk.NONE,"",false,"",false));
     }
     @Test public void changingTheRecentRowsSettingRefreshesTheVisibleList() throws Exception {
-        var manager=IsolatedConfigManager.create(null); var config=manager.getConfig(GpManagerConfig.class);
+        var manager=IsolatedConfigManager.create(null); var config=manager.getConfig(Settings.class);
         var e=engine();for(int i=0;i<40;i++)gain(e,i,1000+i);
         var panel=onEdt(()->new Sidebar(e,config,null,null,null));
         onEdt(()->{panel.bindFilter(new RecentFilter(){
@@ -64,7 +64,7 @@ public class LiveCategoryLayoutTest {
         });return null;});
         onEdt(()->{SidebarPanelProbe.refresh(panel);return null;});
         assertEquals(15,panel.live.recent.rows.size());
-        manager.setConfiguration(GpManagerConfig.GROUP,"recentRows","30");
+        manager.setConfiguration(Settings.GROUP,"recentRows","30");
         onEdt(()->{SidebarPanelProbe.refresh(panel);return null;});
         assertEquals(30,panel.live.recent.rows.size());
     }
@@ -88,9 +88,9 @@ public class LiveCategoryLayoutTest {
     }
     @Test public void theNewSettingUsesADistinctKeyAndBoundedDefault()throws Exception{
         java.lang.reflect.Method method;
-        try{method=GpManagerConfig.class.getMethod("recentRows");}
+        try{method=Settings.class.getMethod("recentRows");}
         catch(NoSuchMethodException ex){throw new AssertionError("Recent rows setting is missing",ex);}
-        assertEquals(15,method.invoke(new GpManagerConfig(){}));
+        assertEquals(15,method.invoke(new Settings(){}));
         assertEquals("recentRows",method.getAnnotation(ConfigItem.class).keyName());
         assertEquals(1,method.getAnnotation(Range.class).min());assertEquals(30,method.getAnnotation(Range.class).max());
     }
@@ -112,18 +112,18 @@ public class LiveCategoryLayoutTest {
     }
     @Test public void liveWindowQueryKeepsWholeRunLedgerUnchanged(){
         var e=SavedSessionTest.window();var whole=Ledger.capture(e,NOW,Ledger.Entry.current());
-        var live=Ledger.capture(e,NOW,category(Semantics.Table.GAINS));
+        var live=Ledger.capture(e,NOW,category(Meaning.Table.GAINS));
         assertEquals(1500,whole.income.total);assertEquals(500,live.income.total);assertEquals(500,live.net);
         assertEquals("Live session",live.scopeName);
     }
     @Test public void searchAndSelectionKeepTheLiveWindowButScopeChangeReturnsToWholeRun()throws Exception{
-        var e=SavedSessionTest.window();var query=category(Semantics.Table.GAINS).withSearch("Coins").withSelection(null,null,null);
+        var e=SavedSessionTest.window();var query=category(Meaning.Table.GAINS).withSearch("Coins").withSelection(null,null,null);
         assertEquals(500,Ledger.capture(e,NOW,query).income.total);
         assertEquals(1500,Ledger.capture(e,NOW,query.withScope(Ledger.Scope.CURRENT_GRIND,null,null)).income.total);
     }
     @Test public void rateOnlyResetDoesNotChangeCategoryReceiptWindow(){
         var e=SavedSessionTest.window();var run=e.session();run.rateStartAt=NOW;run.rateSetMillis=NOW;
-        assertEquals(500,Ledger.capture(e,NOW,category(Semantics.Table.GAINS)).income.total);
+        assertEquals(500,Ledger.capture(e,NOW,category(Meaning.Table.GAINS)).income.total);
     }
     @Test public void supplyIncludesChargesAndAllExistingSupplyKinds(){
         var e=engine();for(var transaction:RecentSupplyAndPickupTest.supplies())e.session().addTransaction(transaction,2000,false);
@@ -131,7 +131,7 @@ public class LiveCategoryLayoutTest {
                 List.of(new Flow(12934,"Zulrah's scales",-1,110,-110,Quote.GRAND_EXCHANGE)),
                 Confidence.CONFIRMED,"Measured Check difference for Toxic blowpipe.",null);
         charge.setAction(Verb.FIRE);e.session().addTransaction(charge,2000,false);
-        var data=Ledger.capture(e,NOW,category(Semantics.Table.COSTS_SUPPLIES));
+        var data=Ledger.capture(e,NOW,category(Meaning.Table.COSTS_SUPPLIES));
         assertTrue(data.cost.groups.stream().anyMatch(group->group.charge));
         assertEquals(-Live.capture(e,NOW,null).supplies,data.cost.total);
         assertEquals(6,data.cost.groups.size());
@@ -178,30 +178,30 @@ public class LiveCategoryLayoutTest {
     static MarketRows.Row marketRow(Engine engine){
         var row=new Gson().fromJson("{}",MarketRows.Row.class);
         row.scopeId=engine.session().id();row.presentationId="offer";
-        row.itemId=536;row.itemName="Dragon bones";row.side=GeOffer.Side.SELL;
+        row.itemId=536;row.itemName="Dragon bones";row.side=Offer.Side.SELL;
         row.coverage=MarketRows.Coverage.FULLY_KNOWN;row.lifecycle=MarketRows.Lifecycle.REALIZED;
-        row.resultKnown=true;row.realizedResultGp=200;row.cashGp=400;
-        row.basisUsed=200;row.eachGp=200;row.listedDuring="";row.settledQty=2;
-        row.settlementId="";row.earlierSettlements="";return row;
+        row.resultKnown=true;row.gain=200;row.cashGp=400;
+        row.basisUsed=200;row.eachGp=200;row.listedDuring="";row.done=2;
+        row.deal="";row.earlier="";return row;
     }
     @Test public void aTradeCollectedAcrossTwoWindowsShowsOnlyTheClickedWindowsResult(){
         var markets=new ArrayList<MarketRows.Row>();
-        var e=new Engine(deltas->List.of(),new TransactionClassifier(),new GpManagerConfig(){}){
+        var e=new Engine(deltas->List.of(),new TransactionClassifier(),new Settings(){}){
             @Override synchronized List<MarketRows.Row> marketRows(){return markets;}
         };
         e.ensureSession(0);var run=e.session();
         var first=SavedSessionTest.trade(5);run.addTransaction(first,2000,false);e.newLive(60_000);
         var second=SavedSessionTest.trade(60_005);run.addTransaction(second,2000,false);
-        var original=marketRow(e);original.settlementId=second.id();original.earlierSettlements=" "+first.id();markets.add(original);
-        var data=Ledger.capture(e,NOW,category(Semantics.Table.MARKET));
+        var original=marketRow(e);original.deal=second.id();original.earlier=" "+first.id();markets.add(original);
+        var data=Ledger.capture(e,NOW,category(Meaning.Table.MARKET));
         assertEquals(100,data.market.total);assertEquals(1,data.market.groups.get(0).quantity);
         assertEquals(100,data.market.groups.get(0).value);assertEquals(100,MarketText.marketPrimary(data,data.market.groups.get(0)));
-        assertEquals(200,original.realizedResultGp);assertNull(original.savedNet);
+        assertEquals(200,original.gain);assertNull(original.savedNet);
         assertEquals(200,Ledger.capture(e,NOW,Ledger.Entry.current()).market.total);
     }
     @Test public void openOffersDoNotUseUpRecentRows(){
         var markets=new ArrayList<MarketRows.Row>();
-        var e=new Engine(deltas->List.of(),new TransactionClassifier(),new GpManagerConfig(){}){
+        var e=new Engine(deltas->List.of(),new TransactionClassifier(),new Settings(){}){
             @Override synchronized List<MarketRows.Row> marketRows(){return markets;}
         };
         e.ensureSession(0);for(int i=0;i<40;i++)gain(e,i,1000+i);
@@ -255,7 +255,7 @@ public class LiveCategoryLayoutTest {
         onEdt(()->{
             var e=DeathViewTest.populated();for(int i=0;i<16;i++)gain(e,i,1000+i);
             e.session().addTransaction(SavedSessionTest.trade(7000),2000,false);
-            var panel=SavedSessionTest.panel(e);panel.bindPvp(()->new PvpState(true,false,false,0));
+            var panel=SavedSessionTest.panel(e);panel.bindPvp(()->new Risk(true,false,false,0));
             SidebarPanelProbe.bindSprites(panel,id->new java.awt.image.BufferedImage(24,24,java.awt.image.BufferedImage.TYPE_INT_ARGB));
             SidebarPanelProbe.refresh(panel);
             for(int width:new int[]{213,225,300}){
@@ -303,7 +303,7 @@ public class LiveCategoryLayoutTest {
         var e=engine();gain(e,0,1000);assertEquals(1,e.session().compactBefore(NOW,null));return e;
     }
     static void retainedPreviews(java.io.File out)throws java.io.IOException{
-        var clock=SafeMath.clock;
+        var clock=Safe.clock;
         try{for(int width:new int[]{213,225,300}){
             var panel=SavedSessionTest.panel(compactedEngine());var frame=new javax.swing.JFrame("Offline retained totals");
             frame.setUndecorated(true);frame.setFocusableWindowState(false);frame.setLocation(-10000,-10000);
@@ -312,7 +312,7 @@ public class LiveCategoryLayoutTest {
                 SidebarPanelProbe.refresh(panel);frame.validate();
                 KillViewTest.shot(panel,out,"live-retained-totals-"+width,width);
             }finally{frame.dispose();}
-        }}finally{SafeMath.clock=clock;}
+        }}finally{Safe.clock=clock;}
     }
     @Test public void expandedRowsShowSingleItemsAndSpellCastCounts()throws Exception{
         onEdt(()->{

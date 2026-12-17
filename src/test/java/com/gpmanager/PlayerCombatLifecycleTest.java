@@ -17,7 +17,7 @@ public class PlayerCombatLifecycleTest
     private GpManagerPlugin plugin()
     {
         GpManagerPlugin plugin = new GpManagerPlugin();
-        plugin.config = new GpManagerConfig() {};
+        plugin.config = new Settings() {};
         plugin.engine = new Engine(d -> Collections.emptyList(), new TransactionClassifier(), plugin.config);
         plugin.charges = new ChargeIntake(null, null, plugin.config, plugin.engine, null);
         plugin.offers = new Slots();
@@ -92,7 +92,7 @@ public class PlayerCombatLifecycleTest
         {
             @Override boolean canIngest() { return true; }
         };
-        plugin.config = new GpManagerConfig() {};
+        plugin.config = new Settings() {};
         Player local = LootingBagMovementTest.proxy(Player.class, (method, args) -> null);
         Player other = LootingBagMovementTest.proxy(Player.class,
             (method, args) -> "getInteracting".equals(method) ? local : null);

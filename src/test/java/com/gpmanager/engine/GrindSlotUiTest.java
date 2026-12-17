@@ -19,8 +19,8 @@ import static org.junit.Assert.*;
 public class GrindSlotUiTest {
     static final long MINUTE = 60_000L;
     LongSupplier clock;
-    @Before public void setUp() { clock = SafeMath.clock; }
-    @After public void tearDown() { SafeMath.clock = clock; }
+    @Before public void setUp() { clock = Safe.clock; }
+    @After public void tearDown() { Safe.clock = clock; }
 
     @Test public void startRowIsOnlyShownWithoutACustomGrindAndOpensStart() throws Exception {
         onEdt(() -> {
@@ -48,10 +48,10 @@ public class GrindSlotUiTest {
     @Test public void headerShowsTheRunClockAndNetAndEndFinishesToPrevious() throws Exception {
         onEdt(() -> {
             Engine engine = TargetFreshStartTest.engine();
-            Save.SavedGrind plan = engine.saveGrind("Vorkath", null, null, false);
+            Save.Plan plan = engine.saveGrind("Vorkath", null, null, false);
             engine.startGrind("Vorkath", plan.id(), null, null, MINUTE);
             TargetFreshStartTest.coins(engine, MINUTE + 5L, 500L);
-            SafeMath.clock = () -> 2L * MINUTE;
+            Safe.clock = () -> 2L * MINUTE;
             Sidebar panel = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             panel.shell.show(Shell.GRINDS); SidebarPanelProbe.refresh(panel);
             String id = engine.session().id();
@@ -85,7 +85,7 @@ public class GrindSlotUiTest {
         onEdt(() -> {
             Engine engine = TargetFreshStartTest.engine();
             TargetFreshStartTest.coins(engine, 5L, 1_000L);
-            SafeMath.clock = () -> MINUTE;
+            Safe.clock = () -> MINUTE;
             Sidebar panel = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             new GrindsController(panel).newSession();
             assertEquals("Session", ShellProbe.sheetTitle(panel.shell));
@@ -115,7 +115,7 @@ public class GrindSlotUiTest {
             Engine engine = TargetFreshStartTest.engine();
             engine.startCustom("Vorkath", MINUTE);
             TargetFreshStartTest.coins(engine, MINUTE + 5L, 500L);
-            SafeMath.clock = () -> 2L * MINUTE;
+            Safe.clock = () -> 2L * MINUTE;
             Sidebar panel = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             new GrindsController(panel).newSession();
             assertEquals("Grind", ShellProbe.sheetTitle(panel.shell));
@@ -138,12 +138,12 @@ public class GrindSlotUiTest {
     @Test public void phaseHeaderShowsTheWindowAndWholeTooltip() throws Exception {
         onEdt(() -> {
             Engine engine = TargetFreshStartTest.engine();
-            Save.SavedGrind plan = engine.saveGrind("Vorkath", null, null, false);
+            Save.Plan plan = engine.saveGrind("Vorkath", null, null, false);
             engine.startGrind("Vorkath", plan.id(), 5_000_000L, null, MINUTE);
             TargetFreshStartTest.coins(engine, MINUTE + 5L, 500L);
             engine.resetGrind(2L * MINUTE);
             TargetFreshStartTest.coins(engine, 2L * MINUTE + 5L, 300L);
-            SafeMath.clock = () -> 3L * MINUTE;
+            Safe.clock = () -> 3L * MINUTE;
             Sidebar panel = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             panel.shell.show(Shell.GRINDS); SidebarPanelProbe.refresh(panel);
             JComponent section = SidebarPanelProbe.grindsSection(panel, plan.id());
@@ -171,7 +171,7 @@ public class GrindSlotUiTest {
     @Test public void archivedLiveCustomKeepsHeaderAndEndWithoutStart() throws Exception {
         onEdt(() -> {
             Engine engine = TargetFreshStartTest.engine();
-            Save.SavedGrind plan = engine.saveGrind("Vorkath", null, null, false);
+            Save.Plan plan = engine.saveGrind("Vorkath", null, null, false);
             engine.startGrind("Vorkath", plan.id(), null, null, MINUTE);
             TargetFreshStartTest.coins(engine, MINUTE + 5L, 500L);
             plan.setArchived(true);

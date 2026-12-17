@@ -99,7 +99,7 @@ public class LiveSemanticGroupsTest
                 .findFirst().orElseThrow();
         assertTrue(unpriced.incomplete());
         assertFalse("an unpriced acquisition is not a classification decision", unpriced.review);
-        assertEquals(Semantics.Table.GAINS, unpriced.table);
+        assertEquals(Meaning.Table.GAINS, unpriced.table);
         assertEquals(1, ledger.review.rows.size());
     }
 
@@ -117,17 +117,17 @@ public class LiveSemanticGroupsTest
         // holds it.
         Live.Recent scales = rowNamed(snapshot.recent, "Zulrah's scales");
         assertNotNull("the scales charge row is listed now", scales);
-        assertEquals(Ledger.CostView.CHARGES, scales.cost);
+        assertEquals(Ledger.Cost.CHARGES, scales.cost);
         assertNotNull("owner 1.1: darts are Supplies like arrows", rowNamed(snapshot.recent, "Dragon dart"));
         assertEquals("the darts, the scales and the gain are in Recent", 3, snapshot.recent.size());
         assertNotNull(rowNamed(snapshot.recent, "Older gain"));
 
         Ledger ledger = Ledger.capture(engine, T0 + 3_000L,
             new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null,
-                Ledger.CostView.CHARGES, "", null, null, null, null));
+                Ledger.Cost.CHARGES, "", null, null, null, null));
         assertEquals("only the scales live in Charges",
-            1, ledger.costCounts[Ledger.CostView.CHARGES.ordinal()]);
-        assertEquals("the darts are Supplies", 1, ledger.costCounts[Ledger.CostView.SUPPLIES.ordinal()]);
+            1, ledger.costCounts[Ledger.Cost.CHARGES.ordinal()]);
+        assertEquals("the darts are Supplies", 1, ledger.costCounts[Ledger.Cost.SUPPLIES.ordinal()]);
     }
 
     @Test

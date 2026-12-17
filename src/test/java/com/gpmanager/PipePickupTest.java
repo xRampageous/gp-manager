@@ -48,7 +48,7 @@ public class PipePickupTest
             }
         };
         p.charges.dart = DART;
-        Observation take = ReviewFixesTest.take(p);
+        Note take = ReviewFixesTest.take(p);
         take.item = DART;
         take.at = 10;
         take.x = 10;

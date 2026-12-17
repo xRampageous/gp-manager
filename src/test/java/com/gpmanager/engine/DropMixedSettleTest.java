@@ -23,7 +23,7 @@ public class DropMixedSettleTest
     private static final int EMPTY_PLANT_POT = 5350;
     private static final int SHARK = 385;
 
-    private static final GpManagerConfig CONFIG = new GpManagerConfig()
+    private static final Settings CONFIG = new Settings()
     {
         @Override
         public int stabilizationTicks()

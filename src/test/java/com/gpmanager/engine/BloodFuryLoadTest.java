@@ -89,7 +89,7 @@ public class BloodFuryLoadTest
                     delta.getValue(), unit, delta.getValue() * unit, Quote.GRAND_EXCHANGE));
             }
             return flows;
-        }, new TransactionClassifier(), new GpManagerConfig()
+        }, new TransactionClassifier(), new Settings()
         {
             @Override
             public int stabilizationTicks()

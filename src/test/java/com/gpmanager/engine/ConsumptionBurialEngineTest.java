@@ -16,7 +16,7 @@ import static org.junit.Assert.assertTrue;
 /** Regression coverage for item removals made by the in-game "Bury" action. */
 public class ConsumptionBurialEngineTest
 {
-    private static final GpManagerConfig CONFIG = new GpManagerConfig()
+    private static final Settings CONFIG = new Settings()
     {
         @Override
         public int stabilizationTicks()

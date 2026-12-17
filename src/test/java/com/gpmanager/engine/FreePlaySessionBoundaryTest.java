@@ -14,8 +14,8 @@ import static org.junit.Assert.*;
 /** Free play New shows a window at zero; End folds it into the live run without history. */
 public class FreePlaySessionBoundaryTest {
     LongSupplier clock;
-    @Before public void setUp() { clock = SafeMath.clock; }
-    @After public void tearDown() { SafeMath.clock = clock; }
+    @Before public void setUp() { clock = Safe.clock; }
+    @After public void tearDown() { Safe.clock = clock; }
 
     @Test public void newSessionShowsAWindowAtZeroWhileTheRunKeepsEverything() {
         Engine engine = TargetFreshStartTest.engine();
@@ -44,7 +44,7 @@ public class FreePlaySessionBoundaryTest {
             int history = engine.history().size();
             engine.newLive(HOUR);
             coins(engine, HOUR + 5L, 500L);
-            SafeMath.clock = () -> 2L * HOUR;
+            Safe.clock = () -> 2L * HOUR;
             Sidebar panel = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             new GrindsController(panel).endFreePlay();
 

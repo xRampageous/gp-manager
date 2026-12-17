@@ -18,7 +18,7 @@ public class RunManagementUiTest {
     @Test
     public void activitiesReplaceTheOldTablesAndKeepTheFourTabShell() throws Exception {
         Engine engine = PresentationLifecycleTest.engine();
-        Save.SavedGrind plan = engine.saveGrind("Vorkath", 5_000_000L, null, true);
+        Save.Plan plan = engine.saveGrind("Vorkath", 5_000_000L, null, true);
         Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
         onEdt(() -> {
             List<String> before = List.of(ShellProbe.tabLabels(panel.shell));
@@ -50,13 +50,13 @@ public class RunManagementUiTest {
         engine.ensureSession(NOW);
         String freeId = engine.freePlay().id();
         TargetFreshStartTest.coins(engine, NOW + 1_000L, 1_000L);
-        Save.SavedGrind alpha = engine.saveGrind("Alpha", null, null, false);
-        Save.SavedGrind beta = engine.saveGrind("Beta", null, null, true);
+        Save.Plan alpha = engine.saveGrind("Alpha", null, null, false);
+        Save.Plan beta = engine.saveGrind("Beta", null, null, true);
         engine.startCustom("Nomad", NOW - 10L * MINUTE);
         TargetFreshStartTest.coins(engine, NOW - 9L * MINUTE, 250L);
         String nomad = engine.session().id();
         engine.finishCustom(NOW - 8L * MINUTE);
-        Save.SavedGrind zeta = engine.saveGrind("Zeta", null, null, false);
+        Save.Plan zeta = engine.saveGrind("Zeta", null, null, false);
         engine.startGrind("Zeta", zeta.id(), null, null, NOW + 2L * MINUTE);
         String zetaRun = engine.session().id();
         TargetFreshStartTest.coins(engine, NOW + 2L * MINUTE + 1_000L, 500L);
@@ -64,7 +64,7 @@ public class RunManagementUiTest {
         onEdt(() -> {
             panel.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(panel);
-            Grinds data = panel.plans.data;
+            Runs data = panel.plans.data;
             List<String> expected = data.activities.stream()
                 .filter(activity -> !activity.archived && SidebarPanelProbe.currentRun(activity) != null)
                 .map(activity -> activity.id).collect(java.util.stream.Collectors.toList());
@@ -194,7 +194,7 @@ public class RunManagementUiTest {
         Engine engine = PresentationLifecycleTest.engine();
         engine.ensureSession(NOW);
         long now = System.currentTimeMillis() - 2L * MINUTE;
-        Save.SavedGrind plan = engine.saveGrind("Test", null, null, false);
+        Save.Plan plan = engine.saveGrind("Test", null, null, false);
         engine.startGrind("Test", plan.id(), null, null, now);
         TargetFreshStartTest.coins(engine, now + 1_000L, 1_790_000L);
         String id = EngineProbe.saveLiveSession(engine, engine.session(), null, now + MINUTE);
@@ -221,7 +221,7 @@ public class RunManagementUiTest {
     public void runRowsNameTheGrindAndKeepTheExactDayInTheTip() throws Exception {
         Engine engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis() - 2L * MINUTE;
-        Save.SavedGrind plan = engine.saveGrind("TEST", null, null, false);
+        Save.Plan plan = engine.saveGrind("TEST", null, null, false);
         engine.startGrind("TEST", plan.id(), null, null, now);
         engine.session().addTransaction(ActivityRunsGroupingTest.booked(now + 1_000L, 500L), 2_000, false);
         String id = engine.session().id();
@@ -296,7 +296,7 @@ public class RunManagementUiTest {
             assertNull(engine.saved(firstId));
             assertNotNull(engine.saved(secondId));
             assertEquals("the Activity keeps its other run", 1,
-                SidebarPanelProbe.activity(Grinds.capture(engine, NOW + 6L * MINUTE), plan).runs.size());
+                SidebarPanelProbe.activity(Runs.capture(engine, NOW + 6L * MINUTE), plan).runs.size());
             return null;
         });
     }
@@ -312,7 +312,7 @@ public class RunManagementUiTest {
             SidebarPanelProbe.refresh(panel);
             assertNull("the Activity is absent from the front",
                 SidebarPanelProbe.grindsSection(panel, plan));
-            Grinds.Activity archived = SidebarPanelProbe.activity(panel.plans.data, plan);
+            Runs.Activity archived = SidebarPanelProbe.activity(panel.plans.data, plan);
             assertTrue("its durable flag stays", archived.archived);
             assertTrue("and no menu can archive or unarchive it",
                 panel.plans.activityMenu(archived).stream()

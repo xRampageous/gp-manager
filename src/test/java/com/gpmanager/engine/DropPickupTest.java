@@ -16,7 +16,7 @@ import static org.junit.Assert.assertTrue;
 public class DropPickupTest
 {
     private static final int BOLTS = 9140;
-    private static final GpManagerConfig CONFIG = new GpManagerConfig()
+    private static final Settings CONFIG = new Settings()
     {
         @Override
         public int stabilizationTicks()
@@ -52,7 +52,7 @@ public class DropPickupTest
         assertEquals("Net is back where it started", 0L, engine.metrics(6_000L).net);
         List<Transaction> rows = engine.session().transactions();
         assertEquals("only the Dropped row is kept, excluded", 1, rows.size());
-        assertEquals(Correction.IGNORE, rows.get(0).correction());
+        assertEquals(Correction.IGNORE, rows.get(0).fix());
         assertFalse(rows.get(0).counts());
     }
 

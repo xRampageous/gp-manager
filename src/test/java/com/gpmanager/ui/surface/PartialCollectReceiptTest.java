@@ -1,6 +1,6 @@
 package com.gpmanager;
 
-import com.gpmanager.GpManagerConfig.Keep;
+import com.gpmanager.Settings.Keep;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -48,7 +48,7 @@ public class PartialCollectReceiptTest
         MarketRows.Row bolt = fixture.row(BOLT);
         assertTrue(bolt.collectionAmbiguous);
         assertEquals(MarketRows.Lifecycle.AMBIGUOUS, bolt.lifecycle);
-        String settlementId = bolt.settlementId;
+        String deal = bolt.deal;
 
         List<String> lines = MarketText.humanLines(bolt, false);
         assertTrue("Received is never the unobserved allocation", lines.contains("Received|not proven"));
@@ -57,8 +57,8 @@ public class PartialCollectReceiptTest
         assertFalse("no Result is invented for a quarantined settlement",
             lines.stream().anyMatch(line -> line.startsWith("Result")));
 
-        Semantics.Receipt receipt = fixture.capture(settlementId, null).detail.entries.get(0);
-        LedgerPage page = fixture.auy(settlementId, receipt.id);
+        Meaning.Receipt receipt = fixture.capture(deal, null).detail.entries.get(0);
+        LedgerPage page = fixture.auy(deal, receipt.id);
         assertEquals("EXACT", LedgerPageProbe.drill(page));
         List<String> texts = LedgerPageProbe.detailTexts(page);
         assertTrue("Received is not proven: " + texts, texts.contains("Received") && texts.contains("not proven"));
@@ -68,10 +68,10 @@ public class PartialCollectReceiptTest
     public void saleReceiptIsTitledByItsItemAndNotTheCoinsLeg() throws Exception
     {
         Fixture fixture = ambiguousBoltFixture();
-        String settlementId = fixture.row(BOLT).settlementId;
-        Ledger data = fixture.capture(settlementId, null);
+        String deal = fixture.row(BOLT).deal;
+        Ledger data = fixture.capture(deal, null);
         assertEquals("the market group owns exactly its sale receipt", 1, data.detail.entries.size());
-        Semantics.Receipt receipt = data.detail.entries.get(0);
+        Meaning.Receipt receipt = data.detail.entries.get(0);
         assertEquals("never the Coins leg", BOLT, receipt.item);
         assertEquals("Bolt of linen", LedgerPageProbe.receiptTitle(receipt));
         assertFalse("the group never lists an unclaimed Coins receipt",
@@ -79,8 +79,8 @@ public class PartialCollectReceiptTest
 
         // A stale contribution anchor that points at the settlement's Coins leg must never open a
         // receipt titled "Coins": the sale's own receipt and item title win.
-        String coinsLegAnchor = settlementId + ":flow:1";
-        LedgerPage page = fixture.auy(settlementId, coinsLegAnchor);
+        String coinsLegAnchor = deal + ":flow:1";
+        LedgerPage page = fixture.auy(deal, coinsLegAnchor);
         assertEquals("EXACT", LedgerPageProbe.drill(page));
         List<String> texts = LedgerPageProbe.detailTexts(page);
         assertTrue("the exact receipt header is the sale's item: " + texts,
@@ -110,14 +110,14 @@ public class PartialCollectReceiptTest
         fixture.placeAndSell(0, SHARK, 30L, 29_280L, t);
         fixture.clearSlot(0, SHARK, t + 10_000L);
         fixture.collect(SHARK_NET, t + 10_000L);
-        String settlementId = fixture.row(SHARK).settlementId;
+        String deal = fixture.row(SHARK).deal;
 
         // The owner smoke: the collected slot is reused by the next listing.
         fixture.placeAndSell(0, SILVER, 60L, 7_500L, t + 20_000L);
 
-        Semantics.Receipt receipt = fixture.capture(settlementId, null).detail.entries.get(0);
+        Meaning.Receipt receipt = fixture.capture(deal, null).detail.entries.get(0);
         assertEquals(SHARK, receipt.item);
-        LedgerPage page = fixture.auy(settlementId, receipt.id);
+        LedgerPage page = fixture.auy(deal, receipt.id);
         List<String> texts = LedgerPageProbe.detailTexts(page);
         assertTrue("the sale stays a market receipt: " + texts,
             texts.contains("Received") && texts.contains(Fmt.exact(SHARK_NET) + " gp"));
@@ -187,7 +187,7 @@ public class PartialCollectReceiptTest
                         id == COINS ? Quote.FACE_VALUE : Quote.GRAND_EXCHANGE));
                 }
                 return flows;
-            }, new TransactionClassifier(), new GpManagerConfig()
+            }, new TransactionClassifier(), new Settings()
             {
                 @Override
                 public Keep receiptRetentionDays()
@@ -274,7 +274,7 @@ public class PartialCollectReceiptTest
         {
             Ledger data = Ledger.capture(engine, now + 20_000L,
                 new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null,
-                    Ledger.CostView.SUPPLIES, "", transactionId, contribId, null, null));
+                    Ledger.Cost.SUPPLIES, "", transactionId, contribId, null, null));
             assertNotNull(data.detail);
             return data;
         }
@@ -317,19 +317,19 @@ public class PartialCollectReceiptTest
     private static final class LedgerNoop implements LedgerPage.Actions
     {
         @Override public void openScopeMenu(javax.swing.JComponent anchor) { }
-        @Override public void costViewChanged(Ledger.CostView view) { }
+        @Override public void costViewChanged(Ledger.Cost view) { }
         @Override public void searchChanged(String text) { }
-        @Override public Ledger.CorrectionPreview preview(String id,
-            Correction correction)
+        @Override public Ledger.Preview preview(String id,
+            Correction fix)
         {
             return null;
         }
         @Override public LedgerPage.CorrectionOutcome correct(String id,
-            Correction correction, long previewRevision)
+            Correction fix, long previewRevision)
         {
             return LedgerPage.CorrectionOutcome.REFUSED;
         }
-        @Override public void split(String id, java.util.function.BiConsumer<long[], Ledger.CorrectionPreview> previewed) { }
+        @Override public void split(String id, java.util.function.BiConsumer<long[], Ledger.Preview> previewed) { }
         @Override public void undoEdit() { }
         @Override public void refresh() { }
     }

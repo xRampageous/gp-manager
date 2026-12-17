@@ -158,7 +158,7 @@ public class PersistenceHardeningTest
                 .findFirst().orElseThrow();
         }
         assertEquals(original, Files.readString(kept, StandardCharsets.UTF_8));
-        assertTrue(repository.save(new WriteIntent(null, repository.generation,
+        assertTrue(repository.save(new Write(null, repository.generation,
             repository.revision, state("Current", 2L), null)));
     }
 
@@ -178,7 +178,7 @@ public class PersistenceHardeningTest
         Repository repository = new Repository(new Gson(), FilepathTestSupport.root(dir), false)
         {
             @Override
-            public synchronized boolean save(WriteIntent intent)
+            public synchronized boolean save(Write intent)
             {
                 // The save stays in flight until an engine read has finished. A save that held the
                 // engine lock would block that read, and this wait would time out instead. No
@@ -199,7 +199,7 @@ public class PersistenceHardeningTest
         try
         {
             Save detached = engine.savedState();
-            writer.submit(new WriteIntent(null,
+            writer.submit(new Write(null,
                 repository.generation, repository.revision, detached, null));
             assertTrue("the save started", inSave.await(5L, TimeUnit.SECONDS));
             engine.metrics(now);
@@ -336,7 +336,7 @@ public class PersistenceHardeningTest
 
     private static Engine engine()
     {
-        GpManagerConfig config = new GpManagerConfig()
+        Settings config = new Settings()
         {
             @Override public int stabilizationTicks() { return 0; }
         };

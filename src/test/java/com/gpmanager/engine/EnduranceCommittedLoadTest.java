@@ -21,7 +21,7 @@ public class EnduranceCommittedLoadTest {
         {ItemID._4DOSE2STAMINA, ItemID._3DOSE2STAMINA, ItemID._2DOSE2STAMINA, ItemID._1DOSE2STAMINA},
         {ItemID.BRUTAL_2DOSESTAMINA, ItemID.BRUTAL_1DOSESTAMINA}
     };
-    static final GpManagerConfig CONFIG = new GpManagerConfig() {
+    static final Settings CONFIG = new Settings() {
         public int stabilizationTicks() { return 0; }
         public boolean keepTransferAuditRows() { return true; }
     };
@@ -61,14 +61,14 @@ public class EnduranceCommittedLoadTest {
         assertEquals(7800, h.cost());
         assertEquals(0, h.engine.metrics(NOW + 100_000).income);
         Transaction load = h.counted().get(0);
-        var projected = Contribution.project(load);
+        var projected = Part.project(load);
         assertEquals(1, projected.size());
         assertEquals(78, projected.get(0).normalizedQuantity);
         assertEquals(2, load.flows().size());
         Transaction restored = new com.google.gson.Gson().fromJson(new com.google.gson.Gson().toJson(load), Transaction.class);
         assertEquals(7800, Accounting.transaction(restored).cost);
         assertEquals(0, Accounting.transaction(restored).income);
-        assertEquals(78, Contribution.project(restored).get(0).normalizedQuantity);
+        assertEquals(78, Part.project(restored).get(0).normalizedQuantity);
     }
 
     @Test public void aDifferentPotionGainedDuringALoadRemainsGenuineIncome() {

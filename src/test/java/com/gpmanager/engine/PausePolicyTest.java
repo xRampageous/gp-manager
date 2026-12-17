@@ -16,7 +16,7 @@ public class PausePolicyTest
 {
     private Engine engine(boolean autoStart)
     {
-        GpManagerConfig config = new GpManagerConfig()
+        Settings config = new Settings()
         {
 
             @Override
@@ -74,7 +74,7 @@ public class PausePolicyTest
         Engine engine = engine(true);
         engine.ensureSession(1_000L);
         engine.togglePause(2_000L);
-        engine.restore(engine.savedState(), SafeMath.now());
+        engine.restore(engine.savedState(), Safe.now());
         assertEquals("a restart keeps who paused the run", Pause.MANUAL,
             engine.session().pauseReason());
         engine.resume(2_500L, Pause.LIFECYCLE);
@@ -93,7 +93,7 @@ public class PausePolicyTest
                 new Flow(1511, "Oak logs", deltas.getOrDefault(1511, 0L), 39,
                     deltas.getOrDefault(1511, 0L) * 39L)),
             new TransactionClassifier(),
-            new GpManagerConfig()
+            new Settings()
             {
                 @Override
                 public int stabilizationTicks()
@@ -122,7 +122,7 @@ public class PausePolicyTest
                 new Flow(1511, "Oak logs", deltas.getOrDefault(1511, 0L), 39,
                     deltas.getOrDefault(1511, 0L) * 39L)),
             new TransactionClassifier(),
-            new GpManagerConfig()
+            new Settings()
             {
                 @Override
                 public int stabilizationTicks()

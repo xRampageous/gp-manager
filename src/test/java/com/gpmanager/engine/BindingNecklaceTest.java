@@ -27,7 +27,7 @@ public class BindingNecklaceTest
             deltas.forEach((id, quantity) -> flows.add(new Flow(id, "Binding necklace", quantity, 620,
                 quantity * 620)));
             return flows;
-        }, new TransactionClassifier(), new GpManagerConfig()
+        }, new TransactionClassifier(), new Settings()
         {
         });
         engine.ensureSession(1_000_000L);

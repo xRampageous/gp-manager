@@ -28,8 +28,8 @@ public class PouchIdleResumeTest {
     static final int RUNE = ItemID.LAWRUNE, FOOD = ItemID.SHARK;
     LongSupplier clock;
 
-    @Before public void pinClock() { clock = SafeMath.clock; SafeMath.clock = () -> ReviewFixesTest.T0; }
-    @After public void restoreClock() { SafeMath.clock = clock; }
+    @Before public void pinClock() { clock = Safe.clock; Safe.clock = () -> ReviewFixesTest.T0; }
+    @After public void restoreClock() { Safe.clock = clock; }
 
     @Test public void custodyControlResumesBeforeEitherTransferHalf() {
         for (boolean itemOp : new boolean[]{false, true}) for (boolean pouchFirst : new boolean[]{false, true}) {

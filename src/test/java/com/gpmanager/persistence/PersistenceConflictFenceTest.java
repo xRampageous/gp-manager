@@ -21,7 +21,7 @@ public class PersistenceConflictFenceTest
     private Persistence coordinator(Repository repository, PersistenceWriter writer)
     {
         Engine engine = new Engine(d -> Collections.emptyList(),
-            new TransactionClassifier(), new GpManagerConfig() {});
+            new TransactionClassifier(), new Settings() {});
         return new Persistence(null, null, repository, writer, engine)
         {
             @Override Identity currentIdentity() { return ALICE; }
@@ -51,7 +51,7 @@ public class PersistenceConflictFenceTest
         FixtureReads.currentSession(state).rename("External");
         long base = state.revision;
         state.setRevision(base + 1L);
-        assertTrue(external.save(new WriteIntent(ALICE, external.generation, base, state, null)));
+        assertTrue(external.save(new Write(ALICE, external.generation, base, state, null)));
     }
 
     private Save disk(Path root)
@@ -84,7 +84,7 @@ public class PersistenceConflictFenceTest
 
             Save stale = coordinator.snapshot();
             stale.setRevision(50L);
-            WriteIntent retry = new WriteIntent(ALICE, repository.generation,
+            Write retry = new Write(ALICE, repository.generation,
                 repository.revision, stale, null);
             writer.submit(retry);
             assertFalse("1.7.0: a refused write is never acknowledged", writer.flush(Duration.ofSeconds(5)));
@@ -108,7 +108,7 @@ public class PersistenceConflictFenceTest
             Save reset = coordinator.snapshot();
             long base = repository.revision;
             externalWrite(root);
-            assertFalse(writer.replaceNow(new WriteIntent(ALICE, repository.generation, base, reset, null)).isCommitted());
+            assertFalse(writer.replaceNow(new Write(ALICE, repository.generation, base, reset, null)).isCommitted());
             assertEquals(Status.State.CONFLICT, writer.status().state);
             assertTrue(writer.status().detail.contains("Back up your current history, then restart RuneLite"));
             assertFalse(coordinator.isTrackingReady());
@@ -126,7 +126,7 @@ public class PersistenceConflictFenceTest
         CountDownLatch release = new CountDownLatch(1);
         Repository repository = new Repository(new Gson(), FilepathTestSupport.root(root), true)
         {
-            @Override boolean save(WriteIntent intent)
+            @Override boolean save(Write intent)
             {
                 boolean ok = super.save(intent);
                 if (!ok && revision != intent.base)

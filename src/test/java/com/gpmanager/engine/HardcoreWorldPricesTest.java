@@ -57,7 +57,7 @@ public class HardcoreWorldPricesTest
 
     static Prices valuation(Prices.Economy economy, Prices.MarketQuote quotes)
     {
-        return new Prices(new GpManagerConfig() {}, HardcoreWorldPricesTest::definition,
+        return new Prices(new Settings() {}, HardcoreWorldPricesTest::definition,
             quotes, id -> false, economy);
     }
 
@@ -174,7 +174,7 @@ public class HardcoreWorldPricesTest
     @Test
     public void explicitValuationGuardsOutrankTheHardcoreEstimate()
     {
-        GpManagerConfig override = new GpManagerConfig()
+        Settings override = new Settings()
         {
             @Override public String manualPriceOverrides()
             {
@@ -197,7 +197,7 @@ public class HardcoreWorldPricesTest
         assertEquals(0L, value(coins, ItemID.KONAR_KEY).value);
         assertEquals(Quote.DEFERRED_CLAIM, value(coins, ItemID.KONAR_KEY).source());
 
-        Prices blocked = new Prices(new GpManagerConfig() {}, HardcoreWorldPricesTest::definition,
+        Prices blocked = new Prices(new Settings() {}, HardcoreWorldPricesTest::definition,
             (id, active) -> MAIN_QUOTE, id -> true, Prices.Economy.HARDCORE);
         Flow mapped = value(blocked, TRINKET);
         assertEquals("an unsupported mapping never inherits the estimate", 0L, mapped.value);
@@ -275,7 +275,7 @@ public class HardcoreWorldPricesTest
         for (Prices.Economy economy : new Prices.Economy[] {Prices.Economy.HARDCORE, Prices.Economy.NORMAL})
         {
             Prices valuation = valuation(economy, 0L);
-            Engine engine = new Engine(valuation, new TransactionClassifier(), new GpManagerConfig() {});
+            Engine engine = new Engine(valuation, new TransactionClassifier(), new Settings() {});
             engine.ensureSession(1_000L);
             Flow whip = valuation.value(Map.of(WHIP, -1L), 1_000L).get(0);
             engine.death.onPvmDeath(Map.of(WHIP, 1L), valuation.hardcore());
@@ -299,7 +299,7 @@ public class HardcoreWorldPricesTest
     public void aHardcoreDeathUsesAKnownEstimateForTheDeletedItems()
     {
         Prices valuation = valuation(Prices.Economy.HARDCORE);
-        Engine engine = new Engine(valuation, new TransactionClassifier(), new GpManagerConfig() {});
+        Engine engine = new Engine(valuation, new TransactionClassifier(), new Settings() {});
         engine.ensureSession(1_000L);
         Flow whip = valuation.value(Map.of(WHIP, -1L), 1_000L).get(0);
         engine.death.onPvmDeath(Map.of(WHIP, 1L), true);
@@ -316,7 +316,7 @@ public class HardcoreWorldPricesTest
         valuation.learn(WHIP, 5_000_000L, 2);
         valuation.learn(TRINKET, 900L, 3);
         assertEquals(valuation.learned, ItemRuleParser.parsePriceOverrides(valuation.learned()));
-        ConfigItem item = GpManagerConfig.class.getMethod("hardcorePrices").getAnnotation(ConfigItem.class);
+        ConfigItem item = Settings.class.getMethod("hardcorePrices").getAnnotation(ConfigItem.class);
         assertEquals("the key the plugin writes", "hardcorePrices", item.keyName());
         assertTrue(item.hidden());
     }

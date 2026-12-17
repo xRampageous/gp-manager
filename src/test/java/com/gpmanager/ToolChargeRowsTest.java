@@ -37,7 +37,7 @@ public class ToolChargeRowsTest
     private static final int ENCHANT = ItemID.SLAYER_ENCHANTMENT;
     private static final int CHAOS = ItemID.CHAOSRUNE;
 
-    private static final GpManagerConfig CONFIG = new GpManagerConfig()
+    private static final Settings CONFIG = new Settings()
     {
         @Override
         public int stabilizationTicks()

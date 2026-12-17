@@ -16,13 +16,13 @@ public class SaveMessagesTest {
         var repository = new Repository(gson, FilepathTestSupport.root(temporary.newFolder().toPath()), false);
         var initial = new Save();
         initial.setRevision(1);
-        assertTrue(repository.save(new WriteIntent(null, repository.generation, 0, initial, null)));
+        assertTrue(repository.save(new Write(null, repository.generation, 0, initial, null)));
         var stale = new Save();
         stale.setRevision(1);
-        var nonAdvancing = repository.commit(new WriteIntent(null, repository.generation, 1, stale, null), false);
+        var nonAdvancing = repository.commit(new Write(null, repository.generation, 1, stale, null), false);
         assertFalse(nonAdvancing.isCommitted());
         plain(nonAdvancing.message);
-        var conflict = repository.commit(new WriteIntent(null, repository.generation, 0, stale, null), false);
+        var conflict = repository.commit(new Write(null, repository.generation, 0, stale, null), false);
         assertEquals(Repository.Outcome.Kind.CONFLICT, conflict.kind);
         plain(conflict.message);
         assertEquals(1, repository.load().revision);

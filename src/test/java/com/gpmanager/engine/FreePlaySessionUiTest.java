@@ -18,8 +18,8 @@ import static org.junit.Assert.*;
 public class FreePlaySessionUiTest {
     static final long MINUTE = 60_000L;
     LongSupplier clock;
-    @Before public void setUp() { clock = SafeMath.clock; }
-    @After public void tearDown() { SafeMath.clock = clock; }
+    @Before public void setUp() { clock = Safe.clock; }
+    @After public void tearDown() { Safe.clock = clock; }
 
     @Test public void sessionRowIsOnlyShownWithAnOpenWindow() throws Exception {
         onEdt(() -> {
@@ -44,7 +44,7 @@ public class FreePlaySessionUiTest {
             TargetFreshStartTest.coins(engine, 5L, 1_000L);
             engine.newLive(MINUTE);
             TargetFreshStartTest.coins(engine, MINUTE + 5L, 500L);
-            SafeMath.clock = () -> MINUTE + 62_000L;
+            Safe.clock = () -> MINUTE + 62_000L;
             Sidebar panel = RateRestartTest.panel(engine);
             show(panel);
             assertTrue("the row uses the session clock and Net: " + labels(free(panel)),
@@ -58,7 +58,7 @@ public class FreePlaySessionUiTest {
         onEdt(() -> {
             Engine engine = TargetFreshStartTest.engine();
             engine.newLive(MINUTE);
-            SafeMath.clock = () -> 2L * MINUTE;
+            Safe.clock = () -> 2L * MINUTE;
             Sidebar panel = RateRestartTest.panel(engine);
             show(panel);
             assertTrue(header(panel, "Current"));
@@ -69,7 +69,7 @@ public class FreePlaySessionUiTest {
             assertTrue("resuming in the same minute returns to Current", header(panel, "Current"));
             engine.startCustom("Vorkath", 2L * MINUTE); show(panel);
             assertTrue("the set-aside Free play reads Paused", header(panel, "Paused"));
-            SafeMath.clock = () -> 3L * MINUTE;
+            Safe.clock = () -> 3L * MINUTE;
             engine.finishCustom(3L * MINUTE); show(panel);
             assertTrue("stopping the Grind returns Free play to Current", header(panel, "Current"));
             assertNotNull("the row returns with the window", end(panel));
@@ -90,7 +90,7 @@ public class FreePlaySessionUiTest {
             assertEquals(MINUTE, copy.startedAt);
             assertNull("End folds the boundary", engine.session().sessionStartAt);
             assertEquals("the live run is whole", 1_500L, TargetFreshStartTest.live(engine, 2L * MINUTE).net);
-            assertEquals("All Time counts once", 1_500L, Grinds.allTime(engine, 2L * MINUTE).net);
+            assertEquals("All Time counts once", 1_500L, Runs.allTime(engine, 2L * MINUTE).net);
             assertTrue(engine.history().isEmpty());
             assertNull("the row is gone after End", end(panel));
             FixtureReads.LedgerView ledger = FixtureReads.ledger(engine, 2L * MINUTE,
@@ -181,7 +181,7 @@ public class FreePlaySessionUiTest {
             TargetFreshStartTest.coins(engine, 5L, 1_000L);
             engine.setTargets(5_000_000L, 2L * 3_600_000L, MINUTE);
             TargetFreshStartTest.coins(engine, MINUTE + 5L, 500L);
-            SafeMath.clock = () -> 2L * MINUTE;
+            Safe.clock = () -> 2L * MINUTE;
             Sidebar panel = RateRestartTest.panel(engine);
             new GrindsController(panel).endFreePlay();
             assertNull("End closes the window", engine.session().sessionStartAt);
@@ -230,7 +230,7 @@ public class FreePlaySessionUiTest {
             TargetFreshStartTest.coins(engine, 5L, 1_000L);
             assertTrue(engine.startGrind("Vorkath", null, 5_000_000L, 2L * 3_600_000L, MINUTE));
             TargetFreshStartTest.coins(engine, MINUTE + 5L, 500L);
-            SafeMath.clock = () -> 2L * MINUTE;
+            Safe.clock = () -> 2L * MINUTE;
             Sidebar panel = RateRestartTest.panel(engine);
             new GrindsController(panel).endGrind();
             assertFalse("hero End closes the custom", engine.customActive());

@@ -378,7 +378,7 @@ public class ChargeCheckToCheckContractTest
     private static Engine engine()
     {
         Engine engine = new Engine(
-            deltas -> Collections.<Flow>emptyList(), new TransactionClassifier(), new GpManagerConfig() { });
+            deltas -> Collections.<Flow>emptyList(), new TransactionClassifier(), new Settings() { });
         engine.ensureSession(500L);
         return engine;
     }

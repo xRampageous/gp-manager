@@ -154,7 +154,7 @@ public final class MeasuredChargeReadTrackerTest
         assertFalse(unknown.supported);
         assertTrue(unknown.counts.isEmpty());
 
-        MeasuredChargeReadTracker tracker = new MeasuredChargeReadTracker();
+        ChargeReads tracker = new ChargeReads();
         ChargeOutcomeTest.none(observe(tracker, blowpipe("Adamant", 100, 100)));
         ChargeOutcomeTest.none(observe(tracker, unknown));
         assertNull(tracker.baseline.get("single-target"));
@@ -164,7 +164,7 @@ public final class MeasuredChargeReadTrackerTest
     @Test
     public void tridentTrackerReturnsOnlyMeasuredNegativeIngredientCounts()
     {
-        MeasuredChargeReadTracker tracker = new MeasuredChargeReadTracker();
+        ChargeReads tracker = new ChargeReads();
         ChargeOutcomeTest.none(observe(tracker, trident("seas", "", 12)));
 
         Delta spend = observe(tracker, trident("seas", "", 9));
@@ -190,7 +190,7 @@ public final class MeasuredChargeReadTrackerTest
     @Test
     public void blowpipeTrackerMeasuresComponentsAndNeverUsesRatios()
     {
-        MeasuredChargeReadTracker tracker = new MeasuredChargeReadTracker();
+        ChargeReads tracker = new ChargeReads();
         ChargeOutcomeTest.none(observe(tracker, blowpipe("Adamant", 1_000, 1_000)));
         Delta spend = observe(tracker, blowpipe("Adamant", 987, 996));
         assertNotNull(spend);
@@ -213,7 +213,7 @@ public final class MeasuredChargeReadTrackerTest
     @Test
     public void dartsLoadedSinceTheLastCheckAreNeverReadAsUnused()
     {
-        MeasuredChargeReadTracker tracker = new MeasuredChargeReadTracker();
+        ChargeReads tracker = new ChargeReads();
         tracker.observe(blowpipe("Adamant", 100, 100), "pipe", 1_000L);
         // Fired 10, picked 5 back up and reloaded them: the pipe reads 95, not 90.
         tracker.noteLoad(Charges.Charge.BLOWPIPE, "pipe", 2_000L, ItemID.ADAMANT_DART, 5L);
@@ -233,7 +233,7 @@ public final class MeasuredChargeReadTrackerTest
     @Test
     public void aLoadIsCountedOnlyAgainstTheReadItFollows()
     {
-        MeasuredChargeReadTracker tracker = new MeasuredChargeReadTracker();
+        ChargeReads tracker = new ChargeReads();
         tracker.observe(blowpipe("Adamant", 100, 100), "pipe", 2_000L);
         // Clicked before that read (a "charged with" line reads the weapon before the load books).
         tracker.noteLoad(Charges.Charge.BLOWPIPE, "pipe", 1_000L, ItemID.ADAMANT_DART, 5L);
@@ -250,7 +250,7 @@ public final class MeasuredChargeReadTrackerTest
     @Test
     public void aLoadWithNoKnownWeaponForgetsOnlyThatKindsReads()
     {
-        MeasuredChargeReadTracker tracker = new MeasuredChargeReadTracker();
+        ChargeReads tracker = new ChargeReads();
         tracker.observe(blowpipe("Adamant", 100, 100), "pipe", 1_000L);
         tracker.observe(blowpipe("Adamant", 100, 100), "spare pipe", 1_000L);
         tracker.observe(Charges.parse("Your Trident of the seas has 10 charges."), "trident", 1_000L);
@@ -264,7 +264,7 @@ public final class MeasuredChargeReadTrackerTest
     @Test
     public void aLoadWithNoKnownWeaponGoesToTheOnlyOneOfItsKind()
     {
-        MeasuredChargeReadTracker tracker = new MeasuredChargeReadTracker();
+        ChargeReads tracker = new ChargeReads();
         tracker.observe(blowpipe("Adamant", 100, 100), "pipe", 1_000L);
         tracker.noteLoad(Charges.Charge.BLOWPIPE, null, 2_000L, ItemID.ADAMANT_DART, 5L);
         assertNotNull(tracker.baseline.get("pipe"));
@@ -275,7 +275,7 @@ public final class MeasuredChargeReadTrackerTest
     @Test
     public void resettingOneKindKeepsTheOthers()
     {
-        MeasuredChargeReadTracker tracker = new MeasuredChargeReadTracker();
+        ChargeReads tracker = new ChargeReads();
         tracker.observe(blowpipe("Adamant", 100, 100), "pipe", 1_000L);
         tracker.observe(Charges.parse("Your Trident of the seas has 10 charges."), "trident", 1_000L);
         tracker.resetVariant(Charges.Charge.BLOWPIPE);
@@ -286,7 +286,7 @@ public final class MeasuredChargeReadTrackerTest
     @Test
     public void moreThanWasLoadedIsAnUnseenLoadNotSpend()
     {
-        MeasuredChargeReadTracker tracker = new MeasuredChargeReadTracker();
+        ChargeReads tracker = new ChargeReads();
         tracker.observe(blowpipe("Adamant", 100, 100), "pipe", 1_000L);
         tracker.noteLoad(Charges.Charge.BLOWPIPE, "pipe", 2_000L, ItemID.ADAMANT_DART, 5L);
         Delta delta = tracker.observe(blowpipe("Adamant", 100, 120), "pipe", 3_000L);
@@ -297,7 +297,7 @@ public final class MeasuredChargeReadTrackerTest
     @Test
     public void blowpipeDartTypeSwitchKeepsIndependentScaleMeasurement()
     {
-        MeasuredChargeReadTracker tracker = new MeasuredChargeReadTracker();
+        ChargeReads tracker = new ChargeReads();
         ChargeOutcomeTest.none(observe(tracker, blowpipe("Adamant", 100, 100)));
         Delta switchDelta = observe(tracker, blowpipe("Rune", 90, 99));
         assertNotNull(switchDelta);
@@ -314,7 +314,7 @@ public final class MeasuredChargeReadTrackerTest
     @Test
     public void sameVariantWeaponTargetChangeSeedsInsteadOfComparingDifferentWeapons()
     {
-        MeasuredChargeReadTracker tracker = new MeasuredChargeReadTracker();
+        ChargeReads tracker = new ChargeReads();
         Charges seas = Charges.parse(
             "Your Trident of the seas has 5,000 charges.");
         ChargeOutcomeTest.none(tracker.observe(seas, "inventory:slot-3:item-11907", System.currentTimeMillis()));
@@ -347,7 +347,7 @@ public final class MeasuredChargeReadTrackerTest
     @Test
     public void explicitNoDartsClosesPriorKnownDartCount()
     {
-        MeasuredChargeReadTracker tracker = new MeasuredChargeReadTracker();
+        ChargeReads tracker = new ChargeReads();
         ChargeOutcomeTest.none(observe(tracker, blowpipe("Dragon", 500, 3)));
         Delta spend = observe(tracker, noDarts(497));
         assertNotNull(spend);
@@ -395,14 +395,14 @@ public final class MeasuredChargeReadTrackerTest
         assertNotNull(malformed);
         assertFalse(malformed.supported);
 
-        MeasuredChargeReadTracker tracker = new MeasuredChargeReadTracker();
+        ChargeReads tracker = new ChargeReads();
         ChargeOutcomeTest.none(observe(tracker, trident("seas", "", 10)));
         ChargeOutcomeTest.none(observe(tracker, malformed));
         assertNull(tracker.baseline.get("single-target"));
     }
 
     private static Delta observe(
-        MeasuredChargeReadTracker tracker,
+        ChargeReads tracker,
         Charges read)
     {
         return tracker.observe(read, "single-target", System.currentTimeMillis());

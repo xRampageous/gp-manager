@@ -21,11 +21,11 @@ import static org.junit.Assert.*;
 /** Offline plugin lifecycle: only fresh XP after enabling can confirm an ongoing Make-X run. */
 public class PluginProductionResumeTest
 {
-    LongSupplier clock = SafeMath.clock;
+    LongSupplier clock = Safe.clock;
     static final long T0 = 1_700_000_000_000L;
     static final int LOG = 1515, BOW = 66;
 
-    @After public void restoreClock() { SafeMath.clock = clock; }
+    @After public void restoreClock() { Safe.clock = clock; }
 
     @Test public void firstFletchingActionAfterQuickToggleCountsWithoutAnotherClick()
     {
@@ -148,11 +148,11 @@ public class PluginProductionResumeTest
             JsonCodec.bind(new Gson());
             for (Skill skill : Skill.values()) xp.put(skill, 1_000);
             plugin.gson = new Gson();
-            plugin.config = new GpManagerConfig()
+            plugin.config = new Settings()
             {
                 @Override public int stabilizationTicks() { return 0; }
             };
-            plugin.valuation = new Prices(new GpManagerConfig() {}, id -> null, (id, active) -> 0, id -> false, Prices.Economy.UNKNOWN);
+            plugin.valuation = new Prices(new Settings() {}, id -> null, (id, active) -> 0, id -> false, Prices.Economy.UNKNOWN);
             plugin.engine = new Engine(deltas ->
             {
                 List<Flow> flows = new ArrayList<>();
@@ -203,7 +203,7 @@ public class PluginProductionResumeTest
             };
         }
 
-        void at(long now) { SafeMath.clock = () -> now; }
+        void at(long now) { Safe.clock = () -> now; }
         void enable(long now)
         {
             at(now);

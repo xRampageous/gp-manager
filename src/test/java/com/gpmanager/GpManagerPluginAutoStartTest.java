@@ -26,7 +26,7 @@ public class GpManagerPluginAutoStartTest
     @Test
     public void firstGatherAfterAutomaticStartIsCounted() throws Exception
     {
-        GpManagerConfig config = new GpManagerConfig()
+        Settings config = new Settings()
         {
             @Override public int stabilizationTicks() { return 1; }
         };
@@ -67,7 +67,7 @@ public class GpManagerPluginAutoStartTest
     @Test
     public void loginStartsTrackingWhenTheOptionIsOnAndOnlyOnTheFirstLogin() throws Exception
     {
-        GpManagerConfig on = new GpManagerConfig()
+        Settings on = new Settings()
         {
             @Override public int stabilizationTicks() { return 1; }
         };
@@ -79,7 +79,7 @@ public class GpManagerPluginAutoStartTest
         assertFalse("the login offer is spent", (Boolean) get(plugin, "autoStart"));
 
         // Option off: login stays passive (gameplay still starts tracking).
-        GpManagerConfig off = new GpManagerConfig()
+        Settings off = new Settings()
         {
             @Override public int stabilizationTicks() { return 1; }
             @Override public boolean autoStartOnLogin() { return false; }
@@ -102,7 +102,7 @@ public class GpManagerPluginAutoStartTest
     @Test
     public void loginOptionResumesIdleButNeverManual() throws Exception
     {
-        GpManagerConfig on = new GpManagerConfig()
+        Settings on = new Settings()
         {
             @Override public int stabilizationTicks() { return 1; }
         };
@@ -123,7 +123,7 @@ public class GpManagerPluginAutoStartTest
         assertTrue("a Manual pause always holds", manualEngine.session().paused);
     }
 
-    private static GpManagerPlugin loginPlugin(GpManagerConfig config) throws Exception
+    private static GpManagerPlugin loginPlugin(Settings config) throws Exception
     {
         Engine engine = new Engine(deltas -> value(deltas), new TransactionClassifier(), config);
         ItemContainer emptyInventory = proxy(ItemContainer.class, method ->

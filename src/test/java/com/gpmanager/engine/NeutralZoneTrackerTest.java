@@ -189,7 +189,7 @@ public class NeutralZoneTrackerTest
         return engine.processIfDirty(snapshot, firstTick + 1_200L, null);
     }
 
-    private static final class GpManagerConfigStub implements GpManagerConfig
+    private static final class GpManagerConfigStub implements Settings
     {
         @Override
         public int stabilizationTicks()

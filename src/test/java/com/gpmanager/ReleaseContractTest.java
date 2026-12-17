@@ -25,7 +25,7 @@ public class ReleaseContractTest
     public void savedGrindAndRunJsonNamesAreUnchanged()
     {
         Save state = new Save();
-        Save.SavedGrind grind = new Save.SavedGrind("grind", "Vorkath", 1L, 2L, true);
+        Save.Plan grind = new Save.Plan("grind", "Vorkath", 1L, 2L, true);
         grind.setArchived(true);
         state.setSavedGrinds(List.of(grind));
         Session run = new Session("Vorkath", 10L, Mode.AUTO);
@@ -37,7 +37,7 @@ public class ReleaseContractTest
         Map<?, ?> json = new Gson().fromJson(new Gson().toJson(state), Map.class);
         Map<?, ?> saved = (Map<?, ?>) ((List<?>) json.get("savedGrinds")).get(0);
         for (String key : new String[]{"grindId", "name", "netTargetGp", "activeTimeTargetMillis", "favorite", "archived"})
-            assertTrue("SavedGrind keeps its JSON name " + key, saved.containsKey(key));
+            assertTrue("Plan keeps its JSON name " + key, saved.containsKey(key));
         Map<?, ?> history = (Map<?, ?>) ((List<?>) json.get("history")).get(0);
         for (String key : new String[]{"grindId", "grind", "startedAtEpochMillis", "endedAtEpochMillis", "sessionStartAt"})
             assertTrue("Session keeps its JSON name " + key, history.containsKey(key));

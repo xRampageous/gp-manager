@@ -8,8 +8,8 @@ import static com.gpmanager.LiveCategoryLayoutTest.*;
 /** Owner live feedback: compact optional PvP view, below-card badges and exact death drills. */
 public class LiveDeathFeedbackTest {
     java.util.function.LongSupplier clock;
-    @Before public void before() { clock=SafeMath.clock;SafeMath.clock=()->NOW; }
-    @After public void after() { SafeMath.clock=clock; }
+    @Before public void before() { clock=Safe.clock;Safe.clock=()->NOW; }
+    @After public void after() { Safe.clock=clock; }
 
     @Test public void automaticViewFollowsActualDangerWithoutChangingRecordedStats() throws Exception {
         SwingTestSupport.onEdt(()->{
@@ -36,18 +36,18 @@ public class LiveDeathFeedbackTest {
 
     @Test public void alwaysViewShowsSafeHistoryButNeverSafeRisk() throws Exception {
         SwingTestSupport.onEdt(()->{
-            var method=GpManagerConfig.class.getMethod("pvpView");
-            assertEquals("Auto",method.invoke(new GpManagerConfig(){}).toString());
+            var method=Settings.class.getMethod("pvpView");
+            assertEquals("Auto",method.invoke(new Settings(){}).toString());
             assertEquals(List.of("Auto","Always"),Arrays.stream(method.getReturnType().getEnumConstants())
                     .map(Object::toString).collect(java.util.stream.Collectors.toList()));
-            var config=(GpManagerConfig)java.lang.reflect.Proxy.newProxyInstance(GpManagerConfig.class.getClassLoader(),
-                    new Class<?>[]{GpManagerConfig.class},(p,m,a)->m.getName().equals("pvpView")
-                        ? method.getReturnType().getEnumConstants()[1] : m.invoke(new GpManagerConfig(){},a));
+            var config=(Settings)java.lang.reflect.Proxy.newProxyInstance(Settings.class.getClassLoader(),
+                    new Class<?>[]{Settings.class},(p,m,a)->m.getName().equals("pvpView")
+                        ? method.getReturnType().getEnumConstants()[1] : m.invoke(new Settings(){},a));
             var panel=new Sidebar(DeathViewTest.populated(),config,null,null,null);
-            panel.bindPvp(()->new PvpState(false,false,false,1_000_000));SidebarPanelProbe.refresh(panel);
+            panel.bindPvp(()->new Risk(false,false,false,1_000_000));SidebarPanelProbe.refresh(panel);
             assertTrue(labels(panel.live,panel.snapshot).contains("DEATHS"));
             assertFalse(panel.live.risk.isVisible());
-            open(panel,"DEATHS");assertEquals(Semantics.Table.DEATH,panel.category.table);
+            open(panel,"DEATHS");assertEquals(Meaning.Table.DEATH,panel.category.table);
             assertFalse(focused(panel).data.cost.groups.isEmpty());
             return null;
         });
@@ -111,14 +111,14 @@ public class LiveDeathFeedbackTest {
     }
 
     static void previews(java.io.File out) throws java.io.IOException {
-        var previous=SafeMath.clock;SafeMath.clock=()->NOW;
+        var previous=Safe.clock;Safe.clock=()->NOW;
         try {
             for(int width:new int[]{213,225,300})for(String mode:List.of("auto-safe","auto-danger","always-safe")){
-                var config=new GpManagerConfig(){@Override public PvpView pvpView(){
+                var config=new Settings(){@Override public PvpView pvpView(){
                     return mode.equals("always-safe")?PvpView.Always:PvpView.Auto;}
                     @Override public boolean discordInviteSeen(){return true;}};
                 var panel=new Sidebar(DeathViewTest.populated(),config,null,null,null);
-                panel.bindPvp(()->new PvpState(mode.equals("auto-danger"),false,false,75000));
+                panel.bindPvp(()->new Risk(mode.equals("auto-danger"),false,false,75000));
                 var frame=new javax.swing.JFrame("Offline live feedback preview");
                 frame.setUndecorated(true);frame.setFocusableWindowState(false);frame.setLocation(-10_000,-10_000);
                 try {
@@ -132,7 +132,7 @@ public class LiveDeathFeedbackTest {
                     javax.imageio.ImageIO.write(image,"png",new java.io.File(out,"live-feedback-"+mode+"-"+width+".png"));
                 } finally {frame.dispose();}
             }
-        } finally {SafeMath.clock=previous;}
+        } finally {Safe.clock=previous;}
     }
 
     static List<String> labels(LivePage page,Live s){return page.strips(s).stream().flatMap(Collection::stream)

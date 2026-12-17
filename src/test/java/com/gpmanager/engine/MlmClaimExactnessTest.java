@@ -43,7 +43,7 @@ public class MlmClaimExactnessTest
                 deltas.forEach((id, quantity) -> flows.add(
                     new Flow(id, NAMES.get(id), quantity, PRICES.get(id), quantity * PRICES.get(id))));
                 return flows;
-            }, new TransactionClassifier(), new GpManagerConfig()
+            }, new TransactionClassifier(), new Settings()
             {
             });
             engine.ensureSession(1_000_000_000L);
@@ -248,7 +248,7 @@ public class MlmClaimExactnessTest
     @Test
     public void aClaimWithoutALiveSessionBooksNothing()
     {
-        Engine engine = new Engine(deltas -> new ArrayList<>(), new TransactionClassifier(), new GpManagerConfig()
+        Engine engine = new Engine(deltas -> new ArrayList<>(), new TransactionClassifier(), new Settings()
         {
         });
         assertNull(engine.mlmClaimed(Map.of(COAL, 22L), 1_000_000_000L));

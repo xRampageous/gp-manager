@@ -74,7 +74,7 @@ public class RemovedEntryVisibilityTest {
         assertEquals(100, snapshot.net);
         assertTrue(snapshot.recent.stream().noneMatch(entry -> entry.receiptId.equals(second.id())));
         assertTrue(snapshot.recent.stream().anyMatch(entry -> entry.receiptId.equals(first.id())));
-        assertTrue(Semantics.capture(List.of(transfer), List.of(), java.util.Set.of(engine.session().id()), null)
+        assertTrue(Meaning.capture(List.of(transfer), List.of(), java.util.Set.of(engine.session().id()), null)
                 .groups.stream().anyMatch(group -> group.neutral));
     }
 }

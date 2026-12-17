@@ -49,13 +49,13 @@ public class RewardPackOpeningTest {
         });
     }
     private Prices values() {
-        return new Prices(new GpManagerConfig(){}, this::definition,
+        return new Prices(new Settings(){}, this::definition,
                 (id,active) -> id == reward ? 50 : id == 561 ? 100 : 0,
                 id -> Prices.hasUnsupportedMapping(ItemMapping.map(id)), Prices.Economy.NORMAL);
     }
     private Engine engine() {
         JsonCodec.bind(new com.google.gson.Gson());
-        var engine = new Engine(values(),new TransactionClassifier(),new GpManagerConfig(){
+        var engine = new Engine(values(),new TransactionClassifier(),new Settings(){
             @Override public int stabilizationTicks(){return 0;}
         });
         engine.startCustom("Reward pack",now);
@@ -98,7 +98,7 @@ public class RewardPackOpeningTest {
         engine.markContext(Context.MARKET,4,"sell 1 "+name);
         var sale=settle(engine,Map.of(currency,1L));
         assertEquals(Kind.TRADE,sale.type());
-        assertEquals("Traded",Semantics.verbOf(sale));
+        assertEquals("Traded",Meaning.verbOf(sale));
         assertEquals("the pack leaves at its own HA; the currency receipt never books",-ha,engine.metrics(now+1000).net);
     }
 }

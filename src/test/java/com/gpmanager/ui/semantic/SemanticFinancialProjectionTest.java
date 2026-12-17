@@ -32,9 +32,9 @@ public class SemanticFinancialProjectionTest
         Transaction first = exactCast(T0 + 1_000L, "Ice Barrage", 1, 1, 1);
         Transaction second = exactCast(T0 + 2_000L, "Ice Barrage", 1, 1, 1);
 
-        Semantics.Result result = capture(first, second);
+        Meaning.Result result = capture(first, second);
         assertEquals("repeated compatible casts are one living group", 1, result.groups.size());
-        Semantics.Group group = result.groups.get(0);
+        Meaning.Group group = result.groups.get(0);
         assertEquals("Ice Barrage", group.name);
         assertEquals(-360L, group.value);
         assertEquals(2, group.count);
@@ -46,7 +46,7 @@ public class SemanticFinancialProjectionTest
         assertEquals(-360L, FixtureReads.summarize(result.groups).cost);
 
         Transaction third = exactCast(T0 + 3_000L, "Blood Barrage", 1, 1, 1);
-        Semantics.Result bubbled = capture(first, second, third);
+        Meaning.Result bubbled = capture(first, second, third);
         assertEquals("a newer compatible-free receipt bubbles to the top", 2, bubbled.groups.size());
         assertEquals("Blood Barrage", bubbled.groups.get(0).name);
         assertEquals("Ice Barrage", bubbled.groups.get(1).name);
@@ -55,7 +55,7 @@ public class SemanticFinancialProjectionTest
     @Test
     public void differentExactNamesNeverMergeDespiteSharedResources()
     {
-        Semantics.Result result = capture(
+        Meaning.Result result = capture(
             exactCast(T0 + 1_000L, "Ice Barrage", 1, 1, 1),
             exactCast(T0 + 2_000L, "Blood Barrage", 1, 1, 1));
 
@@ -69,18 +69,18 @@ public class SemanticFinancialProjectionTest
     @Test
     public void genericCastsShareOneGroupOnlyUnderTheSameNormalisedComposition()
     {
-        Semantics.Result scaled = capture(
+        Meaning.Result scaled = capture(
             genericCast(T0 + 1_000L, 2, 4, 6),
             genericCast(T0 + 2_000L, 4, 8, 12));
 
         assertEquals("2/4/6 and 4/8/12 share the same scale-normalised composition",
             1, scaled.groups.size());
-        Semantics.Group group = scaled.groups.get(0);
+        Meaning.Group group = scaled.groups.get(0);
         assertEquals("Cast", group.name);
         assertEquals(2, group.count);
         assertEquals(-1_740L, group.value);
 
-        Semantics.Result different = capture(
+        Meaning.Result different = capture(
             genericCast(T0 + 1_000L, 1, 1, 1),
             bloodGenericCast(T0 + 2_000L));
         assertEquals("a different resource composition stays separate", 2, different.groups.size());
@@ -89,13 +89,13 @@ public class SemanticFinancialProjectionTest
     @Test
     public void genericCastsNeverReceiveAnInferredSpellName()
     {
-        Semantics.Result result = capture(
+        Meaning.Result result = capture(
             exactCast(T0 + 1_000L, "Ice Barrage", 1, 1, 1),
             genericCast(T0 + 2_000L, 1, 1, 1));
 
-        Semantics.Group generic = result.groups.stream()
+        Meaning.Group generic = result.groups.stream()
             .filter(group -> "Cast".equals(group.name)).findFirst().orElseThrow(AssertionError::new);
-        Semantics.Group exact = result.groups.stream()
+        Meaning.Group exact = result.groups.stream()
             .filter(group -> "Ice Barrage".equals(group.name)).findFirst().orElseThrow(AssertionError::new);
 
         assertFalse("the generic group must not carry the proven spell name",
@@ -121,13 +121,13 @@ public class SemanticFinancialProjectionTest
             Confidence.CONFIRMED, "High alchemy", null);
         alchemy.setAction(Verb.CAST);
 
-        Semantics.Result result = capture(alchemy);
+        Meaning.Result result = capture(alchemy);
         assertEquals("a mixed action never collapses into one cost composite", 2, result.groups.size());
-        Semantics.Group cost = result.groups.stream()
-            .filter(group -> group.table == Semantics.Table.COSTS_SUPPLIES)
+        Meaning.Group cost = result.groups.stream()
+            .filter(group -> group.table == Meaning.Table.COSTS_SUPPLIES)
             .findFirst().orElseThrow(AssertionError::new);
-        Semantics.Group gain = result.groups.stream()
-            .filter(group -> group.table == Semantics.Table.GAINS)
+        Meaning.Group gain = result.groups.stream()
+            .filter(group -> group.table == Meaning.Table.GAINS)
             .findFirst().orElseThrow(AssertionError::new);
         assertEquals("Nature rune", cost.name);
         assertEquals(-100L, cost.value);
@@ -136,7 +136,7 @@ public class SemanticFinancialProjectionTest
         assertEquals("the additive parts reconcile to the canonical Net",
             alchemy.net(), cost.value + gain.value);
         assertFalse("no action composite was invented",
-            result.groups.stream().anyMatch(Semantics.Group::actionGroup));
+            result.groups.stream().anyMatch(Meaning.Group::actionGroup));
     }
 
     @Test
@@ -146,19 +146,19 @@ public class SemanticFinancialProjectionTest
             new Flow(DEATH, "Death rune", -1L, 100, -100L, Quote.GRAND_EXCHANGE),
             new Flow(CHAOS, "Chaos rune", -1L, 50, -50L, Quote.GRAND_EXCHANGE));
 
-        Semantics.Result result =
+        Meaning.Result result =
             capture(estimate, exactCast(T0 + 2_000L, "Ice Barrage", 1, 1, 1));
-        Semantics.Group charge = named(result.groups, "Trident of the Seas");
+        Meaning.Group charge = named(result.groups, "Trident of the Seas");
         assertNotNull(charge);
         assertTrue("an estimated charge cast is charge use", charge.charge);
-        assertEquals(Semantics.Table.COSTS_SUPPLIES, charge.table);
+        assertEquals(Meaning.Table.COSTS_SUPPLIES, charge.table);
         assertEquals("Cast", charge.label);
 
-        Semantics.Group spell = named(result.groups, "Ice Barrage");
+        Meaning.Group spell = named(result.groups, "Ice Barrage");
         assertNotNull(spell);
         assertFalse("an ordinary spell is a supply, never a charge", spell.charge);
 
-        Semantics.Group measured = named(capture(measuredCharge(
+        Meaning.Group measured = named(capture(measuredCharge(
             T0 + 3_000L, Verb.CAST, "Trident of the swamp",
             new Flow(DEATH, "Death rune", -1L, 100, -100L, Quote.GRAND_EXCHANGE))).groups,
             "Death rune");
@@ -172,7 +172,7 @@ public class SemanticFinancialProjectionTest
         Transaction estimate = estimatedCharge(T0 + 1_000L, "Scythe of vitur",
             new Flow(BLOOD, "Blood rune", -2L, 100, -200L, Quote.GRAND_EXCHANGE));
 
-        Semantics.Group charge = named(capture(estimate).groups, "Scythe of vitur");
+        Meaning.Group charge = named(capture(estimate).groups, "Scythe of vitur");
         assertNotNull(charge);
         assertTrue("a scythe estimate is charge use", charge.charge);
         assertEquals("a charge row wears what it spent (owner live 2026-10-13)",
@@ -188,7 +188,7 @@ public class SemanticFinancialProjectionTest
             new Flow(ItemID.LAWRUNE, "Law rune", -1L, 100, -10L, Quote.GRAND_EXCHANGE),
             new Flow(WATER, "Water rune", -10L, 4, -4L, Quote.GRAND_EXCHANGE));
 
-        Semantics.Group charge = named(capture(estimate).groups, "Sailors' amulet");
+        Meaning.Group charge = named(capture(estimate).groups, "Sailors' amulet");
         assertNotNull(charge);
         assertTrue("an amulet teleport is charge use", charge.charge);
         assertEquals("a multi-component charge wears the weapon (owner live 2026-10-14)",
@@ -205,12 +205,12 @@ public class SemanticFinancialProjectionTest
             Confidence.CONFIRMED, "Recovered Junior Jim", null);
         fee.setAction(Verb.FEE);
 
-        Semantics.Group row = named(capture(fee).groups, "Recovered Junior Jim");
+        Meaning.Group row = named(capture(fee).groups, "Recovered Junior Jim");
         assertNotNull(row);
         assertEquals("the coins flow supplies the icon", 995, row.item);
         assertEquals("no quantity is stated", -1L, row.quantity);
         assertEquals(-4_500L, row.value);
-        assertEquals(Semantics.Table.COSTS_SUPPLIES, row.table);
+        assertEquals(Meaning.Table.COSTS_SUPPLIES, row.table);
         assertFalse("never a charge row", row.charge);
     }
 
@@ -220,11 +220,11 @@ public class SemanticFinancialProjectionTest
         Transaction estimate = estimatedCharge(T0 + 1_000L, "Eye of Ayak",
             new Flow(ItemID.DEMON_TEAR, "Demon tear", -1L, 249, -249L, Quote.GRAND_EXCHANGE));
 
-        Semantics.Group tear = named(capture(estimate).groups, "Demon tear");
+        Meaning.Group tear = named(capture(estimate).groups, "Demon tear");
         assertNotNull(tear);
         assertEquals("Eye of Ayak", tear.uses);
         assertTrue("the eye's cast estimate rides the Charges chip", tear.charge);
-        for (Semantics.Group group : capture(estimate).groups)
+        for (Meaning.Group group : capture(estimate).groups)
         {
             assertFalse("the staff is never a row of its own",
                 "Eye of Ayak".equals(group.name));
@@ -241,7 +241,7 @@ public class SemanticFinancialProjectionTest
             new Flow(ItemID.BLOOD_SHARD, "Blood shard", -1L, 12, -12L, Quote.GRAND_EXCHANGE));
         for (Transaction receipt : new Transaction[] {estimate, measured})
         {
-            Semantics.Group fury = named(capture(receipt).groups, "Blood fury");
+            Meaning.Group fury = named(capture(receipt).groups, "Blood fury");
             assertNotNull(fury);
             assertTrue("it rides the Charges chip", fury.charge);
             assertNull("never a Blood shard row", named(capture(receipt).groups, "Blood shard"));
@@ -255,16 +255,16 @@ public class SemanticFinancialProjectionTest
         Transaction second = pouch(T0 + 2_000L, 1L, 0L);
         Transaction opened = pouch(T0 + 3_000L, -1L, 300L);
 
-        Semantics.Result result = capture(first, second, opened);
+        Meaning.Result result = capture(first, second, opened);
         assertEquals("the open composes; the pickups stay one neutral claim row",
             2, result.groups.size());
-        Semantics.Group open = result.groups.get(0);
+        Meaning.Group open = result.groups.get(0);
         assertEquals("Coin pouch", open.name);
         assertEquals("the count is the claim spend", 1L, open.quantity);
         assertEquals(-1, open.claim);
         assertEquals("the net is the action's gain", 300L, open.value);
         assertFalse("the net prints; only a bare claim leg is neutral", open.neutral);
-        Semantics.Group pickups = result.groups.get(1);
+        Meaning.Group pickups = result.groups.get(1);
         assertEquals("pickups merge into a counted row", 2L, pickups.quantity);
         assertEquals("a claim pickup reads as +1", 1, pickups.claim);
         assertTrue(pickups.neutral);
@@ -280,10 +280,10 @@ public class SemanticFinancialProjectionTest
                 new Flow(ItemID.DIAMOND, "Diamond", 1L, 2_000, 2_000L, Quote.GRAND_EXCHANGE)),
             Confidence.CONFIRMED, "Exact fixture", null);
 
-        Semantics.Result result = capture(open);
+        Meaning.Result result = capture(open);
         assertEquals("the claim spend and its loot are one action row", 1,
             result.groups.size());
-        Semantics.Group row = result.groups.get(0);
+        Meaning.Group row = result.groups.get(0);
         assertEquals("Crystal key", row.name);
         assertEquals(-1, row.claim);
         assertEquals(1L, row.quantity);
@@ -298,13 +298,13 @@ public class SemanticFinancialProjectionTest
             new Flow(11230, "Dragon dart", -2L, 100, -200L, Quote.GRAND_EXCHANGE),
             new Flow(12934, "Zulrah's scales", -1L, 110, -110L, Quote.GRAND_EXCHANGE));
 
-        Semantics.Result result = capture(blowpipe);
+        Meaning.Result result = capture(blowpipe);
         assertEquals(2, result.groups.size());
         assertFalse("the equipment is never a financial row",
             result.groups.stream().anyMatch(group -> "Toxic blowpipe".equals(group.name)));
 
-        Semantics.Group scales = named(result.groups, "Zulrah's scales");
-        Semantics.Group darts = named(result.groups, "Dragon dart");
+        Meaning.Group scales = named(result.groups, "Zulrah's scales");
+        Meaning.Group darts = named(result.groups, "Dragon dart");
         assertNotNull(scales);
         assertNotNull(darts);
         assertEquals("Toxic blowpipe", scales.uses);
@@ -319,7 +319,7 @@ public class SemanticFinancialProjectionTest
         assertEquals("no component carries the whole parent Net",
             blowpipe.net(), scales.value + darts.value);
         assertEquals("the resources are supply costs",
-            Semantics.Table.COSTS_SUPPLIES, scales.table);
+            Meaning.Table.COSTS_SUPPLIES, scales.table);
     }
 
     @Test
@@ -330,10 +330,10 @@ public class SemanticFinancialProjectionTest
             new Flow(CHAOS, "Chaos rune", -1L, 50, -50L, Quote.GRAND_EXCHANGE),
             new Flow(566, "Soul rune", -1L, 100, -100L, Quote.GRAND_EXCHANGE));
 
-        Semantics.Result result = capture(trident);
+        Meaning.Result result = capture(trident);
         assertEquals(3, result.groups.size());
         long total = 0L;
-        for (Semantics.Group group : result.groups)
+        for (Meaning.Group group : result.groups)
         {
             assertFalse("Trident of the swamp".equals(group.name));
             assertEquals("Trident of the swamp", group.uses);
@@ -354,9 +354,9 @@ public class SemanticFinancialProjectionTest
         Transaction second = measuredCharge(T0 + 2_000L, Verb.FIRE, "Toxic blowpipe",
             new Flow(12934, "Zulrah's scales", -1L, 110, -110L, Quote.GRAND_EXCHANGE));
 
-        Semantics.Result result = capture(first, second);
+        Meaning.Result result = capture(first, second);
         assertEquals("repeated matching resource use is one living row", 1, result.groups.size());
-        Semantics.Group group = result.groups.get(0);
+        Meaning.Group group = result.groups.get(0);
         assertEquals("Zulrah's scales", group.name);
         assertEquals(-220L, group.value);
         assertEquals(2, group.count);
@@ -373,11 +373,11 @@ public class SemanticFinancialProjectionTest
             Confidence.CONFIRMED, "Exact food fixture", null);
         unpriced.setAction(Verb.EAT);
 
-        Semantics.Result result = capture(unpriced);
+        Meaning.Result result = capture(unpriced);
         assertEquals(1, result.groups.size());
-        Semantics.Group group = result.groups.get(0);
-        assertEquals(Semantics.Table.COSTS_SUPPLIES, group.table);
-        assertEquals(Semantics.Coverage.INCOMPLETE, group.coverage);
+        Meaning.Group group = result.groups.get(0);
+        assertEquals(Meaning.Table.COSTS_SUPPLIES, group.table);
+        assertEquals(Meaning.Coverage.INCOMPLETE, group.coverage);
         assertFalse("an unpriced financial row is not a review decision",
             group.review);
         assertEquals(0L, group.value);
@@ -393,8 +393,8 @@ public class SemanticFinancialProjectionTest
             Confidence.UNCERTAIN, "Awaiting a decision", null);
         Transaction normal = consumed(T0 + 2_000L, "Shark", 385, -1L, 950, -950L);
 
-        Semantics.Result result = capture(review, normal);
-        Semantics.Group reviewGroup = result.groups.stream()
+        Meaning.Result result = capture(review, normal);
+        Meaning.Group reviewGroup = result.groups.stream()
             .filter(group -> group.review).findFirst().orElseThrow(AssertionError::new);
         assertEquals("Unknown rune", reviewGroup.name);
         assertEquals("the review row is not counted as a financial entry", 1, FixtureReads.summarize(result.groups).entries);
@@ -410,7 +410,7 @@ public class SemanticFinancialProjectionTest
         Transaction general = activity(consumed(T0 + 1_000L, "Teleport to house", 8013, -1L, 553, -553L), "General");
         Transaction farming = activity(consumed(T0 + 2_000L, "Teleport to house", 8013, -1L, 555, -555L), "Farming");
 
-        Semantics.Result result = capture(general, farming);
+        Meaning.Result result = capture(general, farming);
         assertEquals(1, result.groups.size());
         assertEquals(2L, result.groups.get(0).quantity);
         assertEquals(-1_108L, result.groups.get(0).value);
@@ -423,9 +423,9 @@ public class SemanticFinancialProjectionTest
             Quote.GRAND_EXCHANGE));
         Transaction alone = planting(T0 + 2_000L);
 
-        Semantics.Result result = capture(withPayment, alone);
+        Meaning.Result result = capture(withPayment, alone);
         assertEquals(2, result.groups.size());
-        Semantics.Group sapling = named(result.groups, "Camphor sapling");
+        Meaning.Group sapling = named(result.groups, "Camphor sapling");
         assertEquals(2L, sapling.quantity);
         assertFalse(sapling.actionGroup());
         assertEquals(10L, named(result.groups, "White berries").quantity);
@@ -451,16 +451,16 @@ public class SemanticFinancialProjectionTest
         return transaction;
     }
 
-    private static Semantics.Result capture(Transaction... transactions)
+    private static Meaning.Result capture(Transaction... transactions)
     {
         return SemanticProbe.capture(Arrays.asList(transactions), Collections.emptyList(),
             "", null);
     }
 
-    private static Semantics.Group named(List<Semantics.Group> groups,
+    private static Meaning.Group named(List<Meaning.Group> groups,
         String name)
     {
-        for (Semantics.Group group : groups)
+        for (Meaning.Group group : groups)
         {
             if (name.equals(group.name))
             {

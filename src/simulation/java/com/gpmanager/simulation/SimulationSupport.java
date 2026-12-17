@@ -86,7 +86,7 @@ final class SimulationSupport
             return flows;
         };
 
-        GpManagerConfig config = new GpManagerConfig()
+        Settings config = new Settings()
         {
             @Override
             public boolean keepTransferAuditRows()

@@ -63,8 +63,8 @@ public class EpochUndoProjectionTest {
         } else {
             assertEquals(UNIT, scale);
             assertEquals(beforeNet, engine.metrics(NOW + 200).net);
-            assertEquals(Correction.AUTO, engine.session().lookup(cost.id()).correction());
-            assertEquals(Correction.AUTO, engine.session().lookup(gain.id()).correction());
+            assertEquals(Correction.AUTO, engine.session().lookup(cost.id()).fix());
+            assertEquals(Correction.AUTO, engine.session().lookup(gain.id()).fix());
             assertFalse(engine.session().latestCorrection().undone);
             assertEquals(beforeBasis, gson.toJson(engine.basis.stock));
             assertEquals(beforeRows, gson.toJson(engine.session().transactions()));
@@ -111,7 +111,7 @@ public class EpochUndoProjectionTest {
                     engine.basis.known(ITEM).availableQty);
             assertEquals(100, engine.basis.known(ITEM).availableBasisGp);
             assertTrue(engine.undoEdit());
-            assertEquals(Correction.AUTO, review.correction());
+            assertEquals(Correction.AUTO, review.fix());
             assertEquals(100, engine.metrics(NOW + 20).net);
             assertEquals(1, engine.basis.known(ITEM).availableQty);
             assertEquals(100, engine.basis.known(ITEM).availableBasisGp);
@@ -175,10 +175,10 @@ public class EpochUndoProjectionTest {
         engine.session().addTransaction(second, 2000, false);
         assertTrue(engine.session().splitItem(first.id(), ITEM, 1, "First split"));
         assertTrue(engine.session().splitItem(second.id(), 882, 1, "Second split"));
-        var changes = new ArrayList<CorrectionRecord.Change>();
+        var changes = new ArrayList<Record.Change>();
         for (var record : engine.session().correctionHistory) changes.addAll(record.changes());
         engine.session().correctionHistory.clear();
-        engine.session().correctionHistory.add(new CorrectionRecord("Grouped saved split", changes));
+        engine.session().correctionHistory.add(new Record("Grouped saved split", changes));
         return engine;
     }
 

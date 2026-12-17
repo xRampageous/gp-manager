@@ -15,7 +15,7 @@ public class BeaSuppliesClaimTest
     private static final int COINS = 995;
     private static final int HEADLESS_ARROW = 53;
     private static final long START = 1_000_000L;
-    private static final GpManagerConfig CONFIG = new GpManagerConfig()
+    private static final Settings CONFIG = new Settings()
     {
         @Override
         public int stabilizationTicks()

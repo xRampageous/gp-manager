@@ -59,13 +59,13 @@ public class ZoryaUnchargeTest
 
     @Before public void fixedClock()
     {
-        previousClock = SafeMath.clock;
-        SafeMath.clock = () -> T0 + 1_000L;
+        previousClock = Safe.clock;
+        Safe.clock = () -> T0 + 1_000L;
     }
 
     @After public void restoreClock()
     {
-        SafeMath.clock = previousClock;
+        Safe.clock = previousClock;
     }
 
     /**

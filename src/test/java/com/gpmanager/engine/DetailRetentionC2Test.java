@@ -1,6 +1,6 @@
 package com.gpmanager;
 
-import com.gpmanager.GpManagerConfig.Keep;
+import com.gpmanager.Settings.Keep;
 import com.google.gson.Gson;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -41,7 +41,7 @@ public class DetailRetentionC2Test
             var flows = new java.util.ArrayList<Flow>();
             changes.forEach((id, quantity) -> flows.add(new Flow(id, "Item " + id, quantity, 100, quantity * 100)));
             return flows;
-        }, new TransactionClassifier(), new GpManagerConfig()
+        }, new TransactionClassifier(), new Settings()
         {
             @Override public Keep receiptRetentionDays()
             {
@@ -67,15 +67,15 @@ public class DetailRetentionC2Test
         assertEquals(4, Keep.values().length);
         assertTrue("no Forever option exists", Arrays.stream(Keep.values())
             .noneMatch(period -> period.name().contains("FOREVER") || period.getDays() <= 0));
-        assertEquals(Keep.DAYS_365, new GpManagerConfig() { }.receiptRetentionDays());
+        assertEquals(Keep.DAYS_365, new Settings() { }.receiptRetentionDays());
     }
 
     @Test
     public void aStaleForeverChoiceFromAnOlderBuildFallsBackTo365Days()
     {
         ConfigManager manager = IsolatedConfigManager.create(null);
-        manager.setConfiguration(GpManagerConfig.GROUP, "receiptRetentionDays", "FOREVER");
-        Keep choice = manager.getConfig(GpManagerConfig.class).receiptRetentionDays();
+        manager.setConfiguration(Settings.GROUP, "receiptRetentionDays", "FOREVER");
+        Keep choice = manager.getConfig(Settings.class).receiptRetentionDays();
         assertTrue("an unknown saved enum loads the 365-day default, never forever",
             choice == null || choice == Keep.DAYS_365);
     }
@@ -90,8 +90,8 @@ public class DetailRetentionC2Test
         FixtureReads.LedgerView data = FixtureReads.ledger(engine, NOW,
             new Ledger.Entry(Ledger.Scope.HISTORY, id, "Old run"));
         assertTrue("every retained receipt is summarized", data.compacted && !data.detailed);
-        Semantics.Group bones = null;
-        for (Semantics.Group group : data.income.groups)
+        Meaning.Group bones = null;
+        for (Meaning.Group group : data.income.groups)
         {
             if (group.name.equals("Dragon bones"))
             {
@@ -116,7 +116,7 @@ public class DetailRetentionC2Test
         Path directory = temporary.newFolder().toPath();
         Repository repository = new Repository(new Gson(), FilepathTestSupport.root(directory),
             false);
-        assertTrue(repository.save(new WriteIntent(null, repository.generation, repository.revision,
+        assertTrue(repository.save(new Write(null, repository.generation, repository.revision,
             engine.savedState(), null)));
 
         try (var files = Files.walk(directory))

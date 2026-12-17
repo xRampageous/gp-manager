@@ -19,7 +19,7 @@ public class DeathRowGroupingTest {
         return loss(fight, true, new Flow(1079, "Rune platelegs", -2, 37872, -75744),
                 new Flow(995, "Coins", -693, 1, -693));
     }
-    static Semantics.Result capture(Transaction... rows) {
+    static Meaning.Result capture(Transaction... rows) {
         return SemanticProbe.capture(Arrays.asList(rows), List.of(), "", null);
     }
 
@@ -59,7 +59,7 @@ public class DeathRowGroupingTest {
         assertEquals(1, groups.size());
         assertTrue(groups.stream().noneMatch(group -> group.ids.contains(gear.id())));
         assertTrue(groups.get(0).ids.contains(bag.id()));
-        assertEquals(Correction.IGNORE, gear.correction());
+        assertEquals(Correction.IGNORE, gear.fix());
         assertEquals(-76437, FixtureReads.summarize(groups).cost);
     }
 

@@ -87,7 +87,7 @@ public class HudTrayTest
         assertEquals("Dropped", tray.label());
         Tray.Entry bones = tray.entries().get(0);
         assertEquals(Tray.State.LOST, bones.state);
-        LiveContext hideCheap = new LiveContext(false, null, 1_000L, PvpState.NONE, "", false, "", false);
+        LiveContext hideCheap = new LiveContext(false, null, 1_000L, Risk.NONE, "", false, "", false);
         assertFalse("below the minimum shown value, the dropped Bones stay hidden",
             hideCheap.flowVisible(new Flow(bones.item, bones.name, bones.quantity, bones.unitPrice, bones.value)));
         Tray looting = new Tray();

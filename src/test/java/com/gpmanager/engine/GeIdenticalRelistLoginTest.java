@@ -69,7 +69,7 @@ public class GeIdenticalRelistLoginTest
         slots.put(0, new Slots.Slot(0, SELLING, RUNE, 26, 14, 210, 2_940));
         restored.seedGeSlots(slots, tomorrow() + 2_000L, id -> "");
         assertEquals(1, restored.exchange.records().size());
-        assertEquals(14L, restored.exchange.records().get(0).filledQty);
+        assertEquals(14L, restored.exchange.records().get(0).filled);
         assertEquals(0, reviews(restored));
     }
 
@@ -161,7 +161,7 @@ public class GeIdenticalRelistLoginTest
 
     private static Engine priced()
     {
-        GpManagerConfig config = new GpManagerConfig()
+        Settings config = new Settings()
         {
             @Override public int stabilizationTicks() { return 1; }
             @Override public boolean keepTransferAuditRows() { return true; }

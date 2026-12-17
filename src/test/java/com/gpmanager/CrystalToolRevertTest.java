@@ -27,11 +27,11 @@ public class CrystalToolRevertTest {
     java.util.function.LongSupplier previous;
 
     @Before public void clock() {
-        previous = SafeMath.clock; SafeMath.clock = () -> ProductionRecipeTest.T0;
+        previous = Safe.clock; Safe.clock = () -> ProductionRecipeTest.T0;
     }
 
     @After public void restore() {
-        SafeMath.clock = previous;
+        Safe.clock = previous;
     }
 
     /** Recorded prices: RuneLite prices the axe as its seed plus the dragon felling axe. */
@@ -43,7 +43,7 @@ public class CrystalToolRevertTest {
                 long price = id == AXE ? 17_599_599 : id == SEED ? 15_850_000 : id == DRAGON ? 1_749_599 : 2_000;
                 String name = id == AXE ? "Crystal felling axe" : id == SEED ? "Crystal tool seed"
                     : id == DRAGON ? "Dragon felling axe" : "Crystal shard";
-                flows.add(new Flow(id, name, quantity, price, SafeMath.multiply(quantity, price), Quote.GRAND_EXCHANGE));
+                flows.add(new Flow(id, name, quantity, price, Safe.multiply(quantity, price), Quote.GRAND_EXCHANGE));
             });
             return flows;
         };

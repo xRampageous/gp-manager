@@ -145,7 +145,7 @@ public class PanelOwnerQueueTest {
 
     private static CountingPanel panel() throws Exception {
         JsonCodec.bind(new com.google.gson.Gson());
-        Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), new GpManagerConfig() {});
+        Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), new Settings() {});
         load(engine, "a", "Owner A", 100);
         return onEdt(() -> {
             CountingPanel panel = new CountingPanel(engine);
@@ -166,7 +166,7 @@ public class PanelOwnerQueueTest {
     private static class CountingPanel extends Sidebar {
         final List<String> captures = new ArrayList<>();
         volatile Runnable clearHook;
-        CountingPanel(Engine engine) { super(engine, new GpManagerConfig() {}, null, null, null); }
+        CountingPanel(Engine engine) { super(engine, new Settings() {}, null, null, null); }
         @Override void clearOwner(Object owner) {
             super.clearOwner(owner);
             if (clearHook != null) clearHook.run();

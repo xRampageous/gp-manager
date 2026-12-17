@@ -28,8 +28,8 @@ public class ActivityRunsGroupingTest {
         engine.startGrind("Vorkath", null, null, null, NOW + 3L * MINUTE);
         engine.session().addTransaction(booked(NOW + 3L * MINUTE + 1_000L, 300L), 2_000, false);
 
-        Grinds data = Grinds.capture(engine, NOW + 5L * MINUTE);
-        Grinds.Activity activity = SidebarPanelProbe.activity(data, plan);
+        Runs data = Runs.capture(engine, NOW + 5L * MINUTE);
+        Runs.Activity activity = SidebarPanelProbe.activity(data, plan);
         assertEquals("Vorkath", activity.name);
         assertEquals("all runs of one Grind share the Activity", 2, activity.runs.size());
         assertEquals("only canonical runs count", 500L, activity.runs.stream().filter(run -> !run.saved).mapToLong(run -> run.net).sum());
@@ -48,8 +48,8 @@ public class ActivityRunsGroupingTest {
         assertTrue(engine.startFreePlayOver(NOW + 2L * MINUTE));
         engine.session().addTransaction(booked(NOW + 2L * MINUTE + 1_000L, 250L), 2_000, false);
 
-        Grinds data = Grinds.capture(engine, NOW + 4L * MINUTE);
-        Grinds.Activity free = SidebarPanelProbe.activity(data, "free");
+        Runs data = Runs.capture(engine, NOW + 4L * MINUTE);
+        Runs.Activity free = SidebarPanelProbe.activity(data, "free");
         assertEquals("Free play", free.name);
         assertEquals(2, free.runs.size());
         assertEquals(350L, free.runs.stream().filter(run -> !run.saved).mapToLong(run -> run.net).sum());
@@ -68,8 +68,8 @@ public class ActivityRunsGroupingTest {
         engine.session().addTransaction(booked(NOW + MINUTE + 1_000L, 700L), 2_000, false);
         engine.finishCustom(NOW + 3L * MINUTE);
 
-        Grinds data = Grinds.capture(engine, NOW + 4L * MINUTE);
-        Grinds.Activity other = SidebarPanelProbe.activity(data, "other");
+        Runs data = Runs.capture(engine, NOW + 4L * MINUTE);
+        Runs.Activity other = SidebarPanelProbe.activity(data, "other");
         assertEquals("Other runs", other.name);
         assertEquals(1, other.runs.size());
         assertEquals(700L, other.runs.stream().filter(run -> !run.saved).mapToLong(run -> run.net).sum());
@@ -79,7 +79,7 @@ public class ActivityRunsGroupingTest {
         Engine clean = PresentationLifecycleTest.engine();
         clean.ensureSession(NOW);
         assertNull("Other runs only exists when it has rows",
-            SidebarPanelProbe.activity(Grinds.capture(clean, NOW + MINUTE), "other"));
+            SidebarPanelProbe.activity(Runs.capture(clean, NOW + MINUTE), "other"));
     }
 
     @Test
@@ -90,7 +90,7 @@ public class ActivityRunsGroupingTest {
         engine.finishCustom(NOW + MINUTE);
         assertTrue(engine.deleteSavedGrind(plan));
 
-        Grinds data = Grinds.capture(engine, NOW + 2L * MINUTE);
+        Runs data = Runs.capture(engine, NOW + 2L * MINUTE);
         assertNull(SidebarPanelProbe.activity(data, plan));
         assertEquals(1, SidebarPanelProbe.activity(data, "other").runs.size());
         assertEquals("the stable lineage link survives the delete", plan,
@@ -105,12 +105,12 @@ public class ActivityRunsGroupingTest {
         engine.session().addTransaction(booked(NOW + 1_000L, 500L), 2_000, false);
         String id = EngineProbe.saveLiveSession(engine, engine.session(), null, NOW + MINUTE);
 
-        Grinds data = Grinds.capture(engine, NOW + 2L * MINUTE);
-        Grinds.Activity activity = SidebarPanelProbe.activity(data, plan);
+        Runs data = Runs.capture(engine, NOW + 2L * MINUTE);
+        Runs.Activity activity = SidebarPanelProbe.activity(data, plan);
         assertEquals("the live run and its Saved copy", 2, activity.runs.size());
         assertEquals("the Saved copy is not counted twice", 500L, activity.runs.stream().filter(run -> !run.saved).mapToLong(run -> run.net).sum());
         assertEquals(500L, data.overall.net);
-        Grinds.Recent saved = activity.runs.stream().filter(run -> run.session.equals(id)).findFirst().orElseThrow();
+        Runs.Recent saved = activity.runs.stream().filter(run -> run.session.equals(id)).findFirst().orElseThrow();
         assertTrue(saved.saved);
         assertFalse(saved.live);
         assertTrue("the snapshot keeps its own read-only receipts", FixtureReads.ledger(engine, NOW + 2L * MINUTE,
@@ -124,24 +124,24 @@ public class ActivityRunsGroupingTest {
         engine.session().addTransaction(booked(NOW + 1_000L, 400L), 2_000, false);
         String id = EngineProbe.saveLiveSession(engine, engine.session(), null, NOW + MINUTE);
 
-        Grinds.Activity free = SidebarPanelProbe.activity(Grinds.capture(engine, NOW + 2L * MINUTE), "free");
+        Runs.Activity free = SidebarPanelProbe.activity(Runs.capture(engine, NOW + 2L * MINUTE), "free");
         assertEquals(2, free.runs.size());
         assertEquals(400L, free.runs.stream().filter(run -> !run.saved).mapToLong(run -> run.net).sum());
-        Grinds.Recent saved = free.runs.stream().filter(run -> run.session.equals(id)).findFirst().orElseThrow();
+        Runs.Recent saved = free.runs.stream().filter(run -> run.session.equals(id)).findFirst().orElseThrow();
         assertTrue(saved.saved);
         assertTrue(saved.general);
-        assertNull("Free play stays canonical", SidebarPanelProbe.activity(Grinds.capture(engine, NOW + 2L * MINUTE), "other"));
+        assertNull("Free play stays canonical", SidebarPanelProbe.activity(Runs.capture(engine, NOW + 2L * MINUTE), "other"));
     }
 
     @Test
     public void anArchivedGrindStaysDurableButTheListHasNoArchivedControls() {
         Engine engine = PresentationLifecycleTest.engine();
-        Save.SavedGrind plan = engine.saveGrind("Old", null, null, false);
+        Save.Plan plan = engine.saveGrind("Old", null, null, false);
         plan.setArchived(true);
 
-        Grinds data = Grinds.capture(engine, NOW);
-        Grinds.Activity activity = SidebarPanelProbe.activity(data, plan.id());
-        assertTrue("the owning SavedGrind keeps its durable flag", activity.archived);
+        Runs data = Runs.capture(engine, NOW);
+        Runs.Activity activity = SidebarPanelProbe.activity(data, plan.id());
+        assertTrue("the owning Plan keeps its durable flag", activity.archived);
         assertTrue("the data layer still carries it for All Time", data.activities.contains(activity));
         assertEquals("no run is invented", 0, activity.runs.size());
     }
@@ -156,17 +156,17 @@ public class ActivityRunsGroupingTest {
         engine.startCustom("Vorkath", NOW + 3L * MINUTE);
         engine.session().addTransaction(booked(NOW + 3L * MINUTE + 1_000L, 500L), 2_000, false);
 
-        Grinds data = Grinds.capture(engine, NOW + 4L * MINUTE);
-        Grinds.Activity free = SidebarPanelProbe.activity(data, "free");
+        Runs data = Runs.capture(engine, NOW + 4L * MINUTE);
+        Runs.Activity free = SidebarPanelProbe.activity(data, "free");
         assertEquals("the past run and the open general run", 2, free.runs.size());
-        Grinds.Recent paused = free.runs.get(0);
+        Runs.Recent paused = free.runs.get(0);
         assertTrue("the open general run is Paused", paused.paused);
         assertFalse(paused.live);
         assertEquals("its Net counts in Free play", 350L, free.runs.stream().filter(run -> !run.saved).mapToLong(run -> run.net).sum());
         assertEquals("and in All Time", 850L, data.overall.net);
         assertFalse("no finished run exists for the live custom", data.hasActiveLast);
         engine.finishCustom(NOW + 5L * MINUTE);
-        Grinds.Activity resumed = SidebarPanelProbe.activity(Grinds.capture(engine, NOW + 6L * MINUTE), "free");
+        Runs.Activity resumed = SidebarPanelProbe.activity(Runs.capture(engine, NOW + 6L * MINUTE), "free");
         assertEquals(2, resumed.runs.size());
         assertTrue(resumed.runs.get(0).live);
         assertFalse(resumed.runs.get(0).paused);
@@ -181,7 +181,7 @@ public class ActivityRunsGroupingTest {
         assertFalse("a second run cannot silently replace the live one",
             engine.startGrind("Vorkath", null, null, null, NOW + MINUTE));
         assertEquals(1, EngineProbe.linkedSessions(engine, plan).size());
-        assertEquals(1, SidebarPanelProbe.activity(Grinds.capture(engine, NOW + MINUTE), plan).runs.size());
+        assertEquals(1, SidebarPanelProbe.activity(Runs.capture(engine, NOW + MINUTE), plan).runs.size());
     }
 
     static Transaction booked(long at, long value) {

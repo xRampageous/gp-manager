@@ -49,7 +49,7 @@ public class GeCollectRecheckTest
         assertEquals("same row", id, old.id());
         assertEquals("same time", T0, old.timestamp);
         assertEquals("same activity", "Growler", old.activityName());
-        assertSame(Correction.AUTO, old.correction());
+        assertSame(Correction.AUTO, old.fix());
         assertEquals("unprocessed history remains uncounted", 0L, session.metrics(T0).net);
         assertEquals(revision, engine.revision());
 
@@ -83,7 +83,7 @@ public class GeCollectRecheckTest
             assertEquals(msg("geMovement"), row.explanation());
             assertFalse(row.counted);
         }
-        assertSame("the owner's Count stays theirs", Correction.REVENUE, counted.correction());
+        assertSame("the owner's Count stays theirs", Correction.REVENUE, counted.fix());
         assertEquals("nothing changed", revision, engine.revision());
     }
 
@@ -118,7 +118,7 @@ public class GeCollectRecheckTest
 
     private static Engine engine()
     {
-        GpManagerConfig config = new GpManagerConfig()
+        Settings config = new Settings()
         {
             @Override
             public int stabilizationTicks()

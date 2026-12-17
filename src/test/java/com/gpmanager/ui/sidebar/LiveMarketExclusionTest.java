@@ -1,6 +1,6 @@
 package com.gpmanager;
 
-import com.gpmanager.GpManagerConfig.Keep;
+import com.gpmanager.Settings.Keep;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -113,7 +113,7 @@ public class LiveMarketExclusionTest
         var row = market.engine.marketRows().get(0);
         assertEquals("counted basis + result = settlement",
             row.cashGp,
-            row.basisUsed + row.realizedResultGp);
+            row.basisUsed + row.gain);
         assertEquals(3_150L, MarketFacts.basisValueGp(MarketFacts.record(market.engine, row)));
         assertEquals(3_000L, row.basisUsed);
         assertEquals(3_060L, row.cashGp);
@@ -149,8 +149,8 @@ public class LiveMarketExclusionTest
         Market market = new Market();
         market.gain(3_150L, CHAOS, 30L, 105, market.now - 55_000L);
         market.sell(0, CHAOS, 30L, 104, 3_120L, 3_060L);
-        String settlementId = market.engine.marketRows().get(0).settlementId;
-        assertTrue(FixtureReads.correct(market.engine, settlementId, Correction.COST, "test"));
+        String deal = market.engine.marketRows().get(0).deal;
+        assertTrue(FixtureReads.correct(market.engine, deal, Correction.COST, "test"));
 
         Accounting.MarketFold corrected = Accounting.marketFold(
             market.engine.session().transactions());
@@ -198,9 +198,9 @@ public class LiveMarketExclusionTest
 
         Live plain = Live.capture(market.engine, market.now + 1_000L, null);
         Live threshold = Live.capture(market.engine, market.now + 1_000L,
-            new LiveContext(false, null, 1_000L, PvpState.NONE, "", false, "", false));
+            new LiveContext(false, null, 1_000L, Risk.NONE, "", false, "", false));
         Live itemFiltered = Live.capture(market.engine, market.now + 1_000L,
-            new LiveContext(false, flow -> flow.item != CHEAP, 0L, PvpState.NONE, "", false, "", false));
+            new LiveContext(false, flow -> flow.item != CHEAP, 0L, Risk.NONE, "", false, "", false));
 
         assertEquals("cheap hidden loot still counts in canonical Gains", 13_200L, threshold.income);
         assertEquals(plain.income, threshold.income);
@@ -260,10 +260,10 @@ public class LiveMarketExclusionTest
             Ledger.Entry.current());
         Ledger suppliesView = Ledger.capture(market.engine, market.now + 1_000L,
             new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null,
-                Ledger.CostView.SUPPLIES, "", null, null, null, null));
+                Ledger.Cost.SUPPLIES, "", null, null, null, null));
         Ledger lossView = Ledger.capture(market.engine, market.now + 1_000L,
             new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null,
-                Ledger.CostView.LOSS, "", null, null, null, null));
+                Ledger.Cost.LOSS, "", null, null, null, null));
 
         assertEquals("Live Gains match the Ledger Gains total",
             snapshot.income, suppliesView.income.total);
@@ -345,7 +345,7 @@ public class LiveMarketExclusionTest
                         unit, delta.getValue() * unit, source));
                 }
                 return flows;
-            }, new TransactionClassifier(), new GpManagerConfig()
+            }, new TransactionClassifier(), new Settings()
             {
                 @Override public Keep receiptRetentionDays()
                 {

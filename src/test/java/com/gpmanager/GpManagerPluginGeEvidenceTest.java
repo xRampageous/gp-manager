@@ -48,8 +48,8 @@ public class GpManagerPluginGeEvidenceTest
         RecordingEngine engine = new RecordingEngine();
         GpManagerPlugin plugin = new GpManagerPluginProbe();
         set(plugin, "engine", engine);
-        set(plugin, "valuation", new Prices(new GpManagerConfig() {}, id -> null, (id, active) -> 0, id -> false, Prices.Economy.UNKNOWN));
-        set(plugin, "config", new GpManagerConfig() {});
+        set(plugin, "valuation", new Prices(new Settings() {}, id -> null, (id, active) -> 0, id -> false, Prices.Economy.UNKNOWN));
+        set(plugin, "config", new Settings() {});
 
         Slots ledger = new Slots();
         ledger.observe(new Slots.Slot(0, GrandExchangeOfferState.BUYING, SHARK, 5, 0, 800, 0));
@@ -94,8 +94,8 @@ public class GpManagerPluginGeEvidenceTest
         RecordingEngine engine = new RecordingEngine();
         GpManagerPlugin plugin = new GpManagerPluginProbe();
         set(plugin, "engine", engine);
-        set(plugin, "valuation", new Prices(new GpManagerConfig() {}, id -> null, (id, active) -> 0, id -> false, Prices.Economy.UNKNOWN));
-        set(plugin, "config", new GpManagerConfig() {});
+        set(plugin, "valuation", new Prices(new Settings() {}, id -> null, (id, active) -> 0, id -> false, Prices.Economy.UNKNOWN));
+        set(plugin, "config", new Settings() {});
         set(plugin, "client", geVisibleClient());
 
         plugin.onItemContainerChanged(new ItemContainerChanged(InventoryID.INV, null));
@@ -133,7 +133,7 @@ public class GpManagerPluginGeEvidenceTest
         for (String option : new String[] {"Withdraw-200", "Withdraw-All"})
         for (boolean observedBankTick : new boolean[] {true, false})
         {
-            GpManagerConfig config = new GpManagerConfig()
+            Settings config = new Settings()
             {
                 @Override public int stabilizationTicks() { return 0; }
                 @Override public boolean keepTransferAuditRows() { return true; }
@@ -255,7 +255,7 @@ public class GpManagerPluginGeEvidenceTest
     {
         RecordingEngine engine = new RecordingEngine();
         GpManagerPlugin plugin = plugin(engine, emptyClient());
-        set(plugin, "activity", new ActivityDetector(new GpManagerConfig() {}, engine));
+        set(plugin, "activity", new ActivityDetector(new Settings() {}, engine));
 
         plugin.onMenuOptionClicked(menuWithItem("Offer", "Dragon bones", 536));
 
@@ -266,7 +266,7 @@ public class GpManagerPluginGeEvidenceTest
 
     private static Engine productionEngine()
     {
-        GpManagerConfig config = new GpManagerConfig()
+        Settings config = new Settings()
         {
             @Override public int stabilizationTicks() { return 2; }
             @Override public boolean keepTransferAuditRows() { return true; }
@@ -286,7 +286,7 @@ public class GpManagerPluginGeEvidenceTest
     private static GpManagerPlugin gePlugin(Engine engine) throws Exception
     {
         GpManagerPlugin plugin = plugin(engine, geVisibleClient());
-        set(plugin, "activity", new ActivityDetector(new GpManagerConfig() {}, engine));
+        set(plugin, "activity", new ActivityDetector(new Settings() {}, engine));
         set(plugin, "offers", new Slots());
         return plugin;
     }
@@ -372,10 +372,10 @@ public class GpManagerPluginGeEvidenceTest
 
     private static GpManagerPlugin plugin(Engine engine, Client client) throws Exception
     {
-        GpManagerConfig config = new GpManagerConfig() {};
+        Settings config = new Settings() {};
         GpManagerPlugin plugin = new GpManagerPluginProbe();
         set(plugin, "engine", engine);
-        set(plugin, "valuation", new Prices(new GpManagerConfig() {}, id -> null, (id, active) -> 0, id -> false, Prices.Economy.UNKNOWN));
+        set(plugin, "valuation", new Prices(new Settings() {}, id -> null, (id, active) -> 0, id -> false, Prices.Economy.UNKNOWN));
         set(plugin, "config", config);
         set(plugin, "client", client);
         set(plugin, "targets",
@@ -472,7 +472,7 @@ public class GpManagerPluginGeEvidenceTest
 
         RecordingEngine()
         {
-            super(deltas -> Collections.<Flow>emptyList(), new TransactionClassifier(), new GpManagerConfig() {});
+            super(deltas -> Collections.<Flow>emptyList(), new TransactionClassifier(), new Settings() {});
         }
 
         @Override

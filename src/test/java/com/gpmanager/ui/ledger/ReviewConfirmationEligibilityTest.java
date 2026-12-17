@@ -15,7 +15,7 @@ public class ReviewConfirmationEligibilityTest {
 
     private static Engine engine() {
         JsonCodec.bind(new com.google.gson.Gson());
-        var engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), new GpManagerConfig() {});
+        var engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), new Settings() {});
         engine.startCustom("Review confirmation", NOW);
         engine.setBaseline(new Snapshot(Map.of(995, 1_000_000L)));
         return engine;
@@ -79,8 +79,8 @@ public class ReviewConfirmationEligibilityTest {
         assertTrue(engine.reviewNets(eligible.id()).containsKey(Decision.COST));
         assertFalse(engine.reviewNets(blocked.id()).containsKey(Decision.COST));
         refused(engine, Decision.COST);
-        assertEquals(Correction.AUTO, eligible.correction());
-        assertEquals(Correction.AUTO, blocked.correction());
+        assertEquals(Correction.AUTO, eligible.fix());
+        assertEquals(Correction.AUTO, blocked.fix());
     }
 
     @Test public void blockedFirstRowRefusesTheWholeBatch() { mixed(false); }
@@ -103,8 +103,8 @@ public class ReviewConfirmationEligibilityTest {
         assertEquals(history + 1, engine.session().correctionHistory.size());
         assertTrue(engine.undoEdit());
         assertEquals(0, engine.metrics(NOW).net);
-        assertEquals(Correction.AUTO, first.correction());
-        assertEquals(Correction.AUTO, second.correction());
+        assertEquals(Correction.AUTO, first.fix());
+        assertEquals(Correction.AUTO, second.fix());
     }
 
     private static Sidebar panel(Engine engine, AtomicInteger saves) throws Exception {
@@ -113,7 +113,7 @@ public class ReviewConfirmationEligibilityTest {
             @Override Status saveStatus() { return Status.neverSaved(); }
         };
         return SwingTestSupport.onEdt(() -> {
-            var panel = new Sidebar(engine, new GpManagerConfig() {}, null, null, storage);
+            var panel = new Sidebar(engine, new Settings() {}, null, null, storage);
             panel.mutationOwner = Runnable::run;
             return panel;
         });
@@ -160,7 +160,7 @@ public class ReviewConfirmationEligibilityTest {
         press(panel, "Apply");
         notApplied(panel);
         assertEquals(saved, JsonCodec.gson().toJson(engine.session()));
-        assertEquals(Correction.AUTO, review.correction());
+        assertEquals(Correction.AUTO, review.fix());
         assertEquals(9, EngineProbe.knownCoverageQty(engine, LOGS));
     }
 
@@ -172,7 +172,7 @@ public class ReviewConfirmationEligibilityTest {
         open(panel, review, Decision.COST);
         press(panel, "Apply");
         assertEquals(-500, engine.metrics(NOW).net);
-        assertEquals(Correction.COST, review.correction());
+        assertEquals(Correction.COST, review.fix());
         assertEquals(1, saves.get());
         assertTrue(engine.undoEdit());
         assertEquals(0, engine.metrics(NOW).net);
@@ -200,6 +200,6 @@ public class ReviewConfirmationEligibilityTest {
         press(panel, "Apply");
         notApplied(panel);
         assertEquals(saved, JsonCodec.gson().toJson(engine.session()));
-        assertEquals(Correction.AUTO, review.correction());
+        assertEquals(Correction.AUTO, review.fix());
     }
 }

@@ -10,8 +10,8 @@ import static org.junit.Assert.*;
 public class WindowProjectionCacheTest {
     static final long START=60_000, NOW=120_000;
     LongSupplier clock;
-    @Before public void setUp(){clock=SafeMath.clock;SafeMath.clock=()->NOW;JsonCodec.bind(new Gson());}
-    @After public void tearDown(){SafeMath.clock=clock;}
+    @Before public void setUp(){clock=Safe.clock;Safe.clock=()->NOW;JsonCodec.bind(new Gson());}
+    @After public void tearDown(){Safe.clock=clock;}
 
     static class CountedSession extends Session {
         int windowFolds;
@@ -19,7 +19,7 @@ public class WindowProjectionCacheTest {
         @Override Metrics metrics(List<Transaction> rows,long elapsed){windowFolds++;return super.metrics(rows,elapsed);}
     }
     static Engine engine(){
-        var e=new Engine(d->List.of(),new TransactionClassifier(),new GpManagerConfig(){});
+        var e=new Engine(d->List.of(),new TransactionClassifier(),new Settings(){});
         var run=new CountedSession();e.general=e.current=run;e.wire(run);return e;
     }
     static Transaction gain(Engine e,long at,int id,long amount){
@@ -50,7 +50,7 @@ public class WindowProjectionCacheTest {
             public boolean isFlowIncluded(Flow flow){return !hidden[0];}
             public String version(){return Boolean.toString(hidden[0]);}
         };
-        var ctx=new LiveContext(false,f,0,PvpState.NONE,"",false,"",false);
+        var ctx=new LiveContext(false,f,0,Risk.NONE,"",false,"",false);
         assertEquals(1,Live.capture(e,NOW,ctx).recent.size());hidden[0]=true;
         var after=Live.capture(e,NOW+600,ctx);assertTrue(after.recent.isEmpty());assertEquals(500,after.net);
         assertEquals(1,run(e).windowFolds);
@@ -61,7 +61,7 @@ public class WindowProjectionCacheTest {
         assertTrue(FixtureReads.correct(e, added.id(),Correction.IGNORE,"Test"));
         var corrected=live(e,NOW+800);assertEquals(500,corrected.net);
         assertEquals(3,run(e).windowFolds);
-        assertEquals(500,Ledger.capture(e,NOW+800,Ledger.Entry.current().live(Semantics.Table.GAINS)).net);
+        assertEquals(500,Ledger.capture(e,NOW+800,Ledger.Entry.current().live(Meaning.Table.GAINS)).net);
     }
     @Test public void aChangedBoundaryIsDetectedEvenWithoutARevisionChange(){
         var e=window();gain(e,START+10,2002,200);live(e,NOW);long revision=e.revision();
@@ -90,7 +90,7 @@ public class WindowProjectionCacheTest {
     }
     @Test public void oldOpenOffersStayFirstWhileOldSalesCancelledAndForeignRowsStayOut(){
         var markets=new ArrayList<MarketRows.Row>();
-        var e=new Engine(d->List.of(),new TransactionClassifier(),new GpManagerConfig(){}){
+        var e=new Engine(d->List.of(),new TransactionClassifier(),new Settings(){}){
             @Override synchronized List<MarketRows.Row> marketRows(){return markets;}
         };
         e.ensureSession(0);var old=gain(e,5,2000,1000);e.newLive(START);var current=gain(e,START+5,2001,500);
@@ -101,8 +101,8 @@ public class WindowProjectionCacheTest {
         for(int i=0;i<names.length;i++){
             var row=LiveCategoryLayoutTest.marketRow(e);row.presentationId=names[i];row.itemName=names[i];
             row.timestampEpochMillis=i+10;row.lifecycle=states[i];
-            row.settlementId=i==3||i==4?current.id():i==0||i==5?"":old.id();
-            row.earlierSettlements="";if(i==5)row.scopeId="other-owner";
+            row.deal=i==3||i==4?current.id():i==0||i==5?"":old.id();
+            row.earlier="";if(i==5)row.scopeId="other-owner";
             markets.add(row);
         }
         var snapshot=live(e,NOW);var namesSeen=new ArrayList<String>();

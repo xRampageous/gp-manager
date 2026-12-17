@@ -1,6 +1,6 @@
 package com.gpmanager;
 
-import com.gpmanager.GpManagerConfig.Keep;
+import com.gpmanager.Settings.Keep;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -144,7 +144,7 @@ public class GePerFillTaxTest
         fixture.sellInFills(0, new long[] {30L, 10L}, new long[] {4_200L, 1_290L}, T0 + 1_000L);
         Save state = fixture.engine.savedState();
         assertEquals(110, state.schemaVersion);
-        GeOffer saved = state.geCustody().get(0);
+        Offer saved = state.geCustody().get(0);
         assertTrue(saved.fillTaxExact);
         assertEquals(80L, saved.getFillTaxGp());
 
@@ -156,7 +156,7 @@ public class GePerFillTaxTest
         // A pre-107 record has no per-fill fields: it keeps the conservative uniform rule.
         String legacy = json.replace("\"fillTaxExact\":true", "\"fillTaxExact\":false")
             .replace("\"fillTaxGp\":80", "\"fillTaxGp\":0");
-        GeOffer old = JsonCodec.gson().fromJson(legacy, Save.class)
+        Offer old = JsonCodec.gson().fromJson(legacy, Save.class)
             .geCustody().get(0);
         assertFalse(old.fillTaxExact);
     }
@@ -185,7 +185,7 @@ public class GePerFillTaxTest
                         id == COINS ? Quote.FACE_VALUE : Quote.GRAND_EXCHANGE));
                 }
                 return flows;
-            }, new TransactionClassifier(), new GpManagerConfig()
+            }, new TransactionClassifier(), new Settings()
             {
                 @Override
                 public Keep receiptRetentionDays()

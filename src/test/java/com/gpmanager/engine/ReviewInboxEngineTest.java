@@ -25,12 +25,12 @@ public class ReviewInboxEngineTest
         engine.session().addTransaction(otherReason, 20, false);
         assertTrue(FixtureReads.correct(engine, second.id(), Correction.COST, "Owner already decided"));
 
-        List<ReviewRow> rows = engine.getReviewRows();
+        List<Pending> rows = engine.getReviewRows();
         assertEquals(2, rows.size());
         assertEquals(now - 1_000L, rows.get(0).at);
         assertEquals(now - 5_000L, rows.get(1).at);
         assertEquals("Mixed inventory change", rows.get(1).why);
-        ReviewRow row = rows.get(0);
+        Pending row = rows.get(0);
         assertEquals(otherReason.id(), row.transaction);
         assertEquals(engine.session().id(), row.session);
         assertEquals(300L, row.value);
@@ -57,16 +57,16 @@ public class ReviewInboxEngineTest
         assertEquals(2, engine.applyDecision(engine.previewDecision(Decision.GAIN, row -> true, now)));
         assertEquals(2, latestDecision(engine).changes().size());
         assertEquals(250L, engine.metrics(now).net);
-        assertEquals(Correction.COST, handCorrected.correction());
+        assertEquals(Correction.COST, handCorrected.fix());
         assertEquals(0, engine.getReviewRows().size());
 
         Gson gson = new Gson();
         Session restored = gson.fromJson(gson.toJson(engine.session()), Session.class);
         assertEquals(250L, restored.metrics(now).net);
         assertTrue(restored.undoEdit());
-        assertEquals(Correction.AUTO, find(restored, first.id()).correction());
-        assertEquals(Correction.AUTO, find(restored, second.id()).correction());
-        assertEquals(Correction.COST, find(restored, handCorrected.id()).correction());
+        assertEquals(Correction.AUTO, find(restored, first.id()).fix());
+        assertEquals(Correction.AUTO, find(restored, second.id()).fix());
+        assertEquals(Correction.COST, find(restored, handCorrected.id()).fix());
         assertEquals(-50L, restored.metrics(now + 1L).net);
         assertTrue(restored.correctionHistory.get(restored.correctionHistory.size() - 1).undone);
         assertTrue(engine.undoEdit());
@@ -100,7 +100,7 @@ public class ReviewInboxEngineTest
         engine.session().addTransaction(uncertain("Review", now - 100L, 5L), 20, false);
         assertTrue(engine.revision() != before);
         assertEquals(-1, engine.applyDecision(gain));
-        assertEquals(Correction.AUTO, first.correction());
+        assertEquals(Correction.AUTO, first.fix());
         assertEquals(-50L, engine.metrics(now).net);
 
         Engine.DecisionPreview fresh = engine.previewDecision(Decision.GAIN, row -> true, now);
@@ -133,12 +133,12 @@ public class ReviewInboxEngineTest
     private static Engine engine()
     {
         return new Engine(deltas -> java.util.Collections.<Flow>emptyList(),
-            new TransactionClassifier(), new GpManagerConfig() { });
+            new TransactionClassifier(), new Settings() { });
     }
 
-    private static CorrectionRecord latestDecision(Engine engine)
+    private static Record latestDecision(Engine engine)
     {
-        java.util.List<CorrectionRecord> log = engine.session().correctionHistory;
+        java.util.List<Record> log = engine.session().correctionHistory;
         return log.get(log.size() - 1);
     }
 }

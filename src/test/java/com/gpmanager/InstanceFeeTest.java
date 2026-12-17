@@ -19,7 +19,7 @@ import static org.junit.Assert.assertEquals;
  */
 public class InstanceFeeTest
 {
-    private final GpManagerConfig config = new GpManagerConfig()
+    private final Settings config = new Settings()
     {
         @Override
         public int stabilizationTicks()

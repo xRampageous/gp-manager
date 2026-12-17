@@ -78,7 +78,7 @@ public class PresentationWiringTest
 
     private static Sidebar panel(GpManagerPlugin plugin) throws Exception
     {
-        GpManagerConfig config = new GpManagerConfig() {};
+        Settings config = new Settings() {};
         Engine engine = new Engine(deltas -> Collections.emptyList(),
             new TransactionClassifier(), config);
         Sidebar[] panel = new Sidebar[1];

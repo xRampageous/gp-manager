@@ -1,6 +1,6 @@
 package com.gpmanager;
 
-import com.gpmanager.GpManagerConfig.Keep;
+import com.gpmanager.Settings.Keep;
 
 import com.google.gson.Gson;
 import java.util.Arrays;
@@ -24,7 +24,7 @@ public class ReceiptRetentionTest
 
     private static final long DAY = 86_400_000L;
 
-    private static final GpManagerConfig CONFIG = new GpManagerConfig()
+    private static final Settings CONFIG = new Settings()
     {
         @Override
         public int maxHistorySessions()
@@ -150,7 +150,7 @@ public class ReceiptRetentionTest
         assertEquals(Arrays.asList(30, 90, 180, 365), Arrays.asList(
             Keep.DAYS_30.getDays(), Keep.DAYS_90.getDays(),
             Keep.DAYS_180.getDays(), Keep.DAYS_365.getDays()));
-        assertEquals(Keep.DAYS_365, new GpManagerConfig() { }.receiptRetentionDays());
+        assertEquals(Keep.DAYS_365, new Settings() { }.receiptRetentionDays());
         assertEquals(4, Keep.values().length);
         for (Keep period : Keep.values())
         {

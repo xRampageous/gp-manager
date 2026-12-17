@@ -58,7 +58,7 @@ public class HudInsightTest
         {
             builder.tray.kill("Vorkath");
         }
-        HudFrame s = builder.update(grind(100_000L, null), f -> true, NOW);
+        Frame s = builder.update(grind(100_000L, null), f -> true, NOW);
         assertEquals("KC: 3", s.title);
         assertEquals("kills leave the context line to other news", "", s.context);
         assertEquals("the tray heading carries the run's whole Net per kill", "Looted · +33.3k/kill", s.trayLabel);
@@ -75,7 +75,7 @@ public class HudInsightTest
         builder.tray.kill("Man");
         builder.update(grind(30_000L, null), f -> true, NOW - 2L);
         builder.tray.kill("Guard");
-        HudFrame s = builder.update(grind(40_000L, null), f -> true, NOW);
+        Frame s = builder.update(grind(40_000L, null), f -> true, NOW);
         assertEquals("Looted · +13.3k/kill", s.trayLabel);
         assertEquals("each NPC keeps its own count", 2, builder.tray.killsOf("Guard"));
         assertEquals(1, builder.tray.killsOf("Man"));
@@ -95,13 +95,13 @@ public class HudInsightTest
         assertEquals("KC: 12", builder.update(grind(100_000L, null), f -> true, NOW).title);
 
         long endedAt = NOW + 61_000L;
-        HudFrame ended = builder.update(grind(100_000L, null), f -> true, endedAt);
+        Frame ended = builder.update(grind(100_000L, null), f -> true, endedAt);
 
-        HudFrame later = builder.update(grind(100_000L, null), f -> true, endedAt + 5_000L);
+        Frame later = builder.update(grind(100_000L, null), f -> true, endedAt + 5_000L);
 
         builder.interaction("Hill Giant", true);
         builder.tray.kill("Hill Giant");
-        HudFrame next = builder.update(grind(100_000L, null), f -> true, endedAt + 6_000L);
+        Frame next = builder.update(grind(100_000L, null), f -> true, endedAt + 6_000L);
     }
 
 
@@ -110,7 +110,7 @@ public class HudInsightTest
     {
         Engine fresh = engine();
         fresh.ensureSession(NOW);
-        HudFrame s = new Builder(config(false), null)
+        Frame s = new Builder(config(false), null)
             .update(Live.capture(fresh, NOW + 1_000L, null), f -> true, NOW + 1_000L);
         assertEquals("—", s.net);
     }
@@ -123,9 +123,9 @@ public class HudInsightTest
         Builder builder = new Builder(config(false), null);
         builder.update(Live.capture(free, NOW, null), f -> true, NOW);
         builder.tray.booked(receipt(NOW + 1L, Kind.LOOT, flow(1511, "Logs", 11L, 23)), NOW + 1L, NOW + 1L);
-        HudFrame freePlay = builder.update(Live.capture(free, NOW + 2L, null), f -> true, NOW + 2L);
+        Frame freePlay = builder.update(Live.capture(free, NOW + 2L, null), f -> true, NOW + 2L);
 
-        HudFrame grinding = builder.update(grind(0L, null), f -> true, NOW + 3L);
+        Frame grinding = builder.update(grind(0L, null), f -> true, NOW + 3L);
         assertTrue("a new Grind starts with a clean tray", grinding.rows.isEmpty());
         builder.tray.booked(receipt(NOW + 4L, Kind.LOOT, flow(1511, "Logs", 1L, 23)), NOW + 4L, NOW + 4L);
     }
@@ -140,14 +140,14 @@ public class HudInsightTest
         engine.session().addTransaction(receipt(NOW + 1L, Kind.LOOT,
             flow(536, "Dragon bones", 1L, 1_000_000)), 2_000, false);
         builder.tray.booked(receipt(NOW + 1L, Kind.LOOT, flow(536, "Dragon bones", 1L, 1_000_000)), NOW + 1L, NOW + 1L);
-        HudFrame first = builder.update(Live.capture(engine, NOW + 2L, null), f -> true,
+        Frame first = builder.update(Live.capture(engine, NOW + 2L, null), f -> true,
             NOW + 2L);
         assertEquals(1, first.rows.size());
 
         // The UI sees no intermediate Free play snapshot between the two same-name runs.
         engine.finishCustom(NOW + 3L);
         engine.startCustom("Vorkath", NOW + 4L);
-        HudFrame next = builder.update(Live.capture(engine, NOW + 5L, null), f -> true,
+        Frame next = builder.update(Live.capture(engine, NOW + 5L, null), f -> true,
             NOW + 5L);
         assertTrue("the old run's loot must not follow its name", next.rows.isEmpty());
         assertEquals("the old run's moment is gone", "", next.context);

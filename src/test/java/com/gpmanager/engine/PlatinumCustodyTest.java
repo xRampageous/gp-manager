@@ -13,8 +13,8 @@ import static com.gpmanager.StoredChargeFixture.*;
 public class PlatinumCustodyTest {
     static final int TOKENS = 13204, COINS = 995;
     LongSupplier previous;
-    @Before public void clock() { previous = SafeMath.clock; SafeMath.clock = () -> NOW; }
-    @After public void restoreClock() { SafeMath.clock = previous; }
+    @Before public void clock() { previous = Safe.clock; Safe.clock = () -> NOW; }
+    @After public void restoreClock() { Safe.clock = previous; }
     static Snapshot cash(long tokens) {
         return factory(tokens == 0 ? Map.of() : Map.of(TOKENS, tokens), Map.of()).capture(true, false);
     }
@@ -31,7 +31,7 @@ public class PlatinumCustodyTest {
         engine.markPvmDeath(20, before.items, engine.bagStock(), engine.events.owner);
         engine.rememberBag(Map.of());
         settle(engine, FixtureReads.empty(), NOW + 1000);
-        assertTrue(engine.death.noteReclaimIntent(BossRetrievalCatalogue.serviceFor("Loot", "Grave"), 20));
+        assertTrue(engine.death.noteReclaimIntent(Retrieval.serviceFor("Loot", "Grave"), 20));
         settle(engine, cash(2), NOW + 20_000);
         assertEquals(0, engine.metrics(NOW + 30_000).income);
         assertEquals(100, engine.metrics(NOW + 30_000).cost); // only the destroyed empty bag
@@ -81,7 +81,7 @@ public class PlatinumCustodyTest {
         engine.setBaseline(cash(1));
         settle(engine, cash(0), NOW + 600);
         assertEquals(0, engine.metrics(NOW + 10_000).cost);
-        assertTrue(engine.death.noteReclaimIntent(BossRetrievalCatalogue.serviceFor("Loot", "Grave"), 20));
+        assertTrue(engine.death.noteReclaimIntent(Retrieval.serviceFor("Loot", "Grave"), 20));
         settle(engine, cash(3), NOW + 20_000);
         assertEquals(0, engine.metrics(NOW + 30_000).income);
         assertFalse(FixtureReads.deathStatus(engine).pending);

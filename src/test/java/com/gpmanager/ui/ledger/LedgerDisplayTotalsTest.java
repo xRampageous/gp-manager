@@ -11,7 +11,7 @@ public class LedgerDisplayTotalsTest {
     private static final long NOW=1_000_000, UNIT=4_000_000_000_000_000_000L;
 
     private static Flow priced(int id,String name,long quantity,long unit) {
-        return new Flow(id,name,quantity,unit,SafeMath.multiply(quantity,unit),Quote.MANUAL_OVERRIDE);
+        return new Flow(id,name,quantity,unit,Safe.multiply(quantity,unit),Quote.MANUAL_OVERRIDE);
     }
 
     private static Transaction peaches(long at,List<Flow> flows) {
@@ -44,7 +44,7 @@ public class LedgerDisplayTotalsTest {
 
     private static Engine market(long... values) {
         var rows=new java.util.ArrayList<MarketRows.Row>();
-        var engine=new Engine(changes->List.of(),new TransactionClassifier(),new GpManagerConfig(){}) {
+        var engine=new Engine(changes->List.of(),new TransactionClassifier(),new Settings(){}) {
             @Override synchronized List<MarketRows.Row> marketRows(){return rows;}
         };
         engine.startCustom("Realized results",NOW);
@@ -55,8 +55,8 @@ public class LedgerDisplayTotalsTest {
             engine.session().addTransaction(receipt,2000,false);
             var row=LiveCategoryLayoutTest.marketRow(engine);
             row.presentationId="offer"+index;row.itemId=item;row.itemName="Market item "+index;
-            row.settlementId=receipt.id();row.timestampEpochMillis=NOW+index;
-            row.realizedResultGp=value;row.cashGp=1;
+            row.deal=receipt.id();row.timestampEpochMillis=NOW+index;
+            row.gain=value;row.cashGp=1;
             row.basisUsed=value<0?Math.abs(value)+1:0;
             rows.add(row);
         }
@@ -113,7 +113,7 @@ public class LedgerDisplayTotalsTest {
         var older=peaches(NOW,List.of(priced(6883,"Peach",1,100),priced(561,"Nature rune",-2,5),priced(526,"Bones",-1,0)));
         var newer=peaches(NOW+1000,List.of(priced(6883,"Peach",1,10),priced(561,"Nature rune",-2,10),priced(526,"Bones",-1,0)));
         var result=SemanticProbe.capture(List.of(older,newer),List.of(),"",null);
-        long misplaced=result.groups.stream().filter(group->group.value>0&&group.table==Semantics.Table.COSTS_SUPPLIES)
+        long misplaced=result.groups.stream().filter(group->group.value>0&&group.table==Meaning.Table.COSTS_SUPPLIES)
                 .mapToLong(group->group.value).sum();
         for(var group:result.groups)System.out.println("sign crossing group value="+group.value+" table="+group.table);
         assertEquals("opposite net signs need separate groups or a recomputed financial destination",0,misplaced);
@@ -122,7 +122,7 @@ public class LedgerDisplayTotalsTest {
     @Test public void tradeOverviewSubtotalCannotWrapThreeKnownProfitsNegative() throws Exception {
         SwingTestSupport.onEdt(()->{
             var markets=new java.util.ArrayList<MarketRows.Row>();
-            var engine=new Engine(changes->List.of(),new TransactionClassifier(),new GpManagerConfig(){}) {
+            var engine=new Engine(changes->List.of(),new TransactionClassifier(),new Settings(){}) {
                 @Override synchronized List<MarketRows.Row> marketRows(){return markets;}
             };
             engine.startCustom("Large exchanges",NOW);
@@ -133,9 +133,9 @@ public class LedgerDisplayTotalsTest {
                 engine.session().addTransaction(receipt,2000,false);
                 var market=LiveCategoryLayoutTest.marketRow(engine);
                 market.presentationId="offer"+index;market.itemId=ids[index];market.itemName=names[index];
-                market.settlementId=receipt.id();market.timestampEpochMillis=NOW+index;
-                market.realizedResultGp=4_000_000_000_000_000_000L;
-                market.cashGp=market.realizedResultGp;market.basisUsed=0;
+                market.deal=receipt.id();market.timestampEpochMillis=NOW+index;
+                market.gain=4_000_000_000_000_000_000L;
+                market.cashGp=market.gain;market.basisUsed=0;
                 markets.add(market);
             }
             var data=FixtureReads.ledger(engine,NOW+1000,Ledger.Entry.current());
@@ -239,7 +239,7 @@ public class LedgerDisplayTotalsTest {
     @Test public void tradeSearchAndFocusedCategoryKeepOnlyTheirChosenRows() throws Exception {
         var engine=market(UNIT,UNIT,UNIT,-300);
         for(var entry:List.of(Ledger.Entry.current().withSearch("Market item 1"),
-                Ledger.Entry.current().live(Semantics.Table.MARKET).withSearch("Market item 1"))) {
+                Ledger.Entry.current().live(Meaning.Table.MARKET).withSearch("Market item 1"))) {
             var data=FixtureReads.ledger(engine,NOW+100,entry);
             assertEquals(1,data.market.groups.size());
             assertEquals(UNIT,data.market.total);
@@ -261,7 +261,7 @@ public class LedgerDisplayTotalsTest {
         var engine=market(0);
         var row=engine.marketRows().get(0);
         row.coverage=MarketRows.Coverage.FULLY_UNKNOWN;
-        row.realizedResultGp=0;row.resultKnown=false;row.cashGp=500;
+        row.gain=0;row.resultKnown=false;row.cashGp=500;
         var snapshot=Live.capture(engine,NOW+100,LiveContext.NONE);
         assertEquals(1,snapshot.recent.size());
         assertTrue(snapshot.recent.get(0).amount);
@@ -277,9 +277,9 @@ public class LedgerDisplayTotalsTest {
                     priced(561,"Nature rune",-2,10),priced(526,"Bones",-1,0)));
             var result=SemanticProbe.capture(List.of(gain,cost),List.of(),"",null);
             assertEquals(2,result.groups.size());
-            assertEquals(90,result.groups.stream().filter(group->group.table==Semantics.Table.GAINS)
+            assertEquals(90,result.groups.stream().filter(group->group.table==Meaning.Table.GAINS)
                     .mapToLong(group->group.value).sum());
-            assertEquals(-10,result.groups.stream().filter(group->group.table==Semantics.Table.COSTS_SUPPLIES)
+            assertEquals(-10,result.groups.stream().filter(group->group.table==Meaning.Table.COSTS_SUPPLIES)
                     .mapToLong(group->group.value).sum());
             assertEquals(80,FixtureReads.summarize(result.groups).net());
             assertEquals(2,FixtureReads.summarize(result.groups).receipts);

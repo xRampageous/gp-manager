@@ -31,7 +31,7 @@ public class QuickSaveTest
     public void emptyHistoryAndNoSessionsStillMatch() throws Exception
     {
         Gson gson = new Gson();
-        Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), new GpManagerConfig() {});
+        Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), new Settings() {});
         Persistence coordinator = coordinator(gson, engine);
         assertEquals(plain(gson, engine), strip(PersistenceProbe.snapshotJson(coordinator, null, true)));
     }
@@ -68,7 +68,7 @@ public class QuickSaveTest
         for (int quick = 1; quick <= 12; quick++)
         {
             engine.history.get(0).rename("Renamed " + quick);
-            WriteIntent captured = coordinator.currentIntent();
+            Write captured = coordinator.currentIntent();
             assertNull("encoding belongs to the writer", captured.json);
             assertEquals(plain(gson, engine), strip(gson.toJson(captured.state)));
         }
@@ -90,7 +90,7 @@ public class QuickSaveTest
 
     private static Engine engine()
     {
-        Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), new GpManagerConfig() {});
+        Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), new Settings() {});
         for (int grind = 0; grind < 5; grind++)
         {
             Session done = new Session("Grind <" + grind + "> & 'co'", T0 - (5 - grind) * 3_600_000L, Mode.GENERAL);

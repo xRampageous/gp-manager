@@ -10,8 +10,8 @@ import net.runelite.api.*;
 public class BondSixFixAccountingTest {
     java.util.function.LongSupplier previous;
 
-    @Before public void clock() {previous=SafeMath.clock; SafeMath.clock=()->ProductionRecipeTest.T0;}
-    @After public void restore() {SafeMath.clock=previous;}
+    @Before public void clock() {previous=Safe.clock; Safe.clock=()->ProductionRecipeTest.T0;}
+    @After public void restore() {Safe.clock=previous;}
 
     static Transaction fee(BondConversionTest.Fixture f) {
         return f.f.engine.session().transactions().stream()
@@ -22,8 +22,8 @@ public class BondSixFixAccountingTest {
         var f=BondSettlementTest.buy(); f.accept(); f.converted(442877); return f;
     }
 
-    static Semantics.Result project(List<Transaction> rows) {
-        return Semantics.capture(rows,List.of(),Set.of(),null);
+    static Meaning.Result project(List<Transaction> rows) {
+        return Meaning.capture(rows,List.of(),Set.of(),null);
     }
 
     static Transaction gain(int id,long at) {

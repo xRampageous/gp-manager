@@ -41,8 +41,8 @@ public class LongHistoryPerformanceTest {
             verifyGrowth(growth, report, folder.newFolder("growth-" + growth).toPath());
             return;
         }
-        for (var period : new GpManagerConfig.Keep[] {
-                GpManagerConfig.Keep.DAYS_90, GpManagerConfig.Keep.DAYS_365}) {
+        for (var period : new Settings.Keep[] {
+                Settings.Keep.DAYS_90, Settings.Keep.DAYS_365}) {
             verify(period, report, folder.newFolder("history-" + period.days).toPath());
         }
         Path output = Path.of("build", "reports", "perf", "long-history.txt");
@@ -55,7 +55,7 @@ public class LongHistoryPerformanceTest {
     private static void verifyGrowth(int count, StringBuilder report, Path directory) throws Exception {
         Path output = Path.of("build", "reports", "perf", "history-growth-" + count + ".txt");
         Files.createDirectories(output.getParent());
-        GpManagerConfig config = new GpManagerConfig() {};
+        Settings config = new Settings() {};
         Engine engine = new Engine(delta -> Collections.emptyList(), new TransactionClassifier(), config);
         long expectedNet = 0;
         for (int index = 0; index < count; index++) {
@@ -84,7 +84,7 @@ public class LongHistoryPerformanceTest {
         engine.raids.prune();
         assertEquals(count, engine.history.size());
         assertEquals(0, engine.history.stream().mapToLong(session -> session.transactions().size()).sum());
-        assertEquals(expectedNet, Grinds.allTime(engine, NOW).net);
+        assertEquals(expectedNet, Runs.allTime(engine, NOW).net);
         assertEquals(count * 2000L, engine.savedSession("raid:all").session.metrics(NOW).net);
         report.append("closed_compacted_sessions=").append(count).append(" active_rows=").append(ACTIVE_ROWS)
                 .append(" raid_attempt_metadata=").append(engine.raids.state.runs.size()).append('\n');
@@ -99,8 +99,8 @@ public class LongHistoryPerformanceTest {
         var repository = new Repository(GSON, FilepathTestSupport.root(directory), false);
         var writer = new PersistenceWriter(repository);
         var persistence = new Persistence(null, null, repository, writer, engine);
-        var previousClock = SafeMath.clock;
-        SafeMath.clock = () -> NOW;
+        var previousClock = Safe.clock;
+        Safe.clock = () -> NOW;
         try {
             long start = System.nanoTime();
             boolean saved = persistence.saveNow();
@@ -118,17 +118,17 @@ public class LongHistoryPerformanceTest {
             engine.restoreProfile(null, repository.load(), NOW);
             report.append("load_and_restore_ms=").append((System.nanoTime() - start) / 1e6).append('\n');
             assertEquals(count, engine.history.size());
-            assertEquals(expectedNet, Grinds.allTime(engine, NOW).net);
+            assertEquals(expectedNet, Runs.allTime(engine, NOW).net);
             assertEquals(count * 2000L, engine.savedSession("raid:all").session.metrics(NOW).net);
             engine.snapshot = null;
             measure(report, "Live_cold", 1, () -> Live.capture(engine, NOW, LiveContext.NONE).net);
             measure(report, "Live_warm", 100, () -> Live.capture(engine, NOW, LiveContext.NONE).net);
-            measure(report, "Grinds_cold", 1, () -> Grinds.capture(engine, NOW).activities.size());
-            measure(report, "Grinds_warm", 100, () -> Grinds.capture(engine, NOW).activities.size());
+            measure(report, "Grinds_cold", 1, () -> Runs.capture(engine, NOW).activities.size());
+            measure(report, "Grinds_warm", 100, () -> Runs.capture(engine, NOW).activities.size());
             System.gc();
             report.append("heap_after_gc_bytes=").append(memory.getHeapMemoryUsage().getUsed()).append('\n');
         } finally {
-            SafeMath.clock = previousClock;
+            Safe.clock = previousClock;
             writer.shutdown(Duration.ofSeconds(10));
             sampler.shutdown();
             sampler.awaitTermination(5, TimeUnit.SECONDS);
@@ -138,8 +138,8 @@ public class LongHistoryPerformanceTest {
         }
     }
 
-    private static void verify(GpManagerConfig.Keep period, StringBuilder report, Path temporary) throws Exception {
-        GpManagerConfig config = new GpManagerConfig() {
+    private static void verify(Settings.Keep period, StringBuilder report, Path temporary) throws Exception {
+        Settings config = new Settings() {
             @Override public Keep receiptRetentionDays() { return period; }
         };
         Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), config);
@@ -174,7 +174,7 @@ public class LongHistoryPerformanceTest {
         assertEquals("a second sweep does no repeated work", 0, FixtureReads.compactOlderThan(engine, period.days, NOW));
         engine.raids.prune();
         assertEquals(SESSIONS, engine.raids.state.runs.size());
-        assertEquals(expectedNet, Grinds.allTime(engine, NOW).net);
+        assertEquals(expectedNet, Runs.allTime(engine, NOW).net);
         long expectedRaidNet = SESSIONS * 2_000L;
         assertEquals(expectedRaidNet, engine.savedSession("raid:all").session.metrics(NOW).net);
 
@@ -201,16 +201,16 @@ public class LongHistoryPerformanceTest {
         measure(report, prefix + "Ledger", 100,
                 () -> Ledger.capture(engine, NOW, Ledger.Entry.current()).net);
         measure(report, prefix + "Grinds", 100,
-                () -> Grinds.capture(engine, NOW).activities.size());
+                () -> Runs.capture(engine, NOW).activities.size());
         measure(report, prefix + "All raids warm", 100,
                 () -> engine.savedSession("raid:all").session.metrics(NOW).net);
 
         for (int index = 0; index < 72; index++) {
-            var offer = new GeOffer("history-perf-" + index, index < 64 ? -1 : index - 64,
-                    index % 2 == 0 ? GeOffer.Side.SELL : GeOffer.Side.BUY,
+            var offer = new Offer("history-perf-" + index, index < 64 ? -1 : index - 64,
+                    index % 2 == 0 ? Offer.Side.SELL : Offer.Side.BUY,
                     1_319, "Rune axe", 10, 7_202, NOW - index * 60_000L, engine.session().id());
-            offer.stage = index < 64 ? GeOffer.Stage.CLOSED : GeOffer.Stage.OPEN;
-            offer.settlementId = engine.history.get(index).transactions().get(0).id();
+            offer.stage = index < 64 ? Offer.Stage.CLOSED : Offer.Stage.OPEN;
+            offer.deal = engine.history.get(index).transactions().get(0).id();
             engine.exchange.records.add(offer);
         }
         measure(report, prefix + "Live warm with 72 GE", 100,
@@ -225,7 +225,7 @@ public class LongHistoryPerformanceTest {
             report.append(prefix).append("json_bytes=").append(json.getBytes(StandardCharsets.UTF_8).length).append('\n');
             for (int cycle = 0; cycle < 3; cycle++) {
                 engine.restore(GSON.fromJson(json, Save.class), NOW);
-                assertEquals(expectedNet, Grinds.allTime(engine, NOW).net);
+                assertEquals(expectedNet, Runs.allTime(engine, NOW).net);
                 assertEquals(expectedRaidNet, engine.savedSession("raid:all").session.metrics(NOW).net);
                 assertEquals(retained, engine.sessions().stream().mapToLong(session -> session.transactions().size()).sum());
                 assertEquals(SESSIONS, engine.history.size());

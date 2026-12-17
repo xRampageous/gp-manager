@@ -1,6 +1,6 @@
 package com.gpmanager;
 
-import com.gpmanager.GpManagerConfig.Keep;
+import com.gpmanager.Settings.Keep;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -63,7 +63,7 @@ public class UnknownBasisTaxReceiptTest
             LedgerPageProbe.netContributionText(row, false));
 
         FixtureReads.LedgerView data = captureWithGroup(market, groupIdOf(market));
-        Semantics.Receipt receipt = receiptOfItem(data, VIAL);
+        Meaning.Receipt receipt = receiptOfItem(data, VIAL);
         assertNotNull(receipt);
         String rowText = LedgerPageProbe.marketReceiptRowText(receipt, data.at);
         assertTrue(rowText.startsWith("Vial of blood  " + Fmt.times(4L) + "|Sold \u00b7 Result \u2014"));
@@ -92,8 +92,8 @@ public class UnknownBasisTaxReceiptTest
         assertEquals("no Gains contribution is invented", 0L, data.total.income);
         assertEquals("no Supplies/Losses contribution is invented", 0L, data.total.cost);
         assertTrue("gains + costs + market == net", data.balanced);
-        Semantics.Group group = null;
-        for (Semantics.Group candidate : data.market.groups)
+        Meaning.Group group = null;
+        for (Meaning.Group candidate : data.market.groups)
         {
             if (candidate.market)
             {
@@ -102,7 +102,7 @@ public class UnknownBasisTaxReceiptTest
         }
         assertNotNull(group);
         assertEquals(-676L, group.value);
-        assertEquals(Semantics.Coverage.COMPLETE, group.coverage);
+        assertEquals(Meaning.Coverage.COMPLETE, group.coverage);
         assertFalse("a proven tax is not a review row", group.review);
 
         Live live = Live.capture(market.engine, market.now + 1_000L, null);
@@ -142,9 +142,9 @@ public class UnknownBasisTaxReceiptTest
         Market market = new Market();
         market.prices.put(VIAL, 8_536L);
         market.sellUnknown(0, VIAL, 4L, 8_536, 33_804, 33_128);
-        String settlementId = market.row(VIAL).settlementId;
+        String deal = market.row(VIAL).deal;
 
-        assertTrue(FixtureReads.correct(market.engine, settlementId, Correction.IGNORE, "test"));
+        assertTrue(FixtureReads.correct(market.engine, deal, Correction.IGNORE, "test"));
         MarketRows.Row corrected = market.row(VIAL);
         List<String> correctedLines = MarketText.humanLines(corrected, true);
         assertFalse("the GE tax row disappears while corrected",
@@ -163,22 +163,22 @@ public class UnknownBasisTaxReceiptTest
     @Test
     public void preChangeUncountedSaleKeepsTheReceiptHonest()
     {
-        GeOffer record = new GeOffer("offer-old", 0, GeOffer.Side.SELL, CHAOS,
+        Offer record = new Offer("offer-old", 0, Offer.Side.SELL, CHAOS,
             "Chaos rune", 100L, 121L, T0, "session-a");
-        record.setStage(GeOffer.Stage.CLOSED);
-        record.setConfidence(GeOffer.Trust.CONFIRMED);
-        record.setCapturedQty(100L);
-        record.setFilledQty(100L);
-        record.setSpentGp(12_200L);
-        record.setSettledQty(100L);
-        record.setSettledExecutionGp(12_200L);
-        record.setSettledCashGp(12_000L);
-        record.setConsumedTrackedQty(0L);
-        record.setConsumedTrackedBasisGp(0L);
+        record.setStage(Offer.Stage.CLOSED);
+        record.setConfidence(Offer.Trust.CONFIRMED);
+        record.setCaptured(100L);
+        record.setFilled(100L);
+        record.setSpent(12_200L);
+        record.setDone(100L);
+        record.setExecution(12_200L);
+        record.setCash(12_000L);
+        record.setUsedQty(0L);
+        record.setUsedBasis(0L);
         record.setBasisUnitPrice(121L);
         record.setBasisSource(Quote.GRAND_EXCHANGE);
-        record.setBasisCapturedAtEpochMillis(T0);
-        record.setSettlementId("old-settlement");
+        record.setBasisAt(T0);
+        record.setDeal("old-settlement");
         // The pre-6A.1B booking shape: uncounted, item flow at the frozen reference.
         Transaction settlement = new Transaction(T0 + 1_000L, Kind.TRADE,
             Context.MARKET, "Grand Exchange", "Market", false,
@@ -195,14 +195,14 @@ public class UnknownBasisTaxReceiptTest
             row.taxGp);
         assertFalse("a pre-change sale is not a booked KNOWN_COST_ONLY state",
             row.costOnly);
-        assertEquals(0L, row.realizedResultGp);
+        assertEquals(0L, row.gain);
         List<String> lines = MarketText.humanLines(row, false);
         assertFalse("no main-receipt GE tax row as if that cost were booked",
             lines.stream().anyMatch(line -> line.startsWith("GE tax")));
         assertTrue(lines.contains("Result|\u2014"));
         assertEquals("0 \u00b7 not counted", LedgerPageProbe.netContributionText(row, false));
 
-        Semantics.Result projection = SemanticProbe.capture(
+        Meaning.Result projection = SemanticProbe.capture(
             Collections.singletonList(settlement), Collections.singletonList(row), "session-a", null);
         assertEquals("the historical tax evidence never enters the market total",
             0L, FixtureReads.summarize(projection.groups).market);
@@ -236,7 +236,7 @@ public class UnknownBasisTaxReceiptTest
     {
         FixtureReads.LedgerView data = FixtureReads.ledger(market.engine, market.now + 1_000L,
             Ledger.Entry.current());
-        for (Semantics.Group group : data.market.groups)
+        for (Meaning.Group group : data.market.groups)
         {
             if (group.market)
             {
@@ -250,14 +250,14 @@ public class UnknownBasisTaxReceiptTest
     {
         FixtureReads.LedgerView data = FixtureReads.ledger(market.engine, market.now + 1_000L,
             new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null,
-                Ledger.CostView.SUPPLIES, "", null, null, groupId, null));
+                Ledger.Cost.SUPPLIES, "", null, null, groupId, null));
         assertNotNull(data.detail);
         return data;
     }
 
-    private static Semantics.Receipt receiptOfItem(Ledger data, int itemId)
+    private static Meaning.Receipt receiptOfItem(Ledger data, int itemId)
     {
-        for (Semantics.Receipt receipt : data.detail.entries)
+        for (Meaning.Receipt receipt : data.detail.entries)
         {
             if (receipt.item == itemId)
             {
@@ -270,11 +270,11 @@ public class UnknownBasisTaxReceiptTest
     private static LedgerPage openExactReceipt(Market market, int itemId) throws Exception
     {
         FixtureReads.LedgerView grouped = captureWithGroup(market, groupIdOf(market));
-        Semantics.Receipt receipt = receiptOfItem(grouped, itemId);
+        Meaning.Receipt receipt = receiptOfItem(grouped, itemId);
         assertNotNull(receipt);
         FixtureReads.LedgerView data = FixtureReads.ledger(market.engine, market.now + 1_000L,
             new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null,
-                Ledger.CostView.SUPPLIES, "", receipt.transaction,
+                Ledger.Cost.SUPPLIES, "", receipt.transaction,
                 receipt.id, grouped.detail.group.id, null));
         assertNotNull(data.detail);
         assertNotNull(data.detail.exact);
@@ -332,7 +332,7 @@ public class UnknownBasisTaxReceiptTest
                         (int) unit, delta.getValue() * unit, source));
                 }
                 return flows;
-            }, new TransactionClassifier(), new GpManagerConfig()
+            }, new TransactionClassifier(), new Settings()
             {
                 @Override
                 public Keep receiptRetentionDays()
@@ -397,19 +397,19 @@ public class UnknownBasisTaxReceiptTest
     private static final class LedgerNoop implements LedgerPage.Actions
     {
         @Override public void openScopeMenu(javax.swing.JComponent anchor) { }
-        @Override public void costViewChanged(Ledger.CostView view) { }
+        @Override public void costViewChanged(Ledger.Cost view) { }
         @Override public void searchChanged(String text) { }
-        @Override public Ledger.CorrectionPreview preview(String id,
-            Correction correction)
+        @Override public Ledger.Preview preview(String id,
+            Correction fix)
         {
             return null;
         }
         @Override public LedgerPage.CorrectionOutcome correct(String id,
-            Correction correction, long previewRevision)
+            Correction fix, long previewRevision)
         {
             return LedgerPage.CorrectionOutcome.REFUSED;
         }
-        @Override public void split(String id, java.util.function.BiConsumer<long[], Ledger.CorrectionPreview> previewed) { }
+        @Override public void split(String id, java.util.function.BiConsumer<long[], Ledger.Preview> previewed) { }
         @Override public void undoEdit() { }
         @Override public void refresh() { }
     }

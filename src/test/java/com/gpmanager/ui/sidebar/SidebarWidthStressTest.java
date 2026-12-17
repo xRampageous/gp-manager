@@ -90,12 +90,12 @@ public class SidebarWidthStressTest
     {
         Sidebar panel = onEdt(() -> new Sidebar(PresentationLifecycleTest.engine(),
             PresentationLifecycleTest.config(), null, null, null));
-        javax.swing.JPopupMenu menu = onEdt(() -> panel.ledger.menu(Ledger.CostView.SUPPLIES,
+        javax.swing.JPopupMenu menu = onEdt(() -> panel.ledger.menu(Ledger.Cost.SUPPLIES,
             new int[] {2_000, 2_000, 2_000, 2_000}));
         assertTrue("every choice stays present", onEdt(() -> menu.getComponentCount()) == 4);
         assertTrue(onEdt(() -> ((javax.swing.JMenuItem) menu.getComponent(1)).getText())
             .equals("\u2713 Supplies 2,000"));
-        javax.swing.JButton pick = onEdt(() -> panel.ledger.costPicker(Ledger.CostView.SUPPLIES, new int[4]));
+        javax.swing.JButton pick = onEdt(() -> panel.ledger.costPicker(Ledger.Cost.SUPPLIES, new int[4]));
         assertTrue("the picker stays short: " + onEdt(() -> pick.getPreferredSize()),
             onEdt(() -> pick.getPreferredSize().width) <= 80);
     }
@@ -139,7 +139,7 @@ public class SidebarWidthStressTest
     {
         Engine engine = PresentationLifecycleTest.engine();
         String name = "Fishing trawler veteran of the north with a very long expedition name";
-        Save.SavedGrind plan = engine.saveGrind(name, 5_000_000L, 3_600_000L, true);
+        Save.Plan plan = engine.saveGrind(name, 5_000_000L, 3_600_000L, true);
         engine.startGrind(name, plan.id(), null, null, NOW);
         engine.session().addTransaction(booked(NOW + 1_000L, "Twisted bow", 20997, 1L,
             2_147_483_647, 2_147_483_647L), 2_000, false);
@@ -191,7 +191,7 @@ public class SidebarWidthStressTest
         Engine engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis() - 2L * 60_000L;
         String name = "RunLongName Alpha Beta Gamma Delta Epsilon";
-        Save.SavedGrind plan = engine.saveGrind(name, null, null, false);
+        Save.Plan plan = engine.saveGrind(name, null, null, false);
         engine.startGrind(name, plan.id(), null, null, now - 3L * 3_600_000L);
         engine.session().addTransaction(booked(now - 3L * 3_600_000L + 1_000L, "Twisted bow", 20997, 1L, 500, 500L), 2_000, false);
         String firstId = engine.session().id();

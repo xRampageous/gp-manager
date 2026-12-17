@@ -56,7 +56,7 @@ import static org.junit.Assert.assertTrue;
 public class DiscordInviteTest
 {
     private static final String KEY = "discordInviteSeen";
-    private static final String GROUP = GpManagerConfig.GROUP;
+    private static final String GROUP = Settings.GROUP;
     private static final String INVITE = "Join GP Manager Discord!";
 
     @Test
@@ -69,19 +69,19 @@ public class DiscordInviteTest
         assertTrue("the invite flag must stay out of the settings panel", item.hidden());
         assertTrue("the default must come from the interface method", getter.isDefault());
 
-        assertFalse("the invite starts unseen", inviteSeen(new GpManagerConfig() {}));
+        assertFalse("the invite starts unseen", inviteSeen(new Settings() {}));
 
         ConfigManager manager = IsolatedConfigManager.create(null);
-        GpManagerConfig config = manager.getConfig(GpManagerConfig.class);
+        Settings config = manager.getConfig(Settings.class);
         assertFalse(inviteSeen(config));
         manager.setConfiguration(GROUP, KEY, "true");
         assertEquals("true", manager.getConfiguration(GROUP, KEY));
         assertTrue("a stored true reads back through RuneLite's proxy", inviteSeen(config));
         manager.unsetConfiguration(GROUP, KEY);
-        assertFalse(inviteSeen(manager.getConfig(GpManagerConfig.class)));
+        assertFalse(inviteSeen(manager.getConfig(Settings.class)));
 
         Set<String> visibleKeys = new HashSet<>();
-        for (Method method : GpManagerConfig.class.getDeclaredMethods())
+        for (Method method : Settings.class.getDeclaredMethods())
         {
             ConfigItem candidate = method.getAnnotation(ConfigItem.class);
             if (candidate != null && !candidate.hidden())
@@ -508,17 +508,17 @@ public class DiscordInviteTest
     {
         try
         {
-            Method getter = GpManagerConfig.class.getMethod(KEY);
+            Method getter = Settings.class.getMethod(KEY);
             assertEquals("discordInviteSeen must be a boolean", boolean.class, getter.getReturnType());
             return getter;
         }
         catch (NoSuchMethodException ex)
         {
-            throw new AssertionError("GpManagerConfig." + KEY + " is missing", ex);
+            throw new AssertionError("Settings." + KEY + " is missing", ex);
         }
     }
 
-    private static boolean inviteSeen(GpManagerConfig config)
+    private static boolean inviteSeen(Settings config)
     {
         try
         {
@@ -526,7 +526,7 @@ public class DiscordInviteTest
         }
         catch (ReflectiveOperationException ex)
         {
-            throw new AssertionError("could not read GpManagerConfig." + KEY, ex);
+            throw new AssertionError("could not read Settings." + KEY, ex);
         }
     }
 
@@ -539,7 +539,7 @@ public class DiscordInviteTest
             {
                 manager.setConfiguration(GROUP, KEY, "true");
             }
-            GpManagerConfig config = manager.getConfig(GpManagerConfig.class);
+            Settings config = manager.getConfig(Settings.class);
             Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), config);
             Sidebar panel = new Sidebar(engine, config, null, null, null);
             return new Fixture(manager, config, panel);
@@ -614,11 +614,11 @@ public class DiscordInviteTest
     private static final class Fixture
     {
         final ConfigManager manager;
-        final GpManagerConfig config;
+        final Settings config;
         final Sidebar panel;
         final AtomicInteger writes = new AtomicInteger();
 
-        Fixture(ConfigManager manager, GpManagerConfig config, Sidebar panel)
+        Fixture(ConfigManager manager, Settings config, Sidebar panel)
         {
             this.manager = manager;
             this.config = config;

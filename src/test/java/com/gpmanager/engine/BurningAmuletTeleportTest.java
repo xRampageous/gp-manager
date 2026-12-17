@@ -19,7 +19,7 @@ public class BurningAmuletTeleportTest
     private static final int BURNING_4 = 21169;
     private static final int BURNING_3 = 21171;
 
-    private static final GpManagerConfig CONFIG = new GpManagerConfig()
+    private static final Settings CONFIG = new Settings()
     {
         @Override
         public int stabilizationTicks()
@@ -32,7 +32,7 @@ public class BurningAmuletTeleportTest
     public void aTeleportBooksOneDoseNotTheWholeAmulet()
     {
         Engine engine = new Engine(
-            DoseFamilyValueTest.service(new GpManagerConfig() { }, Map.of(BURNING_5, 2_231)),
+            DoseFamilyValueTest.service(new Settings() { }, Map.of(BURNING_5, 2_231)),
             new TransactionClassifier(), CONFIG);
         engine.ensureSession(1_000L);
         engine.setBaseline(held(BURNING_5, 1L));

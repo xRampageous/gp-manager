@@ -12,7 +12,7 @@ public class ReviewNetPreviewTest
     @Test
     public void previewShowsNetAfterGainOrCost()
     {
-        ReviewRow coins = row(25_000L, EnumSet.of(Decision.GAIN, Decision.COST, Decision.IGNORE));
+        Pending coins = row(25_000L, EnumSet.of(Decision.GAIN, Decision.COST, Decision.IGNORE));
         assertEquals("If counted as a gain: Net " + Fmt.signed(-160_000L) + " · as a loss: Net "
             + Fmt.signed(-210_000L), LedgerPage.netPreview(coins, Map.of(Decision.GAIN, -160_000L, Decision.COST, -210_000L)));
     }
@@ -23,8 +23,8 @@ public class ReviewNetPreviewTest
         assertEquals("", LedgerPage.netPreview(row(0L, EnumSet.allOf(Decision.class)), Collections.emptyMap()));
     }
 
-    private static ReviewRow row(long value, EnumSet<Decision> decisions)
+    private static Pending row(long value, EnumSet<Decision> decisions)
     {
-        return new ReviewRow("t", "s", 0L, Collections.emptyList(), value, "why", decisions);
+        return new Pending("t", "s", 0L, Collections.emptyList(), value, "why", decisions);
     }
 }

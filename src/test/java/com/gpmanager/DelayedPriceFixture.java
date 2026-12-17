@@ -7,7 +7,7 @@ final class DelayedPriceFixture {
   final Map<Integer,Integer> prices=new HashMap<>();String overrides="";
   final Prices service;final Engine engine;
   DelayedPriceFixture() {
-   var config=new GpManagerConfig(){public int stabilizationTicks(){return 1;}public String manualPriceOverrides(){return overrides;}};
+   var config=new Settings(){public int stabilizationTicks(){return 1;}public String manualPriceOverrides(){return overrides;}};
    service=ModelProbe.valuation(config,id->ReviewFixesTest.proxy(ItemComposition.class,Map.of("getName",HighAlchSipReviewTest.NAMES.getOrDefault(id,"Item "+id),"isTradeable",true)),id->prices.getOrDefault(id,0));
    engine=new Engine(service,new TransactionClassifier(),config);
   }

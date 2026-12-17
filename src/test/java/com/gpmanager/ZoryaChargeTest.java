@@ -97,13 +97,13 @@ public class ZoryaChargeTest
 
     @Before public void fixedClock()
     {
-        previousClock = SafeMath.clock;
-        SafeMath.clock = () -> T0 + 1_000L;
+        previousClock = Safe.clock;
+        Safe.clock = () -> T0 + 1_000L;
     }
 
     @After public void restoreClock()
     {
-        SafeMath.clock = previousClock;
+        Safe.clock = previousClock;
     }
 
     @Test public void chargingIsNeutralBecauseTheRunesBecomeStoredCharges()
@@ -372,9 +372,9 @@ public class ZoryaChargeTest
         assertEquals("the booked amount is unchanged",
             -value, rows.stream().mapToLong(Transaction::net).sum());
 
-        Semantics.Result result = SemanticProbe.capture(rows, List.of(), "", null);
+        Meaning.Result result = SemanticProbe.capture(rows, List.of(), "", null);
         assertEquals(1, result.groups.size());
-        Semantics.Group group = result.groups.get(0);
+        Meaning.Group group = result.groups.get(0);
         assertEquals("the row names the consumed tome, not a bare Cast",
             "Zorya's tome", group.name);
         assertEquals("its second line keeps the composition", "2 rune types", group.context);
@@ -575,9 +575,9 @@ public class ZoryaChargeTest
 
         List<Transaction> rows = f.counted();
         assertEquals(2, rows.size());
-        Semantics.Result result = SemanticProbe.capture(rows, List.of(), "", null);
+        Meaning.Result result = SemanticProbe.capture(rows, List.of(), "", null);
         assertEquals(1, result.groups.size());
-        Semantics.Group group = result.groups.get(0);
+        Meaning.Group group = result.groups.get(0);
         assertEquals("the row names the tome", "Zorya's tome", group.name);
         assertEquals("its second line keeps the composition", "2 rune types", group.context);
         assertEquals("its detail names the runes", "Runes", group.detail);

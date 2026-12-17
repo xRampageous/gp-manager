@@ -13,7 +13,7 @@ public class ChargedParentValuationTest {
     static final long OBLIGATOR_PRICE = 3_274_989_430L, TOME_PRICE = 55_400_000L;
 
     static Prices valuation(String overrides, boolean refuseQuotes) {
-        var config = new GpManagerConfig() {
+        var config = new Settings() {
             @Override public String manualPriceOverrides() { return overrides; }
         };
         var valuation = new Prices(config, id -> (ItemComposition) Proxy.newProxyInstance(

@@ -1,6 +1,6 @@
 package com.gpmanager;
 
-import com.gpmanager.GpManagerConfig.Keep;
+import com.gpmanager.Settings.Keep;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -99,9 +99,9 @@ public class GeSlotReuseSettledHistoryTest
         assertNotNull("closed history is restored, not collapsed to one record per slot",
             restored.rowFor(shark));
         assertEquals(1, restored.openRecords(0));
-        GeOffer live = restored.openRecord(0);
+        Offer live = restored.openRecord(0);
         assertEquals(MITHRIL, live.itemId);
-        assertEquals(MITHRIL_QTY, live.getCapturedQty());
+        assertEquals(MITHRIL_QTY, live.getCaptured());
     }
 
     @Test
@@ -119,9 +119,9 @@ public class GeSlotReuseSettledHistoryTest
         fixture.maintenance(t + total * 20_000L);
 
         int closed = 0;
-        for (GeOffer record : fixture.engine.exchange.records())
+        for (Offer record : fixture.engine.exchange.records())
         {
-            if (record.getStage() == GeOffer.Stage.CLOSED)
+            if (record.getStage() == Offer.Stage.CLOSED)
             {
                 closed++;
             }
@@ -191,7 +191,7 @@ public class GeSlotReuseSettledHistoryTest
                         id == COINS ? Quote.FACE_VALUE : Quote.GRAND_EXCHANGE));
                 }
                 return flows;
-            }, new TransactionClassifier(), new GpManagerConfig()
+            }, new TransactionClassifier(), new Settings()
             {
                 @Override
                 public Keep receiptRetentionDays()
@@ -229,10 +229,10 @@ public class GeSlotReuseSettledHistoryTest
             engine.noteGeCollect(collectAt);
             inventory.put(COINS, inventory.getOrDefault(COINS, 0L) + received);
             settleAt(collectAt);
-            GeOffer record = openOrClosedRecord(slot, item);
+            Offer record = openOrClosedRecord(slot, item);
             assertNotNull("the collected offer has a record", record);
-            assertFalse("the single collect settled the offer", record.getSettlementId().isEmpty());
-            return record.getSettlementId();
+            assertFalse("the single collect settled the offer", record.getDeal().isEmpty());
+            return record.getDeal();
         }
 
         void maintenance(long at)
@@ -263,11 +263,11 @@ public class GeSlotReuseSettledHistoryTest
             engine.processIfDirty(snapshot, at + 1L, null);
         }
 
-        MarketRows.Row rowFor(String settlementId)
+        MarketRows.Row rowFor(String deal)
         {
             for (MarketRows.Row row : engine.marketRows())
             {
-                if (settlementId.equals(row.settlementId))
+                if (deal.equals(row.deal))
                 {
                     return row;
                 }
@@ -275,10 +275,10 @@ public class GeSlotReuseSettledHistoryTest
             return null;
         }
 
-        GeOffer openOrClosedRecord(int slot, int item)
+        Offer openOrClosedRecord(int slot, int item)
         {
-            GeOffer found = null;
-            for (GeOffer record : engine.exchange.records())
+            Offer found = null;
+            for (Offer record : engine.exchange.records())
             {
                 if (record.slot == slot && record.itemId == item)
                 {
@@ -288,11 +288,11 @@ public class GeSlotReuseSettledHistoryTest
             return found;
         }
 
-        GeOffer openRecord(int slot)
+        Offer openRecord(int slot)
         {
-            for (GeOffer record : engine.exchange.records())
+            for (Offer record : engine.exchange.records())
             {
-                if (record.slot == slot && record.getStage() != GeOffer.Stage.CLOSED)
+                if (record.slot == slot && record.getStage() != Offer.Stage.CLOSED)
                 {
                     return record;
                 }
@@ -303,9 +303,9 @@ public class GeSlotReuseSettledHistoryTest
         int openRecords(int slot)
         {
             int open = 0;
-            for (GeOffer record : engine.exchange.records())
+            for (Offer record : engine.exchange.records())
             {
-                if (record.slot == slot && record.getStage() != GeOffer.Stage.CLOSED)
+                if (record.slot == slot && record.getStage() != Offer.Stage.CLOSED)
                 {
                     open++;
                 }

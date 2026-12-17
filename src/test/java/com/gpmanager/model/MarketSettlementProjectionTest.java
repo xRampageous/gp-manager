@@ -16,48 +16,48 @@ import static org.junit.Assert.assertTrue;
  */
 public class MarketSettlementProjectionTest
 {
-    private static GeOffer sell(long offered, long captured, long filled, long spent,
+    private static Offer sell(long offered, long captured, long filled, long spent,
         long settled, long settledExecution, long settledCash, long realized)
     {
-        GeOffer record = new GeOffer("offer-" + offered + "-" + filled, 0,
-            GeOffer.Side.SELL, 561, "Nature rune", offered, 7L, 1_000L, "session-a");
-        record.setCapturedQty(captured);
-        record.setFilledQty(filled);
-        record.setSpentGp(spent);
-        record.setSettledQty(settled);
-        record.setSettledExecutionGp(settledExecution);
-        record.setSettledCashGp(settledCash);
-        record.setRealizedResultGp(realized);
+        Offer record = new Offer("offer-" + offered + "-" + filled, 0,
+            Offer.Side.SELL, 561, "Nature rune", offered, 7L, 1_000L, "session-a");
+        record.setCaptured(captured);
+        record.setFilled(filled);
+        record.setSpent(spent);
+        record.setDone(settled);
+        record.setExecution(settledExecution);
+        record.setCash(settledCash);
+        record.setGain(realized);
         record.setBasisUnitPrice(6L);
         record.setBasisSource(Quote.GRAND_EXCHANGE);
-        record.setBasisCapturedAtEpochMillis(1_000L);
+        record.setBasisAt(1_000L);
         return record;
     }
 
     @Test
     public void pendingExecutionEdgeIsNeverRealized()
     {
-        GeOffer record = sell(10, 10, 10, 70, 0, 0, 0, 0);
-        record.setOfferState("SOLD");
+        Offer record = sell(10, 10, 10, 70, 0, 0, 0, 0);
+        record.setState("SOLD");
         MarketRows.Row row = MarketFacts.row(record);
 
         assertEquals(MarketRows.Lifecycle.EXECUTED_UNSETTLED, row.lifecycle);
-        assertEquals(0L, row.realizedResultGp);
+        assertEquals(0L, row.gain);
         assertFalse(row.realized());
     }
 
     @Test
     public void settlementAdjustmentAndRealizedResultAreExact()
     {
-        GeOffer record = sell(10, 10, 10, 70, 10, 70, 69, 9);
-        record.setOfferState("SOLD");
+        Offer record = sell(10, 10, 10, 70, 10, 70, 69, 9);
+        record.setState("SOLD");
         MarketRows.Row row = MarketFacts.row(record);
 
         assertEquals(MarketRows.Lifecycle.REALIZED, row.lifecycle);
         assertEquals(60L, MarketFacts.basisValueGp(record));
         assertEquals(69L, row.cashGp);
         assertEquals(-1L, row.adjustGp);
-        assertEquals(9L, row.realizedResultGp);
+        assertEquals(9L, row.gain);
         assertTrue(row.realized());
     }
 
@@ -66,11 +66,11 @@ public class MarketSettlementProjectionTest
     {
         Transaction real = replaySettlement();
         Transaction old = neutralReplaySettlement();
-        GeOffer record = lawSell("offer-a", real.id());
-        record.setSettlementId(old.id());
+        Offer record = lawSell("offer-a", real.id());
+        record.setDeal(old.id());
         var row = MarketRows.rows(List.of(record), id -> id.equals(real.id()) ? real : old, null).get(0);
 
-        assertEquals(-2_000L, row.realizedResultGp);
+        assertEquals(-2_000L, row.gain);
     }
 
     @Test
@@ -80,7 +80,7 @@ public class MarketSettlementProjectionTest
         Transaction old = neutralReplaySettlement();
 
         assertNotEquals(real.autoNet(), old.autoNet());
-        assertEquals(Semantics.settlementFingerprint(real, 563), Semantics.settlementFingerprint(old, 563));
+        assertEquals(Meaning.settlementFingerprint(real, 563), Meaning.settlementFingerprint(old, 563));
     }
 
     @Test
@@ -88,11 +88,11 @@ public class MarketSettlementProjectionTest
     {
         Transaction real = replaySettlement();
         Transaction old = neutralReplaySettlement();
-        GeOffer record = lawSell("offer-a", real.id());
-        record.setSettlementId(old.id());
+        Offer record = lawSell("offer-a", real.id());
+        record.setDeal(old.id());
         var row = MarketFacts.row(record);
 
-        var captured = Semantics.capture(List.of(real, old), List.of(row), Set.of("session-a"), null);
+        var captured = Meaning.capture(List.of(real, old), List.of(row), Set.of("session-a"), null);
 
         assertEquals(1, captured.groups.get(0).entries.size());
     }
@@ -112,7 +112,7 @@ public class MarketSettlementProjectionTest
         Transaction second = replaySettlement();
 
         assertNotEquals(first.id(), second.id());
-        assertEquals(Semantics.settlementFingerprint(first, 563), Semantics.settlementFingerprint(second, 563));
+        assertEquals(Meaning.settlementFingerprint(first, 563), Meaning.settlementFingerprint(second, 563));
     }
 
     @Test
@@ -123,21 +123,21 @@ public class MarketSettlementProjectionTest
         var rows = MarketRows.rows(List.of(lawSell("offer-a", first.id()), lawSell("offer-b", second.id())),
             id -> id.equals(first.id()) ? first : second, null);
 
-        var captured = Semantics.capture(List.of(first, second), rows, Set.of("session-a"), null);
+        var captured = Meaning.capture(List.of(first, second), rows, Set.of("session-a"), null);
 
         assertEquals("two offers are two bookings", 2, captured.groups.get(0).entries.size());
         assertEquals(2_000L, captured.groups.get(0).quantity);
         assertEquals(-4_000L, captured.groups.get(0).value);
     }
 
-    private static GeOffer lawSell(String offerId, String settlementId)
+    private static Offer lawSell(String offerId, String deal)
     {
-        GeOffer record = new GeOffer(offerId, 0, GeOffer.Side.SELL, 563, "Law rune", 1_000, 119L,
+        Offer record = new Offer(offerId, 0, Offer.Side.SELL, 563, "Law rune", 1_000, 119L,
             1_000L, "session-a");
-        record.setCapturedQty(1_000); record.setFilledQty(1_000); record.setSpentGp(119_000);
-        record.setSettledQty(1_000); record.setSettledExecutionGp(119_000);
-        record.setSettledCashGp(117_000); record.setRealizedResultGp(-2_000);
-        record.setOfferState("SOLD"); record.setSettlementId(settlementId);
+        record.setCaptured(1_000); record.setFilled(1_000); record.setSpent(119_000);
+        record.setDone(1_000); record.setExecution(119_000);
+        record.setCash(117_000); record.setGain(-2_000);
+        record.setState("SOLD"); record.setDeal(deal);
         return record;
     }
 
@@ -152,24 +152,24 @@ public class MarketSettlementProjectionTest
     @Test
     public void duplicateSettlementIdsAreListedOnce()
     {
-        GeOffer record = sell(1_000, 1_000, 1_000, 0, 1_000, 119_000, 119_000, 0);
-        record.setSettlementId("s1");
-        record.setSettlementId("s1");
+        Offer record = sell(1_000, 1_000, 1_000, 0, 1_000, 119_000, 119_000, 0);
+        record.setDeal("s1");
+        record.setDeal("s1");
         MarketRows.Row row = MarketFacts.row(record);
 
         assertEquals(1, row.receiptIds().size());
         assertEquals("s1", row.receiptIds().get(0));
         assertTrue("the same settlement is not pushed into earlierSettlements",
-            record.earlierSettlements.isEmpty());
+            record.earlier.isEmpty());
     }
 
     @Test
     public void repeatedEarlierSettlementIsDeduped()
     {
-        GeOffer record = sell(1_000, 1_000, 1_000, 0, 1_000, 119_000, 119_000, 0);
-        record.setSettlementId("s1");
-        record.setSettlementId("s2");
-        record.setSettlementId("s1");
+        Offer record = sell(1_000, 1_000, 1_000, 0, 1_000, 119_000, 119_000, 0);
+        record.setDeal("s1");
+        record.setDeal("s2");
+        record.setDeal("s1");
         MarketRows.Row row = MarketFacts.row(record);
 
         assertEquals(2, row.receiptIds().size());
@@ -180,21 +180,21 @@ public class MarketSettlementProjectionTest
     @Test
     public void partiallyRealizedCountsOnlySettledQuantity()
     {
-        GeOffer record = sell(100, 100, 100, 700, 40, 280, 280, 40);
-        record.setOfferState("SELLING");
+        Offer record = sell(100, 100, 100, 700, 40, 280, 280, 40);
+        record.setState("SELLING");
         MarketRows.Row row = MarketFacts.row(record);
 
         assertEquals(MarketRows.Lifecycle.PARTIALLY_REALIZED, row.lifecycle);
-        assertEquals(40L, row.settledQty);
-        assertEquals(40L, row.realizedResultGp);
+        assertEquals(40L, row.done);
+        assertEquals(40L, row.gain);
     }
 
     @Test
     public void cancellingBeforeAnyFillIsCancelledReturned()
     {
-        GeOffer record = sell(100, 100, 0, 0, 0, 0, 0, 0);
-        record.setOfferState("CANCELLED_SELL");
-        record.setReturnedQty(100L);
+        Offer record = sell(100, 100, 0, 0, 0, 0, 0, 0);
+        record.setState("CANCELLED_SELL");
+        record.setReturned(100L);
         MarketRows.Row row = MarketFacts.row(record);
 
         assertEquals(MarketRows.Lifecycle.CANCELLED_RETURNED, row.lifecycle);
@@ -203,13 +203,13 @@ public class MarketSettlementProjectionTest
     @Test
     public void ambiguousAndLegacyFailClosed()
     {
-        GeOffer ambiguous = sell(10, 10, 10, 70, 0, 0, 0, 0);
+        Offer ambiguous = sell(10, 10, 10, 70, 0, 0, 0, 0);
         ambiguous.setQuantityModified(true);
         assertEquals(MarketRows.Lifecycle.AMBIGUOUS,
             MarketRows.lifecycleOf(ambiguous));
 
-        GeOffer legacy = sell(10, 0, 4, 28, 0, 0, 0, 0);
-        legacy.setConfidence(GeOffer.Trust.LEGACY_UNBASED);
+        Offer legacy = sell(10, 0, 4, 28, 0, 0, 0, 0);
+        legacy.setConfidence(Offer.Trust.LEGACY_UNBASED);
         assertEquals(MarketRows.Lifecycle.UNAVAILABLE,
             MarketRows.lifecycleOf(legacy));
         assertEquals("unknown basis is never presented as a value", -1L,
@@ -219,8 +219,8 @@ public class MarketSettlementProjectionTest
     @Test
     public void anOpenOfferAfterARelogIsStillPending()
     {
-        GeOffer record = sell(10, 10, 0, 0, 0, 0, 0, 0);
-        record.setOfferState("SELLING");
+        Offer record = sell(10, 10, 0, 0, 0, 0, 0, 0);
+        record.setState("SELLING");
         assertEquals(MarketRows.Lifecycle.PENDING,
             MarketRows.lifecycleOf(record));
     }
@@ -235,12 +235,12 @@ public class MarketSettlementProjectionTest
     @Test
     public void aSaleWhoseReceiptWasCompactedIsHistoryNotReview()
     {
-        GeOffer record = sell(10, 10, 10, 70, 10, 70, 69, 9);
-        record.setOfferState("SOLD");
-        record.setSettlementId("compacted-receipt");
+        Offer record = sell(10, 10, 10, 70, 10, 70, 69, 9);
+        record.setState("SOLD");
+        record.setDeal("compacted-receipt");
         MarketRows.Row row = MarketRows.rows(Collections.singletonList(record), id -> null, null).get(0);
         assertTrue(row.realized());
         assertFalse("its money is already in the retained totals; nothing to decide",
-            Semantics.marketUnit(row, Collections.emptyList()).review);
+            Meaning.marketUnit(row, Collections.emptyList()).review);
     }
 }

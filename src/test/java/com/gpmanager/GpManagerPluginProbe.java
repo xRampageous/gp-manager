@@ -12,7 +12,7 @@ final class GpManagerPluginProbe extends GpManagerPlugin
         return true;
     }
 
-    static Interactions tracker(Client client, Engine engine, GpManagerConfig config)
+    static Interactions tracker(Client client, Engine engine, Settings config)
     {
         Interactions tracker = new Interactions(client, engine, config);
         tracker.bindPresentation(() -> true, (name, combat) -> {});

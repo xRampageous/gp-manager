@@ -31,7 +31,7 @@ public class QuiverExchangeTest
         deltas.forEach((id, quantity) -> flows.add(new Flow(id, NAMES.get(id), quantity, PRICES.get(id),
             quantity * PRICES.get(id), Quote.GRAND_EXCHANGE)));
         return flows;
-    }, new TransactionClassifier(), new GpManagerConfig()
+    }, new TransactionClassifier(), new Settings()
     {
         @Override
         public int stabilizationTicks()

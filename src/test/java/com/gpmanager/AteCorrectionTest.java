@@ -67,7 +67,7 @@ public class AteCorrectionTest
             return null;
         });
 
-        assertEquals("accounting stays COST", Correction.COST, row.correction());
+        assertEquals("accounting stays COST", Correction.COST, row.fix());
         assertTrue("the Ate reason is recorded: " + row.correctionReason(),
             row.correctionReason().endsWith(": ATE"));
         assertEquals("the booked food flows are unchanged", flowsBefore, flowSignature(row));
@@ -99,7 +99,7 @@ public class AteCorrectionTest
             return null;
         });
 
-        assertEquals(Correction.COST, row.correction());
+        assertEquals(Correction.COST, row.fix());
         assertTrue("the Ate reason is recorded: " + row.correctionReason(),
             row.correctionReason().endsWith(": ATE"));
         assertTrue("the correction is saved", saves.get() > 0);
@@ -139,7 +139,7 @@ public class AteCorrectionTest
             @Override Status saveStatus() { return Status.neverSaved(); }
         };
         return SwingTestSupport.onEdt(() -> {
-            var panel = new Sidebar(engine, new GpManagerConfig() {}, null, null, storage);
+            var panel = new Sidebar(engine, new Settings() {}, null, null, storage);
             panel.mutationOwner = Runnable::run;
             return panel;
         });

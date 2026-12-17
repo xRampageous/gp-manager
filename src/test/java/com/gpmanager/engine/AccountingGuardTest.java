@@ -15,7 +15,7 @@ public class AccountingGuardTest {
     static void countClamp(int left, int right) {
         long total = (long) Math.max(0, left) + Math.max(0, right);
         assertEquals(total > Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) total,
-                SafeMath.safeAddCount(left, right));
+                Safe.safeAddCount(left, right));
     }
 
     @Test public void reservedBasisRetainsItsSignedOverflowAndNegativeQuantityRules() {
@@ -30,14 +30,14 @@ public class AccountingGuardTest {
         long expected;
         try { expected = Math.multiplyExact(price, Math.max(0, quantity)); }
         catch (ArithmeticException overflow) { expected = price >= 0 ? Long.MAX_VALUE : Long.MIN_VALUE; }
-        var offer = new GeOffer();
+        var offer = new Offer();
         offer.basisUnitPrice = price;
         assertEquals(expected, offer.basisFor(quantity));
     }
 
     @Test public void terminalReplacementCannotInheritAnotherItemsProgress() {
         for(var terminal:new net.runelite.api.GrandExchangeOfferState[]{SOLD,CANCELLED_SELL,BOUGHT,CANCELLED_BUY}) for(int item:new int[]{10,11}) {
-            if(item==10 && Slots.sideOf(terminal)==GeOffer.Side.SELL)continue;
+            if(item==10 && Slots.sideOf(terminal)==Offer.Side.SELL)continue;
             var custody=new Custody();var empty=new Slots.Slot(0,EMPTY,0,0,0,0,0);
             var first=new Slots.Slot(0,SELLING,10,5,0,7,0);
             custody.observeTransition(new Slots.Transition(empty,first),"Old item",1000,"s1");
@@ -46,26 +46,26 @@ public class AccountingGuardTest {
             custody.observeTransition(new Slots.Transition(first,replacement),"New item",1600,"s1");
             assertFalse("terminal replacement "+terminal,custody.records().contains(old));
             var current=custody.records().get(custody.records().size()-1);
-            assertEquals(item,current.itemId);assertEquals(3,current.getFilledQty());
-            assertEquals(GeOffer.Trust.AMBIGUOUS,current.getConfidence());
+            assertEquals(item,current.itemId);assertEquals(3,current.getFilled());
+            assertEquals(Offer.Trust.AMBIGUOUS,current.getConfidence());
         }
     }
     @Test public void aCorruptSaveMissingTheOfferSideFailsClosed() {
-        var offer = new GeOffer();
+        var offer = new Offer();
         offer.side = null;
         offer.sanitize();
-        assertEquals(GeOffer.Side.AMBIGUOUS, offer.side);
+        assertEquals(Offer.Side.AMBIGUOUS, offer.side);
         assertEquals(MarketRows.Lifecycle.AMBIGUOUS, MarketRows.lifecycleOf(offer));
     }
 
     @Test public void aCorruptOfferSaveClampsUnsignedCountersButKeepsTheSignedResult() {
-        var offer = new GeOffer();
-        offer.settledCashGp = -5;
-        offer.realizedResultGp = -7;
+        var offer = new Offer();
+        offer.cash = -5;
+        offer.gain = -7;
         offer.collectedValueGp = -9;
         offer.sanitize();
-        assertEquals(0, offer.settledCashGp);
-        assertEquals(-7, offer.realizedResultGp);
+        assertEquals(0, offer.cash);
+        assertEquals(-7, offer.gain);
         assertEquals(0, offer.collectedValueGp);
     }
 

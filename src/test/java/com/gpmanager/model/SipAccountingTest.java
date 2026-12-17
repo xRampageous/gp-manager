@@ -9,7 +9,7 @@ import static org.junit.Assert.assertTrue;
 /** Owner report 2026-09-28: a potion is drunk a dose at a time, so only the dose is a cost. */
 public class SipAccountingTest
 {
-    private static Transaction sips(long quantity, Correction correction)
+    private static Transaction sips(long quantity, Correction fix)
     {
         Transaction sips = new Transaction(1_000L, Kind.CONSUMPTION,
             Context.GENERIC, "", "Vorkath", true, Arrays.asList(
@@ -17,9 +17,9 @@ public class SipAccountingTest
                 new Flow(139, "Prayer potion(3)", quantity, 7_350, quantity * 7_350L)),
             Confidence.LIKELY, "fixture", null);
         sips.setAction(Verb.DRINK);
-        if (correction != null)
+        if (fix != null)
         {
-            sips.applyCorrection(correction, "Manual correction");
+            sips.applyCorrection(fix, "Manual correction");
         }
         return sips;
     }

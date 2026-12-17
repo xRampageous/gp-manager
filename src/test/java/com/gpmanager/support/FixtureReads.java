@@ -6,9 +6,9 @@ import java.util.List;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import lombok.AllArgsConstructor;
-import static com.gpmanager.Semantics.*;
-import static com.gpmanager.Semantics.Table.*;
-import static com.gpmanager.Semantics.Coverage.*;
+import static com.gpmanager.Meaning.*;
+import static com.gpmanager.Meaning.Table.*;
+import static com.gpmanager.Meaning.Coverage.*;
 import static com.gpmanager.FlowFilters.*;
 import net.runelite.client.ui.NavigationButton;
 
@@ -39,21 +39,21 @@ public final class FixtureReads {
             case REVENUE:
                 return transaction.gross();
             case COST:
-                return SafeMath.subtract(0, transaction.gross());
+                return Safe.subtract(0, transaction.gross());
             case TRANSFER:
             case IGNORE:
                 return 0;
             default:
-                return transaction.counted ? SafeMath.subtract(transaction.revenue, transaction.costs) : 0;
+                return transaction.counted ? Safe.subtract(transaction.revenue, transaction.costs) : 0;
         }
     }
 
     public static boolean lightsFire(String option, String target) {
-        return ActionSignals.usesOn(option, target, "fuel", "fire");
+        return Signals.usesOn(option, target, "fuel", "fire");
     }
 
     public static boolean offersBones(String option, String target) {
-        return ActionSignals.usesOn(option, target, "altar", "bones");
+        return Signals.usesOn(option, target, "altar", "bones");
     }
 
     public static Session currentSession(Save state) {
@@ -94,14 +94,14 @@ public final class FixtureReads {
         return table;
     }
 
-    public static NavigationButton button(NavButton navigation) {
+    public static NavigationButton button(Nav navigation) {
         synchronized (navigation) { return navigation.button; }
     }
 
     public static Font body(Hud overlay) { overlay.fonts(); return overlay.body; }
     public static Font bold(Hud overlay) { overlay.fonts(); return overlay.bold; }
 
-    public static long[] money(Raids history, String id) {
+    public static long[] money(Raid history, String id) {
         return history.totals.getOrDefault(id, new long[2]);
     }
     /**
@@ -111,7 +111,7 @@ public final class FixtureReads {
      * pending/unrealised Market and Review-only receipts are excluded).
      */
     @AllArgsConstructor
-    public static class Summary extends ValueTotal {
+    public static class Summary extends Total {
         /** Sum of financial Gain groups (review-required rows excluded). */
         long income;
 
@@ -134,13 +134,13 @@ public final class FixtureReads {
 
     /** Verification-only reconciled counts over the real captured groups. */
     public static Summary summarize(Collection<Group> groups) {
-        var income = new ValueTotal(); var cost = new ValueTotal();
-        var marketTotal = new ValueTotal(); int entries = 0;
+        var income = new Total(); var cost = new Total();
+        var marketTotal = new Total(); int entries = 0;
         boolean complete = true; var records = new LinkedHashSet<String>();
         if (groups == null) return new Summary(0, 0, 0, 0, 0, true);
         for (Group group : groups) {
             if (group.review || group.neutral || group.table == AUDIT) continue;
-            if (group.table == Semantics.Table.MARKET) {
+            if (group.table == Meaning.Table.MARKET) {
                 if (group.coverage != COMPLETE) {
                     // Pending/unrealised Market is context, not a counted financial entry.
                     complete = false; continue;
@@ -189,7 +189,7 @@ public final class FixtureReads {
                 if (active.sessionStartAt != null) {
                     transactions = active.since(active.sessionStartAt);
                     var markets = MarketRows.window(active, summary.market, transactions);
-                    result = Semantics.capture(transactions, markets, scope.ids, null);
+                    result = Meaning.capture(transactions, markets, scope.ids, null);
                 }
             }
             if (query.table == KILL) result = Ledger.kills(transactions);
@@ -198,7 +198,7 @@ public final class FixtureReads {
     }
 
     /** Unique retained receipt identities behind the actual table rows. */
-    public static int receiptCount(Collection<Semantics.Group> groups) {
+    public static int receiptCount(Collection<Meaning.Group> groups) {
         var ids = new LinkedHashSet<String>();
         for (var group : groups) ids.addAll(group.ids);
         return ids.size();

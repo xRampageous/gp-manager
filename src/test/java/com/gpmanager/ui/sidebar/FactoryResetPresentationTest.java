@@ -34,7 +34,7 @@ public class FactoryResetPresentationTest
     public void appliedFactoryResetClearsTheBoundHudTrip() throws Exception
     {
         JsonCodec.bind(new Gson());
-        GpManagerConfig config = testConfig();
+        Settings config = testConfig();
         Path directory = temporary.newFolder().toPath();
         Repository repository = new Repository(new Gson(), FilepathTestSupport.root(directory), false);
         PersistenceWriter writer = new PersistenceWriter(repository);
@@ -52,7 +52,7 @@ public class FactoryResetPresentationTest
             Builder builder = axn(config, engine, repository, coordinator);
             render(builder, engine, now);
             bookLoot(builder, now + 1L);
-            HudFrame before = render(builder, engine, now + 2L);
+            Frame before = render(builder, engine, now + 2L);
             assertFalse("booked loot shows before the reset", before.rows.isEmpty());
 
             onEdt(() ->
@@ -62,7 +62,7 @@ public class FactoryResetPresentationTest
             });
             PersistenceProbe.drain(coordinator, 2);
 
-            HudFrame after = render(builder, engine, now + 12L);
+            Frame after = render(builder, engine, now + 12L);
             assertTrue("the applied reset clears the tray", after.rows.isEmpty());
             assertEquals("the applied reset clears the trip chip", "", after.trip);
 
@@ -85,7 +85,7 @@ public class FactoryResetPresentationTest
     public void refusedFactoryResetLeavesTheBoundHudTripAlone() throws Exception
     {
         JsonCodec.bind(new Gson());
-        GpManagerConfig config = testConfig();
+        Settings config = testConfig();
         Path directory = temporary.newFolder().toPath();
         Repository repository = new Repository(new Gson(), FilepathTestSupport.root(directory), false);
         PersistenceWriter writer = new PersistenceWriter(repository);
@@ -110,7 +110,7 @@ public class FactoryResetPresentationTest
             });
             PersistenceProbe.drain(coordinator, 2);
 
-            HudFrame after = render(builder, engine, now + 12L);
+            Frame after = render(builder, engine, now + 12L);
             assertFalse("a refused reset keeps the tray", after.rows.isEmpty());
         }
         finally
@@ -119,7 +119,7 @@ public class FactoryResetPresentationTest
         }
     }
 
-    private Builder axn(GpManagerConfig config, Engine engine, Repository repository,
+    private Builder axn(Settings config, Engine engine, Repository repository,
         Persistence coordinator) throws Exception
     {
         return onEdt(() ->
@@ -141,7 +141,7 @@ public class FactoryResetPresentationTest
         builder.tray.booked(receipt(now, flow(11286, "Draconic visage", 1L, 2_500_000)), now, now);
     }
 
-    private static HudFrame render(Builder builder, Engine engine, long now) throws Exception
+    private static Frame render(Builder builder, Engine engine, long now) throws Exception
     {
         return onEdt(() -> builder.update(Live.capture(engine, now, null), f -> true, now));
     }
@@ -197,9 +197,9 @@ public class FactoryResetPresentationTest
         return new Flow(id, name, quantity, unit, quantity * unit, Quote.GRAND_EXCHANGE);
     }
 
-    private static GpManagerConfig testConfig()
+    private static Settings testConfig()
     {
-        return new GpManagerConfig()
+        return new Settings()
         {
             @Override
             public int stabilizationTicks()

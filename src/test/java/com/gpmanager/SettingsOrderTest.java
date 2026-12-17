@@ -11,7 +11,7 @@ import org.junit.Test;
 import static org.junit.Assert.assertTrue;
 
 /**
- * GpManagerConfig read top to bottom in {@code position} order; two items sharing a position in one
+ * Settings read top to bottom in {@code position} order; two items sharing a position in one
  * section would show in declaration order instead (owner 1.3.4 reorg).
  */
 public class SettingsOrderTest
@@ -20,7 +20,7 @@ public class SettingsOrderTest
     public void everySectionKeepsUniquePositions()
     {
         Map<String, Set<Integer>> positionsBySection = new HashMap<>();
-        for (Method method : GpManagerConfig.class.getDeclaredMethods())
+        for (Method method : Settings.class.getDeclaredMethods())
         {
             ConfigItem item = method.getAnnotation(ConfigItem.class);
             if (item == null || item.hidden()) continue;

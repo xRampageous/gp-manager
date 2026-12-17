@@ -80,7 +80,7 @@ public class RunsTodayScopeTest
         long now = System.currentTimeMillis();
         engine.startCustom("Live", now);
 
-        Sidebar panel = onEdt(() -> new Sidebar(engine, new GpManagerConfig() {}, null, null, null));
+        Sidebar panel = onEdt(() -> new Sidebar(engine, new Settings() {}, null, null, null));
         onEdt(() ->
         {
             panel.ledger.apply(Ledger.capture(engine, now,
@@ -125,7 +125,7 @@ public class RunsTodayScopeTest
     private static Engine engine(String zoneId)
     {
         Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(),
-            new GpManagerConfig() {});
+            new Settings() {});
         engine.zone = zoneId;
         return engine;
     }

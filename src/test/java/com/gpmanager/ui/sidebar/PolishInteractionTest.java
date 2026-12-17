@@ -104,7 +104,7 @@ public class PolishInteractionTest {
     @Test public void invalidEditTimeKeepsTheTypedNameAndExistingSavedSetup() throws Exception {
         onEdt(() -> {
             Sidebar panel = DirectHeaderControlsTest.panel();
-            Save.SavedGrind saved = panel.engine.saveGrind("Zulrah", 1_000L, 60_000L, true);
+            Save.Plan saved = panel.engine.saveGrind("Zulrah", 1_000L, 60_000L, true);
             new GrindsController(panel).editSavedGrind(saved.id());
             Shell shell = panel.shell;
             field(shell, "nameField").setText("Zulrah bowfa");

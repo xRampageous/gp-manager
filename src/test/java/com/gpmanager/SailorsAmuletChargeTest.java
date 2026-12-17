@@ -38,7 +38,7 @@ public class SailorsAmuletChargeTest
     private static final int LAW = ItemID.LAWRUNE;
     private static final int WATER = ItemID.WATERRUNE;
 
-    private static final GpManagerConfig CONFIG = new GpManagerConfig()
+    private static final Settings CONFIG = new Settings()
     {
         @Override
         public int stabilizationTicks()
@@ -47,7 +47,7 @@ public class SailorsAmuletChargeTest
         }
     };
 
-    private static final GpManagerConfig SETTLE_CONFIG = new GpManagerConfig()
+    private static final Settings SETTLE_CONFIG = new Settings()
     {
         @Override
         public int stabilizationTicks()

@@ -119,7 +119,7 @@ public class UnlimitedHistoryPerformanceTest {
             System.gc();
             emit(report, "case_start rows=%d run_id=%d used_after_gc_bytes=%d", rows, runId,
                     ManagementFactory.getMemoryMXBean().getHeapMemoryUsage().getUsed());
-            GpManagerConfig config = new GpManagerConfig() {};
+            Settings config = new Settings() {};
             engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), config);
             MemoryMXBean memory = ManagementFactory.getMemoryMXBean();
             sampler = heapSampler(memory, phase, peak, peakPhase);
@@ -142,16 +142,16 @@ public class UnlimitedHistoryPerformanceTest {
             }
             engine.raids.prune();
             int compacted = FixtureReads.compactOlderThan(engine,
-                    GpManagerConfig.Keep.DAYS_90.days, NOW);
+                    Settings.Keep.DAYS_90.days, NOW);
             long retainedHistoryRows = engine.history.stream()
                     .mapToLong(session -> session.transactions().size()).sum();
             engine.startCustom("Current", NOW);
             for (int index = 0; index < GE_RECORDS; index++) {
-                var offer = new GeOffer("perf-unlimited-" + index, index < 64 ? -1 : index - 64,
-                        index % 2 == 0 ? GeOffer.Side.SELL : GeOffer.Side.BUY,
+                var offer = new Offer("perf-unlimited-" + index, index < 64 ? -1 : index - 64,
+                        index % 2 == 0 ? Offer.Side.SELL : Offer.Side.BUY,
                         1_319, "Rune axe", 10, 7_202, NOW - index * 60_000L, engine.session().id());
-                offer.stage = index < 64 ? GeOffer.Stage.CLOSED : GeOffer.Stage.OPEN;
-                offer.settlementId = engine.history.get(index).transactions().get(0).id();
+                offer.stage = index < 64 ? Offer.Stage.CLOSED : Offer.Stage.OPEN;
+                offer.deal = engine.history.get(index).transactions().get(0).id();
                 engine.exchange.records.add(offer);
             }
             phase.set("fixture_insert");
@@ -219,7 +219,7 @@ public class UnlimitedHistoryPerformanceTest {
                 for (int sample = 0; sample < warm.length; sample++) {
                     long before = System.nanoTime();
                     try {
-                        WriteIntent intent = persistence.currentIntent();
+                        Write intent = persistence.currentIntent();
                         Repository.Outcome outcome = repository.commit(intent, false);
                         boolean ok = outcome.isCommitted();
                         warm[sample] = System.nanoTime() - before;
@@ -395,7 +395,7 @@ public class UnlimitedHistoryPerformanceTest {
                     runId, bytes, rootCause(ex).getClass().getName());
             return false;
         }
-        WriteIntent snapshot;
+        Write snapshot;
         try {
             snapshot = persistence.currentIntent();
         } catch (OutOfMemoryError oom) {

@@ -13,7 +13,7 @@ public class BlightedDoseTest {
     static Prices service(int[] ids, String name, int price, String manual) {
         Map<Integer, String> names = new HashMap<>();
         for (int i = 0; i < ids.length; i++) names.put(ids[i], name + "(" + (i + 1) + ")");
-        return ModelProbe.valuation(new GpManagerConfig() {
+        return ModelProbe.valuation(new Settings() {
             @Override public String manualPriceOverrides() { return manual; }
         }, id -> ReviewFixesTest.proxy(ItemComposition.class,
                 Map.of("getName", names.getOrDefault(id, "Item " + id), "getHaPrice", 24,
@@ -77,7 +77,7 @@ public class BlightedDoseTest {
         var rows = drinks(service(RESTORE, "Blighted super restore", 2324, ""), RESTORE);
         int[] normal = {3030, 3028, 3026, 3024};
         // Ordinary restores have their own (1) authority, preserving their existing policy.
-        var value = ModelProbe.valuation(new GpManagerConfig() {}, id -> ReviewFixesTest.proxy(ItemComposition.class,
+        var value = ModelProbe.valuation(new Settings() {}, id -> ReviewFixesTest.proxy(ItemComposition.class,
                 Map.of("getName", "Super restore(" + (Arrays.binarySearch(new int[]{3024,3026,3028,3030}, id) < 0 ? 1 :
                     (3030 - id) / 2 + 1) + ")", "isTradeable", true)), id -> (3030 - id) / 2 * 581 + 581);
         rows.addAll(drinks(value, normal));

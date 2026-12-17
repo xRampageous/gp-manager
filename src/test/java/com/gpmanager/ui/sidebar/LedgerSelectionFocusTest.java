@@ -151,13 +151,13 @@ public class LedgerSelectionFocusTest {
         }
 
         @Override public void openScopeMenu(JComponent anchor) { }
-        @Override public void costViewChanged(Ledger.CostView view) { }
+        @Override public void costViewChanged(Ledger.Cost view) { }
         @Override public void searchChanged(String text) { }
-        @Override public Ledger.CorrectionPreview preview(String id, Correction correction) { return null; }
-        @Override public LedgerPage.CorrectionOutcome correct(String id, Correction correction, long revision) {
+        @Override public Ledger.Preview preview(String id, Correction fix) { return null; }
+        @Override public LedgerPage.CorrectionOutcome correct(String id, Correction fix, long revision) {
             return LedgerPage.CorrectionOutcome.REFUSED;
         }
-        @Override public void split(String id, java.util.function.BiConsumer<long[], Ledger.CorrectionPreview> previewed) { }
+        @Override public void split(String id, java.util.function.BiConsumer<long[], Ledger.Preview> previewed) { }
         @Override public void undoEdit() { }
         @Override public void refresh() { }
     }
@@ -170,7 +170,7 @@ public class LedgerSelectionFocusTest {
 
     private static Ledger.Entry entry() {
         return new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null,
-                Ledger.CostView.SUPPLIES, "", null, null, null, null);
+                Ledger.Cost.SUPPLIES, "", null, null, null, null);
     }
 
     private static Transaction gain(long at, String name, int itemId, long quantity, int unitPrice, long value) {

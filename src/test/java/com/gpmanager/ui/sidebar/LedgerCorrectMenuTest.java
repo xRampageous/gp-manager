@@ -48,7 +48,7 @@ public class LedgerCorrectMenuTest
         assertTrue(onEdt(() -> click(page.body(), "Confirm")));
         assertEquals(0L, engine.metrics(T0 + 5_000L).net);
         assertEquals(Correction.IGNORE, engine.session().lookup(bones.id())
-            .correction());
+            .fix());
     }
 
     /** An ambiguous supply loss can be named Ate without changing its cost accounting. */
@@ -112,7 +112,7 @@ public class LedgerCorrectMenuTest
         engine.finishCustom(T0 + 2_000L);
         Harness harness = new Harness(engine, bones.id());
         harness.entry = new Ledger.Entry(Ledger.Scope.HISTORY, id, "Vorkath",
-            Ledger.CostView.ALL, "", bones.id(), null, null, null);
+            Ledger.Cost.ALL, "", bones.id(), null, null, null);
         onEdt(() ->
         {
             harness.refresh();
@@ -124,13 +124,13 @@ public class LedgerCorrectMenuTest
 
         onEdt(() -> { LedgerPageProbe.chooseCorrection(harness.page, "Remove entry"); return null; });
         assertTrue(onEdt(() -> click(harness.page.body(), "Confirm")));
-        assertEquals(Correction.IGNORE, engine.saved(id).lookup(bones.id()).correction());
+        assertEquals(Correction.IGNORE, engine.saved(id).lookup(bones.id()).fix());
         assertEquals(0L, engine.historyMetrics(id, T0 + 5_000L).net);
 
         Session copy = Copy.copy(engine.saved(id));
-        engine.saved.add(new Save.SavedSession("saved:" + id, copy, Collections.emptyList()));
+        engine.saved.add(new Save.Saved("saved:" + id, copy, Collections.emptyList()));
         harness.entry = new Ledger.Entry(Ledger.Scope.HISTORY, "saved:" + id, "Saved copy",
-            Ledger.CostView.ALL, "", bones.id(), null, null, null);
+            Ledger.Cost.ALL, "", bones.id(), null, null, null);
         onEdt(() ->
         {
             harness.refresh();
@@ -164,7 +164,7 @@ public class LedgerCorrectMenuTest
         });
 
         assertEquals(2, harness.page.data.cost.groups.size());
-        for (Semantics.Group group : harness.page.data.cost.groups)
+        for (Meaning.Group group : harness.page.data.cost.groups)
         {
             Table.Row row = onEdt(() -> harness.page.groupRow(group, Kit.Tone.SUPPLY));
             List<String> labels = row.menu.stream().map(menu -> menu.label)
@@ -1117,7 +1117,7 @@ public class LedgerCorrectMenuTest
         {
             this.engine = engine;
             this.entry = new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null,
-                Ledger.CostView.ALL, "", transactionId, null, null, null);
+                Ledger.Cost.ALL, "", transactionId, null, null, null);
             this.page = onEdt(() -> new LedgerPage(this, id -> null));
             onEdt(() ->
             {
@@ -1127,7 +1127,7 @@ public class LedgerCorrectMenuTest
         }
 
         @Override public void openScopeMenu(javax.swing.JComponent anchor) { }
-        @Override public void costViewChanged(Ledger.CostView view) { }
+        @Override public void costViewChanged(Ledger.Cost view) { }
         @Override public void searchChanged(String text) { }
         /** The canonical run the open entry may correct: its finished Session or the live one. */
         String targetId()
@@ -1138,7 +1138,7 @@ public class LedgerCorrectMenuTest
 
         /** Keeps one: the sidebar's prompt is the controller's; this answers it. */
         @Override
-        public void split(String id, java.util.function.BiConsumer<long[], Ledger.CorrectionPreview> previewed)
+        public void split(String id, java.util.function.BiConsumer<long[], Ledger.Preview> previewed)
         {
             previewed.accept(new long[] {536, 1, 2},
                 Ledger.splitPreview(engine, targetId(), id, 536, 1L, T0 + 5_000L));
@@ -1161,16 +1161,16 @@ public class LedgerCorrectMenuTest
         }
 
         @Override
-        public Ledger.CorrectionPreview preview(String id, Correction correction)
+        public Ledger.Preview preview(String id, Correction fix)
         {
-            return Ledger.preview(engine, targetId(), id, correction, T0 + 5_000L);
+            return Ledger.preview(engine, targetId(), id, fix, T0 + 5_000L);
         }
 
         @Override
-        public LedgerPage.CorrectionOutcome correct(String id, Correction correction, long revision)
+        public LedgerPage.CorrectionOutcome correct(String id, Correction fix, long revision)
         {
             return engine.revision() != revision ? LedgerPage.CorrectionOutcome.STALE
-                : engine.correctEntries(targetId(), java.util.List.of(id), correction, "test")
+                : engine.correctEntries(targetId(), java.util.List.of(id), fix, "test")
                     ? LedgerPage.CorrectionOutcome.APPLIED : LedgerPage.CorrectionOutcome.REFUSED;
         }
 

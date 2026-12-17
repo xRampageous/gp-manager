@@ -115,7 +115,7 @@ public class InteractionContextTrackerTest
 
         Harness(final boolean detectActivity)
         {
-            GpManagerConfig config = new GpManagerConfig()
+            Settings config = new Settings()
             {
                 @Override
                 public int stabilizationTicks()

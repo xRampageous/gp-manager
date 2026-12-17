@@ -37,7 +37,7 @@ public class RecentSupplyAndPickupTest {
         List<Live.Recent> rows = LiveProbe.recent(supplies(), null);
         assertEquals(5, rows.size());
         for (Live.Recent row : rows) {
-            assertTrue(row.name, row.cost == Ledger.CostView.SUPPLIES);
+            assertTrue(row.name, row.cost == Ledger.Cost.SUPPLIES);
             List<String> labels = page.rowOf(row).menu.stream().map(menu -> menu.label)
                 .collect(java.util.stream.Collectors.toList());
             assertTrue(row.name + " offers no hide action: " + labels,
@@ -56,7 +56,7 @@ public class RecentSupplyAndPickupTest {
             2000, false);
         engine.session().addTransaction(item(Kind.CONSUMPTION, Verb.EAT, 385, "Shark", -1L,
             900, T0 + 2L), 2000, false);
-        LiveContext context = new LiveContext(false, filter, 0L, PvpState.NONE, "", false, "", false);
+        LiveContext context = new LiveContext(false, filter, 0L, Risk.NONE, "", false, "", false);
         Live snapshot = Live.capture(engine, T0 + 100L, context);
         assertEquals("only the spend stays listed", 1, snapshot.recent.size());
         assertEquals("Shark", snapshot.recent.get(0).name);
@@ -116,7 +116,7 @@ public class RecentSupplyAndPickupTest {
                 null, 565, "Blood rune", 120L, fence == 0 ? 0 : 344, T0 + 1L);
             if (fence == 0) second.flows().get(0).priceSource = Quote.UNPRICED;
             if (fence == 1) second.flows().get(0).priceSource = Quote.MANUAL_OVERRIDE;
-            if (fence == 2) second.correction = Correction.REVENUE;
+            if (fence == 2) second.fix = Correction.REVENUE;
             assertEquals("fence " + fence, fence == 0 ? 1 : 2, LiveProbe.recent(List.of(first, second), null).size());
             assertEquals("both receipts remain distinct in Ledger", 2,
                     SemanticProbe.capture(List.of(first, second), List.of(), "", null).groups.size());

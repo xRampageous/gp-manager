@@ -166,7 +166,7 @@ public class GeSellClassificationTest
         Transaction cast = settleStable(engine, inventory, now);
         assertNotNull(cast);
         assertEquals(Kind.CONSUMPTION, cast.type());
-        assertEquals("Cast", Semantics.verbOf(cast));
+        assertEquals("Cast", Meaning.verbOf(cast));
     }
 
     @Test
@@ -224,7 +224,7 @@ public class GeSellClassificationTest
         Transaction cast = settleStable(engine, inventory, now + 10_000L);
         assertNotNull(cast);
         assertEquals(Kind.CONSUMPTION, cast.type());
-        assertEquals("Cast", Semantics.verbOf(cast));
+        assertEquals("Cast", Meaning.verbOf(cast));
     }
 
     @Test
@@ -272,7 +272,7 @@ public class GeSellClassificationTest
         Transaction buried = settleStable(engine, inventory, now);
         assertNotNull(buried);
         assertEquals("a later unresolved Cast click cannot rewrite the buried verb",
-            "Buried", Semantics.verbOf(buried));
+            "Buried", Meaning.verbOf(buried));
         assertEquals("buried bones stay a supply cost, not a loss",
             CostKind.SUPPLIES, CostKind.of(buried, buried.flows().get(0)));
         assertNull("a Cast click that did not cast cannot name the spell",
@@ -388,7 +388,7 @@ public class GeSellClassificationTest
 
     private static Engine engine()
     {
-        GpManagerConfig config = new GpManagerConfig()
+        Settings config = new Settings()
         {
             @Override public int stabilizationTicks() { return 2; }
             @Override public boolean keepTransferAuditRows() { return true; }

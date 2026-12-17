@@ -61,7 +61,7 @@ public class SaveSnapshotIsolationTest {
         }
     }
     static Save capture(Save source) throws Exception {
-        Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), new GpManagerConfig() {}) {
+        Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), new Settings() {}) {
             @Override Save savedState() {
                 assertTrue("capture reads under the engine monitor", Thread.holdsLock(this));
                 return source;
@@ -71,7 +71,7 @@ public class SaveSnapshotIsolationTest {
         Repository repository = new Repository(gson,
                 FilepathTestSupport.root(Files.createTempDirectory("gp-detached-contract")), false);
         Persistence disk = new Persistence(null, null, repository, new PersistenceWriter(repository, null), engine);
-        WriteIntent intent = disk.currentIntent();
+        Write intent = disk.currentIntent();
         assertNull("capture must not encode JSON", intent.json);
         return intent.state;
     }
@@ -109,7 +109,7 @@ public class SaveSnapshotIsolationTest {
         Gson gson = new Gson();
         Save source = gson.fromJson(seed(Save.class, "root"), Save.class);
         source.generalSession.listener = () -> { throw new AssertionError("live listener escaped"); };
-        source.generalSession.basis = new BasisLedger();
+        source.generalSession.basis = new Holding();
         source.generalSession.stamp = 17;
         Transaction receipt = source.generalSession.transactions.get(0);
         receipt.memo = new Object[]{"old"};

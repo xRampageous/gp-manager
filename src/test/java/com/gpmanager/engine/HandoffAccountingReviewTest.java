@@ -33,16 +33,16 @@ public class HandoffAccountingReviewTest {
                 List.of(new Flow(ITEM, "Iron dagger", units, known ? 100 : 0, known ? units * 100 : 0,
                         known ? Quote.GRAND_EXCHANGE : Quote.UNPRICED))), 2000, false);
         var held = engine.basis.reserve(ITEM, units);
-        var record = new GeOffer("first-sale", 0, GeOffer.Side.SELL, ITEM, "Iron dagger", units, 150,
+        var record = new Offer("first-sale", 0, Offer.Side.SELL, ITEM, "Iron dagger", units, 150,
                 NOW + 2, engine.session().id());
-        record.capturedQty = units;
-        record.filledQty = filled;
-        record.spentGp = filled * 150;
+        record.captured = units;
+        record.filled = filled;
+        record.spent = filled * 150;
         record.basisUnitPrice = known ? 100 : 0;
         record.basisSource = known ? Quote.GRAND_EXCHANGE : Quote.UNPRICED;
-        record.reservedTrackedQty = held.trackedQty;
-        record.reservedTrackedBasisGp = held.basisGp;
-        record.basisCapturedAtEpochMillis = NOW + 3;
+        record.stockQty = held.trackedQty;
+        record.heldBasis = held.basisGp;
+        record.basisAt = NOW + 3;
         engine.exchange.records.add(record);
         engine.exchange.now = NOW + 10;
         engine.exchange.handoff(record, "Ambiguous terminal");
@@ -69,7 +69,7 @@ public class HandoffAccountingReviewTest {
         var sale = engine.marketRows().get(0);
         assertTrue(ReviewRules.needsReview(unresolved));
         assertEquals("the first captured sale's share is not available to this spare", 0, sale.basisUsed);
-        assertEquals("this fixture has no independently proven tax", 0, sale.realizedResultGp);
+        assertEquals("this fixture has no independently proven tax", 0, sale.gain);
         assertEquals("this fixture has no independently proven tax", 100, engine.metrics(NOW + 6000).net);
     }
 
@@ -124,15 +124,15 @@ public class HandoffAccountingReviewTest {
 
     private static Transaction review(Engine engine, String offerId, long units, long trackedQty, long trackedBasis,
             Quote source) {
-        var record = new GeOffer(offerId, 0, GeOffer.Side.SELL, ITEM, "Iron dagger", units, 150,
+        var record = new Offer(offerId, 0, Offer.Side.SELL, ITEM, "Iron dagger", units, 150,
                 NOW + 2, engine.session().id());
-        record.capturedQty = record.filledQty = units;
-        record.spentGp = units * 150;
+        record.captured = record.filled = units;
+        record.spent = units * 150;
         record.basisUnitPrice = source == Quote.NO_VALUE ? 0 : 100;
         record.basisSource = source;
-        record.reservedTrackedQty = trackedQty;
-        record.reservedTrackedBasisGp = trackedBasis;
-        record.basisCapturedAtEpochMillis = NOW + 3;
+        record.stockQty = trackedQty;
+        record.heldBasis = trackedBasis;
+        record.basisAt = NOW + 3;
         engine.exchange.records.add(record);
         engine.exchange.now = NOW + 10;
         engine.exchange.handoff(record, "Ambiguous terminal");
@@ -166,8 +166,8 @@ public class HandoffAccountingReviewTest {
             assertEquals(100, pool.availableBasisGp);
         } else {
             assertEquals("an unsafe batch must refuse without changing money", before, engine.metrics(NOW + 30).net);
-            assertEquals(Correction.AUTO, earlier.correction());
-            assertEquals(Correction.AUTO, later.correction());
+            assertEquals(Correction.AUTO, earlier.fix());
+            assertEquals(Correction.AUTO, later.fix());
         }
     }
 
@@ -187,8 +187,8 @@ public class HandoffAccountingReviewTest {
         assertEquals("one grouped undo unit", 2, engine.session().latestCorrection().changes().size());
         assertTrue(engine.undoEdit());
         assertEquals(0, engine.metrics(NOW + 31).net);
-        assertEquals(Correction.AUTO, first.correction());
-        assertEquals(Correction.AUTO, second.correction());
+        assertEquals(Correction.AUTO, first.fix());
+        assertEquals(Correction.AUTO, second.fix());
     }
 
     @Test public void anUnsafeBatchRefusesAtomicallyAndLogsNoUndo() {
@@ -212,8 +212,8 @@ public class HandoffAccountingReviewTest {
             assertFalse(engine.correctEntries(ids, Correction.COST));
             assertEquals(net, engine.metrics(NOW + 30).net);
             assertEquals(undo, engine.session().correctionHistory.size());
-            assertEquals(Correction.AUTO, blocked.correction());
-            assertEquals(Correction.AUTO, eligible.correction());
+            assertEquals(Correction.AUTO, blocked.fix());
+            assertEquals(Correction.AUTO, eligible.fix());
             assertEquals(2, engine.basis.known(ITEM).availableQty);
             assertEquals(200, engine.basis.known(ITEM).availableBasisGp);
         }

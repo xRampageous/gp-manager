@@ -14,8 +14,8 @@ import static org.junit.Assert.*;
 /** Returning to whole-run bookings restores its clock; an optional previous clock stays frozen. */
 public class RateClockRestoreTest {
     private LongSupplier clock;
-    @Before public void setUp() { clock = SafeMath.clock; JsonCodec.bind(new Gson()); }
-    @After public void tearDown() { SafeMath.clock = clock; }
+    @Before public void setUp() { clock = Safe.clock; JsonCodec.bind(new Gson()); }
+    @After public void tearDown() { Safe.clock = clock; }
 
     @Test public void restoreOriginalTimeKeepsAFreshReceiptWindowAndItsNet() throws Exception {
         onEdt(() -> {
@@ -89,7 +89,7 @@ public class RateClockRestoreTest {
             coins(engine, 16L * HOUR + 5L, 34_000L);
             engine.showWholeRun();
             engine.togglePause(17L * HOUR);
-            SafeMath.clock = () -> 17L * HOUR;
+            Safe.clock = () -> 17L * HOUR;
             Gson gson = new Gson();
             Engine loaded = RateRestartTest.load(gson.toJsonTree(engine.exportState()).getAsJsonObject(), 20L * HOUR);
             assertClock(loaded, 20L * HOUR, 17L * HOUR, 4_000L);
@@ -157,7 +157,7 @@ public class RateClockRestoreTest {
             Engine engine = engine();
             coins(engine, 5L, 34_000L);
             choose(engine, 16L * HOUR, "Restart GP/h");
-            SafeMath.clock = () -> 17L * HOUR;
+            Safe.clock = () -> 17L * HOUR;
             Sidebar panel = RateRestartTest.panel(engine);
             new GrindsController(panel).newSession();
             assertTrue(ShellProbe.sheetButtonTexts(panel.shell).contains("Reset"));
@@ -230,7 +230,7 @@ public class RateClockRestoreTest {
     }
 
     static void choose(Engine engine, long at, String choice) {
-        SafeMath.clock = () -> at;
+        Safe.clock = () -> at;
         if ("Restart GP/h".equals(choice)) EngineProbe.restartRate(engine, at, true);
         else if ("Restore time".equals(choice)) EngineProbe.restoreRate(engine, at);
         else if ("New session".equals(choice)) engine.newLive(at);
@@ -242,7 +242,7 @@ public class RateClockRestoreTest {
         if (elapsed >= MINUTE || elapsed == 0L) assertEquals(rate, live.rate);
         assertEquals(elapsed >= MINUTE, live.ready);
         Builder builder = new Builder(HudBuilderTest.config(false), null);
-        HudFrame hud = builder.update(live, f -> true, at);
+        Frame hud = builder.update(live, f -> true, at);
         assertEquals(builder.timer(elapsed), hud.timer);
         assertEquals(LivePage.rateText(live.ready, rate), hud.rate);
     }

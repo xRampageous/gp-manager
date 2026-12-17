@@ -21,7 +21,7 @@ public class ChargeUnloadTest
     @Test
     public void anUnchargeClickMakesTheReturnedComponentsNeutral()
     {
-        GpManagerConfig config = new GpManagerConfig()
+        Settings config = new Settings()
         {
             @Override
             public int stabilizationTicks()
@@ -61,7 +61,7 @@ public class ChargeUnloadTest
     @Test
     public void aConfirmThatTakesLongerThanTheClickStillBooksNeutral()
     {
-        GpManagerConfig config = new GpManagerConfig()
+        Settings config = new Settings()
         {
             @Override
             public int stabilizationTicks()
@@ -172,7 +172,7 @@ public class ChargeUnloadTest
             });
     }
 
-    private static Engine engine(GpManagerConfig config)
+    private static Engine engine(Settings config)
     {
         Map<Integer, String> names = new HashMap<>();
         names.put(ItemID.TOTS_CHARGED, "Trident of the seas (full)");

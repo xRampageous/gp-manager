@@ -31,7 +31,7 @@ public class LootVisibilityPresentationTest
         Live unfiltered = Live.capture(engine, now + 3_000L, LiveContext.NONE);
         assertEquals("both gains are visible with no minimum", 2, unfiltered.recent.size());
 
-        LiveContext minimum = new LiveContext(false, null, 1_000L, PvpState.NONE, "", false, "", false);
+        LiveContext minimum = new LiveContext(false, null, 1_000L, Risk.NONE, "", false, "", false);
         Live filtered = Live.capture(engine, now + 3_000L, minimum);
         assertEquals("the cheap gain is hidden from presentation", 1, filtered.recent.size());
         assertEquals("Valuable hide", filtered.recent.get(0).name);
@@ -53,7 +53,7 @@ public class LootVisibilityPresentationTest
         engine.session().addTransaction(
             transaction(now + 2_000L, "Unidentified mineral", 8, Kind.GAIN, 8, 0, 0L), 2_000, false);
 
-        LiveContext minimum = new LiveContext(false, null, 1_000_000L, PvpState.NONE, "", false, "", false);
+        LiveContext minimum = new LiveContext(false, null, 1_000_000L, Risk.NONE, "", false, "", false);
         Live filtered = Live.capture(engine, now + 3_000L, minimum);
         assertEquals("priced costs stay discoverable", 1, filtered.recent.size());
         Live.Recent mineral = null;
@@ -137,9 +137,9 @@ public class LootVisibilityPresentationTest
         assertFalse("no minimum shows the same booked gain", SidebarPanelProbe.live(open).recent.isEmpty());
     }
 
-    private static GpManagerConfig minimumConfig(String minimum)
+    private static Settings minimumConfig(String minimum)
     {
-        return new GpManagerConfig()
+        return new Settings()
         {
             @Override
             public int stabilizationTicks()

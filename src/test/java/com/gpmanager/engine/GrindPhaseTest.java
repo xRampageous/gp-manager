@@ -10,7 +10,7 @@ public class GrindPhaseTest {
 
     @Test public void resetZerosThePhaseAndKeepsTheWholeGrindTotal() {
         Engine engine = TargetFreshStartTest.engine();
-        Save.SavedGrind plan = engine.saveGrind("Vorkath", null, null, false);
+        Save.Plan plan = engine.saveGrind("Vorkath", null, null, false);
         engine.startGrind("Vorkath", plan.id(), 5_000_000L, null, MINUTE);
         TargetFreshStartTest.coins(engine, MINUTE + 5L, 500L);
         assertTrue(engine.resetGrind(2L * MINUTE));
@@ -36,7 +36,7 @@ public class GrindPhaseTest {
 
         engine.finishCustom(3L * MINUTE);
         assertEquals("Stop keeps the whole total", 800L, engine.history().get(0).metrics(3L * MINUTE).net);
-        assertEquals(800L, Grinds.allTime(engine, 3L * MINUTE).net);
+        assertEquals(800L, Runs.allTime(engine, 3L * MINUTE).net);
         assertFalse("Reset needs a current custom", engine.resetGrind(4L * MINUTE));
     }
 

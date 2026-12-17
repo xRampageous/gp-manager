@@ -105,10 +105,10 @@ public class CorrectionPreviewSaturationTest {
         int undoUnits = engine.session().correctionHistory.size();
         assertEquals(1, engine.applyDecision(preview));
         assertEquals(cost ? -Long.MAX_VALUE : Long.MAX_VALUE, engine.metrics(NOW).net);
-        assertEquals(Correction.AUTO, unselected.correction());
+        assertEquals(Correction.AUTO, unselected.fix());
         assertEquals(undoUnits + 1, engine.session().correctionHistory.size());
         assertTrue(engine.undoEdit());
-        assertEquals(Correction.AUTO, target.correction());
+        assertEquals(Correction.AUTO, target.fix());
         assertEquals(cost ? -Long.MAX_VALUE + 100 : Long.MAX_VALUE - 100, engine.metrics(NOW).net);
     }
 
@@ -117,8 +117,8 @@ public class CorrectionPreviewSaturationTest {
     @Test public void decideAllIncludesCompactedContributions() { decide(true, false); }
 
     @Test public void aPreviewChangeAcrossTheSignedRangeSaturatesInsteadOfWrapping() {
-        assertEquals(Long.MAX_VALUE, new Ledger.CorrectionPreview(-Long.MAX_VALUE, Long.MAX_VALUE, 0).change);
-        assertEquals(Long.MIN_VALUE, new Ledger.CorrectionPreview(Long.MAX_VALUE, -Long.MAX_VALUE, 0).change);
+        assertEquals(Long.MAX_VALUE, new Ledger.Preview(-Long.MAX_VALUE, Long.MAX_VALUE, 0).change);
+        assertEquals(Long.MIN_VALUE, new Ledger.Preview(Long.MAX_VALUE, -Long.MAX_VALUE, 0).change);
     }
 
     @Test public void missingRowsAndEmptyDecisionScopesKeepNetAndRevision() {

@@ -49,13 +49,13 @@ public class TrawlNetTest
 
     @Before public void fixedClock()
     {
-        previousClock = SafeMath.clock;
-        SafeMath.clock = () -> T0;
+        previousClock = Safe.clock;
+        Safe.clock = () -> T0;
     }
 
     @After public void restoreClock()
     {
-        SafeMath.clock = previousClock;
+        Safe.clock = previousClock;
     }
 
     static final class Fixture

@@ -27,8 +27,8 @@ public class RatePaceConsistencyTest
         assertFalse("Live must not claim an established rate", live.ready);
         assertEquals("Calculating…", LivePage.rateText(live.ready, live.rate));
 
-        Grinds grinds =
-            Grinds.capture(engine, now);
+        Runs grinds =
+            Runs.capture(engine, now);
         assertFalse("Grinds must agree with Live", grinds.ready);
         assertEquals("—  GP/h", GrindsPage.rateLine(
             grinds.ready, grinds.rate));
@@ -51,8 +51,8 @@ public class RatePaceConsistencyTest
         assertTrue("the canonical rolling rate is available", live.ready);
         assertEquals("0/h", LivePage.rateText(live.ready, live.rate));
 
-        Grinds grinds =
-            Grinds.capture(engine, now);
+        Runs grinds =
+            Runs.capture(engine, now);
         assertTrue(grinds.ready);
         assertEquals("0/h", GrindsPage.rateLine(
             grinds.ready, grinds.rate));
@@ -70,45 +70,45 @@ public class RatePaceConsistencyTest
     public void paceAnswersOnlyQuestionsThatExist() throws Exception
     {
         // No targets: no Pace row, no Calculating, no dead space.
-        Grinds.Pace none =
-            Grinds.pace(null, null, 0L, false, 0L, 0L);
+        Runs.Pace none =
+            Runs.pace(null, null, 0L, false, 0L, 0L);
         assertFalse(none.present);
         assertFalse(none.available);
         assertEquals("", none.line);
 
         // Target present but immature evidence: Calculating (not a fabricated projection).
-        Grinds.Pace netPending =
-            Grinds.pace(5_000_000L, null, 0L, false, 0L, 20_000L);
+        Runs.Pace netPending =
+            Runs.pace(5_000_000L, null, 0L, false, 0L, 20_000L);
         assertTrue(netPending.present);
         assertFalse(netPending.available);
         assertEquals("Calculating\u2026", netPending.line);
 
-        Grinds.Pace timePending =
-            Grinds.pace(null, 3L * 3_600_000L, 0L, false, 0L, 20_000L);
+        Runs.Pace timePending =
+            Runs.pace(null, 3L * 3_600_000L, 0L, false, 0L, 20_000L);
         assertTrue(timePending.present);
         assertEquals("Calculating\u2026", timePending.line);
 
-        Grinds.Pace bothPending =
-            Grinds.pace(5_000_000L, 3L * 3_600_000L, 0L, false, 0L, 20_000L);
+        Runs.Pace bothPending =
+            Runs.pace(5_000_000L, 3L * 3_600_000L, 0L, false, 0L, 20_000L);
         assertTrue(bothPending.present);
         assertEquals("Calculating\u2026", bothPending.line);
 
         // Trustworthy evidence: the truthful approximate output returns.
-        Grinds.Pace ready =
-            Grinds.pace(5_000_000L, null, 2_840_000L, true, 2_030_000L, 3_600_000L);
+        Runs.Pace ready =
+            Runs.pace(5_000_000L, null, 2_840_000L, true, 2_030_000L, 3_600_000L);
         assertTrue(ready.present);
         assertTrue(ready.available);
         assertTrue(ready.line.contains("remaining"));
 
         // A mature zero rate is still an established answer: no fake ETA, never "Calculating".
-        Grinds.Pace zeroRate =
-            Grinds.pace(5_000_000L, null, 0L, true, 0L, 300_000L);
+        Runs.Pace zeroRate =
+            Runs.pace(5_000_000L, null, 0L, true, 0L, 300_000L);
         assertTrue(zeroRate.present);
         assertTrue("an established rate always produces an answer", zeroRate.available);
         assertEquals("Not earning at this rate", zeroRate.line);
 
-        Grinds.Pace negativeRate =
-            Grinds.pace(5_000_000L, null, 0L, true, -200_000L, 300_000L);
+        Runs.Pace negativeRate =
+            Runs.pace(5_000_000L, null, 0L, true, -200_000L, 300_000L);
         assertTrue(negativeRate.available);
         assertEquals("Not earning at this rate", negativeRate.line);
     }
@@ -117,21 +117,21 @@ public class RatePaceConsistencyTest
     public void establishedRatesProjectTruthfullyEvenWhenNonPositive() throws Exception
     {
         // Net-only positive: an ETA; zero/negative: an honest "not on pace", never Calculating.
-        Grinds.Pace positive =
-            Grinds.pace(5_000_000L, null, 2_840_000L, true, 2_030_000L, 3_600_000L);
+        Runs.Pace positive =
+            Runs.pace(5_000_000L, null, 2_840_000L, true, 2_030_000L, 3_600_000L);
         assertTrue(positive.available);
         assertTrue(positive.line.contains("remaining"));
 
         // Time-only: the countdown, whatever the rate (owner 1.5.2: no projected Net).
-        Grinds.Pace flat =
-            Grinds.pace(null, 3L * 3_600_000L, 2_000_000L, true, -200_000L,
+        Runs.Pace flat =
+            Runs.pace(null, 3L * 3_600_000L, 2_000_000L, true, -200_000L,
                 1L * 3_600_000L);
         assertTrue(flat.available);
         assertEquals("2h 0m left", flat.line);
 
         // Both targets with an established negative rate still give the countdown and requirement.
-        Grinds.Pace both =
-            Grinds.pace(5_000_000L, 3L * 3_600_000L, 2_000_000L, true,
+        Runs.Pace both =
+            Runs.pace(5_000_000L, 3L * 3_600_000L, 2_000_000L, true,
                 -200_000L, 1L * 3_600_000L);
         assertTrue(both.available);
         assertEquals("2h 0m left", both.line);
@@ -139,8 +139,8 @@ public class RatePaceConsistencyTest
         assertTrue(both.second.contains("Required average"));
 
         // Target already reached only when the established evidence says so.
-        Grinds.Pace reached =
-            Grinds.pace(1_000_000L, null, 2_000_000L, true, 0L, 300_000L);
+        Runs.Pace reached =
+            Runs.pace(1_000_000L, null, 2_000_000L, true, 0L, 300_000L);
         assertEquals("Target reached", reached.line);
 
         // Projection never writes accounting.
@@ -150,8 +150,8 @@ public class RatePaceConsistencyTest
         engine.session().addTransaction(gain(now - 4 * 60_000L, 1_000L), 2_000, false);
         long net = engine.metrics(now).net;
         long revision = engine.revision();
-        Grinds.capture(engine, now);
-        Grinds.pace(1_000_000L, 3L * 3_600_000L, net, true, -1L, 300_000L);
+        Runs.capture(engine, now);
+        Runs.pace(1_000_000L, 3L * 3_600_000L, net, true, -1L, 300_000L);
         assertEquals("estimates never book", net, engine.metrics(now).net);
         assertEquals("estimates never revise", revision, engine.revision());
     }
@@ -167,7 +167,7 @@ public class RatePaceConsistencyTest
         for (int i = 0; i < 5; i++)
         {
             Live.capture(engine, now, LiveContext.NONE);
-            Grinds.capture(engine, now);
+            Runs.capture(engine, now);
         }
         assertEquals("derivation never books", net, engine.metrics(now).net);
         assertEquals("derivation never revises", revision, engine.revision());

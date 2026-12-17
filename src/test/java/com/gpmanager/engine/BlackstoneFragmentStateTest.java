@@ -35,7 +35,7 @@ public class BlackstoneFragmentStateTest
     private static final long SHARK_VALUE = 900L;
     private static final long T0 = ReviewFixesTest.T0;
 
-    private static final GpManagerConfig CONFIG = new GpManagerConfig()
+    private static final Settings CONFIG = new Settings()
     {
         @Override public int stabilizationTicks() { return 0; }
         @Override public boolean autoStartSession() { return false; }

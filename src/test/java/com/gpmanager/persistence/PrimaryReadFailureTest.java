@@ -103,7 +103,7 @@ public class PrimaryReadFailureTest {
         assertTrue(PersistenceProbe.save(current, money(4_600)));
         byte[] newer = Files.readAllBytes(directory.resolve("sessions.json"));
         stale.fail = true;
-        var refused = stale.commit(new WriteIntent(null, stale.generation, observed, money(4_575), null), false);
+        var refused = stale.commit(new Write(null, stale.generation, observed, money(4_575), null), false);
         assertEquals("an unavailable header is a retryable refusal", Repository.Outcome.Kind.FAILED_UNCHANGED, refused.kind);
         assertTrue("the header fault was exercised", stale.primaryHeaders > 0);
         assertArrayEquals("the newer primary stays byte-identical", newer,
@@ -111,7 +111,7 @@ public class PrimaryReadFailureTest {
         assertEquals(4_600, FixtureReads.currentSession(new Repository(new Gson(), FilepathTestSupport.root(directory), false)
                 .load()).metrics(20_000L).net);
         stale.fail = false;
-        var conflict = stale.commit(new WriteIntent(null, stale.generation, observed, money(4_575), null), false);
+        var conflict = stale.commit(new Write(null, stale.generation, observed, money(4_575), null), false);
         assertEquals("an actual competing commit still conflicts", Repository.Outcome.Kind.CONFLICT, conflict.kind);
         assertEquals(4_600, FixtureReads.currentSession(new Repository(new Gson(), FilepathTestSupport.root(directory), false)
                 .load()).metrics(20_000L).net);
@@ -127,10 +127,10 @@ public class PrimaryReadFailureTest {
         Files.writeString(directory.resolve("sessions.json"), new Gson().toJson(payload));
         byte[] foreign = Files.readAllBytes(directory.resolve("sessions.json"));
         repository.fail = true;
-        var refused = repository.commit(new WriteIntent(null, repository.generation, repository.revision,
+        var refused = repository.commit(new Write(null, repository.generation, repository.revision,
                 money(4_650), null), false);
         assertEquals(Repository.Outcome.Kind.FAILED_UNCHANGED, refused.kind);
-        var reset = repository.replaceStateDetailed(new WriteIntent(null, repository.generation,
+        var reset = repository.replaceStateDetailed(new Write(null, repository.generation,
                 repository.revision, money(1), null));
         assertEquals("a destructive reset cannot bypass the guard either",
                 Repository.Outcome.Kind.FAILED_UNCHANGED, reset.kind);
@@ -138,7 +138,7 @@ public class PrimaryReadFailureTest {
         assertArrayEquals("the newer-schema primary is untouched", foreign,
                 Files.readAllBytes(directory.resolve("sessions.json")));
         repository.fail = false;
-        var readable = repository.commit(new WriteIntent(null, repository.generation, repository.revision,
+        var readable = repository.commit(new Write(null, repository.generation, repository.revision,
                 money(4_650), null), false);
         assertEquals("a readable newer schema stays read-only", Repository.Outcome.Kind.FAILED_UNCHANGED, readable.kind);
         assertArrayEquals(foreign, Files.readAllBytes(directory.resolve("sessions.json")));
@@ -155,7 +155,7 @@ public class PrimaryReadFailureTest {
         writer.resetRevision(base);
         repository.remaining = 2;
         try {
-            assertTrue(writer.submit(new WriteIntent(null, repository.generation, base, money(4_650), null)));
+            assertTrue(writer.submit(new Write(null, repository.generation, base, money(4_650), null)));
             assertTrue("the bounded retry clears a transient header refusal", writer.flush(Duration.ofSeconds(5)));
             assertEquals(base + 1, writer.appliedRevision());
             assertTrue("the header fault was exercised", repository.primaryHeaders >= 2);
@@ -177,7 +177,7 @@ public class PrimaryReadFailureTest {
         writer.resetRevision(base);
         repository.fail = true;
         try {
-            assertTrue(writer.submit(new WriteIntent(null, repository.generation, base, money(4_650), null)));
+            assertTrue(writer.submit(new Write(null, repository.generation, base, money(4_650), null)));
             assertFalse(writer.flush(Duration.ofSeconds(5)));
             assertFalse("one exhausted retry batch stays silent, as designed", writer.status().isFailure());
             assertFalse("an unavailable header is not a competing commit", writer.conflicted(repository.generation));
@@ -186,7 +186,7 @@ public class PrimaryReadFailureTest {
                     .load().revision);
             repository.fail = false;
             assertTrue("a later snapshot is accepted once the header is readable",
-                    writer.submit(new WriteIntent(null, repository.generation, base, money(4_650), null)));
+                    writer.submit(new Write(null, repository.generation, base, money(4_650), null)));
             assertTrue(writer.flush(Duration.ofSeconds(5)));
             assertEquals(4_650, FixtureReads.currentSession(new Repository(new Gson(), FilepathTestSupport.root(directory), false)
                     .load()).metrics(20_000L).net);
@@ -216,7 +216,7 @@ public class PrimaryReadFailureTest {
         assertTrue(PersistenceProbe.save(current, money(4_600)));
         byte[] damaged = damageBody(directory);
         byte[] backup = Files.readAllBytes(directory.resolve("sessions.backup.json"));
-        var refused = stale.commit(new WriteIntent(null, stale.generation, base, money(4_575), null), false);
+        var refused = stale.commit(new Write(null, stale.generation, base, money(4_575), null), false);
         assertEquals("the readable revision 2 header is authoritative CAS evidence",
                 Repository.Outcome.Kind.CONFLICT, refused.kind);
         assertTrue("the fault was exercised", stale.primaryHeaders > 0);
@@ -225,7 +225,7 @@ public class PrimaryReadFailureTest {
                 Files.readAllBytes(directory.resolve("sessions.json")));
         assertArrayEquals(backup, Files.readAllBytes(directory.resolve("sessions.backup.json")));
         assertEquals("no recovery ran for a foreign lineage", 0, corruptCopies(directory));
-        var recovered = stale.commit(new WriteIntent(null, stale.generation, 2, money(4_650), null), false);
+        var recovered = stale.commit(new Write(null, stale.generation, 2, money(4_650), null), false);
         assertTrue("the matching lineage still recovers", recovered.isCommitted());
         assertEquals("the revision advanced exactly once", 3, stale.revision);
         assertEquals(1, corruptCopies(directory));
@@ -247,13 +247,13 @@ public class PrimaryReadFailureTest {
         assertTrue(PersistenceProbe.save(current, money(4_600)));
         byte[] damaged = damageBody(directory);
         byte[] backup = Files.readAllBytes(directory.resolve("sessions.backup.json"));
-        var refused = stale.replaceStateDetailed(new WriteIntent(null, stale.generation, 1, money(1), null));
+        var refused = stale.replaceStateDetailed(new Write(null, stale.generation, 1, money(1), null));
         assertEquals("a destructive reset obeys the readable newer revision",
                 Repository.Outcome.Kind.CONFLICT, refused.kind);
         assertArrayEquals(damaged, Files.readAllBytes(directory.resolve("sessions.json")));
         assertArrayEquals(backup, Files.readAllBytes(directory.resolve("sessions.backup.json")));
         assertEquals(0, corruptCopies(directory));
-        var recovered = stale.replaceStateDetailed(new WriteIntent(null, stale.generation, 2, money(1), null));
+        var recovered = stale.replaceStateDetailed(new Write(null, stale.generation, 2, money(1), null));
         assertTrue("a matching-base reset recovers and preserves evidence", recovered.isCommitted());
         assertEquals(1, corruptCopies(directory));
         assertEquals(3, new Repository(new Gson(), FilepathTestSupport.root(directory), false)
@@ -270,7 +270,7 @@ public class PrimaryReadFailureTest {
         payload.addProperty("savedSessions", "undecodable body");
         Files.writeString(directory.resolve("sessions.json"), new Gson().toJson(payload));
         byte[] foreign = Files.readAllBytes(directory.resolve("sessions.json"));
-        var refused = repository.commit(new WriteIntent(null, repository.generation, repository.revision,
+        var refused = repository.commit(new Write(null, repository.generation, repository.revision,
                 money(4_650), null), false);
         assertEquals(Repository.Outcome.Kind.FAILED_UNCHANGED, refused.kind);
         assertArrayEquals("a foreign schema is never deserialized or moved", foreign,
@@ -289,7 +289,7 @@ public class PrimaryReadFailureTest {
         writer.resetRevision(base);
         repository.denyBackupReads = 2;
         try {
-            assertTrue(writer.submit(new WriteIntent(null, repository.generation, base, money(4_650), null)));
+            assertTrue(writer.submit(new Write(null, repository.generation, base, money(4_650), null)));
             assertTrue("the bounded retry clears a transient backup-header refusal",
                     writer.flush(Duration.ofSeconds(5)));
             assertTrue("the backup fault was exercised", repository.deniedBackupHeaders > 0);
@@ -314,7 +314,7 @@ public class PrimaryReadFailureTest {
         writer.resetRevision(base);
         repository.denyBackup = true;
         try {
-            assertTrue(writer.submit(new WriteIntent(null, repository.generation, base, money(4_650), null)));
+            assertTrue(writer.submit(new Write(null, repository.generation, base, money(4_650), null)));
             assertFalse(writer.flush(Duration.ofSeconds(5)));
             assertTrue("the backup fault was exercised", repository.deniedBackupHeaders > 0);
             assertFalse("one exhausted retry batch stays silent", writer.status().isFailure());
@@ -326,7 +326,7 @@ public class PrimaryReadFailureTest {
                     .load().revision);
             repository.denyBackup = false;
             assertTrue("a later snapshot is accepted once the backup is readable",
-                    writer.submit(new WriteIntent(null, repository.generation, base, money(4_650), null)));
+                    writer.submit(new Write(null, repository.generation, base, money(4_650), null)));
             assertTrue(writer.flush(Duration.ofSeconds(5)));
             assertEquals(4_650, FixtureReads.currentSession(new Repository(new Gson(), FilepathTestSupport.root(directory), false)
                     .load()).metrics(20_000L).net);
@@ -349,7 +349,7 @@ public class PrimaryReadFailureTest {
         writer.resetRevision(base);
         repository.denyBackupReads = 2;
         try {
-            assertTrue(writer.submit(new WriteIntent(null, repository.generation, base, money(4_650), null)));
+            assertTrue(writer.submit(new Write(null, repository.generation, base, money(4_650), null)));
             assertTrue(writer.flush(Duration.ofSeconds(5)));
             assertTrue("the backup fault was exercised", repository.deniedBackupHeaders > 0);
             assertEquals("the crash copy from load survived", 1, corruptCopies(directory));
@@ -390,7 +390,7 @@ public class PrimaryReadFailureTest {
             Files.writeString(directory.resolve("sessions.json"), body);
             byte[] damaged = Files.readAllBytes(directory.resolve("sessions.json"));
             byte[] backup = Files.readAllBytes(directory.resolve("sessions.backup.json"));
-            var outcome = repository.commit(new WriteIntent(null, repository.generation, 1, money(4_650), null), false);
+            var outcome = repository.commit(new Write(null, repository.generation, 1, money(4_650), null), false);
             assertTrue("recovery commits for the matching backup lineage: " + body, outcome.isCommitted());
             assertArrayEquals("the original bytes are preserved as evidence: " + body, damaged,
                     Files.readAllBytes(Files.list(directory).filter(path ->
@@ -411,7 +411,7 @@ public class PrimaryReadFailureTest {
         byte[] damaged = Files.readAllBytes(directory.resolve("sessions.json"));
         byte[] backup = Files.readAllBytes(directory.resolve("sessions.backup.json"));
         repository.failPreservation = true;
-        var refused = repository.commit(new WriteIntent(null, repository.generation, 1, money(4_650), null), false);
+        var refused = repository.commit(new Write(null, repository.generation, 1, money(4_650), null), false);
         assertEquals("an unverified preservation refuses the whole save",
                 Repository.Outcome.Kind.FAILED_UNCHANGED, refused.kind);
         assertArrayEquals(damaged, Files.readAllBytes(directory.resolve("sessions.json")));
@@ -420,7 +420,7 @@ public class PrimaryReadFailureTest {
         assertEquals("disk truth is still the recoverable backup", 1,
                 new Repository(new Gson(), FilepathTestSupport.root(directory), false).load().revision);
         repository.failPreservation = false;
-        assertTrue(repository.commit(new WriteIntent(null, repository.generation, 1, money(4_650), null), false)
+        assertTrue(repository.commit(new Write(null, repository.generation, 1, money(4_650), null), false)
                 .isCommitted());
         assertEquals(1, corruptCopies(directory));
         assertEquals(4_650, FixtureReads.currentSession(new Repository(new Gson(), FilepathTestSupport.root(directory), false)
@@ -517,11 +517,11 @@ public class PrimaryReadFailureTest {
         long base = repository.revision;
         repository.generic = true;
         repository.remaining = 1;
-        assertFalse(repository.save(new WriteIntent(null, repository.generation, base, money(4_650), null)));
+        assertFalse(repository.save(new Write(null, repository.generation, base, money(4_650), null)));
         assertEquals(base, repository.revision);
         assertArrayEquals(primary, Files.readAllBytes(directory.resolve("sessions.json")));
         assertArrayEquals(backup, Files.readAllBytes(directory.resolve("sessions.backup.json")));
-        assertTrue(repository.save(new WriteIntent(null, repository.generation, base, money(4_650), null)));
+        assertTrue(repository.save(new Write(null, repository.generation, base, money(4_650), null)));
         assertEquals(4_650, FixtureReads.currentSession(repository.load()).metrics(20_000L).net);
     }
 

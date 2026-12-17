@@ -14,8 +14,8 @@ import static org.junit.Assert.*;
 /** Restarting the clock recalculates displayed Net over the new Active Time, keeping accounting. */
 public class RateRestartTest {
     private LongSupplier clock;
-    @Before public void setUp() { clock = SafeMath.clock; JsonCodec.bind(new Gson()); }
-    @After public void restoreClock() { SafeMath.clock = clock; }
+    @Before public void setUp() { clock = Safe.clock; JsonCodec.bind(new Gson()); }
+    @After public void restoreClock() { Safe.clock = clock; }
 
     @Test public void retainedNetSetsTheRateAtOneMinuteAndItFallsWithActiveTime() throws Exception {
         onEdt(() -> {
@@ -34,7 +34,7 @@ public class RateRestartTest {
                 assertEquals(expectedRates[i], next.rate);
                 assertEquals(566_329L, next.net);
                 assertEquals(566_329L, recentTotal(next));
-                HudFrame hud = new Builder(HudBuilderTest.config(false), null)
+                Frame hud = new Builder(HudBuilderTest.config(false), null)
                         .update(next, f -> true, HOUR + activeMillis[i]);
                 assertEquals(LivePage.rateText(true, expectedRates[i]), hud.rate);
             }
@@ -85,7 +85,7 @@ public class RateRestartTest {
             assertEquals(2, run.transactions().size());
             assertTrue(engine.history().isEmpty());
             assertEquals(550_000L, engine.summary().metrics(run, HOUR + HOUR / 2L).net);
-            HudFrame hud = new Builder(HudBuilderTest.config(false), null)
+            Frame hud = new Builder(HudBuilderTest.config(false), null)
                     .update(next, f -> true, HOUR + HOUR / 2L);
             assertEquals(Fmt.signed(next.net), hud.net);
             assertEquals(LivePage.rateText(true, next.rate), hud.rate);
@@ -243,7 +243,7 @@ public class RateRestartTest {
             restart(engine, HOUR);
             coins(engine, HOUR + 5L, 500L);
             assertEquals(1_500L, live(engine, 2L * HOUR).rate);
-            assertEquals(750L, Grinds.capture(engine, 2L * HOUR).rate);
+            assertEquals(750L, Runs.capture(engine, 2L * HOUR).rate);
             engine.finishCustom(2L * HOUR);
             assertEquals(750L, engine.history().get(0).metrics(2L * HOUR).rate);
             engine.startCustom("Zulrah", 2L * HOUR);
@@ -302,7 +302,7 @@ public class RateRestartTest {
         onEdt(() -> {
             Engine engine = engine();
             coins(engine, 5L, 1_000L);
-            SafeMath.clock = () -> HOUR;
+            Safe.clock = () -> HOUR;
             Sidebar panel = panel(engine);
             new GrindsController(panel).newSession();
             assertTrue(ShellProbe.sheetButtonTexts(panel.shell).contains("Reset"));
@@ -322,7 +322,7 @@ public class RateRestartTest {
     }
 
     static void restart(Engine engine, long at) {
-        SafeMath.clock = () -> at;
+        Safe.clock = () -> at;
         EngineProbe.restartRate(engine, at, true);
     }
 

@@ -28,16 +28,16 @@ public class RetryDelayProbeTest {
     static class ProbeRepository extends Repository {
         int calls;
         ProbeRepository() { super(new Gson()); }
-        @Override synchronized boolean save(WriteIntent intent) {
+        @Override synchronized boolean save(Write intent) {
             calls++;
             if(calls == 1) return false;
             revision = intent.state.revision;
             return true;
         }
     }
-    static WriteIntent intent(ProbeRepository repo,long revision) {
+    static Write intent(ProbeRepository repo,long revision) {
         var state=new Save();state.setRevision(revision);
-        return new WriteIntent(new Identity("rsprofile.probe",-1),repo.generation,0,state,null);
+        return new Write(new Identity("rsprofile.probe",-1),repo.generation,0,state,null);
     }
     @Test public void flushDoesNotRunThePendingRetryAheadOfItsScheduledDelay() {
         var repo=new ProbeRepository();var executor=new Scheduler();var writer=new PersistenceWriter(repo,executor);

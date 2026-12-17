@@ -20,7 +20,7 @@ import static org.junit.Assert.assertTrue;
  */
 public class DwarfCannonTest
 {
-    private static final GpManagerConfig CONFIG = new GpManagerConfig()
+    private static final Settings CONFIG = new Settings()
     {
         @Override
         public int stabilizationTicks()

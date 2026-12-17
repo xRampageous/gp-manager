@@ -51,7 +51,7 @@ public class DurableSaveAckTest
         }
 
         @Override
-        synchronized boolean save(WriteIntent intent)
+        synchronized boolean save(Write intent)
         {
             calls.incrementAndGet();
             if (failures.get() > 0)
@@ -70,7 +70,7 @@ public class DurableSaveAckTest
         final List<Long> pauses = Collections.synchronizedList(new ArrayList<>());
         final PersistenceWriter writer;
         final Engine engine = new Engine(d -> Collections.emptyList(), new TransactionClassifier(),
-            new GpManagerConfig() {});
+            new Settings() {});
         volatile Identity who = ALICE;
         final Persistence coordinator;
 
@@ -302,12 +302,12 @@ public class DurableSaveAckTest
         CountDownLatch entered = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
         AtomicBoolean gate = new AtomicBoolean();
-        Engine engine = new Engine(d -> Collections.emptyList(), new TransactionClassifier(), new GpManagerConfig() {});
+        Engine engine = new Engine(d -> Collections.emptyList(), new TransactionClassifier(), new Settings() {});
         JsonCodec.bind(new Gson());
         FlakyRepository gated = new FlakyRepository(root)
         {
             @Override
-            synchronized boolean save(WriteIntent intent)
+            synchronized boolean save(Write intent)
             {
                 if (gate.compareAndSet(true, false))
                 {
@@ -530,7 +530,7 @@ public class DurableSaveAckTest
         };
         Save state = new Save();
         state.setRevision(1);
-        writer.submit(new WriteIntent(ALICE, repository.generation, repository.revision, state, null));
+        writer.submit(new Write(ALICE, repository.generation, repository.revision, state, null));
         if (alreadyClosing) writer.shutdown(Duration.ofSeconds(5));
         executor.runAll();
         assertEquals("backoff ended outside the window: no new attempt", 1, repository.calls.get());
@@ -553,7 +553,7 @@ public class DurableSaveAckTest
         Repository repository = new Repository(new Gson(), FilepathTestSupport.root(root), true)
         {
             @Override
-            synchronized boolean save(WriteIntent intent)
+            synchronized boolean save(Write intent)
             {
                 saves.incrementAndGet();
                 return super.save(intent);
@@ -571,7 +571,7 @@ public class DurableSaveAckTest
         };
         List<Long> pauses = Collections.synchronizedList(new ArrayList<>());
         PersistenceWriter writer = new PausingWriter(repository, pauses);
-        Engine engine = new Engine(d -> Collections.emptyList(), new TransactionClassifier(), new GpManagerConfig() {});
+        Engine engine = new Engine(d -> Collections.emptyList(), new TransactionClassifier(), new Settings() {});
         Persistence coordinator = new Persistence(null, null, repository, writer, engine)
         {
             @Override

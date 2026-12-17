@@ -18,19 +18,19 @@ public class RaidsAttemptVisibilityTest {
         return keys;
     }
 
-    static Transaction loot(RaidHistoryTest fixture, Raids.Run run, long value) {
+    static Transaction loot(RaidHistoryTest fixture, Raid.Run run, long value) {
         var flow = new Flow(565, "Blood rune", 50, value / 50, value); flow.raid = run.id;
         var row = new Transaction(fixture.now(), Kind.LOOT, Context.GENERIC, "", "General", true,
                 List.of(flow), Confidence.CONFIRMED, "", null);
         fixture.engine.add(row, false); return row;
     }
 
-    static Raids.Run abandoned(Engine engine, int kind, long at) {
+    static Raid.Run abandoned(Engine engine, int kind, long at) {
         var run = engine.raids.start(kind, "Normal", at, false); engine.raids.active = run;
         engine.raids.end(at + 600); return run;
     }
 
-    static Raids.Run paidFailure(Engine engine, int kind, long at, long fee) {
+    static Raid.Run paidFailure(Engine engine, int kind, long at, long fee) {
         var run = engine.raids.start(kind, "Normal", at, false); engine.raids.active = run;
         engine.markPvmDeath(5, Map.of(4151, 1L), Map.of(), engine.events.owner);
         engine.raids.end(at + 600);
@@ -38,7 +38,7 @@ public class RaidsAttemptVisibilityTest {
         assertEquals(run.id, row.flows().get(0).raid); return run;
     }
 
-    static Raids.Run failed(Engine engine, int kind, long at) {
+    static Raid.Run failed(Engine engine, int kind, long at) {
         var run = engine.raids.start(kind, "Normal", at, false); engine.raids.active = run;
         engine.raids.death(); run.failed = run.died = true; engine.raids.end(at + 600); return run;
     }

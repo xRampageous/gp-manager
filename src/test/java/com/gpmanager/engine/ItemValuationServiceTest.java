@@ -26,7 +26,7 @@ public class ItemValuationServiceTest
         prices.put(139, 2_600);
         prices.put(141, 1_900);
         prices.put(143, 1_000);
-        Prices service = ModelProbe.valuation(new GpManagerConfig() { },
+        Prices service = ModelProbe.valuation(new Settings() { },
             id -> composition(names.getOrDefault(id, "Item " + id), 0), id -> prices.getOrDefault(id, 0));
         int[][] steps = {{2434, 139}, {139, 141}, {141, 143}};
         for (int[] step : steps)
@@ -48,7 +48,7 @@ public class ItemValuationServiceTest
 
     @Test public void valueRemainsQuoteOnlyForDecantShapes()
     {
-        Prices service = potionService(new GpManagerConfig() { });
+        Prices service = potionService(new Settings() { });
         Map<Integer, Long> decant = new LinkedHashMap<>();
         decant.put(2434, -1L);
         decant.put(139, 1L);
@@ -69,7 +69,7 @@ public class ItemValuationServiceTest
 
     @Test public void manualOneDoseAuthorityAppliesToEveryPricedPairLeg()
     {
-        GpManagerConfig config = new GpManagerConfig() {
+        Settings config = new Settings() {
             @Override public String manualPriceOverrides() { return "143=777,139=2331"; }
         };
         Prices service = potionService(config);
@@ -88,7 +88,7 @@ public class ItemValuationServiceTest
 
     @Test public void conflictingManualVariantDoesNotNormalizeOnePairLeg()
     {
-        GpManagerConfig config = new GpManagerConfig() {
+        Settings config = new Settings() {
             @Override public String manualPriceOverrides() { return "139=5000"; }
         };
         Prices service = potionService(config);
@@ -110,7 +110,7 @@ public class ItemValuationServiceTest
 
     @Test public void unavailableOneDoseQuoteLeavesCapturedPairUnchanged()
     {
-        Prices service = potionService(new GpManagerConfig() { }, 0);
+        Prices service = potionService(new Settings() { }, 0);
         Map<Integer, Long> sip = new LinkedHashMap<>();
         sip.put(2434, -1L);
         sip.put(139, 1L);
@@ -128,7 +128,7 @@ public class ItemValuationServiceTest
 
     @Test public void frozenTearsPriceFromTheirLiveMarketQuote()
     {
-        Prices service = ModelProbe.valuation(new GpManagerConfig() { },
+        Prices service = ModelProbe.valuation(new Settings() { },
             id -> composition(id == ItemID.FROZEN_TEAR ? "Frozen tear" : "Item " + id, 0),
             id -> id == ItemID.FROZEN_TEAR ? 272 : 0);
         List<Flow> raw = service.value(
@@ -141,7 +141,7 @@ public class ItemValuationServiceTest
 
     @Test public void coinPouchesAreUnopenedClaimsHeldAtZero()
     {
-        Prices service = ModelProbe.valuation(new GpManagerConfig() { },
+        Prices service = ModelProbe.valuation(new Settings() { },
             id -> composition(id == ItemID.PICKPOCKET_COIN_POUCH_ELF ? "Coin pouch" : "Item " + id, 0),
             id -> id == ItemID.PICKPOCKET_COIN_POUCH_ELF ? 1 : 995);
         long now = 1_725_000_000_123L;
@@ -164,7 +164,7 @@ public class ItemValuationServiceTest
 
     @Test public void emptyVialIsIgnoredButFilledVialRemainsValued()
     {
-        Prices service = potionService(new GpManagerConfig() { });
+        Prices service = potionService(new Settings() { });
         Map<Integer, Long> drink = new LinkedHashMap<>();
         drink.put(143, -1L);
         drink.put(ItemID.VIAL_EMPTY, 1L);
@@ -183,7 +183,7 @@ public class ItemValuationServiceTest
 
     @Test public void filledVialAndSmashedFinalDoseKeepTheirOwnPhysicalMeaning()
     {
-        Prices service = potionService(new GpManagerConfig() { });
+        Prices service = potionService(new Settings() { });
         Map<Integer, Long> filled = Collections.singletonMap(ItemID.VIAL_WATER, 1L);
         Flow filledVial = service.value(filled, 1_725_000_000_123L).get(0);
         assertEquals("Vial of water is not the neutral empty-vial identity", 12L,
@@ -200,7 +200,7 @@ public class ItemValuationServiceTest
 
     @Test public void normalizationFailsClosedBeforeLongOverflow()
     {
-        Prices service = potionService(new GpManagerConfig() { }, Integer.MAX_VALUE);
+        Prices service = potionService(new Settings() { }, Integer.MAX_VALUE);
         Map<Integer, Long> sip = new LinkedHashMap<>();
         sip.put(2434, -Long.MAX_VALUE);
         sip.put(139, Long.MAX_VALUE);
@@ -219,7 +219,7 @@ public class ItemValuationServiceTest
     @Test public void unpricedQuantitiesAreAlwaysKeptForReviewAndNeverBecomeZeroGp()
     {
         // Hub v1 has no automatic unpriced/ignored-item accounting exclusion (charter D).
-        Prices service = ModelProbe.valuation(new GpManagerConfig() { }, id -> null, id -> 0);
+        Prices service = ModelProbe.valuation(new Settings() { }, id -> null, id -> 0);
         Flow flow = service.value(Collections.singletonMap(1942, 3L)).get(0);
         assertEquals(3L, flow.quantity);
         assertEquals(Quote.UNPRICED, flow.source());
@@ -228,7 +228,7 @@ public class ItemValuationServiceTest
 
     @Test public void manualOverrideSurvivesUnavailableDefinitionWithoutReadingMarket()
     {
-        GpManagerConfig config = new GpManagerConfig() {
+        Settings config = new Settings() {
             public String manualPriceOverrides() { return "1942=50"; }
         };
         Prices service = ModelProbe.valuation(config,
@@ -241,7 +241,7 @@ public class ItemValuationServiceTest
 
     @Test public void priceRefreshAffectsNewFlowsOnlyAndUnknownPricesStayReviewable()
     {
-        GpManagerConfig config = new GpManagerConfig() { };
+        Settings config = new Settings() { };
         int[] price = {50};
         Prices service = ModelProbe.valuation(config, id -> null, id -> price[0]);
         Flow first = service.value(Collections.singletonMap(1942, 2L)).get(0);
@@ -255,7 +255,7 @@ public class ItemValuationServiceTest
 
     @Test public void explicitValuationTimeIsAttachedOnlyWhenPriceEvidenceExists()
     {
-        GpManagerConfig config = new GpManagerConfig() { };
+        Settings config = new Settings() { };
         Prices service = ModelProbe.valuation(config, id -> null,
             id -> id == 1942 ? 75 : 0);
 
@@ -276,7 +276,7 @@ public class ItemValuationServiceTest
 
     @Test public void coinsAndPlatinumUseFixedFaceValue()
     {
-        GpManagerConfig config = new GpManagerConfig() {
+        Settings config = new Settings() {
             @Override public String manualPriceOverrides() { return "995=999,13204=1"; }
         };
         Prices service = ModelProbe.valuation(config, id -> null,
@@ -307,7 +307,7 @@ public class ItemValuationServiceTest
         // Owner 2026-10-12: a tokkul reads at the uncut onyx exchange (300,000 per onyx;
         // 260,000 while Karamja gloves are worn). A currency with no fixed exchange
         // (stardust → coins) still stays unpriced.
-        Prices service = ModelProbe.valuation(new GpManagerConfig() { }, id -> null, id -> {
+        Prices service = ModelProbe.valuation(new Settings() { }, id -> null, id -> {
             if (id == ItemID.UNCUT_ONYX) return 3_000_000;
             return 0;
         });
@@ -333,7 +333,7 @@ public class ItemValuationServiceTest
         // direct quote exists. GP Manager must not turn that platform identity normalization into
         // automatic monetary identity; the alch rule needs the item's own definition, so an
         // undefined id still stays unpriced.
-        Prices service = ModelProbe.valuation(new GpManagerConfig() {},
+        Prices service = ModelProbe.valuation(new Settings() {},
             id -> null, id -> 123);
 
         Flow minerals = service.value(Collections.singletonMap(21341, 1L)).get(0);
@@ -359,7 +359,7 @@ public class ItemValuationServiceTest
 
     @Test public void manualOverrideStillPricesNonGpCurrency()
     {
-        GpManagerConfig config = new GpManagerConfig() {
+        Settings config = new Settings() {
             public String manualPriceOverrides() { return "6529=7"; }
         };
         Prices service = ModelProbe.valuation(config, id -> null, id -> 0);
@@ -372,13 +372,13 @@ public class ItemValuationServiceTest
     {
         // Owner 2026-10-16: an item no market can quote (untradeable here) is worth its alch value
         // for every account; with a GE price as well, a normal account keeps the GE price.
-        Prices service = ModelProbe.valuation(new GpManagerConfig() { },
+        Prices service = ModelProbe.valuation(new Settings() { },
             id -> composition("Unpriced hat", 48_000), id -> 0);
         Flow flow = service.value(Collections.singletonMap(1942, 1L)).get(0);
         assertEquals(Quote.HIGH_ALCHEMY, flow.source());
         assertEquals(48_000, flow.unitPrice);
         assertEquals(48_000L, flow.value);
-        Prices quoted = ModelProbe.valuation(new GpManagerConfig() { },
+        Prices quoted = ModelProbe.valuation(new Settings() { },
             id -> composition("Unpriced hat", 48_000), id -> id == 1942 ? 50_000 : 0);
         assertEquals(Quote.GRAND_EXCHANGE, quoted.value(Collections.singletonMap(1942, 1L)).get(0).source());
     }
@@ -388,14 +388,14 @@ public class ItemValuationServiceTest
         // 2026-11-02: RuneLite gives an active blood essence a 60,000 alch value the game never pays.
         for (String[] row : GameData.rows("no_value"))
             assertEquals(row[1], Integer.parseInt(row[0]), ItemID.class.getField(row[1]).getInt(null));
-        Prices service = ModelProbe.valuation(new GpManagerConfig() { },
+        Prices service = ModelProbe.valuation(new Settings() { },
             id -> composition("Blood essence (active)", 60_000), id -> 0);
         Flow essence = service.value(Collections.singletonMap(ItemID.BLOOD_ESSENCE_ACTIVE, 1L)).get(0);
         assertEquals(Quote.NO_VALUE, essence.source());
         assertEquals(0L, essence.value);
         assertEquals("an unalchable no-use item stays worth nothing", 0L,
             service.value(Collections.singletonMap(ItemID.BLESSED_BONE_SHARD, 500L)).get(0).value);
-        Prices sunkenService = ModelProbe.valuation(new GpManagerConfig() { },
+        Prices sunkenService = ModelProbe.valuation(new Settings() { },
             id -> composition("Sunken treasure", 27), id -> 0);
         Flow sunken = sunkenService.value(Collections.singletonMap(35033, 1L)).get(0);
         assertEquals("sunken treasure (35033) has no high-alchemy value",
@@ -417,7 +417,7 @@ public class ItemValuationServiceTest
         alch.put(ItemID.MGUILD_MINERALS, 30);
         alch.put(ItemID.MOTHERLODE_NUGGET, 60);
         alch.put(ItemID.HALLOWED_MARK_3, 2_880);
-        Prices service = ModelProbe.valuation(new GpManagerConfig() { },
+        Prices service = ModelProbe.valuation(new Settings() { },
             id -> composition("Minigame currency", alch.getOrDefault(id, 0)),
             id -> { fail("a stripped currency must never take a market quote"); return 0; });
         for (Map.Entry<Integer, Integer> entry : alch.entrySet())
@@ -431,7 +431,7 @@ public class ItemValuationServiceTest
     @Test public void identityMappingNeverManufacturesCrossItemValue()
     {
         // Only the flow's own item id may be priced; a sibling quote is not evidence for it.
-        Prices service = ModelProbe.valuation(new GpManagerConfig() { },
+        Prices service = ModelProbe.valuation(new Settings() { },
             id -> null, id -> id == 1942 ? 100 : 0);
         Flow flow = service.value(Collections.singletonMap(1943, 1L)).get(0);
         assertEquals(Quote.UNPRICED, flow.source());
@@ -440,7 +440,7 @@ public class ItemValuationServiceTest
 
     @Test public void untradeableBrimstoneKeyIsDeferredAtZeroEvenWithAlchemyAndOverride()
     {
-        GpManagerConfig config = new GpManagerConfig() {
+        Settings config = new Settings() {
             public String manualPriceOverrides() { return ItemID.KONAR_KEY + "=900000"; }
         };
         Prices service = ModelProbe.valuation(config,
@@ -456,7 +456,7 @@ public class ItemValuationServiceTest
         Transaction transaction = new Transaction(1L, Kind.TRANSFER,
             Context.TRANSFER, "Key held · Brimstone chest", "Brimstone chest", false,
             Collections.singletonList(flow), Confidence.CONFIRMED, "", null);
-        Contribution contribution = Contribution.from(transaction, flow, 0);
+        Part contribution = Part.from(transaction, flow, 0);
         assertNotNull(contribution);
         assertFalse("Deferred claim is not an unknown/unpriced review edge", contribution.unpriced());
         assertFalse("Confirmed deferred claim should not be flagged for review", contribution.needsReview);
@@ -464,7 +464,7 @@ public class ItemValuationServiceTest
 
     @Test public void tradeableCrystalKeyKeepsGeOpportunityCost()
     {
-        Prices service = ModelProbe.valuation(new GpManagerConfig() { },
+        Prices service = ModelProbe.valuation(new Settings() { },
             id -> composition("Crystal key", 10), id -> 18_000);
         Flow flow = service.value(Collections.singletonMap(ItemID.CRYSTAL_KEY, -1L)).get(0);
         assertEquals(-18_000L, flow.value);
@@ -475,7 +475,7 @@ public class ItemValuationServiceTest
     {
         for (boolean retainVial : new boolean[] {false, true})
         {
-            GpManagerConfig config = new GpManagerConfig() { };
+            Settings config = new Settings() { };
             Engine engine = new Engine(potionService(config), new TransactionClassifier(), config);
             engine.ensureSession(1_000L);
             engine.setBaseline(new Snapshot(Map.of(2434, 1L)));
@@ -500,7 +500,7 @@ public class ItemValuationServiceTest
 
     @Test public void unsupportedDoseBasisSettlesUncountedReviewWithOriginalQuotes()
     {
-        GpManagerConfig config = new GpManagerConfig() {
+        Settings config = new Settings() {
             @Override public String manualPriceOverrides() { return "139=5000"; }
             @Override public boolean countUncertainMixedChanges() { return true; }
         };
@@ -518,7 +518,7 @@ public class ItemValuationServiceTest
 
     @Test public void unsupportedDrinkKeepsBothQuotesDespiteTerminalGeCollection()
     {
-        GpManagerConfig config = new GpManagerConfig() {
+        Settings config = new Settings() {
             @Override public String manualPriceOverrides() { return "139=5000"; }
             @Override public boolean countUncertainMixedChanges() { return true; }
         };
@@ -557,12 +557,12 @@ public class ItemValuationServiceTest
         return sip;
     }
 
-    private static Prices potionService(GpManagerConfig config)
+    private static Prices potionService(Settings config)
     {
         return potionService(config, 1_000);
     }
 
-    private static Prices potionService(GpManagerConfig config, int oneDosePrice)
+    private static Prices potionService(Settings config, int oneDosePrice)
     {
         Map<Integer, String> names = new HashMap<>();
         names.put(2434, "Prayer potion(4)");
@@ -603,7 +603,7 @@ public class ItemValuationServiceTest
     {
         long total = 0L;
         for (Flow flow : flows) {
-            total = SafeMath.sum(total, flow.value);
+            total = Safe.sum(total, flow.value);
         }
         return total;
     }

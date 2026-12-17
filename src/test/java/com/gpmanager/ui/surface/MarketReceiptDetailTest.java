@@ -1,6 +1,6 @@
 package com.gpmanager;
 
-import com.gpmanager.GpManagerConfig.Keep;
+import com.gpmanager.Settings.Keep;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -142,7 +142,7 @@ public class MarketReceiptDetailTest
         MarketRows.Row row = syntheticRow(200L, 50L, 5_000L, 30L, 3_120L, 3_060L, 105L);
         List<String> lines = MarketText.humanLines(row, false);
 
-        assertEquals(30L, row.settledQty);
+        assertEquals(30L, row.done);
         assertEquals("realized gross is settlement minus adjustment", 3_120L,
             row.cashGp - row.adjustGp);
         assertEquals("the actual after-tax unit value uses the collected scope",
@@ -229,7 +229,7 @@ public class MarketReceiptDetailTest
     @Test
     public void basisUnavailableOmitsTheReferenceAndUnavailableResultNeverRendersFakeZero()
     {
-        GeOffer record = syntheticRecord(30L, 30L, 3_120L, 30L, 3_120L, 3_060L, 0L, "");
+        Offer record = syntheticRecord(30L, 30L, 3_120L, 30L, 3_120L, 3_060L, 0L, "");
         MarketRows.Row row = MarketFacts.row(record);
         List<String> lines = MarketText.humanLines(row, false);
 
@@ -250,7 +250,7 @@ public class MarketReceiptDetailTest
         assertEquals(MarketRows.Coverage.FULLY_UNKNOWN, row.coverage);
         assertTrue(MarketText.humanLines(row, false).contains("Received|180 gp"));
         assertTrue(MarketText.humanLines(row, false).contains("Result|\u2014"));
-        for (Semantics.Receipt receipt : data.detail.entries)
+        for (Meaning.Receipt receipt : data.detail.entries)
         {
             if (receipt.market != null)
             {
@@ -268,14 +268,14 @@ public class MarketReceiptDetailTest
     {
         Market market = new Market();
         market.sellUnknown(0, CHAOS, 15L, 12, 180L);
-        String settlementId = market.engine.marketRows().get(0).settlementId;
-        assertTrue(FixtureReads.correct(market.engine, settlementId, Correction.REVENUE, "owner decision"));
+        String deal = market.engine.marketRows().get(0).deal;
+        assertTrue(FixtureReads.correct(market.engine, deal, Correction.REVENUE, "owner decision"));
 
         MarketRows.Row row = market.engine.marketRows().get(0);
         List<String> lines = MarketText.humanLines(row, true);
         assertTrue(row.manualResult);
         assertTrue(lines.contains("Basis|Not tracked (bank or pre-tracking)"));
-        assertTrue(lines.contains("Result|" + Fmt.exactSigned(row.realizedResultGp)
+        assertTrue(lines.contains("Result|" + Fmt.exactSigned(row.gain)
             + " gp \u00b7 Corrected"));
     }
 
@@ -285,7 +285,7 @@ public class MarketReceiptDetailTest
         MarketRows.Row row = syntheticRow(30L, 30L, 3_120L, 30L, 3_120L, 3_060L, 105L);
         assertEquals("tracked basis consumed + Result == observed settlement",
             row.cashGp,
-            row.basisUsed + row.realizedResultGp);
+            row.basisUsed + row.gain);
     }
 
     // ── corrected result ───────────────────────────────────────────────────────────────────────
@@ -296,16 +296,16 @@ public class MarketReceiptDetailTest
     {
         Market market = new Market();
         market.sell(0, CHAOS, 30L, 104, 3_120L, 3_060L);
-        String settlementId = market.engine.marketRows().get(0).settlementId;
-        FixtureReads.correct(market.engine, settlementId, Correction.IGNORE, "test");
+        String deal = market.engine.marketRows().get(0).deal;
+        FixtureReads.correct(market.engine, deal, Correction.IGNORE, "test");
 
         Ledger ordinary = Ledger.capture(market.engine, market.now + 1_000L,
             Ledger.Entry.current());
         assertTrue("a removed settlement leaves the ordinary Market table", ordinary.market.groups.isEmpty());
         assertTrue("the removed settlement remains in the explicit correction audit",
-            ordinary.corrected.stream().anyMatch(receipt -> receipt.transaction.equals(settlementId)));
+            ordinary.corrected.stream().anyMatch(receipt -> receipt.transaction.equals(deal)));
         Ledger audit = Ledger.capture(market.engine, market.now + 1_000L,
-            Ledger.Entry.current(Ledger.Audit.CORRECTED, settlementId));
+            Ledger.Entry.current(Ledger.Audit.CORRECTED, deal));
         assertNotNull(audit.detail);
         LedgerPage page = onEdt(() -> {
             LedgerPage result = new LedgerPage(new LedgerNoop(), id -> null);
@@ -377,10 +377,10 @@ public class MarketReceiptDetailTest
         market.pendingSell(0, CHAOS, 200L, 104);
         Ledger data = Ledger.capture(market.engine, market.now + 1_000L,
             Ledger.Entry.current());
-        Semantics.Group group = marketGroup(data);
+        Meaning.Group group = marketGroup(data);
         assertNotNull(group);
         assertFalse("pending stays incomplete coverage",
-            group.coverage == Semantics.Coverage.COMPLETE);
+            group.coverage == Meaning.Coverage.COMPLETE);
 
         Ledger grouped = captureWithGroup(market, group.id);
         assertTrue("no settlement receipt exists before collection", grouped.detail.entries.isEmpty());
@@ -422,8 +422,8 @@ public class MarketReceiptDetailTest
             Confidence.CONFIRMED, "", null), 100, false);
         Ledger base = Ledger.capture(market.engine, market.now + 1_000L,
             Ledger.Entry.current());
-        Semantics.Group gain = null;
-        for (Semantics.Group group : base.income.groups)
+        Meaning.Group gain = null;
+        for (Meaning.Group group : base.income.groups)
         {
             if (group.name.equals("Chaos rune"))
             {
@@ -449,17 +449,17 @@ public class MarketReceiptDetailTest
     @Test
     public void orderStateLabelsMatchTheAcceptedWording()
     {
-        GeOffer pending = syntheticRecord(11L, 0L, 0L, 0L, 0L, 0L, 0L, "");
+        Offer pending = syntheticRecord(11L, 0L, 0L, 0L, 0L, 0L, 0L, "");
         assertEquals("Selling",
             MarketText.orderStateText(MarketFacts.row(pending)));
 
-        GeOffer partial = syntheticRecord(11L, 5L, 35L, 0L, 0L, 0L, 0L, "");
+        Offer partial = syntheticRecord(11L, 5L, 35L, 0L, 0L, 0L, 0L, "");
         assertEquals("Part sold 5/11 \u00b7 Pending",
             MarketText.orderStateText(MarketFacts.row(partial)));
 
-        GeOffer canceled = syntheticRecord(11L, 0L, 0L, 0L, 0L, 0L, 0L, "");
-        canceled.setOfferState("CANCELLED_SELL");
-        canceled.setReturnedQty(11L);
+        Offer canceled = syntheticRecord(11L, 0L, 0L, 0L, 0L, 0L, 0L, "");
+        canceled.setState("CANCELLED_SELL");
+        canceled.setReturned(11L);
         assertEquals("Returned \u00b7 Canceled",
             MarketText.orderStateText(MarketFacts.row(canceled)));
     }
@@ -467,10 +467,10 @@ public class MarketReceiptDetailTest
     @Test
     public void unknownBankStockKeepsResultUnavailable()
     {
-        GeOffer record = syntheticRecord(50L, 50L, 133_450L, 50L, 133_450L,
+        Offer record = syntheticRecord(50L, 50L, 133_450L, 50L, 133_450L,
             130_800L, 2_802L, "GRAND_EXCHANGE");
-        record.setConsumedTrackedQty(0L);
-        record.setConsumedTrackedBasisGp(0L);
+        record.setUsedQty(0L);
+        record.setUsedBasis(0L);
         MarketRows.Row row = MarketFacts.row(record);
 
         assertEquals(MarketRows.Coverage.FULLY_UNKNOWN, row.coverage);
@@ -514,29 +514,29 @@ public class MarketReceiptDetailTest
             id -> syntheticSettlement(settledCash, basisUnitPrice * settled), null).get(0);
     }
 
-    private static GeOffer syntheticRecord(long offered, long filled, long spent, long settled,
+    private static Offer syntheticRecord(long offered, long filled, long spent, long settled,
         long settledExecution, long settledCash, long basisUnitPrice, String basisSource)
     {
-        GeOffer record = new GeOffer("offer-1", 0, GeOffer.Side.SELL, CHAOS,
+        Offer record = new Offer("offer-1", 0, Offer.Side.SELL, CHAOS,
             "Chaos rune", offered, 104L, T0, "session");
-        record.setStage(GeOffer.Stage.OPEN);
-        record.setConfidence(GeOffer.Trust.CONFIRMED);
-        record.setCapturedQty(offered);
-        record.setFilledQty(filled);
-        record.setSpentGp(spent);
-        record.setSettledQty(settled);
-        record.setSettledExecutionGp(settledExecution);
-        record.setSettledCashGp(settledCash);
+        record.setStage(Offer.Stage.OPEN);
+        record.setConfidence(Offer.Trust.CONFIRMED);
+        record.setCaptured(offered);
+        record.setFilled(filled);
+        record.setSpent(spent);
+        record.setDone(settled);
+        record.setExecution(settledExecution);
+        record.setCash(settledCash);
         // Model a fully known sale: the settled quantity carried known tracked coverage.
-        record.setConsumedTrackedQty(settled);
-        record.setConsumedTrackedBasisGp(Math.max(0L, basisUnitPrice) * settled);
+        record.setUsedQty(settled);
+        record.setUsedBasis(Math.max(0L, basisUnitPrice) * settled);
         if (basisUnitPrice > 0L && !basisSource.isEmpty())
         {
             record.setBasisUnitPrice(basisUnitPrice);
             record.setBasisSource(Quote.valueOf(basisSource));
-            record.setBasisCapturedAtEpochMillis(T0);
+            record.setBasisAt(T0);
         }
-        record.setSettlementId("settlement-1");
+        record.setDeal("settlement-1");
         return record;
     }
 
@@ -575,7 +575,7 @@ public class MarketReceiptDetailTest
                         unit, delta.getValue() * unit, source));
                 }
                 return flows;
-            }, new TransactionClassifier(), new GpManagerConfig()
+            }, new TransactionClassifier(), new Settings()
             {
                 @Override public Keep receiptRetentionDays()
                 {
@@ -706,15 +706,15 @@ public class MarketReceiptDetailTest
     {
         Ledger data = Ledger.capture(market.engine, market.now + 1_000L,
             Ledger.Entry.current());
-        Semantics.Group group = marketGroup(data);
+        Meaning.Group group = marketGroup(data);
         assertNotNull(group);
         return group.id;
     }
 
     @Nullable
-    private static Semantics.Group marketGroup(Ledger data)
+    private static Meaning.Group marketGroup(Ledger data)
     {
-        for (Semantics.Group group : data.market.groups)
+        for (Meaning.Group group : data.market.groups)
         {
             if (group.market)
             {
@@ -728,17 +728,17 @@ public class MarketReceiptDetailTest
     {
         Ledger data = Ledger.capture(market.engine, market.now + 1_000L,
             new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null,
-                Ledger.CostView.SUPPLIES, "", null, null, groupId, null));
+                Ledger.Cost.SUPPLIES, "", null, null, groupId, null));
         assertNotNull(data.detail);
         return data;
     }
 
     private static LedgerPage openExactReceipt(Market market,
-        java.util.function.Predicate<Semantics.Receipt> pick) throws Exception
+        java.util.function.Predicate<Meaning.Receipt> pick) throws Exception
     {
         Ledger grouped = captureWithGroup(market, groupIdOf(market));
-        Semantics.Receipt receipt = null;
-        for (Semantics.Receipt candidate : grouped.detail.entries)
+        Meaning.Receipt receipt = null;
+        for (Meaning.Receipt candidate : grouped.detail.entries)
         {
             if (pick.test(candidate))
             {
@@ -749,7 +749,7 @@ public class MarketReceiptDetailTest
         if (receipt == null)
         {
             StringBuilder dump = new StringBuilder("no receipt matched: ");
-            for (Semantics.Receipt candidate : grouped.detail.entries)
+            for (Meaning.Receipt candidate : grouped.detail.entries)
             {
                 dump.append('[').append(candidate.item).append(':').append(candidate.name)
                     .append(':').append(candidate.category).append("] ");
@@ -758,7 +758,7 @@ public class MarketReceiptDetailTest
         }
         Ledger data = Ledger.capture(market.engine, market.now + 1_000L,
             new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null,
-                Ledger.CostView.SUPPLIES, "", receipt.transaction, receipt.id,
+                Ledger.Cost.SUPPLIES, "", receipt.transaction, receipt.id,
                 grouped.detail.group.id, null));
         assertNotNull(data.detail);
         assertNotNull(data.detail.exact);
@@ -775,10 +775,10 @@ public class MarketReceiptDetailTest
     {
         Ledger grouped = captureWithGroup(market, groupId);
         assertFalse(grouped.detail.entries.isEmpty());
-        Semantics.Receipt receipt = grouped.detail.entries.get(0);
+        Meaning.Receipt receipt = grouped.detail.entries.get(0);
         Ledger data = Ledger.capture(market.engine, market.now + 1_000L,
             new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null,
-                Ledger.CostView.SUPPLIES, "", receipt.transaction, receipt.id,
+                Ledger.Cost.SUPPLIES, "", receipt.transaction, receipt.id,
                 groupId, null));
         return onEdt(() ->
         {
@@ -813,19 +813,19 @@ public class MarketReceiptDetailTest
     private static final class LedgerNoop implements LedgerPage.Actions
     {
         @Override public void openScopeMenu(javax.swing.JComponent anchor) { }
-        @Override public void costViewChanged(Ledger.CostView view) { }
+        @Override public void costViewChanged(Ledger.Cost view) { }
         @Override public void searchChanged(String text) { }
-        @Override public Ledger.CorrectionPreview preview(String id,
-            Correction correction)
+        @Override public Ledger.Preview preview(String id,
+            Correction fix)
         {
             return null;
         }
         @Override public LedgerPage.CorrectionOutcome correct(String id,
-            Correction correction, long previewRevision)
+            Correction fix, long previewRevision)
         {
             return LedgerPage.CorrectionOutcome.REFUSED;
         }
-        @Override public void split(String id, java.util.function.BiConsumer<long[], Ledger.CorrectionPreview> previewed) { }
+        @Override public void split(String id, java.util.function.BiConsumer<long[], Ledger.Preview> previewed) { }
         @Override public void undoEdit() { }
         @Override public void refresh() { }
     }

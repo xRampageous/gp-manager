@@ -22,14 +22,14 @@ import static org.junit.Assert.*;
 public class TeleportStartBoundaryTest
 {
     private static final int TABLET = 21802;
-    private static final GpManagerConfig CONFIG = new GpManagerConfig() {
+    private static final Settings CONFIG = new Settings() {
         @Override public int stabilizationTicks() { return 1; }
     };
 
     private long now = 1_000;
     private java.util.function.LongSupplier previousClock;
-    @Before public void fixedClock() { previousClock = SafeMath.clock; SafeMath.clock = () -> now; }
-    @After public void restoreClock() { SafeMath.clock = previousClock; }
+    @Before public void fixedClock() { previousClock = Safe.clock; Safe.clock = () -> now; }
+    @After public void restoreClock() { Safe.clock = previousClock; }
 
     private final Engine engine = new Engine(deltas -> {
         List<Flow> flows = new ArrayList<>();

@@ -13,7 +13,7 @@ public class SessionOwnershipTest
 {
     private Engine engine(int historyLimit)
     {
-        GpManagerConfig config = new GpManagerConfig()
+        Settings config = new Settings()
         {
             @Override public int stabilizationTicks() { return 0; }
             @Override public int maxHistorySessions() { return historyLimit; }
@@ -66,7 +66,7 @@ public class SessionOwnershipTest
         assertEquals(generalId, saved.generalSession.id());
         assertEquals(0, saved.history().size());
         Engine restored = engine(10);
-        restored.restore(saved, SafeMath.now());
+        restored.restore(saved, Safe.now());
         assertEquals(generalId, restored.session().id());
         assertEquals(Pause.RECOVERY, restored.session().pauseReason());
     }
@@ -80,7 +80,7 @@ public class SessionOwnershipTest
         assertTrue(engine.session().paused);
 
         Engine restored = engine(10);
-        restored.restore(engine.savedState(), SafeMath.now());
+        restored.restore(engine.savedState(), Safe.now());
 
         assertEquals("a restart keeps who paused the run", Pause.MANUAL,
             restored.session().pauseReason());
@@ -150,7 +150,7 @@ public class SessionOwnershipTest
         Save saved = new Gson().fromJson(new Gson().toJson(engine.savedState()), Save.class);
 
         Engine restored = engine(10);
-        restored.restore(saved, SafeMath.now());
+        restored.restore(saved, Safe.now());
         restored.finishCustom(1_300L);
 
         assertEquals(Pause.IDLE, restored.freePlay().pauseReason());
@@ -169,7 +169,7 @@ public class SessionOwnershipTest
 
         Save saved = new Gson().fromJson(new Gson().toJson(engine.savedState()), Save.class);
         Engine restored = engine(10);
-        restored.restore(saved, SafeMath.now());
+        restored.restore(saved, Safe.now());
 
         assertEquals(generalId, restored.freePlay().id());
         assertEquals(customId, restored.session().id());

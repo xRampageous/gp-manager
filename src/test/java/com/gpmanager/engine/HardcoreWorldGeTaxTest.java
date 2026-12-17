@@ -54,9 +54,9 @@ public class HardcoreWorldGeTaxTest
         assertEquals(160_000L, h.flowValue(settlement, COINS));
         assertEquals("the acquisition receipt keeps its price",
             100_000L, h.flowValue(h.transaction(acquisition), RUNE));
-        assertEquals(0L, h.record(0).settledTaxGp);
+        assertEquals(0L, h.record(0).tax);
         assertEquals(0L, h.row(0).taxGp);
-        assertEquals(60_000L, h.row(0).realizedResultGp);
+        assertEquals(60_000L, h.row(0).gain);
     }
 
     @Test
@@ -130,7 +130,7 @@ public class HardcoreWorldGeTaxTest
             assertEquals(economy.name(), economy == Prices.Economy.HARDCORE ? 1_000L : 980L,
                 h.flowValue(h.settlement(0), COINS));
             assertEquals(economy.name(), economy == Prices.Economy.HARDCORE ? 0L : 20L,
-                h.record(0).settledTaxGp);
+                h.record(0).tax);
             assertEquals(economy.name(), economy == Prices.Economy.HARDCORE ? 0L : -20L,
                 h.sum(h.settlement(0)));
         }
@@ -192,8 +192,8 @@ public class HardcoreWorldGeTaxTest
         h.clear(1);
         h.collect(4_200L);
 
-        assertEquals(10L, h.record(0).settledQty);
-        assertEquals(10L, h.record(1).settledQty);
+        assertEquals(10L, h.record(0).done);
+        assertEquals(10L, h.record(1).done);
         assertEquals(0, h.reviews());
     }
 
@@ -211,8 +211,8 @@ public class HardcoreWorldGeTaxTest
         h.box(0, 0L);
         h.collect(2_100L);
 
-        assertEquals("the boxed slot's exact proceeds settle", 10L, h.record(0).settledQty);
-        assertEquals(0L, h.record(1).settledQty);
+        assertEquals("the boxed slot's exact proceeds settle", 10L, h.record(0).done);
+        assertEquals(0L, h.record(1).done);
         assertEquals(0, h.reviews());
     }
 
@@ -226,8 +226,8 @@ public class HardcoreWorldGeTaxTest
             h.sell(0, RUNE, 1L, 1_000, 1_000L);
             h.bank(0);
             boolean hardcore = economy == Prices.Economy.HARDCORE;
-            assertEquals(economy.name(), hardcore ? 1_000L : 980L, h.record(0).settledCashGp);
-            assertEquals(economy.name(), hardcore ? 0L : 20L, h.record(0).settledTaxGp);
+            assertEquals(economy.name(), hardcore ? 1_000L : 980L, h.record(0).cash);
+            assertEquals(economy.name(), hardcore ? 0L : 20L, h.record(0).tax);
             assertEquals(economy.name(), hardcore ? 0L : -20L, h.net());
             assertEquals(0, h.reviews());
         }
@@ -242,10 +242,10 @@ public class HardcoreWorldGeTaxTest
         h.offer(0, GrandExchangeOfferState.CANCELLED_SELL, RUNE, 40, 10, 140, 1_400);
         h.bank(0);
 
-        assertEquals(1_400L, h.record(0).settledCashGp);
-        assertEquals(0L, h.record(0).settledTaxGp);
+        assertEquals(1_400L, h.record(0).cash);
+        assertEquals(0L, h.record(0).tax);
         assertEquals(0, h.reviews());
-        assertEquals("the unsold 30 returned to ownership", 30L, h.record(0).returnedQty);
+        assertEquals("the unsold 30 returned to ownership", 30L, h.record(0).returned);
         assertEquals(0L, h.record(0).heldQty());
     }
 
@@ -307,7 +307,7 @@ public class HardcoreWorldGeTaxTest
         bound.collect(160_000L);
         assertEquals("the remaining execution settles at zero tax", 160_000L,
             bound.flowValue(bound.settlement(0), COINS));
-        assertEquals(0L, bound.record(0).settledTaxGp);
+        assertEquals(0L, bound.record(0).tax);
     }
 
     @Test
@@ -319,7 +319,7 @@ public class HardcoreWorldGeTaxTest
         h.collect(39_200L);
         Transaction first = h.settlement(0);
         String firstJson = JsonCodec.gson().toJson(first);
-        assertEquals(800L, h.record(0).settledTaxGp);
+        assertEquals(800L, h.record(0).tax);
 
         H restored = H.restored(h.engine.savedState(), h.now + 10_000L, Map.of(COINS, 1_000_000L));
         restored.seed(0, SELLING, RUNE, 10, 4, 10_000, 40_000);
@@ -330,7 +330,7 @@ public class HardcoreWorldGeTaxTest
             JsonCodec.gson().toJson(restored.transaction(first.id())));
         assertEquals(60_000L, restored.flowValue(restored.settlement(0), COINS));
         assertEquals("only the remaining execution is tax-free",
-            800L, restored.record(0).settledTaxGp);
+            800L, restored.record(0).tax);
     }
 
     @Test
@@ -356,7 +356,7 @@ public class HardcoreWorldGeTaxTest
         onHardcore.collect(980L);
         assertEquals("a saved normal sale keeps its tax", 980L,
             onHardcore.flowValue(onHardcore.settlement(0), COINS));
-        assertEquals(20L, onHardcore.record(0).settledTaxGp);
+        assertEquals(20L, onHardcore.record(0).tax);
 
         H unknown = H.restored(H.aLegacyPending(), hardcore.now + 30_000L,
             Map.of(COINS, 1_000_000L));
@@ -370,16 +370,16 @@ public class HardcoreWorldGeTaxTest
         H h = new H(Prices.Economy.HARDCORE);
         h.sell(0, RUNE, 1L, 1_000, 1_000L);
         h.collect(1_000L);
-        assertEquals(GeOffer.Stage.CLOSED, h.record(0).stage);
+        assertEquals(Offer.Stage.CLOSED, h.record(0).stage);
         h.clear(0);
         h.settle();
 
         h.economy = Prices.Economy.NORMAL;
         h.sell(0, RUNE, 1L, 1_000, 1_000L);
         h.collect(980L);
-        GeOffer reused = h.record(0);
+        Offer reused = h.record(0);
         assertEquals(Prices.Economy.NORMAL, reused.economy);
-        assertEquals(20L, reused.settledTaxGp);
+        assertEquals(20L, reused.tax);
     }
 
     @Test
@@ -399,12 +399,12 @@ public class HardcoreWorldGeTaxTest
         String json = JsonCodec.gson().toJson(state.geCustody().get(0));
         assertTrue(json.contains("\"economy\":\"HARDCORE\""));
         assertEquals(Prices.Economy.HARDCORE,
-            JsonCodec.gson().fromJson(json, GeOffer.class).economy);
-        GeOffer unknown = JsonCodec.gson().fromJson(json.replace("HARDCORE", "UNKNOWN"), GeOffer.class);
+            JsonCodec.gson().fromJson(json, Offer.class).economy);
+        Offer unknown = JsonCodec.gson().fromJson(json.replace("HARDCORE", "UNKNOWN"), Offer.class);
         unknown.sanitize();
         assertNull(unknown.economy);
-        GeOffer absent = JsonCodec.gson().fromJson(
-            json.replaceAll("\"economy\":\"HARDCORE\",?", ""), GeOffer.class);
+        Offer absent = JsonCodec.gson().fromJson(
+            json.replaceAll("\"economy\":\"HARDCORE\",?", ""), Offer.class);
         absent.sanitize();
         assertNull("a missing field is legacy, not inferred normal", absent.economy);
     }
@@ -417,7 +417,7 @@ public class HardcoreWorldGeTaxTest
         h.sell(0, RUNE, 40L, 140, 5_600L);
         h.collect(5_520L);
 
-        assertEquals("40 x 2 gp tax, per item", 80L, h.record(0).settledTaxGp);
+        assertEquals("40 x 2 gp tax, per item", 80L, h.record(0).tax);
         assertEquals(5_520L, h.flowValue(h.settlement(0), COINS));
         assertEquals(5_480L + (5_520L - 5_480L), h.net());
         assertEquals(80L, h.row(0).taxGp);
@@ -432,8 +432,8 @@ public class HardcoreWorldGeTaxTest
         h.coins(160_000L);
 
         assertEquals(160_000L, h.net());
-        assertEquals(160_000L, h.record(0).settledCashGp);
-        assertEquals(0L, h.record(0).settledTaxGp);
+        assertEquals(160_000L, h.record(0).cash);
+        assertEquals(0L, h.record(0).tax);
         assertEquals(0, h.reviews());
     }
 
@@ -447,10 +447,10 @@ public class HardcoreWorldGeTaxTest
         // 1,960 would fit the old 2% window; a Hardcore candidate requires exact execution.
         h.coins(1_960L);
 
-        assertEquals(0L, h.record(0).settledQty);
-        assertEquals(0L, h.record(1).settledQty);
-        assertTrue(h.record(0).settlementId.isEmpty());
-        assertEquals(0L, h.record(0).settledTaxGp);
+        assertEquals(0L, h.record(0).done);
+        assertEquals(0L, h.record(1).done);
+        assertTrue(h.record(0).deal.isEmpty());
+        assertEquals(0L, h.record(0).tax);
     }
 
     @Test
@@ -459,7 +459,7 @@ public class HardcoreWorldGeTaxTest
         H h = new H(Prices.Economy.HARDCORE);
         h.legacySell(0, RUNE, 1L, 1_000, 1_000L);
         h.legacyClear(0);
-        GeOffer pending = h.record(0);
+        Offer pending = h.record(0);
         assertNull(pending.economy);
         assertTrue(pending.cleared && pending.isTerminal());
 
@@ -468,7 +468,7 @@ public class HardcoreWorldGeTaxTest
         assertNull("a different offer never freezes its world on the legacy sale", pending.economy);
 
         h.coins(1_000L);
-        assertEquals("the legacy 2% rule still applies", 20L, pending.settledTaxGp);
+        assertEquals("the legacy 2% rule still applies", 20L, pending.tax);
     }
 
     @Test
@@ -482,10 +482,10 @@ public class HardcoreWorldGeTaxTest
         Live live = Live.capture(h.engine, h.now, LiveContext.NONE);
         assertEquals(160_000L, live.net);
         assertEquals(160_000L, Ledger.capture(h.engine, h.now, Ledger.Entry.current()).net);
-        assertEquals(60_000L, h.row(0).realizedResultGp);
+        assertEquals(60_000L, h.row(0).gain);
         assertTrue("the settlement appears once in Recent",
             live.recent.stream().anyMatch(row -> row.net() == 60_000L));
-        HudFrame frame = new Builder(new GpManagerConfig() {}, null)
+        Frame frame = new Builder(new Settings() {}, null)
             .update(live, flow -> true, h.now);
         assertEquals(Fmt.signed(live.net), frame.net);
     }
@@ -516,7 +516,7 @@ public class HardcoreWorldGeTaxTest
                     quantity * (id == COINS ? 1 : 100),
                     id == COINS ? Quote.FACE_VALUE : Quote.GRAND_EXCHANGE)));
                 return flows;
-            }, new TransactionClassifier(), new GpManagerConfig()
+            }, new TransactionClassifier(), new Settings()
             {
                 @Override public int stabilizationTicks()
                 {
@@ -706,8 +706,8 @@ public class HardcoreWorldGeTaxTest
         int settlements()
         {
             java.util.Set<String> ids = new java.util.HashSet<>();
-            for (GeOffer record : engine.exchange.records())
-                ids.addAll(java.util.Arrays.asList((record.settlementId + record.earlierSettlements)
+            for (Offer record : engine.exchange.records())
+                ids.addAll(java.util.Arrays.asList((record.deal + record.earlier)
                     .split(" ")));
             int count = 0;
             for (Transaction transaction : engine.session().transactions())
@@ -716,12 +716,12 @@ public class HardcoreWorldGeTaxTest
             return count;
         }
 
-        GeOffer record(int slot)
+        Offer record(int slot)
         {
-            GeOffer found = null;
-            for (GeOffer candidate : engine.exchange.records())
+            Offer found = null;
+            for (Offer candidate : engine.exchange.records())
                 if (candidate.slot == slot && (found == null
-                    || candidate.placedAtEpochMillis >= found.placedAtEpochMillis))
+                    || candidate.placedAt >= found.placedAt))
                     found = candidate;
             if (found == null)
                 throw new AssertionError("no offer in slot " + slot);
@@ -742,7 +742,7 @@ public class HardcoreWorldGeTaxTest
 
         Transaction settlement(int slot)
         {
-            return transaction(record(slot).settlementId);
+            return transaction(record(slot).deal);
         }
 
         Transaction transaction(String id)

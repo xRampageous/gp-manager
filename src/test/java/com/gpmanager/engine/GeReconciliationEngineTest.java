@@ -105,13 +105,13 @@ public class GeReconciliationEngineTest
         long filled()
         {
             long total = 0L;
-            for (GeOffer record : engine.exchange.records()) total += record.getFilledQty();
+            for (Offer record : engine.exchange.records()) total += record.getFilled();
             return total;
         }
 
-        GeOffer record(int itemId)
+        Offer record(int itemId)
         {
-            for (GeOffer record : engine.exchange.records())
+            for (Offer record : engine.exchange.records())
             {
                 if (record.itemId == itemId) return record;
             }
@@ -337,7 +337,7 @@ public class GeReconciliationEngineTest
         h.offer(0, SELLING, LOGS, 10, 0, 48, 0);
         h.relog(new Slots.Slot(0, SOLD, LOGS, 10, 10, 48, 480));
         assertEquals(10L, h.filled());
-        assertEquals("SOLD", h.record(LOGS).getOfferState());
+        assertEquals("SOLD", h.record(LOGS).getState());
         assertNull("nothing new happens on the slot after the seed", h.offer(0, SOLD, LOGS, 10, 10, 48, 480));
         assertEquals(10L, h.filled());
         assertTrue(h.counted().isEmpty());
@@ -349,7 +349,7 @@ public class GeReconciliationEngineTest
         Harness h = new Harness();
         h.relog(new Slots.Slot(1, BOUGHT, LOGS, 10, 10, 48, 480));
         assertEquals("no pre-logout snapshot: the completed offer cannot be dated",
-            GeOffer.Trust.LEGACY_UNBASED, h.record(LOGS).getConfidence());
+            Offer.Trust.LEGACY_UNBASED, h.record(LOGS).getConfidence());
         assertTrue(h.counted().isEmpty());
     }
 
@@ -360,11 +360,11 @@ public class GeReconciliationEngineTest
         h.offer(0, BUYING, LOGS, 10, 0, 48, 0);
         h.offer(0, BUYING, LOGS, 10, 6, 48, 288);
         h.offer(0, BUYING, LOGS, 10, 2, 48, 96);
-        assertEquals("backwards counters are not a fill", 6L, h.record(LOGS).getFilledQty());
+        assertEquals("backwards counters are not a fill", 6L, h.record(LOGS).getFilled());
         h.offer(0, BUYING, SHARK, 10, 8, 800, 6_400);
         assertNull("a different item in the same slot retires the old offer", h.record(LOGS));
         assertEquals("and starts a quarantined one, not progress",
-            GeOffer.Trust.AMBIGUOUS, h.record(SHARK).getConfidence());
+            Offer.Trust.AMBIGUOUS, h.record(SHARK).getConfidence());
         assertTrue(h.counted().isEmpty());
     }
 
@@ -454,7 +454,7 @@ public class GeReconciliationEngineTest
 
     private static Engine engine()
     {
-        GpManagerConfig config = new GpManagerConfig()
+        Settings config = new Settings()
         {
             @Override public int stabilizationTicks() { return 0; }
             @Override public boolean keepTransferAuditRows() { return true; }

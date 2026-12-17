@@ -21,7 +21,7 @@ public class AlwaysHistoryTest {
     @Rule public TemporaryFolder temporary = new TemporaryFolder();
 
     @Test public void saveHistorySettingIsRemoved() {
-        for (var method : GpManagerConfig.class.getDeclaredMethods()) assertNotEquals("persistHistory", method.getName());
+        for (var method : Settings.class.getDeclaredMethods()) assertNotEquals("persistHistory", method.getName());
     }
 
     @Test public void legacyOffStillLoadsSavedHistoryOnTheAccountEvent() throws Exception {
@@ -66,19 +66,19 @@ public class AlwaysHistoryTest {
         final PersistenceWriter writer;
         final Persistence disk;
         final GpManagerPlugin plugin;
-        final GpManagerConfig config;
+        final Settings config;
         Harness(Path root) throws Exception {
             Gson gson = new Gson(); JsonCodec.bind(gson);
-            GpManagerConfig defaults = new GpManagerConfig() {};
-            config = (GpManagerConfig) Proxy.newProxyInstance(GpManagerConfig.class.getClassLoader(),
-                    new Class<?>[] {GpManagerConfig.class}, (proxy, method, args) ->
+            Settings defaults = new Settings() {};
+            config = (Settings) Proxy.newProxyInstance(Settings.class.getClassLoader(),
+                    new Class<?>[] {Settings.class}, (proxy, method, args) ->
                             method.getName().equals("persistHistory") ? false : method.invoke(defaults, args));
             repository = new Repository(gson, FilepathTestSupport.root(root), true);
             repository.bindIdentity(ALICE);
             Engine seed = TargetFreshStartTest.engine();
             seed.session().rename("Saved earlier");
             TargetFreshStartTest.coins(seed, NOW, 500);
-            assertTrue(repository.save(new WriteIntent(ALICE, repository.generation, 0, seed.exportState(), null)));
+            assertTrue(repository.save(new Write(ALICE, repository.generation, 0, seed.exportState(), null)));
             writer = new PersistenceWriter(repository);
             disk = new Persistence(null, null, repository, writer, engine) {
                 @Override Identity currentIdentity() { return ALICE; }

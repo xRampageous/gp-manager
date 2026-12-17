@@ -50,16 +50,16 @@ public class KeyClaimsTest
 
         for (int index = 0; index < keyIds.length; index++)
         {
-            assertEquals(index, KeyClaims.keyIndex(keyIds[index]));
-            assertEquals(keyIds[index], KeyClaims.keyItemId(index));
-            assertEquals(containerIds[index], KeyClaims.keyContainerId(index));
-            assertTrue(KeyClaims.lootKey(keyIds[index]));
+            assertEquals(index, Claims.keyIndex(keyIds[index]));
+            assertEquals(keyIds[index], Claims.keyItemId(index));
+            assertEquals(containerIds[index], Claims.keyContainerId(index));
+            assertTrue(Claims.lootKey(keyIds[index]));
         }
-        assertEquals(-1, KeyClaims.keyIndex(-1));
-        assertEquals(-1, KeyClaims.keyItemId(5));
-        assertEquals(-1, KeyClaims.keyContainerId(5));
+        assertEquals(-1, Claims.keyIndex(-1));
+        assertEquals(-1, Claims.keyItemId(5));
+        assertEquals(-1, Claims.keyContainerId(5));
 
-        Map<Integer, Long> heldKeys = KeyClaims.keys(itemContainer(
+        Map<Integer, Long> heldKeys = Claims.keys(itemContainer(
             new Item(keyIds[0], 1), new Item(keyIds[1], 2), new Item(keyIds[2], 1),
             new Item(keyIds[3], 1), new Item(keyIds[4], 1), new Item(MANIFEST_ITEM, 10)));
         assertEquals(5, heldKeys.size());
@@ -76,7 +76,7 @@ public class KeyClaimsTest
             new Item(MANIFEST_ITEM, 2),
             new Item(CRATE_ITEM, 1));
 
-        Map<Integer, Long> manifest = KeyClaims.manifestFromContainer(container, id -> id == CRATE_ITEM);
+        Map<Integer, Long> manifest = Claims.manifestFromContainer(container, id -> id == CRATE_ITEM);
 
         Map<Integer, Long> expected = new LinkedHashMap<>();
         expected.put(MANIFEST_ITEM, 14L);
@@ -88,9 +88,9 @@ public class KeyClaimsTest
     @Test
     public void emptyOrInvalidContainerContentsDoNotBecomeEvidence()
     {
-        assertTrue(KeyClaims.manifestFromContainer(null, id -> false).isEmpty());
-        assertTrue(KeyClaims.manifestFromContainer(itemContainer((Item[]) null), id -> false).isEmpty());
-        assertTrue(KeyClaims.manifestFromContainer(
+        assertTrue(Claims.manifestFromContainer(null, id -> false).isEmpty());
+        assertTrue(Claims.manifestFromContainer(itemContainer((Item[]) null), id -> false).isEmpty());
+        assertTrue(Claims.manifestFromContainer(
             itemContainer(new Item(-1, 1), new Item(MANIFEST_ITEM, 0), new Item(CRATE_ITEM, 1)),
             id -> id == CRATE_ITEM).isEmpty());
 
@@ -99,7 +99,7 @@ public class KeyClaimsTest
     @Test
     public void pendingClaimOpensOnceCarriesTheCharterFieldsAndRoundTripsThroughSavedState()
     {
-        KeyClaims claims = new KeyClaims();
+        Claims claims = new Claims();
         claims.open("audit-1", ItemID.WILDY_LOOT_KEY2, 1L, 5_000L);
         claims.open("audit-1", ItemID.WILDY_LOOT_KEY2, 1L, 5_000L);
         claims.open("", ItemID.WILDY_LOOT_KEY2, 1L, 5_000L);
@@ -116,7 +116,7 @@ public class KeyClaimsTest
         claims.writeTo(state);
         Gson gson = new Gson();
         Save reloaded = gson.fromJson(gson.toJson(state), Save.class);
-        KeyClaims restored = new KeyClaims();
+        Claims restored = new Claims();
         restored.restore(reloaded, Collections.emptyList());
         PendingClaim persisted = find(restored, "audit-1");
         assertNotNull("a durable claim never expires on its own", persisted);
@@ -130,7 +130,7 @@ public class KeyClaimsTest
     @Test
     public void unrelatedPendingManifestDoesNotBlockUniqueCompatibleClaim()
     {
-        KeyClaims claims = new KeyClaims();
+        Claims claims = new Claims();
         claims.open("compatible", ItemID.WILDY_LOOT_KEY0, 1L, 2_000L);
         claims.open("unrelated", ItemID.WILDY_LOOT_KEY1, 1L, 2_000L);
 
@@ -148,7 +148,7 @@ public class KeyClaimsTest
     @Test
     public void ambiguousCompatibleClaimCandidatesSettleNothing()
     {
-        KeyClaims claims = new KeyClaims();
+        Claims claims = new Claims();
         claims.open("first", ItemID.WILDY_LOOT_KEY0, 1L, 2_000L);
         claims.open("second", ItemID.WILDY_LOOT_KEY1, 1L, 2_000L);
 
@@ -171,7 +171,7 @@ public class KeyClaimsTest
     @Test
     public void partialSettlementKeepsAStackedClaimOpenUntilTheKeyIsConsumed()
     {
-        KeyClaims claims = new KeyClaims();
+        Claims claims = new Claims();
         claims.open("k4", ItemID.WILDY_LOOT_KEY4, 2L, 100_000L);
         Map<Integer, Long> manifest = new LinkedHashMap<>();
         manifest.put(MANIFEST_ITEM, 5L);
@@ -196,7 +196,7 @@ public class KeyClaimsTest
     @Test
     public void emptyContainerWithdrawalAndConsumedKeySettleOnce()
     {
-        KeyClaims claims = new KeyClaims();
+        Claims claims = new Claims();
         claims.open("k0", ItemID.WILDY_LOOT_KEY0, 1L, 2_000L);
         claims.setLootChestVisible(true);
         claims.observeKeyContents(ItemID.WILDY_LOOT_KEY0,
@@ -214,7 +214,7 @@ public class KeyClaimsTest
     @Test
     public void aGainWithoutObservedContainerRemovalSettlesNothing()
     {
-        KeyClaims claims = new KeyClaims();
+        Claims claims = new Claims();
         claims.open("k1", ItemID.WILDY_LOOT_KEY1, 1L, 2_000L);
         claims.setLootChestVisible(true);
         claims.observeKeyContents(ItemID.WILDY_LOOT_KEY1,
@@ -236,7 +236,7 @@ public class KeyClaimsTest
     {
         Session session = new Session("PK", 1_000L, Mode.GENERAL);
         Transaction row = keyAuditRow(ItemID.WILDY_LOOT_KEY0, 1L, session);
-        KeyClaims claims = new KeyClaims();
+        Claims claims = new Claims();
         claims.open(row.id(), ItemID.WILDY_LOOT_KEY0, 1L, 2_000L);
         claims.open("other", ItemID.WILDY_LOOT_KEY3, 1L, 2_000L);
         long beforeCosts = row.costs();
@@ -259,7 +259,7 @@ public class KeyClaimsTest
     @Test
     public void unrelatedFirstDeathSettlementKeepsKeyEvidenceForLaterBatch()
     {
-        KeyClaims claims = new KeyClaims();
+        Claims claims = new Claims();
         claims.open("k2", ItemID.WILDY_LOOT_KEY2, 1L, 2_000L);
         claims.beginLocalDeath(Collections.singletonMap(ItemID.WILDY_LOOT_KEY2, 1L));
 
@@ -281,10 +281,10 @@ public class KeyClaimsTest
     @Test
     public void keyReceiptAuditNoteRemainsValueDeferred()
     {
-        assertEquals("Loot key received - value deferred", KeyClaims.LOOT_KEY_NOTE);
+        assertEquals("Loot key received - value deferred", Claims.LOOT_KEY_NOTE);
     }
 
-    private static PendingClaim find(KeyClaims claims, String claimId)
+    private static PendingClaim find(Claims claims, String claimId)
     {
         for (PendingClaim claim : claims.all())
         {
@@ -299,7 +299,7 @@ public class KeyClaimsTest
     private static Transaction keyAuditRow(int keyItemId, long quantity, Session session)
     {
         Transaction row = new Transaction(2_000L, Kind.ADJUSTMENT,
-            Context.PK_LOOT, KeyClaims.LOOT_KEY_NOTE, "PKing", false,
+            Context.PK_LOOT, Claims.LOOT_KEY_NOTE, "PKing", false,
             Collections.singletonList(new Flow(keyItemId, "Loot key", quantity, 0, 0L)),
             Confidence.LIKELY, "Deferred loot-key value", null);
         session.addTransaction(row, 2_000, false);
@@ -308,7 +308,7 @@ public class KeyClaimsTest
 
     private static void assertDeathRemainsPending(boolean hasNegativeFlow, long currentQuantity)
     {
-        KeyClaims claims = new KeyClaims();
+        Claims claims = new Claims();
         claims.open("k1", ItemID.WILDY_LOOT_KEY1, 1L, 2_000L);
         claims.beginLocalDeath(Collections.singletonMap(ItemID.WILDY_LOOT_KEY1, 1L));
         List<Flow> flows = hasNegativeFlow

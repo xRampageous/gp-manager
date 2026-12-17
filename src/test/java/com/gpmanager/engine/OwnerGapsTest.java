@@ -45,7 +45,7 @@ public class OwnerGapsTest
                 id == COINS ? Quote.FACE_VALUE : clue ? Quote.DEFERRED_CLAIM : Quote.GRAND_EXCHANGE));
         });
         return flows;
-    }, new TransactionClassifier(), new GpManagerConfig()
+    }, new TransactionClassifier(), new Settings()
     {
         @Override
         public int stabilizationTicks()

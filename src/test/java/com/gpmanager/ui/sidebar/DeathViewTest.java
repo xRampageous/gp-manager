@@ -9,10 +9,10 @@ import static com.gpmanager.LiveCategoryLayoutTest.*;
 /** PvP DEATHS is a read-only PvP subset; other death records stay in their financial tables. */
 public class DeathViewTest {
     java.util.function.LongSupplier previous;
-    @Before public void clock() { previous=SafeMath.clock;SafeMath.clock=()->NOW; }
-    @After public void restoreClock() { SafeMath.clock=previous; }
-    static Semantics.Table death() { return Semantics.Table.valueOf("DEATH"); }
-    static Ledger.Entry ledgerLoss() { return Ledger.Entry.current().withCostView(Ledger.CostView.LOSS); }
+    @Before public void clock() { previous=Safe.clock;Safe.clock=()->NOW; }
+    @After public void restoreClock() { Safe.clock=previous; }
+    static Meaning.Table death() { return Meaning.Table.valueOf("DEATH"); }
+    static Ledger.Entry ledgerLoss() { return Ledger.Entry.current().withCostView(Ledger.Cost.LOSS); }
     static Ledger.Entry ledgerAll() { return Ledger.Entry.current(); }
     static Transaction grave(boolean recovered) {
         return new Transaction(3000, Kind.TRANSFER, Context.TRANSFER,
@@ -95,7 +95,7 @@ public class DeathViewTest {
     @Test public void categoryTogglesAndDoesNotReplaceDeathTotalWithSupplyTotal() throws Exception {
         MilestoneTest.onEdt(()->{
             var panel=SavedSessionTest.panel(pvpPopulated());
-            panel.bindPvp(()->new PvpState(true,false,false,0));SidebarPanelProbe.refresh(panel);
+            panel.bindPvp(()->new Risk(true,false,false,0));SidebarPanelProbe.refresh(panel);
             var cell=panel.live.strips(panel.snapshot).stream().flatMap(Collection::stream)
                     .filter(c->c.label.equals("DEATHS")).findFirst().orElseThrow();
             assertEquals("1",cell.value);assertNotNull(cell.open);cell.open.run();SidebarPanelProbe.refresh(panel);
@@ -121,7 +121,7 @@ public class DeathViewTest {
         FixtureReads.correct(e, fee.id(),Correction.IGNORE,"test");
         var pvp=Ledger.capture(e,NOW,category(death()));
         assertEquals(1,pvp.cost.groups.size());assertEquals(0,pvp.cost.total);
-        assertTrue(pvp.cost.groups.stream().anyMatch(Semantics.Group::incomplete));
+        assertTrue(pvp.cost.groups.stream().anyMatch(Meaning.Group::incomplete));
         assertEquals(1,Ledger.capture(e,NOW,category(death()).withSearch("Unknown gear")).cost.groups.size());
         var loss=Ledger.capture(e,NOW,ledgerLoss());
         assertEquals(1,loss.cost.groups.size());
@@ -223,7 +223,7 @@ public class DeathViewTest {
         var f=mixedRaid();var now=f.now()+2000;
         var before=Live.capture(f.engine,now,null);
         var filter=new RecentFilter(){public boolean isFlowIncluded(Flow flow){return false;}};
-        var hidden=Live.capture(f.engine,now,new LiveContext(false,filter,0L,PvpState.NONE,"",false,"",false));
+        var hidden=Live.capture(f.engine,now,new LiveContext(false,filter,0L,Risk.NONE,"",false,"",false));
         assertEquals(before.recent.size(),hidden.recent.size());
         assertEquals(before.deaths,hidden.deaths);assertEquals(before.streak,hidden.streak);
         assertEquals(before.loss,hidden.loss);assertEquals(before.net,hidden.net);
@@ -231,12 +231,12 @@ public class DeathViewTest {
         assertEquals(-322_000,Ledger.capture(f.engine,now,category(death())).cost.total);
     }
     static void previews(java.io.File out) throws java.io.IOException {
-        var previous=SafeMath.clock;
+        var previous=Safe.clock;
         try {
         for(int width:new int[]{213,225,300}) {
             var e=pvpPopulated();e.session().addTransaction(SavedSessionTest.trade(7000),2000,false);
             var panel=SavedSessionTest.panel(e);
-            panel.bindPvp(()->new PvpState(true,false,false,0));SidebarPanelProbe.refresh(panel);
+            panel.bindPvp(()->new Risk(true,false,false,0));SidebarPanelProbe.refresh(panel);
             var frame=new javax.swing.JFrame("Offline DEATH view preview");
             frame.setUndecorated(true);frame.setFocusableWindowState(false);frame.setLocation(-10_000,-10_000);
             try {
@@ -256,6 +256,6 @@ public class DeathViewTest {
                 javax.imageio.ImageIO.write(image,"png",new java.io.File(out,"death-view-"+width+".png"));
             } finally {frame.dispose();}
         }
-        } finally {SafeMath.clock=previous;}
+        } finally {Safe.clock=previous;}
     }
 }

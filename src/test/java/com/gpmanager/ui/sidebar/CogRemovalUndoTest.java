@@ -25,7 +25,7 @@ public class CogRemovalUndoTest {
                 @Override boolean scheduleSave() { saves.incrementAndGet(); return true; }
                 @Override Status saveStatus() { return Status.neverSaved(); }
             };
-            panel = onEdt(() -> new Sidebar(engine, new GpManagerConfig() {}, null, null, storage));
+            panel = onEdt(() -> new Sidebar(engine, new Settings() {}, null, null, storage));
         }
 
         Transaction book(int item, long value, long at) {
@@ -63,7 +63,7 @@ public class CogRemovalUndoTest {
         var action = fixture.action("Undo last removal");
         assertTrue(action.isEnabled());
         onEdt(() -> { action.doClick(); return null; });
-        assertEquals(Correction.AUTO, row.correction());
+        assertEquals(Correction.AUTO, row.fix());
         assertEquals(18_635, row.flows().get(0).unitPrice);
         assertEquals(18_635, fixture.engine.metrics(NOW + 10).net);
         assertEquals(1, fixture.saves.get());
@@ -82,7 +82,7 @@ public class CogRemovalUndoTest {
         var gson = new com.google.gson.Gson();
         String stock = gson.toJson(fixture.engine.exportState().trackedBasis());
         fixture.click("Undo last removal");
-        assertEquals(Correction.AUTO, row.correction());
+        assertEquals(Correction.AUTO, row.fix());
         assertEquals(18_635, row.flows().get(0).unitPrice);
         assertEquals(0, fixture.engine.metrics(NOW + 10).net);
         assertEquals(stock, gson.toJson(fixture.engine.exportState().trackedBasis()));
@@ -97,11 +97,11 @@ public class CogRemovalUndoTest {
         var second = fixture.book(10499, 600, NOW + 2);
         assertTrue(FixtureReads.correct(fixture.engine, second.id(), Correction.IGNORE, "second"));
         onEdt(() -> { stale.doClick(); return null; });
-        assertEquals(Correction.IGNORE, first.correction());
-        assertEquals(Correction.IGNORE, second.correction());
+        assertEquals(Correction.IGNORE, first.fix());
+        assertEquals(Correction.IGNORE, second.fix());
         fixture.click("Undo last removal");
-        assertEquals(Correction.IGNORE, first.correction());
-        assertEquals(Correction.AUTO, second.correction());
+        assertEquals(Correction.IGNORE, first.fix());
+        assertEquals(Correction.AUTO, second.fix());
         assertEquals(600, fixture.engine.metrics(NOW + 10).net);
     }
 
@@ -112,8 +112,8 @@ public class CogRemovalUndoTest {
         var other = fixture.book(995, 600, NOW + 2);
         assertTrue(FixtureReads.correct(fixture.engine, other.id(), Correction.COST, "cost"));
         fixture.click("Undo latest correction");
-        assertEquals(Correction.AUTO, other.correction());
-        assertEquals(Correction.IGNORE, removed.correction());
+        assertEquals(Correction.AUTO, other.fix());
+        assertEquals(Correction.IGNORE, removed.fix());
         assertTrue(fixture.action("Undo last removal").isEnabled());
         assertEquals(600, fixture.engine.metrics(NOW + 10).net);
     }
@@ -137,7 +137,7 @@ public class CogRemovalUndoTest {
             }
             if (scenario == 1) queue.forEach(Runnable::run);
             else onEdt(() -> { action.doClick(); return null; });
-            assertEquals(Correction.IGNORE, row.correction());
+            assertEquals(Correction.IGNORE, row.fix());
             assertEquals(0, fixture.engine.metrics(NOW + 10).net);
         }
     }
@@ -148,7 +148,7 @@ public class CogRemovalUndoTest {
         assertTrue(FixtureReads.correct(fixture.engine, row.id(), Correction.IGNORE, "removed"));
         fixture.engine.basis.fenceRealized(1275, NOW + 2);
         fixture.click("Undo last removal");
-        assertEquals(Correction.IGNORE, row.correction());
+        assertEquals(Correction.IGNORE, row.fix());
         assertEquals(0, fixture.engine.metrics(NOW + 10).net);
         assertEquals(0, EngineProbe.knownCoverageQty(fixture.engine, 1275));
         assertTrue(onEdt(() -> ShellProbe.noticeText(fixture.panel.shell))
@@ -167,8 +167,8 @@ public class CogRemovalUndoTest {
         var current = fixture.book(10499, 600, NOW + 4);
         assertTrue(FixtureReads.correct(fixture.engine, current.id(), Correction.IGNORE, "current"));
         fixture.click("Undo last removal");
-        assertEquals(Correction.AUTO, current.correction());
-        assertEquals(Correction.IGNORE, old.correction());
+        assertEquals(Correction.AUTO, current.fix());
+        assertEquals(Correction.IGNORE, old.fix());
         assertEquals(600, fixture.engine.metrics(NOW + 10).net);
     }
 

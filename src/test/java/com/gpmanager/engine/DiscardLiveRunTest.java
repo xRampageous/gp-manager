@@ -31,21 +31,21 @@ public class DiscardLiveRunTest {
     LongSupplier clock;
 
     @Before public void setUp() {
-        clock = SafeMath.clock; SafeMath.clock = () -> NOW;
+        clock = Safe.clock; Safe.clock = () -> NOW;
     }
 
     @After public void tearDown() {
-        SafeMath.clock = clock;
+        Safe.clock = clock;
     }
 
     @Test public void discardingALiveGrindStopsItAndKeepsNoHistory() {
         Engine engine = TargetFreshStartTest.engine();
-        Save.SavedGrind plan = engine.saveGrind("Vorkath", null, null, false);
+        Save.Plan plan = engine.saveGrind("Vorkath", null, null, false);
         assertTrue(engine.startGrind("Vorkath", plan.id(), null, null, NOW));
         TargetFreshStartTest.coins(engine, NOW + 1_000L, 900L);
         Session grind = engine.session();
         assertEquals(900L, engine.metrics(NOW + 2_000L).net);
-        assertEquals(900L, Grinds.allTime(engine, NOW + 2_000L).net);
+        assertEquals(900L, Runs.allTime(engine, NOW + 2_000L).net);
 
         assertTrue(engine.discardLive(NOW + 2_000L, grind));
 
@@ -55,7 +55,7 @@ public class DiscardLiveRunTest {
         assertFalse("Free play resumes", engine.session().paused);
         assertTrue("nothing is added to history", engine.history().isEmpty());
         assertEquals("the receipts leave Net", 0L, engine.metrics(NOW + 2_000L).net);
-        assertEquals("and All Time", 0L, Grinds.allTime(engine, NOW + 2_000L).net);
+        assertEquals("and All Time", 0L, Runs.allTime(engine, NOW + 2_000L).net);
         assertNotNull("the reusable definition survives", engine.plan(plan.id()));
     }
 
@@ -226,7 +226,7 @@ public class DiscardLiveRunTest {
             ShellProbe.pressSheet(panel.shell, "Discard");
             assertTrue(engine.history().isEmpty());
             assertEquals(0L, engine.metrics(NOW + 3_000L).net);
-            assertEquals(0L, Grinds.allTime(engine, NOW + 3_000L).net);
+            assertEquals(0L, Runs.allTime(engine, NOW + 3_000L).net);
             return null;
         });
     }
@@ -317,19 +317,19 @@ public class DiscardLiveRunTest {
     @Test public void freePlayDiscardResetsAllTimeAndKeepsSavedCopies() {
         Engine engine = TargetFreshStartTest.engine();
         TargetFreshStartTest.coins(engine, NOW + 1_000L, 1_000L);
-        assertEquals(1_000L, Grinds.allTime(engine, NOW + 2_000L).net);
+        assertEquals(1_000L, Runs.allTime(engine, NOW + 2_000L).net);
         Session run = engine.session();
-        Save.SavedSession copy = engine.captureLiveSession(run, null, NOW + 2_000L);
+        Save.Saved copy = engine.captureLiveSession(run, null, NOW + 2_000L);
         String copyId = engine.saveLiveSession(null, copy);
 
         assertTrue(engine.discardLive(NOW + 2_000L, run));
 
         assertEquals("All time forgets the discarded receipts", 0L,
-            Grinds.allTime(engine, NOW + 2_000L).net);
+            Runs.allTime(engine, NOW + 2_000L).net);
         assertNotNull("a saved copy survives", engine.savedSession(copyId));
         TargetFreshStartTest.coins(engine, NOW + 3_000L, 250L);
         assertEquals("the fresh baseline counts from zero", 250L,
-            Grinds.allTime(engine, NOW + 4_000L).net);
+            Runs.allTime(engine, NOW + 4_000L).net);
     }
 
     /** A raid owns the live run's receipts, so Discard waits until the raid ends. */
@@ -433,7 +433,7 @@ public class DiscardLiveRunTest {
 
     @Test public void discardDoesNotResurrectAfterSaveAndReload() {
         Engine engine = TargetFreshStartTest.engine();
-        Save.SavedGrind plan = engine.saveGrind("Vorkath", null, null, false);
+        Save.Plan plan = engine.saveGrind("Vorkath", null, null, false);
         assertTrue(engine.startGrind("Vorkath", plan.id(), null, null, NOW));
         TargetFreshStartTest.coins(engine, NOW + 1_000L, 900L);
         assertTrue(engine.discardLive(NOW + 2_000L, engine.session()));
@@ -489,7 +489,7 @@ public class DiscardLiveRunTest {
 
         assertEquals("the later sale still spends the surviving basis", 100,
             engine.marketRows().get(0).basisUsed);
-        assertEquals(47, engine.marketRows().get(0).realizedResultGp);
+        assertEquals(47, engine.marketRows().get(0).gain);
         assertEquals("the surviving basis still discounts the later sale", 47,
             engine.metrics(NOW + 6_000L).net);
     }

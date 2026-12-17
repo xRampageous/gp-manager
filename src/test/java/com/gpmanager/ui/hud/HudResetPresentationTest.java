@@ -18,7 +18,7 @@ public class HudResetPresentationTest
     @Test
     public void aFactoryResetStartsTheHudTripClean()
     {
-        GpManagerConfig config = config(false);
+        Settings config = config(false);
         Builder builder = new Builder(config, null);
         builder.update(grind(150_000L, null), f -> true, NOW);
         builder.tray.booked(receipt(NOW, Kind.LOOT, flow(11286, "Draconic visage", 1L, 2_500_000)), NOW, NOW);
@@ -33,7 +33,7 @@ public class HudResetPresentationTest
 
         Engine free = engine();
         free.ensureSession(NOW + 700_000L);
-        HudFrame after = builder.update(Live.capture(free, NOW + 700_000L, null), f -> true,
+        Frame after = builder.update(Live.capture(free, NOW + 700_000L, null), f -> true,
             NOW + 700_000L);
         assertTrue("the reset tray is empty", after.rows.isEmpty());
         assertEquals("no trip chip survives", "", after.trip);
@@ -45,7 +45,7 @@ public class HudResetPresentationTest
     @Test
     public void aFactoryResetHidesHudLikeANewInstallUntilPlay()
     {
-        GpManagerConfig config = config(true);
+        Settings config = config(true);
         Builder builder = new Builder(config, null);
         Engine engine = engine();
         engine.ensureSession(NOW);
@@ -60,7 +60,7 @@ public class HudResetPresentationTest
 
         engine.ensureSession(NOW + 30L);
         builder.tray.booked(receipt(NOW + 30L, Kind.LOOT, flow(536, "Dragon bones", 1L, 2_000)), NOW + 30L, NOW + 30L);
-        HudFrame back = builder.update(Live.capture(engine, NOW + 30L, null), f -> true, NOW + 30L);
+        Frame back = builder.update(Live.capture(engine, NOW + 30L, null), f -> true, NOW + 30L);
         assertTrue("play brings it back", back.visible);
         assertEquals("only the new loot", 1, back.rows.size());
     }

@@ -15,7 +15,7 @@ import static org.junit.Assert.*;
 /** Live varps, ownership transitions and measured charge reconciliation, with explicit ticks. */
 public class QuiverSupportTest {
     static final long T0 = 1_800_000_000_000L;
-    static final GpManagerConfig CONFIG = new GpManagerConfig() {
+    static final Settings CONFIG = new Settings() {
         public int stabilizationTicks() { return 0; }
         public boolean keepTransferAuditRows() { return true; }
     };

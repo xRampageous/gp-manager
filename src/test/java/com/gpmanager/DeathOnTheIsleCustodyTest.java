@@ -21,7 +21,7 @@ public class DeathOnTheIsleCustodyTest
     private static final long T0 = 1_000_000L;
     private static final int SCALES = 12934;
 
-    private static final GpManagerConfig CONFIG = new GpManagerConfig()
+    private static final Settings CONFIG = new Settings()
     {
         @Override public int stabilizationTicks() { return 0; }
     };

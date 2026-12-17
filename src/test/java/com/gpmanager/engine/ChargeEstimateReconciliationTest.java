@@ -87,7 +87,7 @@ public class ChargeEstimateReconciliationTest
             Collections.singletonList(flow(ItemID.DEATHRUNE, "Death rune", -2L, 100)), T0 + 3L, "slot-a");
 
         assertNull(measured);
-        assertEquals(Correction.COST, estimate.correction());
+        assertEquals(Correction.COST, estimate.fix());
         assertEquals(3L, estimate.quantity(ItemID.DEATHRUNE, false));
         assertEquals(100, estimate.flows().get(0).unitPrice);
     }
@@ -145,7 +145,7 @@ public class ChargeEstimateReconciliationTest
     private static Engine engine()
     {
         return new Engine(deltas -> Collections.emptyList(),
-            new TransactionClassifier(), new GpManagerConfig() {});
+            new TransactionClassifier(), new Settings() {});
     }
 
     private static Flow flow(int id, String name, long quantity, int unit)

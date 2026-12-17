@@ -71,7 +71,7 @@ public class InboxMoneyTest
         Persistence persistence = new Persistence(null, null, null, null, engine);
         persistence.owner = new Identity("A", 1);
         persistence.fence();
-        Observation fee = engine.events.add(Inbox.FEE, -1, 500L, 10, "Reclaim fee (bank)");
+        Note fee = engine.events.add(Inbox.FEE, -1, 500L, 10, "Reclaim fee (bank)");
         persistence.owner = new Identity("B", 2);
         persistence.fence();
         persistence.owner = new Identity("A", 1);
@@ -90,7 +90,7 @@ public class InboxMoneyTest
         engine.markLoot(Map.of(BONES, 2L), 50, "Loot from Guard", "Guard");
         int[] tick = {11};
         Plugin plugin = plugin(engine, tick);
-        Observation click = take(plugin);
+        Note click = take(plugin);
         click.item = BONES;
         click.at = 10;
         click.x = 10;
@@ -116,7 +116,7 @@ public class InboxMoneyTest
         engine.loot(Map.of(BONES, 1L), 50, "first", "Guard", Context.LOOT, "one");
         engine.loot(Map.of(BONES, 1L), 50, "second", "Goblin", Context.LOOT, "two");
         assertEquals(1L, engine.events.reserve(Inbox.PRIVATE_LOOT, BONES, 1L, Inbox.LOOT_RESERVE));
-        LootMatch source = engine.consumeQueuedLoot(List.of(new Flow(BONES, "Bones", 1L, 100, 100L)));
+        Match source = engine.consumeQueuedLoot(List.of(new Flow(BONES, "Bones", 1L, 100, 100L)));
         assertEquals("first", source.note);
         assertEquals("one", source.fight);
         assertEquals(1L, engine.events.peek(Inbox.PRIVATE_LOOT).qty);

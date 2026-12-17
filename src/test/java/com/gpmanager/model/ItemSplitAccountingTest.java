@@ -28,8 +28,8 @@ public class ItemSplitAccountingTest
         assertTrue(session.splitItem(loot.id(), 995, 4L, "team"));
         assertEquals(4L, session.metrics(4_000L).net);
         assertEquals(priceCapturedAt, loot.flows().get(0).pricedAt());
-        assertTrue(ItemSplits.splitReason(loot.explanation()));
-        assertTrue(ItemSplits.splitReason(loot.correctionReason()));
+        assertTrue(Splits.splitReason(loot.explanation()));
+        assertTrue(Splits.splitReason(loot.correctionReason()));
         assertEquals(1, ModelProbe.activeCorrections(session).size());
         assertTrue(ModelProbe.activeCorrections(session).get(0).changes().get(0).hasFlowSnapshot());
         assertEquals(priceCapturedAt,
@@ -38,7 +38,7 @@ public class ItemSplitAccountingTest
         assertTrue(session.undoEdit());
         assertEquals(10L, session.metrics(6_000L).net);
         assertEquals(priceCapturedAt, loot.flows().get(0).pricedAt());
-        assertFalse(ItemSplits.splitReason(loot.explanation()));
+        assertFalse(Splits.splitReason(loot.explanation()));
     }
 
     @Test
@@ -55,19 +55,19 @@ public class ItemSplitAccountingTest
         session.addTransaction(loot, 50, false);
 
         assertTrue(session.splitItem(loot.id(), 526, 0L, null));
-        assertEquals(Correction.IGNORE, loot.correction());
+        assertEquals(Correction.IGNORE, loot.fix());
         assertEquals(0L, session.metrics(3_000L).net);
         assertTrue(session.undoEdit());
-        assertEquals(Correction.AUTO, loot.correction());
+        assertEquals(Correction.AUTO, loot.fix());
         assertEquals(150L, session.metrics(5_000L).net);
     }
 
     @Test
     public void reasonFormatIsStableForLedgerFilter()
     {
-        String reason = ItemSplits.reason(2, 5, "Alice");
+        String reason = Splits.reason(2, 5, "Alice");
         assertTrue(reason, reason.startsWith("Split keep 2/5"));
         assertTrue(reason, reason.contains("Split share"));
-        assertTrue(ItemSplits.splitReason(reason));
+        assertTrue(Splits.splitReason(reason));
     }
 }

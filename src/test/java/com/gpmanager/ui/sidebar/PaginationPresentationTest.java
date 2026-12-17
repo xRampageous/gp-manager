@@ -35,13 +35,13 @@ public class PaginationPresentationTest
 
         Ledger searched = Ledger.capture(engine, now + 1_000L,
             new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null,
-                Ledger.CostView.SUPPLIES, "Item 222", null, null, null, null));
+                Ledger.Cost.SUPPLIES, "Item 222", null, null, null, null));
         assertEquals("search sees the full retained set before page slicing", 1, searched.income.groups.size());
         assertEquals("Item 222", searched.income.groups.get(0).name);
 
         Ledger deepLink = Ledger.capture(engine, now + 1_000L,
             new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null,
-                Ledger.CostView.SUPPLIES, "", oldId, null, null, null));
+                Ledger.Cost.SUPPLIES, "", oldId, null, null, null));
         assertNotNull("the deep link opens the owning group detail", deepLink.detail);
         assertTrue(deepLink.detail.group.containsTransaction(oldId));
     }
@@ -61,14 +61,14 @@ public class PaginationPresentationTest
             engine.saveGrind("Saved " + i, null, null, false);
         }
 
-        Grinds data = Grinds.capture(engine, now + 2_000L);
+        Runs data = Runs.capture(engine, now + 2_000L);
         assertEquals("every saved Grind reaches the Activity list", 31,
             data.activities.stream().filter(activity -> activity.definition != null).count());
         assertEquals("no run cap", 31, SidebarPanelProbe.activity(data, "other").runs.size());
 
         long recentAt = Instant.parse("2024-01-01T11:00:00Z").toEpochMilli();
         long profileNow = Instant.parse("2024-01-01T13:00:00Z").toEpochMilli();
-        Grinds.Recent sample = new Grinds.Recent("s", "Grind", recentAt, 0L, 0L, false, false, false, false, false, 0, 0);
+        Runs.Recent sample = new Runs.Recent("s", "Grind", recentAt, 0L, 0L, false, false, false, false, false, 0, 0);
         String label = GrindsPage.contextLine(sample, profileNow, ZoneId.of("Pacific/Kiritimati"));
         assertTrue("Recent Grind day labels follow the supplied analytics zone", label.startsWith("Today"));
     }

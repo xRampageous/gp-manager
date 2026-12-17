@@ -24,7 +24,7 @@ public class DecantNeutralTest
 
     private static Engine engine(boolean auditRows)
     {
-        GpManagerConfig config = new GpManagerConfig()
+        Settings config = new Settings()
         {
             @Override
             public int stabilizationTicks()

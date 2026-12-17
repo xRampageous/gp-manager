@@ -14,11 +14,11 @@ public class InventoryConsumptionOptionTest
     {
         for (String option : new String[] {"bury", "scatter", "eat", "drink", "empty", "break", "cast", "release", "teleport", "eat 1", "drink 1", "light", "offer", "tend-to"})
         {
-            assertTrue(option, ActionSignals.isSpend(option));
+            assertTrue(option, Signals.isSpend(option));
         }
-        assertFalse(ActionSignals.isSpend("cook"));
-        assertTrue(ActionSignals.isSpendName("light"));
-        assertFalse(ActionSignals.isSpendName("cook"));
+        assertFalse(Signals.isSpend("cook"));
+        assertTrue(Signals.isSpendName("light"));
+        assertFalse(Signals.isSpendName("cook"));
     }
 
     @Test
@@ -26,52 +26,52 @@ public class InventoryConsumptionOptionTest
     {
         for (String option : new String[] {"drop", "use", "wear", "wield", "deposit", ""})
         {
-            assertFalse(option, ActionSignals.isSpend(option));
+            assertFalse(option, Signals.isSpend(option));
         }
-        assertFalse(ActionSignals.isSpend(null));
+        assertFalse(Signals.isSpend(null));
     }
 
     @Test
     public void transformOptionsArmProductionBySkill()
     {
-        assertEquals("Cooking", ActionSignals.transformSkill("cook"));
-        assertEquals("Smelting", ActionSignals.transformSkill("smelt"));
-        assertEquals("Herblore", ActionSignals.transformSkill("clean"));
-        assertEquals("Fletching", ActionSignals.transformSkill("fletch"));
-        assertEquals("", ActionSignals.transformSkill("eat"));
+        assertEquals("Cooking", Signals.transformSkill("cook"));
+        assertEquals("Smelting", Signals.transformSkill("smelt"));
+        assertEquals("Herblore", Signals.transformSkill("clean"));
+        assertEquals("Fletching", Signals.transformSkill("fletch"));
+        assertEquals("", Signals.transformSkill("eat"));
         assertTrue(FixtureReads.lightsFire("use", "Tinderbox -> Willow logs"));
         assertFalse(FixtureReads.lightsFire("use", "Willow logs"));
         assertTrue(FixtureReads.offersBones("use", "Dragon bones -> Altar"));
-        assertTrue(ActionSignals.isOffering("cast", "Sinister Offering"));
+        assertTrue(Signals.isOffering("cast", "Sinister Offering"));
     }
 
     @Test
     public void recognisesHarvestGatherOptionsForActivityHints()
     {
-        assertTrue(ActionSignals.namesActivityOnly("pick"));
-        assertTrue(ActionSignals.namesActivityOnly("harvest"));
-        assertTrue(ActionSignals.namesActivityOnly("chop down"));
-        assertTrue(ActionSignals.namesActivityOnly("mine"));
-        assertFalse(ActionSignals.namesActivityOnly("rake"));
-        assertEquals("Farming", ActionSignals.gatherActivity("pick"));
-        assertEquals("Woodcutting", ActionSignals.gatherActivity("chop"));
-        assertEquals("Mining", ActionSignals.gatherActivity("mine"));
-        assertEquals("Fishing", ActionSignals.gatherActivity("fish"));
-        assertEquals("General", ActionSignals.gatherActivity("open"));
+        assertTrue(Signals.namesActivityOnly("pick"));
+        assertTrue(Signals.namesActivityOnly("harvest"));
+        assertTrue(Signals.namesActivityOnly("chop down"));
+        assertTrue(Signals.namesActivityOnly("mine"));
+        assertFalse(Signals.namesActivityOnly("rake"));
+        assertEquals("Farming", Signals.gatherActivity("pick"));
+        assertEquals("Woodcutting", Signals.gatherActivity("chop"));
+        assertEquals("Mining", Signals.gatherActivity("mine"));
+        assertEquals("Fishing", Signals.gatherActivity("fish"));
+        assertEquals("General", Signals.gatherActivity("open"));
     }
 
     @Test
     public void recognisesLiveConsumptionChatMessages()
     {
-        assertTrue(ActionSignals.isChatSpend("you drink some of your prayer potion."));
-        assertTrue(ActionSignals.isChatSpend("you dig a hole and bury the bones."));
-        assertTrue(ActionSignals.isChatSpend("you eat the lobster."));
-        assertTrue(ActionSignals.isChatSpend("you scatter the ashes."));
-        assertTrue(ActionSignals.isChatSpend("the gods are very pleased with your offering."));
-        assertFalse("bone-save keeps the bone: never a spend", ActionSignals.isChatSpend("the dark lord spares your sacrifice but still rewards you."));
-        assertTrue(ActionSignals.isSpared("The Dark Lord spares your sacrifice."));
-        assertFalse(ActionSignals.isChatSpend("you pick a potato."));
-        assertFalse(ActionSignals.isChatSpend(""));
-        assertFalse(ActionSignals.isChatSpend(null));
+        assertTrue(Signals.isChatSpend("you drink some of your prayer potion."));
+        assertTrue(Signals.isChatSpend("you dig a hole and bury the bones."));
+        assertTrue(Signals.isChatSpend("you eat the lobster."));
+        assertTrue(Signals.isChatSpend("you scatter the ashes."));
+        assertTrue(Signals.isChatSpend("the gods are very pleased with your offering."));
+        assertFalse("bone-save keeps the bone: never a spend", Signals.isChatSpend("the dark lord spares your sacrifice but still rewards you."));
+        assertTrue(Signals.isSpared("The Dark Lord spares your sacrifice."));
+        assertFalse(Signals.isChatSpend("you pick a potato."));
+        assertFalse(Signals.isChatSpend(""));
+        assertFalse(Signals.isChatSpend(null));
     }
 }

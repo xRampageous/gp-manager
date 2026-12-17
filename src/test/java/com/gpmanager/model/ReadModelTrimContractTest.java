@@ -47,8 +47,8 @@ public class ReadModelTrimContractTest {
         assertNotSame(gain.flows().get(0), facts.transactions.get(0).flows().get(0));
         gain.applyCorrection(Correction.COST, "Later edit");
         review.applyCorrection(Correction.REVENUE, "Later edit");
-        assertEquals(Correction.AUTO, facts.transactions.get(0).correction());
-        assertEquals(Correction.AUTO, facts.transactions.get(1).correction());
+        assertEquals(Correction.AUTO, facts.transactions.get(0).fix());
+        assertEquals(Correction.AUTO, facts.transactions.get(1).fix());
         assertEquals(100, facts.money.net);
         assertEquals(1, facts.review);
         try {
@@ -60,13 +60,13 @@ public class ReadModelTrimContractTest {
     }
 
     @Test public void marketFillStateKeepsCompletedPartialAndLargeCounts() {
-        var row = new MarketRows.Row(new GeOffer(), null, null);
+        var row = new MarketRows.Row(new Offer(), null, null);
         for (long offered : new long[]{0, 1, 1000, Long.MAX_VALUE})
             for (long filled : new long[]{0, 1, 1000, Long.MAX_VALUE})
                 for (long collected : new long[]{0, 1, 1000, Long.MAX_VALUE}) {
-                    row.offeredQty = offered;
-                    row.filledQty = filled;
-                    row.settledQty = collected;
+                    row.offered = offered;
+                    row.filled = filled;
+                    row.done = collected;
                     String expected = offered <= 0 || filled == collected && collected == offered ? ""
                             : filled == collected ? "Filled " + Fmt.exact(collected) + " / " + Fmt.exact(offered)
                             : "Filled " + Fmt.exact(filled) + " / " + Fmt.exact(offered) + " · collected " + Fmt.exact(collected);

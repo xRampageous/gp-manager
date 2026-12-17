@@ -23,7 +23,7 @@ public class GloryLastChargeTest
     private static final int GLORY_1 = 1706;
     private static final int GLORY_2 = 1708;
 
-    private static final GpManagerConfig CONFIG = new GpManagerConfig()
+    private static final Settings CONFIG = new Settings()
     {
         @Override
         public int stabilizationTicks()

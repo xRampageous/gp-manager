@@ -57,7 +57,7 @@ public class PendingItemPriceTest {
             var group = SemanticProbe.capture(List.of(transaction), List.of(), "", null).groups.get(0);
             assertEquals("Review", page.groupRow(group, Kit.Tone.REVIEW).value);
             assertEquals(100, transaction.flows().get(0).value);
-            assertEquals(Correction.AUTO, transaction.correction());
+            assertEquals(Correction.AUTO, transaction.fix());
             return null;
         });
     }

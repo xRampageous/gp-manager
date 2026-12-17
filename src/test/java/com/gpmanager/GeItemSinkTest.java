@@ -28,7 +28,7 @@ public class GeItemSinkTest
     static final int BOW = ItemID.TWISTED_BOW, COINS = ItemID.COINS;
     static final long START = 1_800_000_000_000L;
     static final long GROSS = 3_000_000_000L, TAX = 5_000_000L, CASH = GROSS - TAX;
-    static final java.util.function.LongSupplier REAL_CLOCK = SafeMath.clock;
+    static final java.util.function.LongSupplier REAL_CLOCK = Safe.clock;
 
     static final class SinkEngine extends Engine
     {
@@ -44,7 +44,7 @@ public class GeItemSinkTest
                         quantity * (id == COINS ? 1 : 200),
                         id == COINS ? Quote.FACE_VALUE : Quote.GRAND_EXCHANGE)));
                 return flows;
-            }, new TransactionClassifier(), new GpManagerConfig()
+            }, new TransactionClassifier(), new Settings()
             {
                 @Override public int stabilizationTicks() { return 0; }
             });
@@ -72,17 +72,17 @@ public class GeItemSinkTest
         Harness() throws Exception
         {
             JsonCodec.bind(new com.google.gson.Gson());
-            SafeMath.clock = () -> now[0];
+            Safe.clock = () -> now[0];
             engine.ensureSession(START);
             engine.setBaseline(new Snapshot(inventory));
             GpManagerPluginProbe.set(plugin, "engine", engine);
             GpManagerPluginProbe.set(plugin, "offers", offers);
-            GpManagerPluginProbe.set(plugin, "valuation", new Prices(new GpManagerConfig() {},
+            GpManagerPluginProbe.set(plugin, "valuation", new Prices(new Settings() {},
                     id -> null, (id, active) -> 0, id -> false, Prices.Economy.UNKNOWN));
             GpManagerPluginProbe.set(plugin, "client", client());
-            GpManagerPluginProbe.set(plugin, "charges", new ChargeIntake(null, null, new GpManagerConfig() {}, engine, null));
+            GpManagerPluginProbe.set(plugin, "charges", new ChargeIntake(null, null, new Settings() {}, engine, null));
             GpManagerPluginProbe.set(plugin, "idle", new CharacterIdleTracker(null, new CharacterIdleModel()));
-            GpManagerPluginProbe.set(plugin, "targets", new Interactions(null, engine, new GpManagerConfig() {}));
+            GpManagerPluginProbe.set(plugin, "targets", new Interactions(null, engine, new Settings() {}));
             GpManagerPluginProbe.set(plugin, "containers", new Snapshots(null, null));
             GpManagerPluginProbe.set(plugin, "storage", new Persistence(null, null, null, null, engine)
             {
@@ -179,7 +179,7 @@ public class GeItemSinkTest
             offers.finishSeed();
         }
 
-        List<GeOffer> records(int slot)
+        List<Offer> records(int slot)
         {
             return engine.exchange.records().stream().filter(row -> row.slot == slot)
                     .collect(java.util.stream.Collectors.toList());
@@ -212,7 +212,7 @@ public class GeItemSinkTest
 
     @After public void restoreClock()
     {
-        SafeMath.clock = REAL_CLOCK;
+        Safe.clock = REAL_CLOCK;
     }
 
     @Test public void sinkSaleBooksOnceWithCappedTaxAndGrossStream() throws Exception
@@ -224,9 +224,9 @@ public class GeItemSinkTest
         h.poll();
         assertEquals(1, h.records(2).size());
         var record = h.records(2).get(0);
-        assertEquals(1, record.filledQty);
-        assertEquals(GROSS, record.spentGp);
-        assertEquals(GeOffer.Side.SELL, record.side);
+        assertEquals(1, record.filled);
+        assertEquals(GROSS, record.spent);
+        assertEquals(Offer.Side.SELL, record.side);
         assertTrue("a sink sale never arms MARKET context", h.engine.marketArms.isEmpty());
 
         h.collect(GROSS);
@@ -236,10 +236,10 @@ public class GeItemSinkTest
         assertEquals("and the after-tax cash leg", CASH, h.coinFlow(trade));
         assertEquals("net is exactly the capped tax", -TAX, trade.net());
         assertEquals(-TAX, h.engine.metrics(h.tickAt + 20_000).net);
-        assertEquals(1, record.settledQty);
-        assertEquals(GROSS, record.settledExecutionGp);
-        assertEquals(CASH, record.settledCashGp);
-        assertEquals(TAX, record.settledTaxGp);
+        assertEquals(1, record.done);
+        assertEquals(GROSS, record.execution);
+        assertEquals(CASH, record.cash);
+        assertEquals(TAX, record.tax);
         assertEquals(0, h.reviews());
     }
 
@@ -324,14 +324,14 @@ public class GeItemSinkTest
         h.poll();
         h.poll();
         assertEquals("only the real offer's lifecycle exists", 1, h.records(4).size());
-        assertEquals(SELLING.name(), h.records(4).get(0).offerState);
+        assertEquals(SELLING.name(), h.records(4).get(0).state);
 
         h.realOffer(4, CANCELLED_SELL, 0, 200, 0);
         h.realOffer(4, EMPTY, 0, 0, 0);
         h.poll();
-        var sink = h.engine.exchange.records().stream().filter(row -> row.filledQty == 1).findFirst()
+        var sink = h.engine.exchange.records().stream().filter(row -> row.filled == 1).findFirst()
                 .orElseThrow(() -> new AssertionError("no filled sink record"));
-        assertEquals(GROSS, sink.spentGp);
+        assertEquals(GROSS, sink.spent);
         h.collect(GROSS);
         assertEquals(1, h.trades().size());
         assertEquals(0, h.reviews());
@@ -350,7 +350,7 @@ public class GeItemSinkTest
         h.varpInts.put(net.runelite.api.gameval.VarPlayerID.GE_ITEMSINK_PRICE_0 + 12, (int) gross);
         h.poll();
         assertEquals(1, h.records(6).size());
-        assertEquals(gross, h.records(6).get(0).spentGp);
+        assertEquals(gross, h.records(6).get(0).spent);
         h.collect(gross);
         assertEquals(1, h.trades().size());
         assertEquals(-TAX, h.engine.metrics(h.tickAt + 20_000).net);

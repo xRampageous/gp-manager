@@ -30,13 +30,13 @@ public class ReviewGroupingTest
             new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null));
     }
 
-    private static List<Semantics.Group> rows(Ledger data, String name)
+    private static List<Meaning.Group> rows(Ledger data, String name)
     {
         return Stream.concat(data.income.groups.stream(), data.cost.groups.stream())
             .filter(candidate -> name.equals(candidate.name)).collect(Collectors.toList());
     }
 
-    private static Semantics.Group group(Ledger data, String name)
+    private static Meaning.Group group(Ledger data, String name)
     {
         return Stream.concat(Stream.concat(data.income.groups.stream(), data.cost.groups.stream()),
                 data.market.groups.stream())
@@ -56,7 +56,7 @@ public class ReviewGroupingTest
         assertTrue(engine.correctEntries(List.of(review.id()), Correction.REVENUE, "Review decision: GAIN"));
 
         Ledger data = capture(engine);
-        Semantics.Group row = group(data, "Blighted anglerfish");
+        Meaning.Group row = group(data, "Blighted anglerfish");
         assertNotNull("the item row remains", row);
         assertEquals("one received row, not a separate corrected row", 1,
             Stream.concat(data.income.groups.stream(), data.cost.groups.stream())
@@ -78,7 +78,7 @@ public class ReviewGroupingTest
         assertTrue(engine.correctEntries(List.of(review.id()), Correction.COST, "Review decision: ATE"));
 
         Ledger data = capture(engine);
-        Semantics.Group row = group(data, "Blighted anglerfish");
+        Meaning.Group row = group(data, "Blighted anglerfish");
         assertNotNull("the supply row remains", row);
         assertTrue("the owner's Ate choice names it: " + row.context, row.context.contains("Ate"));
     }
@@ -94,7 +94,7 @@ public class ReviewGroupingTest
         assertTrue(engine.correctEntries(List.of(row.id()), Correction.COST, "Review decision: ATE"));
 
         Ledger data = capture(engine);
-        Semantics.Group group = group(data, "Blighted anglerfish");
+        Meaning.Group group = group(data, "Blighted anglerfish");
         assertNotNull("the corrected cost row remains", group);
         assertTrue("the explicit Ate choice names the corrected gain: " + group.context,
             group.context.contains("Ate"));
@@ -114,9 +114,9 @@ public class ReviewGroupingTest
         assertTrue(engine.correctEntries(List.of(review.id()), Correction.COST, "Review decision: ATE"));
 
         Ledger data = capture(engine);
-        List<Semantics.Group> rows = rows(data, "Blighted anglerfish");
+        List<Meaning.Group> rows = rows(data, "Blighted anglerfish");
         assertEquals("the corrected review joins the normal Ate row", 1, rows.size());
-        Semantics.Group row = rows.get(0);
+        Meaning.Group row = rows.get(0);
         assertEquals("Ate", row.context);
         assertEquals("Ate", row.label);
         assertEquals(-110L, row.value);
@@ -135,12 +135,12 @@ public class ReviewGroupingTest
         assertTrue(engine.correctEntries(List.of(review.id()), Correction.COST, "Review decision: ATE"));
 
         Ledger data = capture(engine);
-        List<Semantics.Group> rows = rows(data, "Blighted anglerfish");
+        List<Meaning.Group> rows = rows(data, "Blighted anglerfish");
         assertEquals("the Loss review joins the Supplies Ate row", 1, rows.size());
-        Semantics.Group row = rows.get(0);
+        Meaning.Group row = rows.get(0);
         assertEquals("Ate", row.context);
         assertEquals("Ate", row.label);
-        assertEquals(Semantics.Table.COSTS_SUPPLIES, row.table);
+        assertEquals(Meaning.Table.COSTS_SUPPLIES, row.table);
         assertEquals(-110L, row.value);
     }
 
@@ -157,7 +157,7 @@ public class ReviewGroupingTest
         assertTrue(engine.correctEntries(List.of(review.id()), Correction.COST, "Review decision: ATE"));
 
         Ledger data = capture(engine);
-        List<Semantics.Group> rows = rows(data, "Blighted anglerfish");
+        List<Meaning.Group> rows = rows(data, "Blighted anglerfish");
         assertEquals("the Ate choice stands alone; the Used row keeps its own row", 2, rows.size());
         assertTrue("the normal Used row stays Used", rows.stream()
             .anyMatch(candidate -> "Used".equals(candidate.context) && "Used".equals(candidate.label)));
@@ -178,7 +178,7 @@ public class ReviewGroupingTest
         assertTrue(engine.correctEntries(List.of(review.id()), Correction.COST, "Review decision: COST"));
 
         Ledger data = capture(engine);
-        Semantics.Group row = group(data, "Blighted manta ray");
+        Meaning.Group row = group(data, "Blighted manta ray");
         assertNotNull("the ate row remains", row);
         assertTrue("the row keeps its Ate action", "Ate".equals(row.context) || row.context.contains("Ate"));
         assertEquals(-200L, row.value);
@@ -198,10 +198,10 @@ public class ReviewGroupingTest
         engine.session().addTransaction(booking, 2_000, false);
 
         Ledger data = capture(engine);
-        Semantics.Group award = data.income.groups.stream()
+        Meaning.Group award = data.income.groups.stream()
             .filter(candidate -> "Blighted anglerfish".equals(candidate.name)).findFirst().orElse(null);
         assertNotNull("the award leg is a Gains row", award);
-        assertEquals(Semantics.Table.GAINS, award.table);
+        assertEquals(Meaning.Table.GAINS, award.table);
         assertEquals(62L, award.value);
         assertEquals("Received", award.context);
         assertEquals("Received", award.label);
@@ -209,10 +209,10 @@ public class ReviewGroupingTest
         assertEquals("Received", award.entries.get(0).verb);
         assertEquals("Counted automatically.", award.entries.get(0).why);
 
-        Semantics.Group bite = data.cost.groups.stream()
+        Meaning.Group bite = data.cost.groups.stream()
             .filter(candidate -> "Blighted anglerfish".equals(candidate.name)).findFirst().orElse(null);
         assertNotNull("the bite leg is a Supplies row", bite);
-        assertEquals(Semantics.Table.COSTS_SUPPLIES, bite.table);
+        assertEquals(Meaning.Table.COSTS_SUPPLIES, bite.table);
         assertEquals(-55L, bite.value);
         assertEquals("Ate", bite.context);
         assertEquals("Ate", bite.label);
@@ -243,19 +243,19 @@ public class ReviewGroupingTest
         engine.session().addTransaction(booking, 2_000, false);
 
         Ledger data = capture(engine);
-        List<Semantics.Group> awards = data.income.groups.stream()
+        List<Meaning.Group> awards = data.income.groups.stream()
             .filter(candidate -> "Blighted anglerfish".equals(candidate.name)).collect(Collectors.toList());
         assertEquals("the old award merges into the normal Received stack", 1, awards.size());
-        Semantics.Group award = awards.get(0);
+        Meaning.Group award = awards.get(0);
         assertEquals("Received", award.context);
         assertEquals("Received", award.label);
         assertEquals("both normal awards and the old award", 1_712L, award.value);
         assertEquals("both normal awards and the old award are listed", 3, award.entries.size());
 
-        List<Semantics.Group> bites = data.cost.groups.stream()
+        List<Meaning.Group> bites = data.cost.groups.stream()
             .filter(candidate -> "Blighted anglerfish".equals(candidate.name)).collect(Collectors.toList());
         assertEquals("the Ate bite stays its own row", 1, bites.size());
-        Semantics.Group bite = bites.get(0);
+        Meaning.Group bite = bites.get(0);
         assertEquals("Ate", bite.context);
         assertEquals("Ate", bite.label);
         assertEquals(-55L, bite.value);

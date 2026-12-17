@@ -13,7 +13,7 @@ public class ReviewHintEligibilityTest {
 
     private static Engine engine() {
         JsonCodec.bind(new com.google.gson.Gson());
-        var engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), new GpManagerConfig() {});
+        var engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), new Settings() {});
         engine.startCustom("Review eligibility", NOW);
         engine.setBaseline(new Snapshot(Map.of(995, 1_000_000L)));
         return engine;
@@ -47,9 +47,9 @@ public class ReviewHintEligibilityTest {
         String saved = JsonCodec.gson().toJson(engine.session());
         long revision = engine.revision();
         var nets = readOnly(engine, review);
-        assertNull(Ledger.preview(engine, review.id(), decision.correction, NOW));
+        assertNull(Ledger.preview(engine, review.id(), decision.fix, NOW));
         assertFalse("the existing guard must continue refusing this correction",
-                engine.correctEntries(List.of(review.id()), decision.correction));
+                engine.correctEntries(List.of(review.id()), decision.fix));
         assertEquals(saved, JsonCodec.gson().toJson(engine.session()));
         assertEquals(revision, engine.revision());
         assertFalse("a refused " + decision + " must have no forecast: " + nets, nets.containsKey(decision));

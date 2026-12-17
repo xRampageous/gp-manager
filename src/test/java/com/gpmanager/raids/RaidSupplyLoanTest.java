@@ -16,7 +16,7 @@ public class RaidSupplyLoanTest {
                 flows.add(new Flow(id,dose>0?"Saradomin brew("+dose+")":id==FOOD?"Manta ray":"Item "+id,
                         q,dose>0?dose*100:100,q*(dose>0?dose*100:100)));
             });return flows;
-        },new TransactionClassifier(),new GpManagerConfig(){
+        },new TransactionClassifier(),new Settings(){
             @Override public int stabilizationTicks(){return 0;}
             @Override public boolean keepTransferAuditRows(){return true;}
         });
@@ -26,7 +26,7 @@ public class RaidSupplyLoanTest {
         var f=new RaidHistoryTest(engine());f.instance=true;
         f.bits.put(kind==1?6440:16386,2);f.names.put(kind==1?330:1573,"Player");
         f.widgets.add((kind==1?28:974)<<16);f.nativeRaids.pulse(f.now());
-        assertEquals(kind,Raids.kind(f.engine.raids.activeId()));
+        assertEquals(kind,Raid.kind(f.engine.raids.activeId()));
         if(kind==3){f.widgets.add(300<<16);f.containers.put(1030,RaidHistoryTest.proxy(ItemContainer.class,(p,m,a)->
                 m.getName().equals("getItems")?new Item[]{new Item(FOOD,10),new Item(BREW,6)}:null));}
         return f;
@@ -136,9 +136,9 @@ public class RaidSupplyLoanTest {
         saved.supplies.clear();assertEquals(original,f.engine.raids.state.supplies);
         f.engine.noteConsume(BREW,6,false,Verb.DRINK,null);settle(f,Map.of(THREE,1L));
         assertEquals(0,f.engine.metrics(f.now()).cost);
-        f.engine.raids.restore(new Raids.State());f.engine.noteConsume(THREE,6,false,Verb.DRINK,null);settle(f,Map.of(TWO,1L));
+        f.engine.raids.restore(new Raid.State());f.engine.noteConsume(THREE,6,false,Verb.DRINK,null);settle(f,Map.of(TWO,1L));
         assertEquals(100,f.engine.metrics(f.now()).cost);
-        var old=new Raids.State();old.supplies=null;f.engine.raids.restore(old);assertTrue(f.engine.raids.state.supplies.isEmpty());
+        var old=new Raid.State();old.supplies=null;f.engine.raids.restore(old);assertTrue(f.engine.raids.state.supplies.isEmpty());
     }
     static RaidHistoryTest cox() {
         var f=new RaidHistoryTest(engine());f.bits.put(5432,1);f.bits.put(5424,1);f.nativeRaids.pulse(f.now());return f;

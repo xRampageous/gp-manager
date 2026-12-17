@@ -57,7 +57,7 @@ public class TrackedBasisKnownCoverageTest
         assertEquals(0L, EngineProbe.knownCoverageBasisGp(h.engine, LOGS));
 
         MarketRows.Row row = h.rows().get(0);
-        assertEquals(5L, row.settledQty);
+        assertEquals(5L, row.done);
         assertEquals("known coverage absent", 0L, MarketFacts.trackedQtyConsumed(MarketFacts.record(h.engine, row)));
         assertEquals(5L, MarketFacts.unknownQtyRealized(MarketFacts.record(h.engine, row)));
         assertEquals(0L, MarketFacts.knownProceedsGp(MarketFacts.record(h.engine, row)));
@@ -66,7 +66,7 @@ public class TrackedBasisKnownCoverageTest
         assertEquals(MarketRows.Coverage.FULLY_UNKNOWN, row.coverage);
         assertEquals("frozen gross reference 5 x 159", 795L, MarketFacts.grossGeReferenceGp(MarketFacts.record(h.engine, row)));
 
-        Transaction settlement = h.ajs(row.settlementId);
+        Transaction settlement = h.ajs(row.deal);
         assertNotNull(settlement);
         assertFalse("an unknown-basis settlement is Net-neutral evidence", settlement.counts());
     }
@@ -88,7 +88,7 @@ public class TrackedBasisKnownCoverageTest
         assertEquals(0L, MarketFacts.unknownQtyRealized(MarketFacts.record(h.engine, row)));
         assertEquals(790L, MarketFacts.knownProceedsGp(MarketFacts.record(h.engine, row)));
         assertEquals(0L, row.basisUsed);
-        assertEquals(790L, row.realizedResultGp);
+        assertEquals(790L, row.gain);
     }
 
     @Test
@@ -118,7 +118,7 @@ public class TrackedBasisKnownCoverageTest
         assertEquals(MarketRows.Coverage.FULLY_KNOWN, row.coverage);
         assertEquals(775L, row.basisUsed);
         assertEquals(790L, MarketFacts.knownProceedsGp(MarketFacts.record(h.engine, row)));
-        assertEquals(15L, row.realizedResultGp);
+        assertEquals(15L, row.gain);
         assertEquals(0L, MarketFacts.unknownLiquidationGp(MarketFacts.record(h.engine, row)));
     }
 
@@ -131,7 +131,7 @@ public class TrackedBasisKnownCoverageTest
         h.sell(0, LOGS, 5L, 159, 790L);
 
         assertEquals("earlier counted value plus negative sale result", 800L - 10L, h.net());
-        assertEquals(-10L, h.rows().get(0).realizedResultGp);
+        assertEquals(-10L, h.rows().get(0).gain);
     }
 
     @Test
@@ -155,7 +155,7 @@ public class TrackedBasisKnownCoverageTest
         assertEquals(380L, row.basisUsed);
         assertEquals("floor share of the settlement", 400L, MarketFacts.knownProceedsGp(MarketFacts.record(h.engine, row)));
         assertEquals("unknown remainder is liquidation", 600L, MarketFacts.unknownLiquidationGp(MarketFacts.record(h.engine, row)));
-        assertEquals(20L, row.realizedResultGp);
+        assertEquals(20L, row.gain);
     }
 
     @Test
@@ -171,11 +171,11 @@ public class TrackedBasisKnownCoverageTest
 
         assertEquals("proven trading profit", 150L, h.net());
         MarketRows.Row row = h.rows().stream()
-            .filter(candidate -> candidate.side == GeOffer.Side.SELL)
+            .filter(candidate -> candidate.side == Offer.Side.SELL)
             .findFirst().orElseThrow(AssertionError::new);
         assertEquals(MarketRows.Coverage.FULLY_KNOWN, row.coverage);
         assertEquals(700L, row.basisUsed);
-        assertEquals(150L, row.realizedResultGp);
+        assertEquals(150L, row.gain);
     }
 
     // ---- rounding ---------------------------------------------------------------------------
@@ -183,21 +183,21 @@ public class TrackedBasisKnownCoverageTest
     @Test
     public void weightedBasisRoundingLosesNothing()
     {
-        assertEquals(3L, BasisMath.shareOf(3L, 10L, 1L));
-        assertEquals(3L, BasisMath.shareOf(2L, 7L, 1L));
-        assertEquals("the last unit absorbs the remainder", 4L, BasisMath.shareOf(1L, 4L, 1L));
-        assertEquals(0L, BasisMath.shareOf(0L, 0L, 1L));
+        assertEquals(3L, Shares.shareOf(3L, 10L, 1L));
+        assertEquals(3L, Shares.shareOf(2L, 7L, 1L));
+        assertEquals("the last unit absorbs the remainder", 4L, Shares.shareOf(1L, 4L, 1L));
+        assertEquals(0L, Shares.shareOf(0L, 0L, 1L));
     }
 
     @Test
     public void mixedProceedsAllocationKeepsExactSum()
     {
-        assertEquals(3L, BasisMath.shareOf(3L, 10L, 1L));
-        long known = BasisMath.shareOf(3L, 10L, 1L);
+        assertEquals(3L, Shares.shareOf(3L, 10L, 1L));
+        long known = Shares.shareOf(3L, 10L, 1L);
         assertEquals("unknown receives the integer remainder", 10L, known + (10L - known));
         assertEquals("all-known takes the exact settlement", 10L,
-            BasisMath.shareOf(3L, 10L, 3L));
-        assertEquals(0L, BasisMath.shareOf(3L, 10L, 0L));
+            Shares.shareOf(3L, 10L, 3L));
+        assertEquals(0L, Shares.shareOf(3L, 10L, 0L));
     }
 
     // ---- reservation ------------------------------------------------------------------------
@@ -222,8 +222,8 @@ public class TrackedBasisKnownCoverageTest
         assertEquals(10_000L, EngineProbe.reservedBasisGp(h.engine, LOGS));
         assertEquals(0L, EngineProbe.availableQty(h.engine, LOGS));
         assertEquals("20 offered units are unknown, never zero basis", 20L,
-            h.engine.exchange.records().get(1).getOfferedQty()
-                - h.engine.exchange.records().get(1).getReservedTrackedQty());
+            h.engine.exchange.records().get(1).getOffered()
+                - h.engine.exchange.records().get(1).getStockQty());
 
         h.offer(0, CANCELLED_SELL, LOGS, 60, 0, 100, 0);
         h.settle(with(h.inventory, LOGS, 60L));
@@ -250,9 +250,9 @@ public class TrackedBasisKnownCoverageTest
         h.offer(0, SOLD, LOGS, 200, 30, 100, 3_000);
         h.settle(with(h.inventory, COINS, 1_003_000L));
         assertEquals("only the realized 30 consume reserved basis", 30L,
-            h.engine.exchange.records().get(0).getConsumedTrackedQty());
+            h.engine.exchange.records().get(0).getUsedQty());
         assertEquals(3_000L,
-            h.engine.exchange.records().get(0).getConsumedTrackedBasisGp());
+            h.engine.exchange.records().get(0).getUsedBasis());
         assertEquals("the earlier counted value plus a zero sale result", 10_000L, h.net());
 
         h.offer(0, CANCELLED_SELL, LOGS, 200, 30, 100, 3_000);
@@ -546,7 +546,7 @@ public class TrackedBasisKnownCoverageTest
 
     private static Engine engine(int[] quote)
     {
-        GpManagerConfig config = new GpManagerConfig()
+        Settings config = new Settings()
         {
             @Override public int stabilizationTicks() { return 0; }
             @Override public boolean keepTransferAuditRows() { return true; }

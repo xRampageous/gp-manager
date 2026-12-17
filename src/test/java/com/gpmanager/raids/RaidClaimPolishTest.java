@@ -43,7 +43,7 @@ public class RaidClaimPolishTest {
     }
     @Test public void partialTakeRetryAndLateSettlementWorkForEveryRaid() {
         for(int kind=0;kind<4;kind++) {
-            var f=new RaidHistoryTest();var rule=Raids.RULES.get(kind);
+            var f=new RaidHistoryTest();var rule=Raid.RULES.get(kind);
             int chest=Integer.parseInt(rule[2]),group=Integer.parseInt(rule[3]),flag=Integer.parseInt(rule[4]);
             f.bits.put(flag,1);if(kind==0){f.bits.put(5432,1);f.bits.put(5424,1);}
             f.widgets.add(group<<16);f.containers.put(chest,f.chest(50));

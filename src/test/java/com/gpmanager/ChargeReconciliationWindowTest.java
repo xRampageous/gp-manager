@@ -60,8 +60,8 @@ public class ChargeReconciliationWindowTest
         assertEquals(1L, first.quantity(ItemID.DEATHRUNE, false));
         assertEquals(0L, second.quantity(ItemID.DEATHRUNE, false));
         assertEquals(0L, third.quantity(ItemID.DEATHRUNE, false));
-        assertEquals(Correction.IGNORE, second.correction());
-        assertEquals(Correction.IGNORE, third.correction());
+        assertEquals(Correction.IGNORE, second.fix());
+        assertEquals(Correction.IGNORE, third.fix());
         assertEquals(0L, ChargeProbes.adp(engine.estimate,
             engine.session().id(), "slot-a", "seas", ItemID.DEATHRUNE));
     }
@@ -78,8 +78,8 @@ public class ChargeReconciliationWindowTest
 
         assertEquals(0L, first.quantity(ItemID.DEATHRUNE, false));
         assertEquals(0L, second.quantity(ItemID.DEATHRUNE, false));
-        assertEquals(Correction.IGNORE, first.correction());
-        assertEquals(Correction.IGNORE, second.correction());
+        assertEquals(Correction.IGNORE, first.fix());
+        assertEquals(Correction.IGNORE, second.fix());
         assertEquals(0L, ChargeProbes.adp(engine.estimate,
             engine.session().id(), "slot-a", "seas", ItemID.DEATHRUNE));
     }
@@ -98,6 +98,6 @@ public class ChargeReconciliationWindowTest
     private static Engine engine()
     {
         return new Engine(deltas -> Collections.emptyList(),
-            new TransactionClassifier(), new GpManagerConfig() {});
+            new TransactionClassifier(), new Settings() {});
     }
 }

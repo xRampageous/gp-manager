@@ -57,7 +57,7 @@ public class AtomicSaveRetryTest {
         repository.remaining = 2;
         var writer = new Writer(repository);
         try {
-            assertTrue(writer.submit(new WriteIntent(null, repository.generation, base,
+            assertTrue(writer.submit(new Write(null, repository.generation, base,
                     PrimaryReadFailureTest.money(4_650), null)));
             assertTrue("only a committed snapshot acknowledges durability", writer.flush(TIMEOUT));
             assertEquals(List.of(50L), writer.waits);
@@ -80,7 +80,7 @@ public class AtomicSaveRetryTest {
         repository.remaining = 6;
         var writer = new Writer(repository);
         try {
-            assertTrue(writer.submit(new WriteIntent(null, repository.generation, base,
+            assertTrue(writer.submit(new Write(null, repository.generation, base,
                     PrimaryReadFailureTest.money(4_650), null)));
             assertFalse(writer.flush(TIMEOUT));
             assertEquals(List.of(50L, 200L), writer.waits);
