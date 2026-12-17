@@ -1,7 +1,7 @@
 # Long user-facing text, by key: msg("key") in the code. Tab-separated; one line each.
 sessionSummary	GP Manager · %s%nNet: %s gp%nActive time: %s%nGP/h: %s%nGains: %s gp%nCosts: %s gp
 summaryCosts	%nSupplies: %s gp%nLosses: %s gp
-consumedDose	The consumed dose has no supported (1) price, conflicting overrides, or an amount too large to capture. Original quotes are retained for Review; nothing is counted automatically.
+consumed	The consumed dose has no supported (1) price, conflicting overrides, or an amount too large to capture. Original quotes are retained for Review; nothing is counted automatically.
 action.BURN	Burned
 action.BURY	Buried
 action.CAST	Cast
@@ -18,8 +18,8 @@ action.OFFER	Offered
 action.SCATTER	Scattered
 loadConfirmed	A same-target measured Check confirmed these component quantities were loaded; unconfirmed quantities remain in Review.
 untradeableChest	Untradeable chest key held as a non-counted claim token; contents are valued only after a settled INV gain.
-vyreWell	Vyre well
-butlerCustody	Head Butler item custody
+vyre	Vyre well
+butler	Head Butler item custody
 detailedEntries	Detailed entries unavailable for older compacted history. Retained totals still reconcile.
 correct-to.COST	Loss
 correct-to.IGNORE	Remove entry
@@ -32,7 +32,7 @@ counted-as.IGNORE	Removed
 counted-as.REVENUE	Counted as Revenue
 counted-as.TRANSFER	Transfer
 counted-as.BOND	Bond conversion repair
-deathItems	Death: items held by gravestone / retrieval service
+death	Death: items held by gravestone / retrieval service
 neutralTransfer	Ownership-neutral transfer: Death: items held by gravestone / retrieval service. Measured inventory/equipment stacks moved while ownership stayed with the player.
 reclaimFee	Death reclaim fee — observed carried-coin loss with returned death items
 geBatch	Grand Exchange batch settlement adjustment: exact observed cash differs from attributed gross execution; per-offer allocation is not provable.
@@ -65,7 +65,7 @@ primaryValue	 · Result is versus recorded basis; cash movement is in details
 realizedMarket	Realized trade result versus basis · pending trades never count in Net
 settlementResult	 · cash movement is in details; Result unavailable because prior basis is unknown
 itemsRestored	Items restored after leaving the neutral zone; ownership never changed.
-entriesChanged	Entries changed while the preview was open · check again
+changed	Entries changed while the preview was open · check again
 clientChanged	another client changed this account after the flush; nothing was overwritten.
 resetsGp	Deletes this account's runs, Ledger and totals; saved Grinds are kept for reuse. Back up & delete saves a safety copy first; without a backup it cannot be undone. Only want fresh numbers? Click the ACTIVE clock for a new session, or Fresh start in this menu.
 review.COST	Loss
@@ -138,7 +138,7 @@ repository	GP Manager repository already initialized for another directory
 unableLoad	Unable to load GP Manager state; preserving corrupt file
 refusingGp	Refusing GP Manager save while no account identity is on the write intent
 anotherGp	Another GP Manager client holds the write lock; refusing save
-refusingOverwrite	Refusing to overwrite GP Manager state written by unsupported data schema {}
+overwrite	Refusing to overwrite GP Manager state written by unsupported data schema {}
 refusingConcurrent	Refusing concurrent/stale {}: disk revision {} != expected base {}
 refusingNon	Refusing non-advancing revision {} against disk {}
 cannotPreserve	Cannot preserve damaged state; refusing to overwrite it
@@ -196,16 +196,16 @@ plankSack	Plank sack delta ambiguous — Review
 unableRead	Unable to read GP Manager backup {}
 persistExecutor	Saving is temporarily unavailable. Please retry.
 managerBackground	GP Manager background save crashed
-versionModify	); this version will not modify it
+readOnly	); this version will not modify it
 recoveredGp	Recovered GP Manager state from {}
 graveRetrieval	a gravestone or retrieval service
 pausedClick	Tracking paused · click to resume
 reviewRow	No review row matches the search
 unableSave	Unable to save GP Manager state
 nothingCorrected	Nothing corrected in this scope
-reclaimItems	Death reclaim: items recovered
+reclaim	Death reclaim: items recovered
 deathView	PvP deaths. Death losses and reclaim fees are included in LOSS. Gravestone storage and recovery remain 0 GP.
-pvmLoss	Death: PvE
+pvm	Death: PvE
 hardcoreDeleted	Hardcore Worlds delete gravestone items: this death lost them for good.
 bagDestroyed	The looting bag itself was destroyed on an observed PvM death; its known grave contents remain owned.
 backupReset	sessions.backup.reset.json.tmp
@@ -236,7 +236,7 @@ unclassifiedLocal	__unclassified-local-death__
 zoneInstance	Neutral zone instance
 zoneExpired	Neutral zone instance
 uncertainTransaction	Uncertain transaction
-reclaimDone	Death reclaim expired
+expired	Death reclaim expired
 zoneRestored	Neutral zone instance
 lootKey	Loot key received - value deferred
 lms-invent-wipe	LMS invent wipe (enter) — baseline refresh
@@ -300,17 +300,17 @@ trackedActive	Tracked active time for this rate window; pauses are excluded. Cli
 trackingWaits	Tracking waits until you log back in
 killsSince	Kills since your last death · best 
 valueIncomplete	 · no price known
-estimatedCharge	Estimated charge use · 
+estimate	Estimated charge use · 
 taxCounted	 · tax counted
 resultUnavailable	 · result unavailable
 estimatedLocal	Estimated from the local cast or hit graphic; a measured Check reconciles it.
-measuredCharge	Measured charge spend · 
+measured	Measured charge spend · 
 measuredExact	Measured from the exact charge Check difference.
 gp	 gp each · 
 sold-collect	Sold · collect
 bought-collect	Bought · collect
 factoryReset	Delete Profile…
-recentGrind	Recent Grind · 
+recent	Recent Grind · 
 splitNeeds	split needs one item with at least two units
 enterNumber	enter a number from 1 to 
 entryChanged	that entry changed; nothing was split
@@ -339,8 +339,8 @@ gpH	GP/h over active time
 previouslyCounted	Basis|
 basisUnknown	Not tracked (bank or pre-tracking)
 receivedProven	Received|not proven
-correctionSet	This change was refused to protect related entries. Nothing changed.
-correctionBlocked	This entry cannot be changed safely because its item value is tied to later entries or older tracking data. Nothing changed.
+refused	This change was refused to protect related entries. Nothing changed.
+blocked	This entry cannot be changed safely because its item value is tied to later entries or older tracking data. Nothing changed.
 confirmCorrection	Confirm correction
 resultCorrected	 · Result includes a manual correction.
 ifCountedCost	If counted as a loss: Net 
@@ -351,7 +351,7 @@ geOffers	Grand Exchange offers still open:
 lootKeys	Loot keys not yet opened: 
 lootKeysWorth	 — worth 
 itemsNeed	 items need your decision
-whatDeath	What a death here would lose: all but your 3 most valuable items (none skulled), +1 with Protect Item
+risk	What a death here would lose: all but your 3 most valuable items (none skulled), +1 with Protect Item
 lootOther	Loot and other counted gains · 
 playLeft	 of play left at this rate
 pressGrind	Open Grinds to start tracking
@@ -393,11 +393,11 @@ ku	Unknown key contents
 kt	Recorded PK loot this Grind.
 bankedReward	Banked reward
 bankedProof	Received from a reward chest using Bank-all; only its measured decrease counts.
-fracturedArchive	Fractured Archive
+fractured	Fractured Archive
 bagLoss	PK death loss · looting bag
 bagLossProof	Remembered contents of the carried looting bag were lost on this PK death.
 
-capturedDose	Recovered from original blighted dose prices; later tracked item values are unchanged.
+captured	Recovered from original blighted dose prices; later tracked item values are unchanged.
 
 raidSupplyCredit	Raid-provided supplies excluded; only the paid portion counts
 
@@ -556,5 +556,5 @@ runState.finished	Finished
 current	Current
 currentBand	CURRENT
 sessionGone	That session is gone.
-zoryaTome	Zorya's tome
+zorya	Zorya's tome
 runes	Runes

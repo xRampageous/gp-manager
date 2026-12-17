@@ -13,6 +13,9 @@ import net.runelite.api.gameval.ItemID;
 
 import static net.runelite.api.gameval.InventoryID.*;
 import static net.runelite.api.gameval.VarbitID.*;
+import static net.runelite.api.MenuAction.*;
+import static net.runelite.api.GrandExchangeOfferState.*;
+import static com.gpmanager.GpManagerConfig.GROUP;
 import static com.gpmanager.ActionSignals.*;
 import static com.gpmanager.Charges.*;
 import static net.runelite.api.gameval.VarPlayerID.*;
@@ -180,7 +183,7 @@ public class GpManagerPlugin extends Plugin {
                         private void append(String key, String csv, String value) {
                             var names = new ArrayList<>(Text.fromCSV(csv));
                             if (!names.contains(value)) names.add(value);
-                            configManager.setConfiguration(GpManagerConfig.GROUP, key, Text.toCSV(names));
+                            configManager.setConfiguration(GROUP, key, Text.toCSV(names));
                         }
                     });
             sidebar = panel;
@@ -196,7 +199,7 @@ public class GpManagerPlugin extends Plugin {
 
     /** The invite flag write runs on the client thread; its config listener reads client state. */
     void markInviteSeen() {
-        clientThread.invokeLater(() -> configManager.setConfiguration(GpManagerConfig.GROUP, "discordInviteSeen", true));
+        clientThread.invokeLater(() -> configManager.setConfiguration(GROUP, "discordInviteSeen", true));
     }
 
     /** Removes the sidebar button and detaches presentation. */
@@ -625,7 +628,7 @@ public class GpManagerPlugin extends Plugin {
                     continue;
                 }
                 var seen = real.get(slot);
-                boolean slotEmpty = seen != null && seen.state == GrandExchangeOfferState.EMPTY
+                boolean slotEmpty = seen != null && seen.state == EMPTY
                         && !offers.loginSeed;
                 if (item != sinkKnown[slot]) {
                     // A showing sale left the varps: it was collected. When the real slot is
@@ -635,19 +638,19 @@ public class GpManagerPlugin extends Plugin {
                     // item then pends in place of any unreported sale.
                     if (sinkKnown[slot] != 0 && slotEmpty)
                         engine.noteGeOffer(new Slots.Transition(
-                                sinkSlot(slot, GrandExchangeOfferState.SOLD, sinkKnown[slot], 1, 0),
-                                sinkSlot(slot, GrandExchangeOfferState.EMPTY, 0, 0, 0)), "", now());
+                                sinkSlot(slot, SOLD, sinkKnown[slot], 1, 0),
+                                sinkSlot(slot, EMPTY, 0, 0, 0)), "", now());
                     sinkPending[slot] = sinkKnown[slot] = item;
                 }
                 if (sinkPending[slot] != 0 && slotEmpty) {
                     long price = client.getVarpLongValue(GE_ITEMSINK_PRICE_LONG_0 + slot);
                     price = price != 0 ? price : client.getVarpValue(GE_ITEMSINK_PRICE_0 + slot * 2);
                     if (price > 0) {
-                        var sold = sinkSlot(slot, GrandExchangeOfferState.SOLD, sinkPending[slot], 1, price);
+                        var sold = sinkSlot(slot, SOLD, sinkPending[slot], 1, price);
                         sold.economy = valuation.getEconomyState();
                         sinkPending[slot] = 0;
                         engine.noteGeOffer(new Slots.Transition(
-                                sinkSlot(slot, GrandExchangeOfferState.EMPTY, 0, 0, 0), sold),
+                                sinkSlot(slot, EMPTY, 0, 0, 0), sold),
                                 geOffer(sold.item), now());
                     }
                 }
@@ -714,16 +717,13 @@ public class GpManagerPlugin extends Plugin {
         engine.noteGeBox(slot, box.getItems(), i -> lookup == null ? i : lookup.canon(i), now());
     }
 
-    /** Kits with their own window, by container; RuneLite loads one when its window first opens. */
-    static final Map<Integer, String> KITS = byId("kits");
-
     /**
      * A click inside a kit's window names the item, never the kit, so the kit's contents changing
      * is the storage evidence: taking items out or putting them in is neutral (owner 1.2). The
      * first sighting only loads the kit.
      */
     void kit(int id, ItemContainer container) {
-        String kit = KITS.get(id); if (kit == null || container == null) return; Item[] items = container.getItems();
+        String kit = byId("kits").get(id); if (kit == null || container == null) return; Item[] items = container.getItems();
         Observation old = engine.events.peek(KIT_SNAPSHOT, e -> e.item == id);
         Item[] before = old == null ? null : (Item[]) old.data;
         if (old != null) engine.events.take(KIT_SNAPSHOT, id, 1, e -> e == old);
@@ -782,8 +782,8 @@ public class GpManagerPlugin extends Plugin {
 
     /** Explicit item-on-bag custody; only its later measured inventory removal proves a move. */
     boolean bagStore(MenuOptionClicked event) {
-        var action = event.getMenuAction(); if (action == MenuAction.WIDGET_CONTINUE) return false;
-        engine.drop(BAG_STORE); if (action != MenuAction.WIDGET_TARGET_ON_WIDGET) return false;
+        var action = event.getMenuAction(); if (action == WIDGET_CONTINUE) return false;
+        engine.drop(BAG_STORE); if (action != WIDGET_TARGET_ON_WIDGET) return false;
         var selected = client.getSelectedWidget(); var clicked = event.getWidget();
         if (selected == null || clicked == null
                 || selected.getId() != Inventory.ITEMS || clicked.getId() != Inventory.ITEMS)
@@ -813,7 +813,7 @@ public class GpManagerPlugin extends Plugin {
         if (event == null || event.getOffer() == null || event.getSlot() < 0) return; var offer = event.getOffer();
         // A fill on a Hardcore World teaches that economy's price for the item (owner 2026-11-07).
         if (valuation.learn(offer.getItemId(), offer.getSpent(), offer.getQuantitySold()))
-            configManager.setConfiguration(GpManagerConfig.GROUP, "hardcorePrices", valuation.learned());
+            configManager.setConfiguration(GROUP, "hardcorePrices", valuation.learned());
         // The API replays every slot as EMPTY at login, followed by each offer
         // that the server restores. Keep these as baselines; the ledger is
         // observation-only until that seed is finished.
@@ -912,7 +912,7 @@ public class GpManagerPlugin extends Plugin {
         if (type == DIALOG || type == NPC_SAY) {
             String line = normalize(event.getMessage());
             if (matches("head-butler-custody", line) || matches("head-butler-leave", line))
-                zone(msg("butlerCustody"));
+                zone(msg("butler"));
             return;
         }
         // Only game messages can prove an item use or a custody change.
@@ -921,7 +921,7 @@ public class GpManagerPlugin extends Plugin {
         // Some dialogue windows deliver the same Head Butler line as a message box.
         if (type == MESBOX
                 && (matches("head-butler-custody", message) || matches("head-butler-leave", message))) {
-            zone(msg("butlerCustody")); return;
+            zone(msg("butler")); return;
         }
         // Uncharging Bryophyta's staff destroys its runes; its dialog says how many (recorded
         // 2026-10-09).
@@ -939,7 +939,7 @@ public class GpManagerPlugin extends Plugin {
         // it with vials and blood runes moves the player's own items, and the scythe's charge
         // estimates book the use. Its line arrives as a message box too.
         if (matches("vyre-well-fill", message))
-            zone(msg("vyreWell"));
+            zone(msg("vyre"));
         // A bond gifted to another player leaves like a redeemed one: its purchase was the cost.
         if (matches("bond-gift", message)) engine.markBondRedeem();
         // A crystal tool's Revert asks twice before it comes apart, so its click can lapse; the
@@ -954,7 +954,7 @@ public class GpManagerPlugin extends Plugin {
             String check = zorya.group(2); long n = chatDigits(or(check, zorya.group(1)));
             if (n > 0) {
                 // The count is for death ownership; attacks book their own charge estimate.
-                if (check == null) zone(msg("zoryaTome"));
+                if (check == null) zone(msg("zorya"));
                 containers.zorya = n;
             }
         }
@@ -1141,7 +1141,7 @@ public class GpManagerPlugin extends Plugin {
             // The filled Vyre well refunds its vials of blood and blood runes through its Empty
             // option; that return is the player's own storage coming back, never income
             // (owner live 2026-10-13).
-            zone(msg("vyreWell"));
+            zone(msg("vyre"));
         if (consumption) {
             // Always note intent — even when item id is unresolved (open intent). Spend is
             // confirmed on stable inventory removal / dose leftover; the verb lets the settled
@@ -1192,7 +1192,7 @@ public class GpManagerPlugin extends Plugin {
             // Sowing a tree seed in a filled plant pot gives no XP (Wiki), so the click arms
             // production: seed and pot become the seedling, booked as its sapling (item_states.tsv).
             // Not "Farming": that note would read "Harvested" on the HUD+ tray (tray_verbs.tsv).
-            String skill = clicked == MenuAction.WIDGET_TARGET_ON_WIDGET && target.contains("filled plant pot")
+            String skill = clicked == WIDGET_TARGET_ON_WIDGET && target.contains("filled plant pot")
                             ? "Sowing" : transformSkill(option);
             if (!skill.isEmpty()) activity.armProduction(skill, now());
             // Item on item (a knife on logs, a herb into a vial) starts a Make-X the space bar
@@ -1200,8 +1200,8 @@ public class GpManagerPlugin extends Plugin {
             // with no click, and its Make button may come a minute later: the run's own skill XP
             // arms it
             // (owner 2026-10-08, fletching went to Review).
-            else if (clicked == MenuAction.WIDGET_TARGET_ON_WIDGET
-                    || clicked == MenuAction.WIDGET_TARGET_ON_GAME_OBJECT || option.startsWith("make")) {
+            else if (clicked == WIDGET_TARGET_ON_WIDGET
+                    || clicked == WIDGET_TARGET_ON_GAME_OBJECT || option.startsWith("make")) {
                 activity.clearProduction(now()); engine.events.put(PREPARATION, -1, 1, 50, null);
             }
         }
@@ -1341,7 +1341,7 @@ public class GpManagerPlugin extends Plugin {
             return;
         }
         boolean pending = event.getType() == LootRecordType.EVENT && RewardChestCatalogue.isRewardChest(name);
-        if (pending && msg("fracturedArchive").equalsIgnoreCase(name)) activity.observe(name, true);
+        if (pending && msg("fractured").equalsIgnoreCase(name)) activity.observe(name, true);
         offerReward(pending, name, event.getItems(), max(1, event.getAmount()));
     }
 
@@ -1734,7 +1734,7 @@ public class GpManagerPlugin extends Plugin {
     @Subscribe
     public void onConfigChanged(ConfigChanged event) {
         if (event == null || event.getGroup() == null) return;
-        if (!GpManagerConfig.GROUP.equals(event.getGroup())) return;
+        if (!GROUP.equals(event.getGroup())) return;
         refreshUi();
     }
 
@@ -1755,7 +1755,7 @@ public class GpManagerPlugin extends Plugin {
     /** A visible raid HUD names the activity; it never creates a session or books money. */
     void raidActivity() {
         if (Widgets.visible(client, TfaHud.UNIVERSE))
-            activity.observe(msg("fracturedArchive"), true);
+            activity.observe(msg("fractured"), true);
     }
 
     /** The shared subscriber gate: live tracking and a real event (owner 1.4.0 size pass). */
@@ -1827,7 +1827,7 @@ public class GpManagerPlugin extends Plugin {
      */
     static boolean worldAction(MenuAction action, boolean itemOp) {
         String name = action == null ? "" : action.name();
-        return itemOp || action == MenuAction.WALK || rule("world-click", name);
+        return itemOp || action == WALK || rule("world-click", name);
     }
 
     void markPlay() {
@@ -2044,11 +2044,9 @@ class ActivityDetector {
  * Region ids follow the wiki course maps (and RuneLite's agility plugin).
  */
 class Courses {
-    static final Map<Integer, String> BY_REGION = byId("agility_courses");
-
     /** Course name for a region, or null when the region is not a known course. */
     static String courseName(int region) {
-        return BY_REGION.get(region);
+        return byId("agility_courses").get(region);
     }
 
 
@@ -3200,7 +3198,7 @@ class ChargeIntake {
         // The tome's Charge click is the pre-settle evidence: the runes only move into its
         // stored charges, so the next cost change is custody, not a cast (owner live 2026-12-02).
         if ("charge".equals(option) && target.contains("zorya")) {
-            engine.markTransfer(msg("zoryaTome"), 25); return; // Room to type a charge amount; any other click still ends the load.
+            engine.markTransfer(msg("zorya"), 25); return; // Room to type a charge amount; any other click still ends the load.
         }
         // Answering the Uncharge prompt keeps the return watch; any other action ends it, so a
         // declined prompt never turns later loot of the same runes or scales into a transfer.
@@ -3356,7 +3354,7 @@ class ChargeIntake {
         if (variant == ZORYA && isPinnedAttack(variant, animation)
                 && client.getVarbitValue(CHARGES_ZORYAS_TOME_QUANTITY) > 0) {
             // A live counter already books the measured rune loss; only name its row.
-            engine.noteCast(Label.of(msg("zoryaTome"))); return;
+            engine.noteCast(Label.of(msg("zorya"))); return;
         }
         if (variant == EYE_OF_AYAK) {
             if (!eyeAnimations.contains(animation)) {
@@ -3614,7 +3612,7 @@ class ChargeIntake {
      * chatbox option carries a period ("Yes."), so it must still keep the return watch.
      */
     static boolean isDialog(MenuOptionClicked event, String option) {
-        return event.getMenuAction() == MenuAction.WIDGET_CONTINUE || "yes".equals(option)
+        return event.getMenuAction() == WIDGET_CONTINUE || "yes".equals(option)
                 || "yes.".equals(option) || "continue".equals(option);
     }
 
@@ -3660,7 +3658,7 @@ class ChargeIntake {
         // them.
         var clicked = event.getWidget(); var selected = client == null ? null : client.getSelectedWidget();
         var used = selected == null ? null : supported(selected.getItemId());
-        if (event.getMenuAction() == MenuAction.WIDGET_TARGET_ON_GAME_OBJECT && used != null) {
+        if (event.getMenuAction() == WIDGET_TARGET_ON_GAME_OBJECT && used != null) {
             // A weapon used on an object (the scythe on the Vyre well) loads its recipe from the
             // pack.
             int part = used.recipe.isEmpty() ? (int) used.fraction[0] : used.recipe.keySet().iterator().next();
@@ -3668,7 +3666,7 @@ class ChargeIntake {
                             selected.getId(), selected.getIndex(), selected.getItemId(), used), 25);
             return;
         }
-        if (event.getMenuAction() != MenuAction.WIDGET_TARGET_ON_WIDGET || clicked == null || selected == null) {
+        if (event.getMenuAction() != WIDGET_TARGET_ON_WIDGET || clicked == null || selected == null) {
             engine.clearChargeLoad(); return;
         }
         boolean weaponClicked = supported(clicked.getItemId()) != null; var weapon = weaponClicked ? clicked : selected;
@@ -4218,7 +4216,6 @@ class MeasuredChargeReadTracker {
  * snapshot. Chest contents never become durable provenance. Invoked only under the engine monitor.
  */
 class KeyClaims {
-    static final int OPEN_WINDOW = 4, DEATH_WINDOW_TICKS = 8, CLAIM_EVIDENCE_TICKS = 4;
     static final int[] KEY_ITEM_IDS = intColumn("loot_key_slots", 0),
         KEY_CONTAINER_IDS = intColumn("loot_key_slots", 1);
     static final String LOOT_KEY_NOTE = msg("lootKey"); List<PendingClaim> claims = new ArrayList<>();
@@ -4349,7 +4346,7 @@ class KeyClaims {
     /** Arms (or disarms) ordinary key-chest provenance from an actual chest object click. */
     synchronized boolean chestClick(String option, String target) {
         var entry = Chests.entryForMenu(option, target); used = null;
-        open = entry == null ? null : new ChestOpen(entry.keyItemId, 0, entry.chestName, OPEN_WINDOW);
+        open = entry == null ? null : new ChestOpen(entry.keyItemId, 0, entry.chestName, 4);
         return open != null;
     }
 
@@ -4367,7 +4364,7 @@ class KeyClaims {
             if (sourced) cancelChest();
             else if (open != null && lost.size() == 1 && lost.containsKey(open.key)) {
                 // The key left before its contents: remember the use for a few ticks.
-                used = new ChestOpen(open.key, lost.get(open.key), open.chest, OPEN_WINDOW); open = null;
+                used = new ChestOpen(open.key, lost.get(open.key), open.chest, 4); open = null;
             }
             return null;
         }
@@ -4400,7 +4397,7 @@ class KeyClaims {
 
     synchronized void beginLocalDeath(Map<Integer, Long> keyInventory) {
         var keys = keys(keyInventory); keysAtDeath = keys.isEmpty() ? null : keys;
-        death = keysAtDeath == null ? 0 : DEATH_WINDOW_TICKS;
+        death = keysAtDeath == null ? 0 : 8;
     }
 
     boolean settlingDeath() {
@@ -4425,7 +4422,7 @@ class KeyClaims {
         if (!removed.isEmpty()) {
             Removed evidence = this.removed.computeIfAbsent(index, key -> new Removed(new HashMap<>(), 0));
             removed.forEach((id, quantity) -> evidence.contents.merge(id, quantity, SafeMath::sum));
-            evidence.ticks = CLAIM_EVIDENCE_TICKS;
+            evidence.ticks = 4;
         }
     }
 
@@ -4454,7 +4451,7 @@ class KeyClaims {
         }
         if (match == null) return null; long usedKeys = keyLosses == null ? 0L : amount(keyLosses, keyItemId(index));
         var evidence = removed.get(index); evidence.contents = minus(evidence.contents, positiveFlows);
-        evidence.ticks = CLAIM_EVIDENCE_TICKS; if (evidence.contents.isEmpty()) removed.remove(index);
+        evidence.ticks = 4; if (evidence.contents.isEmpty()) removed.remove(index);
         return settle(match.claimId(), evidence.contents.isEmpty() && usedKeys <= 0 ? 1 : usedKeys);
     }
 

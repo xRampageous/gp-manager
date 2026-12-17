@@ -92,7 +92,7 @@ public class TfaHistoryTest {
         var wipe=f.engine.processIfDirty(FixtureReads.empty(),f.now()+1600,null);
         assertNotNull("the measured wipe books as an ownership-neutral transfer",wipe);
         assertEquals(Kind.TRANSFER,wipe.type());
-        assertEquals(GameData.msg("deathItems"),wipe.note());
+        assertEquals(GameData.msg("death"),wipe.note());
         assertFalse(wipe.counts());
         assertTrue("the raid death row stays out of the ordinary session",f.engine.session().transactions().isEmpty());
         assertEquals("the held stacks stay owned by the reclaim lifecycle",1,f.engine.death.outstanding());
@@ -103,7 +103,7 @@ public class TfaHistoryTest {
         var returned=f.engine.processIfDirty(new Snapshot(gear),f.now()+2600,null);
         assertNotNull("the grave return is classified, not left as ordinary income",returned);
         assertEquals(Kind.TRANSFER,returned.type());
-        assertEquals(GameData.msg("reclaimItems"),returned.note());
+        assertEquals(GameData.msg("reclaim"),returned.note());
         assertFalse(returned.counts());
         assertTrue("the grave reclaim stays out of the ordinary session",f.engine.session().transactions().isEmpty());
         assertEquals("the grave reclaim is not a gain",0,f.engine.metrics(f.now()).income);

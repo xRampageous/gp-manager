@@ -205,7 +205,7 @@ public class RecentVisibilityTest
         // Owner 1.3.4: charge rows are no longer hardcoded out of Recent. A charge cast is a cost,
         // so the Hidden items list leaves it listed.
         Transaction estimate = new Transaction(1_000L, Kind.CONSUMPTION, Context.GENERIC,
-            GameData.msg("estimatedCharge") + "Trident of the Seas", "Vorkath", true,
+            GameData.msg("estimate") + "Trident of the Seas", "Vorkath", true,
             List.of(new Flow(560, "Death rune", -1L, 100, -100L, Quote.GRAND_EXCHANGE)),
             Confidence.LIKELY, "Estimated", null);
         estimate.setAction(Verb.CAST);

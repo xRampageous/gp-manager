@@ -65,7 +65,7 @@ public class DeathRowGroupingTest {
 
     @Test public void graveMovementsNeverBecomeRows() {
         var row = new Transaction(1000, Kind.TRANSFER, Context.TRANSFER,
-                GameData.msg("deathItems"), "Death reclaim", false,
+                GameData.msg("death"), "Death reclaim", false,
                 List.of(new Flow(10499, "Ava's accumulator", -1, 600, -600),
                         new Flow(19564, "Royal seed pod", -1, 12, -12)), Confidence.LIKELY, "Owned items", null);
         assertTrue(capture(row).groups.isEmpty());

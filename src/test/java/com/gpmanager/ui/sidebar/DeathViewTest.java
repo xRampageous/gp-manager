@@ -16,7 +16,7 @@ public class DeathViewTest {
     static Ledger.Entry ledgerAll() { return Ledger.Entry.current(); }
     static Transaction grave(boolean recovered) {
         return new Transaction(3000, Kind.TRANSFER, Context.TRANSFER,
-                GameData.msg(recovered ? "reclaimItems" : "deathItems"), "Death reclaim", false,
+                GameData.msg(recovered ? "reclaim" : "death"), "Death reclaim", false,
                 List.of(new Flow(4151,"Abyssal whip",recovered?1:-1,2_000_000,recovered?2_000_000:-2_000_000)),
                 Confidence.CONFIRMED,"Owned items",null);
     }
@@ -154,7 +154,7 @@ public class DeathViewTest {
     }
     @Test public void expiredGraveGearIsNotARowAndReclassificationDoesNotDoubleCount() {
         var e=engine();var expiry=new Transaction(3000,Kind.TRANSFER,Context.TRANSFER,
-                GameData.msg("reclaimDone"),"Death reclaim",false,List.of(),Confidence.CONFIRMED,"Still owned",null);
+                GameData.msg("expired"),"Death reclaim",false,List.of(),Confidence.CONFIRMED,"Still owned",null);
         e.session().addTransaction(expiry,2000,false);
         var fee=e.bookDeathFee(100_000,"Zulrah retrieval",4000);
         assertTrue(FixtureReads.correct(e, fee.id(),Correction.REVENUE,"Owner correction"));

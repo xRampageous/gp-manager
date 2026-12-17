@@ -101,7 +101,7 @@ class Kit {
         ICON_WIDTH = 24, ICON_BOX = 24, HEADER = 22, GAP = 6;
 
     /** Text width inside a sheet, which sits inside the panel's own padding. */
-    final int SHEET_TEXT = 165, VALUE_WIDTH = 46;
+    final int VALUE_WIDTH = 46;
 
     /** What a value is, which decides its colour. */
     @AllArgsConstructor
@@ -1095,7 +1095,7 @@ class Shell extends JPanel {
                         createEmptyBorder(GAP, GAP, GAP, GAP)));
         sheet.add(label(title, boldFont, WHITE));
         if (!empty(message)) {
-            var note = note(message, LABEL, SHEET_TEXT); note.setBorder(null); sheet.add(note);
+            var note = note(message, LABEL, 165); note.setBorder(null); sheet.add(note);
         }
         if (content != null) sheet.add(content);
         var buttons = transparent(choices.length > 1 ? new GridLayout(0, 1, 0, 4) : new FlowLayout(RIGHT, 4, 0));
@@ -3005,7 +3005,7 @@ class LedgerPage extends Page {
             return;
         var result = actions.correct(transaction, pendingCorrection, preview.revision); clear(); actions.refresh();
         if (result != null && result != CorrectionOutcome.APPLIED)
-            showNotice(result == CorrectionOutcome.STALE ? msg("entriesChanged") : msg("correctionSet"));
+            showNotice(result == CorrectionOutcome.STALE ? msg("changed") : msg("refused"));
     }
 
     static String correctionLabel(Correction decision) {
@@ -3119,10 +3119,10 @@ class LedgerController implements LedgerPage.Actions {
                 var list = entry.getValue();
                 if (list.size() == 1) {
                     var session = list.get(0);
-                    menu.add(item(msg("recentGrind") + entry.getKey(),
+                    menu.add(item(msg("recent") + entry.getKey(),
                                     () -> selectScope(HISTORY, session.id(), session.name())));
                 } else {
-                    var submenu = new JMenu(msg("recentGrind") + entry.getKey() + " (" + list.size() + ")");
+                    var submenu = new JMenu(msg("recent") + entry.getKey() + " (" + list.size() + ")");
                     for (var session : list) submenu.add(item(dayLabel(
                                     Instant.ofEpochMilli(session.startedAt).atZone(zone).toLocalDate(), now, zone),
                                     () -> selectScope(HISTORY, session.id(), session.name())));
@@ -3179,7 +3179,7 @@ class LedgerController implements LedgerPage.Actions {
         var sessionId = correctionTarget();
         if (sessionId.isEmpty()) return null;
         var preview = Ledger.preview(engine, sessionId, id, decision, now());
-        if (preview == null) panel.shell.tell("Not applied", msg("correctionBlocked"), true); return preview;
+        if (preview == null) panel.shell.tell("Not applied", msg("blocked"), true); return preview;
     }
 
     /**
@@ -3195,7 +3195,7 @@ class LedgerController implements LedgerPage.Actions {
                     // A toast, not a page note: the refresh after this edit rebuilds the page.
                     if (stale || !engine.correctEntries(sessionId, List.of(id), decision, "Ledger correction"))
                         later(owner, () -> panel.shell.tell("Not applied",
-                                        stale ? msg("entriesChanged") : msg("correctionSet"), true));
+                                        stale ? msg("changed") : msg("refused"), true));
                 });
         return null;
     }
@@ -3285,7 +3285,7 @@ class LedgerController implements LedgerPage.Actions {
                     // mutating.
                     var now = engine.sessionFor(owner);
                     Transaction current = now == null || !owner.equals(targetId()) ? null : now.lookup(id);
-                    String why = engine.revision() != previewRevision ? msg("entriesChanged")
+                    String why = engine.revision() != previewRevision ? msg("changed")
                                     : !splittableSplit(current, (int) split[0], split[2]) ? msg("entryChanged")
                                     : engine.splitItem(owner, id, (int) split[0], split[1], "Ledger split") ? null
                                     : msg("splitApplied");
@@ -3344,7 +3344,7 @@ class LedgerController implements LedgerPage.Actions {
         var preview = engine.previewDecision(sessionId, decision, row -> row != null && id.equals(row.transaction),
             now());
         if (preview.rowCount() != 1) {
-            panel.shell.tell("Not applied", msg("correctionSet"), true); return;
+            panel.shell.tell("Not applied", msg("refused"), true); return;
         }
         String message = LedgerPage.reviewLabel(decision) + msg("decisionNet")
                         + signed(preview.netDelta) + " gp.";
@@ -3354,8 +3354,8 @@ class LedgerController implements LedgerPage.Actions {
                                             int applied = engine.applyDecision(sessionId, preview);
                                             if (applied <= 0)
                                                 later(owner, () -> panel.shell.tell("Not applied",
-                                                                        applied < 0 ? msg("entriesChanged")
-                                                                                        : msg("correctionSet"), true));
+                                                                        applied < 0 ? msg("changed")
+                                                                                        : msg("refused"), true));
                                         }));
     }
 
@@ -3464,7 +3464,7 @@ class LivePage extends Page {
         setGoal.addActionListener(e -> actions.openTargets()); setGoal.setVisible(false); hero.statusRight.add(setGoal);
         endGoal.addActionListener(e -> actions.endGoal());
         clickable(hero.name, "Rename Grind", actions::renameGrind);
-        risk.setToolTipText(msg("whatDeath")); hero.under.add(total); hero.under.add(risk); target.setBackground(CARD);
+        risk.setToolTipText(msg("risk")); hero.under.add(total); hero.under.add(risk); target.setBackground(CARD);
         pad(target, 4, 6, 5, 6);
         var head = transparent(new BorderLayout()); head.add(heading, CENTER); head.add(endGoal, EAST); target.add(head, NORTH);
         var values = stack(CARD, 1); values.add(value); values.add(targetTime);
@@ -3511,8 +3511,8 @@ class LivePage extends Page {
         // Owner 1.8.0: RISK counts the keys too; they are always lost on death (OSRS Wiki).
         long exposure = sum(snapshot.risk, snapshot.keyValue);
         risk.setVisible(snapshot.possible && exposure > 0); risk.setText("RISK " + compact(exposure));
-        risk.setToolTipText(snapshot.keyValue > 0 ? msg("whatDeath") + " · items " + compact(snapshot.risk)
-                        + " · keys " + compact(snapshot.keyValue) : msg("whatDeath"));
+        risk.setToolTipText(snapshot.keyValue > 0 ? msg("risk") + " · items " + compact(snapshot.risk)
+                        + " · keys " + compact(snapshot.keyValue) : msg("risk"));
         hero.under.setVisible(total.isVisible() || risk.isVisible());
         // Nothing booked yet reads as a dash, never the font's slashed zero.
         boolean booked = snapshot.booked();
@@ -4174,10 +4174,10 @@ class Sidebar extends PluginPanel {
             shell.confirm(keep ? "Ignore item" : many ? "Remove entries" : "Remove entry", message,
                             keep ? "Ignore" : "Remove", () -> mutate(() -> {
                                 if (engine.revision() != seen) {
-                                    onEdt(() -> shell.tell("Not applied", msg("entriesChanged"), true)); return;
+                                    onEdt(() -> shell.tell("Not applied", msg("changed"), true)); return;
                                 }
                                 if (!engine.correctEntries(target.id(), receipts, Correction.IGNORE, "Ledger correction")) {
-                                    onEdt(() -> shell.tell("Not applied", msg("correctionSet"), true)); return;
+                                    onEdt(() -> shell.tell("Not applied", msg("refused"), true)); return;
                                 }
                                 var source = keep ? filter : null;
                                 if (source != null) source.ignoreItem(key);
@@ -4943,7 +4943,7 @@ class GrindsController implements GrindsPage.Actions {
                                     && current.latestCorrection() == correction && !engine.undoEdit())
                                 Sidebar.onEdt(() -> {
                                     if (owner == panel.ownerToken)
-                                        shell.tell("Not applied", msg("correctionBlocked"), true);
+                                        shell.tell("Not applied", msg("blocked"), true);
                                 });
                         })));
         menu.add(item("Set target…", session() != null, this::openTargets));
@@ -5375,7 +5375,6 @@ class RateReadiness {
 /** Observed raid history; canonical receipts remain the sole financial owners. */
 class Raids {
     static final List<String[]> RULES = rows("raid_history");
-    static final Map<Integer,String> PICKAXES = byId("raid_pickaxes"), STORES = byId("raid_pickaxe_stores");
 
     static class Run extends Copy {
         String id, mode; long started, ended;
@@ -5501,7 +5500,7 @@ class Raids {
 
     /** A source-confirmed dose allowance, spent first when borrowed and owned stock mix. */
     boolean supplies(List<Flow> flows, boolean use, Map<Integer, Long> loot) {
-        if (!use) claim(flows, f -> PICKAXES.containsKey(f.item), (f, q) -> engine.events.take(Inbox.RAID_STORE, -1,
+        if (!use) claim(flows, f -> byId("raid_pickaxes").containsKey(f.item), (f, q) -> engine.events.take(Inbox.RAID_STORE, -1,
                 q - (f.gain() ? min(q, amount(loot, f.item)) : 0L),
                 e -> e.data == state && e.x == Long.signum(f.quantity)));
         if (state.supplies.isEmpty() && engine.events.peek(Inbox.LOAN) == null) return false;
@@ -5786,7 +5785,7 @@ class Raids {
                 var rule = firstMatch(RULES, row -> number(row, 3) == event.getParam1() >>> 16);
                 String option = lower(Text.removeTags(event.getMenuOption()), false);
                 if (ready() && clicked != null && clicked.name().startsWith("GAME_OBJECT_")
-                        && ActionSignals.rule("pickaxe-store", option) && STORES.containsKey(event.getId())) {
+                        && ActionSignals.rule("pickaxe-store", option) && byId("raid_pickaxe_stores").containsKey(event.getId())) {
                     var move = history.engine.events.put(Inbox.RAID_STORE, -1, 1, plugin.consumeTicks(), null);
                     move.data = history.state; move.x = option.startsWith("take") ? 1 : -1;
                 }

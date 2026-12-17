@@ -501,7 +501,7 @@ enum Decision {
 class ReviewRules {
     /** Proven historical spend: financial correction only; never rewrite later item basis. */
     static boolean financialDose(Transaction transaction) {
-        return transaction.action() == DRINK && msg("capturedDose").equals(transaction.note());
+        return transaction.action() == DRINK && msg("captured").equals(transaction.note());
     }
 
     /**
@@ -2114,7 +2114,7 @@ class Semantics {
 
     /** Recoverable grave gear is neutral and never appears as a Recent/Ledger row. */
     boolean graveGear(Transaction transaction) {
-        return List.of(msg("deathItems"), msg("reclaimItems"), msg("reclaimDone")).contains(transaction.note());
+        return List.of(msg("death"), msg("reclaim"), msg("expired")).contains(transaction.note());
     }
 
     /** Stable group ids by merge key; hashing is paid once per key, not on every tick. */
@@ -2174,7 +2174,7 @@ class Semantics {
         var groups = mergeReviewDecisions(copied(buckets.values()), receipts);
         for (var group : groups)
             if (group.pvpDeath && group.value < 0 && !group.incomplete() && !group.review)
-                for (int cap : SKULL_TIERS) if (abs(group.value) > cap) group.item--;
+                for (int cap : intColumn("pvp_skulls", 0)) if (abs(group.value) > cap) group.item--;
         groups.sort(Semantics.NEWEST_GROUP); return new Result(groups);
     }
 
@@ -2252,7 +2252,6 @@ class Semantics {
         }
     }
 
-    final int[] SKULL_TIERS = intColumn("pvp_skulls", 0);
 
     // ── unit construction ──────────────────────────────────────────────────────────────────────
     /**
@@ -2318,8 +2317,8 @@ class Semantics {
                 unit.search(primary, verb, source, id); unit.addReceipts(transaction, visible); return singletonList(unit);
             }
         }
-        boolean death = type == PK_DEATH_LOSS || transaction.note().equals(msg("pvmLoss")),
-            grave = neutral && List.of(msg("deathItems"), msg("reclaimItems")).contains(transaction.note());
+        boolean death = type == PK_DEATH_LOSS || transaction.note().equals(msg("pvm")),
+            grave = neutral && List.of(msg("death"), msg("reclaim")).contains(transaction.note());
         // Legacy reclaim receipts already have this reserved activity and exact coin basis.
         boolean reclaim = type == CONSUMPTION && "Death reclaim".equals(transaction.activityName())
                         && transaction.explanation().equals(transaction.note())
@@ -2329,7 +2328,7 @@ class Semantics {
             for (var contribution : visible) {
                 missingFee |= contribution.unpriced(); fee = sum(fee, contribution.value);
             }
-            String feeName = death ? type == PK_DEATH_LOSS ? "Death: PvP" : msg("pvmLoss")
+            String feeName = death ? type == PK_DEATH_LOSS ? "Death: PvP" : msg("pvm")
                             : grave ? "Gravestone" : transaction.note(),
                 key = death ? "death:" + (empty(transaction.encounterId()) ? id : transaction.encounterId())
                             + ":" + transaction.correction() + ":" + review
@@ -2337,7 +2336,7 @@ class Semantics {
                             : "fee:" + reclaim + ":" + feeName + ":" + coverageKey(missingFee) + ":" + Long.signum(fee);
             var unit = composite(key,
                             death ? -100000 : grave ? -1 : visible.get(0).item, tableFor(finance(transaction, visible.get(0))), feeName,
-                            grave ? transaction.note().equals(msg("deathItems")) ? "Stored" : "Recovered" : "",
+                            grave ? transaction.note().equals(msg("death")) ? "Stored" : "Recovered" : "",
                             "", false, at, fee, missingFee, -1, neutral, review, fixed,
                             id, visible.get(0).id);
             unit.composite = !death && !grave; unit.death = death || grave || reclaim;
@@ -2352,7 +2351,7 @@ class Semantics {
             return singletonList(actionUnit(transaction, visible, source, at,
                             firstMatch(flows, flow -> flow.item == parseInt(recipe[0]))));
         // An estimated charge use is one row named by the weapon.
-        String note = transaction.note(), prefix = msg("estimatedCharge"),
+        String note = transaction.note(), prefix = msg("estimate"),
             castName = note.startsWith(prefix) ? note.substring(prefix.length()).trim() : "",
             weapon = castName;
         if (!castName.isEmpty()) {
@@ -2488,7 +2487,7 @@ class Semantics {
             verb = verbOf(transaction), key = "note:" + id;
         var unit = composite(key, -1, tableFor(category), name, verb, verb, false, at, value, false, 0,
                         neutral, review, corrected, id, id + ":composite");
-        unit.death = neutral && name.equals(msg("reclaimDone"));
+        unit.death = neutral && name.equals(msg("expired"));
         unit.entries.add(new Receipt(id + ":composite", id, at, -1, name, 0, value,
                         transaction.autoNet(), false, neutral, review, corrected, isSplit(transaction),
                         category, verb, transaction.spellName(), why(transaction, false, neutral),
@@ -2580,9 +2579,9 @@ class Semantics {
             return msg("noValue");
         String note = transaction.note();
         // Owner 2026-10-01 (F11): a Charges receipt names its retained confidence.
-        if (note.startsWith(msg("estimatedCharge")))
+        if (note.startsWith(msg("estimate")))
             return msg("estimatedLocal");
-        if (note.startsWith(msg("measuredCharge")))
+        if (note.startsWith(msg("measured")))
             return msg("measuredExact");
         return needsReview(transaction) ? msg("awaitingDecision") : transaction.type() == CONSUMPTION && transaction.context() == PRODUCTION ? msg("failedInputs") : msg("why-type." + transaction.type(),
                 transaction.counts() ? msg("autoCount") : "Not counted.");
@@ -2633,7 +2632,7 @@ class Semantics {
      */
     String chargeBasis(Transaction transaction, Contribution entry) {
         String note = transaction.note();
-        if (!note.startsWith(msg("estimatedCharge")) && !note.startsWith(msg("measuredCharge")))
+        if (!note.startsWith(msg("estimate")) && !note.startsWith(msg("measured")))
             return "";
         if (entry.unpriced() || entry.flows.isEmpty() || entry.flows.get(0).unitPrice <= 0)
             return "unpriced";
@@ -2670,13 +2669,13 @@ class Semantics {
                         weapon, context, verb, true, at, value, unknown, 1, neutral, review,
                         corrected, transaction.id(), entries.get(0).id);
         // The tome's estimated charge rows open under the same "Runes" detail as its measured rows.
-        if (msg("zoryaTome").equals(weapon)) unit.detail = msg("runes");
+        if (msg("zorya").equals(weapon)) unit.detail = msg("runes");
         unit.addReceipts(transaction, entries); unit.search(weapon, context, verb, source, transaction.id());
         return unit;
     }
 
     String chargeWeaponName(Transaction transaction) {
-        String note = transaction.note(), prefix = msg("measuredCharge"); if (!note.startsWith(prefix)) return "";
+        String note = transaction.note(), prefix = msg("measured"); if (!note.startsWith(prefix)) return "";
         String weapon = note.substring(prefix.length()).trim();
         return weapon.length() > 80 ? weapon.substring(0, 80).trim() : weapon;
     }
@@ -5891,16 +5890,16 @@ class Persistence {
         if (repository.newerFormat > 0) {
             // The primary declares a newer format but this build could not parse it; it stayed in
             // place, and the older backup (or empty state) is shown read-only.
-            reason = msg("newerFormat") + " " + repository.newerFormat + msg("versionModify"); log.warn(reason);
+            reason = msg("newerFormat") + " " + repository.newerFormat + msg("readOnly"); log.warn(reason);
             if (loaded != null) loaded.setFormatVersion(repository.newerFormat);
             return loaded;
         }
         if (!loaded.isSupportedSchema()) {
-            reason = msg("localData") + loaded.schemaVersion + msg("versionModify"); log.warn(reason);
+            reason = msg("localData") + loaded.schemaVersion + msg("readOnly"); log.warn(reason);
             return new Save();
         }
         if (!loaded.isSupportedFormat()) {
-            reason = msg("newerFormat") + " " + loaded.formatVersion + msg("versionModify"); log.warn(reason);
+            reason = msg("newerFormat") + " " + loaded.formatVersion + msg("readOnly"); log.warn(reason);
             return loaded;
         }
         return loaded;
@@ -6333,9 +6332,7 @@ class Repository {
     static final Logger log = LoggerFactory.getLogger(Repository.class);
 
     /** 1.0 folders: saves written before 1.0 live elsewhere and are never read or rewritten. */
-    static final String ACCOUNTS_DIRECTORY = "profiles",
-
-        UNASSIGNED_MARKER = "unbound";
+    static final String UNASSIGNED_MARKER = "unbound";
     Gson gson; Filepath root;
 
     /** Profile backups, one folder, newest 10 per account (owner 2026-09-28). */
@@ -6397,7 +6394,7 @@ class Repository {
     /** Directory for an account identity without changing the live bind. */
     Filepath scopeDir(Identity identity) {
         requireInit();
-        return identity == null ? accounts ? root.joinSegment(UNASSIGNED_MARKER) : root : root.joinSegment(ACCOUNTS_DIRECTORY).joinSegment(identity.folderName());
+        return identity == null ? accounts ? root.joinSegment(UNASSIGNED_MARKER) : root : root.joinSegment("profiles").joinSegment(identity.folderName());
     }
 
     /**
@@ -6420,7 +6417,7 @@ class Repository {
     /** Bind writes/loads to an account scope. Does not migrate unassigned data. */
     synchronized void bindIdentity(Identity identity) {
         requireInit(); if (identity == null) throw new IllegalArgumentException("identity");
-        var accountDir = root.joinSegment(ACCOUNTS_DIRECTORY).joinSegment(identity.folderName());
+        var accountDir = root.joinSegment("profiles").joinSegment(identity.folderName());
         bindScope(accountDir, identity);
     }
 
@@ -6563,7 +6560,7 @@ class Repository {
                     || disk.formatVersion > CURRENT_FORMAT_VERSION)) {
                 // Any other schema, or a newer storage format, is preserved read-only.
                 int version = disk.formatVersion > CURRENT_FORMAT_VERSION ? disk.formatVersion : disk.schemaVersion;
-                log.warn(msg("refusingOverwrite"), version);
+                log.warn(msg("overwrite"), version);
                 return Outcome.unchanged(msg("diskState") + version);
             }
             // The readable header is the authoritative CAS evidence even when its body fails
@@ -6576,7 +6573,7 @@ class Repository {
                     var older = readHeader(target.backup);
                     if (older != null && older.formatVersion > CURRENT_FORMAT_VERSION) {
                         // The primary is gone; its newer-format backup is the only copy left.
-                        log.warn(msg("refusingOverwrite"), older.formatVersion);
+                        log.warn(msg("overwrite"), older.formatVersion);
                         return Outcome.unchanged(msg("diskState") + older.formatVersion);
                     }
                     revision = revisionOf(older);
@@ -6828,7 +6825,7 @@ class Repository {
 @Singleton
 class PersistenceWriter {
     static final Logger log = LoggerFactory.getLogger(PersistenceWriter.class);
-    static final Duration DEFAULT_SHUTDOWN_FLUSH = Duration.ofSeconds(5); Repository repository;
+    Repository repository;
     Object lock = new Object(); ExecutorService executor;
 
     /** Ordinary saves that failed in a row; the warning waits for the third. */
@@ -6933,7 +6930,7 @@ class PersistenceWriter {
      * against the newer state if they still want it.
      */
     Outcome replaceNow(WriteIntent intent) {
-        flush(DEFAULT_SHUTDOWN_FLUSH);
+        flush(Duration.ofSeconds(5));
         if (conflicted(intent.generation))
             return Outcome.conflict(status.get().detail);
         var detached = intent.state;
@@ -6957,7 +6954,7 @@ class PersistenceWriter {
      * of the same scope generation, committed. An empty queue alone proves nothing.
      */
     boolean flush(Duration timeout) {
-        var wait = or(timeout, DEFAULT_SHUTDOWN_FLUSH); var want = asked; scheduleDrain();
+        var wait = or(timeout, Duration.ofSeconds(5)); var want = asked; scheduleDrain();
         long deadline = System.nanoTime() + wait.toNanos();
         synchronized (monitor) {
             while (pending()) {
@@ -7451,7 +7448,7 @@ class Engine {
 
     static boolean lateDose(Transaction row) {
         return needsReview(row) && row.action() == DRINK && !isSplit(row)
-                && msg("consumedDose").equals(row.explanation());
+                && msg("consumed").equals(row.explanation());
     }
 
     Set<String> decisions(Session session) {
@@ -7498,7 +7495,7 @@ class Engine {
         if (!physical && !captured) return false; row.replaceFlows(draft.flows()); row.type = CONSUMPTION;
         row.counted = true; row.confidence = confidenceFor(row.context(), CONSUMPTION);
         row.explanation = explain(row.context(), CONSUMPTION, true); if (physical) basis.onAdded(row, false);
-        else row.note = msg("capturedDose"); session.dirty();
+        else row.note = msg("captured"); session.dirty();
         return true;
     }
 
@@ -7916,10 +7913,8 @@ class Engine {
      * sit in {@link #cannonball}; the exact ids here add the chainshot and incendiary types, so a
      * ship-cannon volley reads the same as a dwarf load (owner 1.3.4 ship sweep).
      */
-    private static final Set<Integer> SAIL_CANNONBALLS = Set.copyOf(byId("sail_cannonballs").keySet());
-
     static boolean cannonball(int id) {
-        return id == MCANNONBALL || id == GRANITE_CANNONBALL || SAIL_CANNONBALLS.contains(id);
+        return id == MCANNONBALL || id == GRANITE_CANNONBALL || byId("sail_cannonballs").keySet().contains(id);
     }
 
     /** The four dwarf multicannon parts, unnoted ids as placed (TWPART1..4). */
@@ -8248,7 +8243,7 @@ class Engine {
     }
 
     void armDeathReclaim(int ticks, Map<Integer, Long> heldItems, Map<Integer, Long> graveBag) {
-        markContext(TRANSFER, max(1, ticks), msg("deathItems"));
+        markContext(TRANSFER, max(1, ticks), msg("death"));
         // Start after the transfer marker so this new death cannot cancel its own
         // bounded whitelist when strong-context supersession is evaluated.
         death.onPvmDeath(heldItems, valuation.hardcore());
@@ -8300,7 +8295,7 @@ class Engine {
         boolean hasOtherLoss = hasLoss(flows, identifier -> identifier != COINS); Transaction recovered = null;
         if (!returned.isEmpty()) {
             String source = service == null ? msg("graveRetrieval") : service.interactable;
-            recovered = bookNeutral(now, msg("reclaimItems"), "Death reclaim", returned,
+            recovered = bookNeutral(now, msg("reclaim"), "Death reclaim", returned,
                             msg("itemsRecovered") + source + msg("afterDeath"), null);
             audit(recovered);
         }
@@ -8323,14 +8318,14 @@ class Engine {
         Transaction loss = null;
         if (!bags.isEmpty()) loss = deathLoss(now, bags, death.deleted ? msg("hardcoreDeleted") : msg("bagDestroyed"));
         if (transferred.isEmpty()) return loss;
-        Transaction transfer = bookNeutral(now, msg("deathItems"), "Death reclaim", transferred,
+        Transaction transfer = bookNeutral(now, msg("death"), "Death reclaim", transferred,
                         msg("neutralTransfer"), null);
         audit(transfer); return first(loss, transfer);
     }
 
     /** One counted PvE death loss: a destroyed looting bag, or a Hardcore World's deleted grave. */
     Transaction deathLoss(long now, List<Flow> flows, String why) {
-        return add(new Transaction(now, CONSUMPTION, GENERIC, msg("pvmLoss"), "Death reclaim", true, flows, CONFIRMED, why, null), false);
+        return add(new Transaction(now, CONSUMPTION, GENERIC, msg("pvm"), "Death reclaim", true, flows, CONFIRMED, why, null), false);
     }
 
     static boolean destroyedBag(int id) {
@@ -8404,7 +8399,7 @@ class Engine {
                         (flow, quantity) -> flow.gain() ? quantity - take(keep, flow.item, quantity) : quantity);
         if (stepped.isEmpty()) return null;
         for (var flow : stepped) {
-            String target = STATE_BASIS.get(flow.item);
+            String target = byId("owned_state_basis").get(flow.item);
             if (target != null && flow.cost())
                 basis.handoff(flow.item, parseInt(target), Math.abs(flow.quantity), now, null);
         }
@@ -8465,11 +8460,8 @@ class Engine {
     }
 
     /** Known wear/repair states, including Barrows, Moons and Perdu; never a display-name guess. */
-    static final Map<Integer, String> WEAR_PIECES = byId("wear_gear"),
-        STATE_BASIS = byId("owned_state_basis");
-
     static String piece(Flow flow) {
-        return WEAR_PIECES.get(flow.item);
+        return byId("wear_gear").get(flow.item);
     }
 
     /**
@@ -8856,7 +8848,7 @@ class Engine {
         // A hand-edited "Coins" entry cannot auto-ignore a fee or coin income (owner 2026-11-21).
         if (!saw || coinsOnly) return false;
         if (all) return true;
-        String note = transaction.note(), prefix = msg("estimatedCharge"), weapon;
+        String note = transaction.note(), prefix = msg("estimate"), weapon;
         if (note.startsWith(prefix)) {
             weapon = note.substring(prefix.length()).trim();
             if (weapon.length() > 80) weapon = weapon.substring(0, 80).trim();
@@ -8866,7 +8858,7 @@ class Engine {
 
     /** Death storage stays visible; unrelated neutral moves follow the audit preference. */
     void audit(Transaction row) {
-        boolean death = deathNote(row.note()) || row.note().equals(msg("reclaimItems"));
+        boolean death = deathNote(row.note()) || row.note().equals(msg("reclaim"));
         if (!(death && raids.find(raids.state.death) != null) && (death || config.keepTransferAuditRows())) add(row, false);
     }
 
@@ -8893,7 +8885,7 @@ class Engine {
      */
     synchronized void spent(String item, List<Flow> charges, long now) {
         if (live())
-            bookCharge(now, msg("measuredCharge") + item, CONFIRMED, msg("gameCounted") + item + ".",
+            bookCharge(now, msg("measured") + item, CONFIRMED, msg("gameCounted") + item + ".",
                     charges, CAST, false);
     }
 
@@ -8914,7 +8906,7 @@ class Engine {
         String target = fallback(identity, null), label = fallback(family, null);
         if (!live() || target == null || label == null || empty(removed))
             return null;
-        Transaction transaction = bookCharge(now, msg("estimatedCharge") + label, Confidence.LIKELY, "Estimated",
+        Transaction transaction = bookCharge(now, msg("estimate") + label, Confidence.LIKELY, "Estimated",
                         removed, or(kind, CAST), true);
         String id = current.id();
         for (Flow flow : transaction.flows())
@@ -8988,7 +8980,7 @@ class Engine {
         }
         // The spend belongs to what the player is doing, not to the weapon: Top activities
         // must never grow a "Toxic blowpipe" row. The weapon stays in the note.
-        return bookCharge(now, msg("measuredCharge") + fallback(name, "Measured charges"),
+        return bookCharge(now, msg("measured") + fallback(name, "Measured charges"),
                         CONFIRMED, msg("measuredCheck") + measuredDelta.variant.getDisplayName() + ".",
                         booked, measuredDelta.variant == Charge.BLOWPIPE ? FIRE : CAST, false);
     }
@@ -9318,7 +9310,7 @@ class Engine {
         int retrieval = Raids.kind(raids.state.death); if (retrieval > 0 && retrieval < 3) death.age = 0;
         String expired = death.tick(events.hold);
         if (expired != null) {
-            return add(bookNeutral(now, msg("reclaimDone"), "Death reclaim", emptyList(), expired, null), false);
+            return add(bookNeutral(now, msg("expired"), "Death reclaim", emptyList(), expired, null), false);
         }
         if (this.current.paused) {
             // An inventory gain during an Idle pause is the action that ended it (a
@@ -10039,7 +10031,7 @@ class Engine {
             var cash = pattern("cash").asMatchPredicate();
             String trade = all(batch.flows, -1, cash) ? "Bought" : all(batch.flows, 1, cash) ? "Sold"
                     : batch.flows.size() == 2 && any(batch.flows, out -> any(batch.flows, in ->
-                            (in.item + " " + in.quantity).equals(EXCHANGES.get(out.item + " " + out.quantity))))
+                            (in.item + " " + in.quantity).equals(byName("npc_exchanges").get(out.item + " " + out.quantity))))
                     ? "Exchanged" : null;
             if (trade != null) {
                 type = TRADE; batch.context = MARKET; batch.note = trade;
@@ -10082,7 +10074,7 @@ class Engine {
         Confidence confidence = unclaimed || batch.pricingReview ? Confidence.UNCERTAIN
                         : confidenceFor(batch.context, type);
         // Non-bank transfers explain themselves (minigame wipe, neutral zone, death).
-        String reason = batch.pricingReview ? msg("consumedDose") : geReview ? msg("geMovement")
+        String reason = batch.pricingReview ? msg("consumed") : geReview ? msg("geMovement")
                                 : type == Kind.TRANSFER && !empty(batch.note)
                                                 && !batch.note.matches(msg("iBank"))
                                         ? msg("neutralPrefix") + batch.note + "."
@@ -10310,9 +10302,6 @@ class Engine {
                                 .id = drop.id();
 
     }
-
-    /** Fixed NPC swaps: "item quantity" going out to "item quantity" coming in. */
-    static final Map<String, String> EXCHANGES = byName("npc_exchanges");
 
     /** A Drop's note; balls loaded into a cannon say so. */
     static String dropNote(int id) {
@@ -11535,9 +11524,6 @@ class ProductionRecipes {
  */
 @UtilityClass
 class Verbs {
-    final Set<String> HERBLORE_INGREDIENTS = new HashSet<>(names("empty_vessels"));
-
-
     /** Menu verb prefixes (a leading "~" means "contains") and the action each evidences. */
     final Object[] VERBS = rows("action_rules").stream().filter(a -> !a[2].isEmpty())
                     .flatMap(a -> Stream.of(a[0], Verb.valueOf(a[2]))).toArray();
@@ -11757,7 +11743,7 @@ class Verbs {
 
     /** Ingredient names retain their existing non-null precondition and named ingredient set. */
     boolean isIngredient(String name) {
-        return !name.isEmpty() && rule("ingredient", name) && (HERBLORE_INGREDIENTS.contains(name)
+        return !name.isEmpty() && rule("ingredient", name) && (names("empty_vessels").contains(name)
                         || matches("herblore-ingredient", name));
     }
 
@@ -12413,9 +12399,13 @@ class Custody {
         if (collect && coins == 0 && old != null && old.offer.equals(record.offerId)
                 && record.side == SELL && old.quantity == record.reserved()
                 && old.execution == record.pending() && now >= old.at
-                && now - old.at <= 2 * 60 * 60 * 1000 && net != null // How long a fill or cancellation still explains a collected movement.
-                && old.cash >= net[0] && old.cash <= net[1]) {
-            clearAt.put(record.offerId, now); matchPending();
+                && now - old.at <= 2 * 60 * 60 * 1000 && net != null) { // How long a fill or cancellation still explains a collected movement.
+            long total = sum(cash, old.cash);
+            if (old.cash >= net[0] && old.cash <= net[1]) {
+                clearAt.put(record.offerId, now); matchPending();
+            } else if (cash > 0 && total >= net[0] && total <= net[1]) {
+                heldAt = now; unproven = false;
+            }
         }
         return rows;
     }
@@ -13289,8 +13279,10 @@ class Custody {
         if (cash <= 0) return;
         // The held cash IS a collect interaction, so the retry sees the same candidate set that
         // interaction saw (still-active sells whose fills may still be collected included).
-        Attribution owner = attribute(candidates(true), cash, heldAt);
-        boolean windowClosed = now - heldAt > 1800;
+        var options = candidates(true);
+        Attribution owner = attribute(options, cash, heldAt);
+        boolean windowClosed = now - heldAt > 1800,
+            awaiting = owner.kind == Cause.NONE && !owner.contradicted && awaitingBox(options);
         // §2.2b: a unique match settles at the window end with no contradicting slot evidence; the
         // existing long hold also books as soon as its missing execution evidence completes.
         if (owner.kind == MATCH || owner.kind == CONFIRM && (windowClosed || unproven)) {
@@ -13299,10 +13291,24 @@ class Custody {
         // §2.2 contradiction, §2.3 an unresolved tie, and §2.4/§3 exhausted evidence fail closed:
         // only slot-evidenced candidates are quarantined and the held cash goes to Review.
         if (owner.contradicted || now - cashAt > 10 * 60 * 1000
-                || owner.kind == TIE && windowClosed || owner.kind == Cause.NONE
+                || owner.kind == TIE && windowClosed || owner.kind == Cause.NONE && !awaiting
                         && (unproven ? !pendingSell() : windowClosed)) {
             quarantineAmbiguous(owner.quarantine); releasePending();
         }
+    }
+
+    /** Held partial cash plus the native box's remaining coins equal a candidate's pending net. */
+    boolean awaitingBox(List<GeOffer> options) {
+        for (var record : options) {
+            long[] net = net(record); if (net == null) continue;
+            for (var box : boxes.values()) {
+                long total = sum(cash, box.cash);
+                if (box.offer.equals(record.offerId) && box.cash > 0
+                        && now - box.at <= 2 * 60 * 60 * 1000
+                        && total >= net[0] && total <= net[1]) return true;
+            }
+        }
+        return false;
     }
 
     /** Releases a held collect to Review at the time it was held; returns that row. */

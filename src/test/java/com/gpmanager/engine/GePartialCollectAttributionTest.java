@@ -7,7 +7,9 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.IntUnaryOperator;
 import net.runelite.api.GrandExchangeOfferState;
+import net.runelite.api.Item;
 import net.runelite.api.gameval.ItemID;
 import org.junit.Test;
 
@@ -464,6 +466,62 @@ public class GePartialCollectAttributionTest
     }
 
     @Test
+    public void splitPartialCollectsOnOneSaleSettleWhenTheBoxEmpties()
+    {
+        assertSplitPartialCollect(true);
+        assertSplitPartialCollect(false);
+    }
+
+    private static void assertSplitPartialCollect(boolean terminalBeforeFirstSettle)
+    {
+        Owner owner = new Owner();
+        long t = T0 + 10_000L;
+        owner.gain(RUNE, 2L, 29_880L, t - 60_000L);
+        owner.place(0, RUNE, 2L, t);
+        owner.offer(0, SELLING, RUNE, 2, 1, 6, 20_000, t + 1_000L);
+        owner.box(0, 19_600L, t + 1_010L);
+        owner.engine.noteGeCollect(t + 1_500L);
+        owner.offer(0, SELLING, RUNE, 2, 2, 6, 39_700, t + 1_600L);
+        owner.box(0, 19_306L, t + 1_610L);
+        if (terminalBeforeFirstSettle)
+        {
+            owner.offer(0, SOLD, RUNE, 2, 2, 6, 39_700, t + 1_800L);
+        }
+        owner.collect(19_600L, t + 2_000L, false);
+        if (!terminalBeforeFirstSettle)
+        {
+            owner.offer(0, SOLD, RUNE, 2, 2, 6, 39_700, t + 2_200L);
+        }
+        assertEquals("a partial collect waits while the box still shows the rest", 0,
+            owner.reviewCount());
+        assertEquals(19_600L, EngineProbe.pendingSettlementCash(owner.engine.exchange));
+        owner.maintenance(t + 4_500L);
+        assertEquals("the box remainder keeps the partial collect out of Review", 0,
+            owner.reviewCount());
+        assertEquals(19_600L, EngineProbe.pendingSettlementCash(owner.engine.exchange));
+
+        long secondClick = t + 4_800L;
+        owner.engine.noteGeCollect(secondClick);
+        owner.clearSlot(0, RUNE, secondClick + 50L);
+        owner.box(0, 0L, secondClick + 100L);
+        owner.collect(19_306L, t + 5_000L, false);
+
+        assertEquals(0, owner.reviewCount());
+        assertEquals(0L, EngineProbe.pendingSettlementCash(owner.engine.exchange));
+        MarketRows.Row row = owner.row(RUNE);
+        assertEquals(MarketRows.Lifecycle.REALIZED, row.lifecycle);
+        assertEquals(MarketRows.Coverage.FULLY_KNOWN, row.coverage);
+        assertEquals(2L, row.settledQty);
+        assertEquals(38_906L, row.cashGp);
+        assertEquals(794L, row.taxGp);
+        assertEquals(9_026L, row.realizedResultGp);
+        assertEquals(38_906L, owner.net(t + 6_000L));
+        GeOffer record = owner.engine.exchange.records().stream()
+            .filter(rowRecord -> rowRecord.itemId == RUNE).findFirst().orElseThrow(AssertionError::new);
+        assertFalse(record.collectionAmbiguous);
+    }
+
+    @Test
     public void matchingSubsetsRefusesMoreThanEightCandidates()
     {
         long[][] nets = new long[9][];
@@ -724,6 +782,12 @@ public class GePartialCollectAttributionTest
         void clearSlot(int slot, int item, long at)
         {
             offer(slot, EMPTY, item, 0, 0, 0, 0, at);
+        }
+
+        void box(int slot, long cash, long at)
+        {
+            engine.noteGeBox(slot, cash <= 0L ? new Item[0]
+                : new Item[] {new Item(COINS, (int) cash)}, IntUnaryOperator.identity(), at);
         }
 
         /** Trigger the engine's own custody maintenance without inventing a movement. */

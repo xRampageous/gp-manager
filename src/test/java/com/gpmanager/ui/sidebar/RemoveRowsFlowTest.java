@@ -195,7 +195,7 @@ public class RemoveRowsFlowTest
         cast.setAction(Verb.CAST);
         f.engine.add(cast, false);
         Transaction charge = new Transaction(NOW + 2_000L, Kind.CONSUMPTION, Context.GENERIC,
-            GameData.msg("estimatedCharge") + "Trident of the Seas", "Vorkath", true,
+            GameData.msg("estimate") + "Trident of the Seas", "Vorkath", true,
             List.of(new Flow(560, "Death rune", -1L, 100L, -100L, Quote.GRAND_EXCHANGE)),
             Confidence.LIKELY, "Estimated", null);
         charge.setAction(Verb.CAST);
@@ -493,7 +493,7 @@ public class RemoveRowsFlowTest
     private static Transaction measuredCharge(long at, String weapon, Flow... flows)
     {
         Transaction transaction = new Transaction(at, Kind.CONSUMPTION, Context.GENERIC,
-            GameData.msg("measuredCharge") + weapon, "Vorkath", true, List.of(flows),
+            GameData.msg("measured") + weapon, "Vorkath", true, List.of(flows),
             Confidence.CONFIRMED, "Measured Check difference for " + weapon + ".", null);
         transaction.setAction(Verb.CAST);
         return transaction;
@@ -502,7 +502,7 @@ public class RemoveRowsFlowTest
     private static Transaction estimatedCharge(long at, String weapon, Flow... flows)
     {
         Transaction transaction = new Transaction(at, Kind.CONSUMPTION, Context.GENERIC,
-            GameData.msg("estimatedCharge") + weapon, "Vorkath", true, List.of(flows),
+            GameData.msg("estimate") + weapon, "Vorkath", true, List.of(flows),
             Confidence.LIKELY, "Estimated", null);
         transaction.setAction(Verb.CAST);
         return transaction;

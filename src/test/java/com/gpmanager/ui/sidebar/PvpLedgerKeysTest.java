@@ -250,7 +250,7 @@ public class PvpLedgerKeysTest
             return null;
         });
         assertEquals("no observed key leaves RISK as it was", "RISK " + Fmt.compact(held), page.risk.getText());
-        assertEquals(GameData.msg("whatDeath"), page.risk.getToolTipText());
+        assertEquals(GameData.msg("risk"), page.risk.getToolTipText());
     }
 
     private static Engine keyed()

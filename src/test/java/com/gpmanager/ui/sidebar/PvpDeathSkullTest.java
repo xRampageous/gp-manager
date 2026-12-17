@@ -77,9 +77,9 @@ public class PvpDeathSkullTest {
 
     @Test public void pveUsesThePlainSkullAndGravestonesRemainNeutral() {
         var pve = new Transaction(1000, Kind.CONSUMPTION, Context.GENERIC,
-                GameData.msg("pvmLoss"), "Death reclaim", true,
+                GameData.msg("pvm"), "Death reclaim", true,
                 List.of(new Flow(995, "Coins", -9_000_000, 1, -9_000_000, Quote.FACE_VALUE)),
-                Confidence.CONFIRMED, GameData.msg("pvmLoss"), null);
+                Confidence.CONFIRMED, GameData.msg("pvm"), null);
         assertEquals(-100000, group(pve).item);
         for (boolean recovered : new boolean[]{false, true})
             assertTrue(DeathRowGroupingTest.capture(DeathViewTest.grave(recovered)).groups.isEmpty());
