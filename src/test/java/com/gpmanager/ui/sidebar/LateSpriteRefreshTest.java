@@ -15,7 +15,7 @@ public class LateSpriteRefreshTest
     @Test
     public void aLateSpriteLandsInTheCacheAndForcesARefresh() throws Exception
     {
-        Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(),
+        Model engine = new Model(deltas -> Collections.emptyList(), new TransactionClassifier(),
             new Settings() {});
         Sidebar[] holder = new Sidebar[1];
         SwingUtilities.invokeAndWait(() -> holder[0] = new Sidebar(engine, new Settings() {}, null, null, null));

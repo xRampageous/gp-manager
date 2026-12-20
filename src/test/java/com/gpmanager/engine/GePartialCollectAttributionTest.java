@@ -58,7 +58,7 @@ public class GePartialCollectAttributionTest
 
     static
     {
-        JsonCodec.bind(new com.google.gson.Gson());
+        Json.bind(new com.google.gson.Gson());
     }
 
     private enum Ordering
@@ -98,17 +98,17 @@ public class GePartialCollectAttributionTest
         long firstGain = t + 20_000L;
         withCollect(owner, ordering, firstGain, new int[] {0}, new int[] {CHICKEN}, 63L);
 
-        MarketRows.Row chicken = owner.row(CHICKEN);
-        assertEquals(MarketRows.Lifecycle.REALIZED, chicken.lifecycle);
+        Quotes.Line chicken = owner.row(CHICKEN);
+        assertEquals(Quotes.Lifecycle.REALIZED, chicken.lifecycle);
         assertEquals("Received is the actual collected cash", 63L, chicken.cashGp);
         assertEquals("the exempt item proves no tax", 0L, chicken.taxGp);
         assertEquals(0L, chicken.gain);
         assertFalse(chicken.costOnly);
         for (int slot = 1; slot < OWNER_ITEM.length; slot++)
         {
-            MarketRows.Row pending = owner.row(OWNER_ITEM[slot]);
+            Quotes.Line pending = owner.row(OWNER_ITEM[slot]);
             assertEquals("slot " + slot + " is untouched",
-                MarketRows.Lifecycle.EXECUTED_UNSETTLED, pending.lifecycle);
+                Quotes.Lifecycle.EXECUTED_UNSETTLED, pending.lifecycle);
             assertEquals(0L, pending.done);
             assertFalse(pending.collectionAmbiguous);
         }
@@ -136,11 +136,11 @@ public class GePartialCollectAttributionTest
         assertTrue(owner.row(BOLT).costOnly);
         for (int slot = 1; slot < OWNER_ITEM.length; slot++)
         {
-            MarketRows.Row row = owner.row(OWNER_ITEM[slot]);
+            Quotes.Line row = owner.row(OWNER_ITEM[slot]);
             assertEquals("slot " + slot + " Received", OWNER_RECEIVED[slot],
                 row.cashGp);
             assertEquals(OWNER_TAX[slot], row.taxGp);
-            assertEquals(MarketRows.Lifecycle.REALIZED, row.lifecycle);
+            assertEquals(Quotes.Lifecycle.REALIZED, row.lifecycle);
             if (OWNER_TAX[slot] > 0L)
             {
                 assertTrue("a taxed sale is KNOWN_COST_ONLY", row.costOnly);
@@ -207,8 +207,8 @@ public class GePartialCollectAttributionTest
         owner.clearSlot(3, SHARK, gain + 600L);
         owner.collect(28_710L, gain, true);
 
-        MarketRows.Row shark = owner.row(SHARK);
-        assertEquals(MarketRows.Lifecycle.REALIZED, shark.lifecycle);
+        Quotes.Line shark = owner.row(SHARK);
+        assertEquals(Quotes.Lifecycle.REALIZED, shark.lifecycle);
         assertEquals(28_710L, shark.cashGp);
         assertTrue(shark.costOnly);
         assertEquals(-570L, owner.net(t + 22_000L));
@@ -218,7 +218,7 @@ public class GePartialCollectAttributionTest
             {
                 continue;
             }
-            MarketRows.Row pending = owner.row(OWNER_ITEM[slot]);
+            Quotes.Line pending = owner.row(OWNER_ITEM[slot]);
             assertEquals(0L, pending.done);
             assertFalse(pending.collectionAmbiguous);
         }
@@ -300,7 +300,7 @@ public class GePartialCollectAttributionTest
         owner.collect(9_590L, t + 20_000L, true);
 
         assertEquals("the CLEARED offer settles", 9_590L, owner.rowAt(3, SHARK).cashGp);
-        assertEquals(MarketRows.Lifecycle.REALIZED, owner.rowAt(3, SHARK).lifecycle);
+        assertEquals(Quotes.Lifecycle.REALIZED, owner.rowAt(3, SHARK).lifecycle);
         assertEquals("the identical uncleared offer stays pending", 0L, owner.rowAt(5, owner.otherItem).done);
         assertFalse(owner.rowAt(5, owner.otherItem).collectionAmbiguous);
         assertEquals(-190L, owner.net(t + 22_000L));
@@ -346,7 +346,7 @@ public class GePartialCollectAttributionTest
         assertFalse(owner.rowAt(3, SHARK).collectionAmbiguous);
         assertTrue("the slot-evidenced contradicted offer is quarantined",
             owner.rowAt(5, owner.otherItem).collectionAmbiguous);
-        assertEquals(MarketRows.Lifecycle.AMBIGUOUS, owner.rowAt(5, owner.otherItem).lifecycle);
+        assertEquals(Quotes.Lifecycle.AMBIGUOUS, owner.rowAt(5, owner.otherItem).lifecycle);
         assertEquals(1, owner.unattributedCoinRows());
         assertEquals(0L, owner.net(t + 21_000L));
     }
@@ -376,7 +376,7 @@ public class GePartialCollectAttributionTest
         owner.clearSlot(5, SILVER, t + 24_000L + 600L);
         owner.collect(7_380L, t + 24_000L, true);
         assertEquals(7_380L, owner.rowAt(5, owner.otherItem).cashGp);
-        assertEquals(MarketRows.Lifecycle.REALIZED, owner.rowAt(5, owner.otherItem).lifecycle);
+        assertEquals(Quotes.Lifecycle.REALIZED, owner.rowAt(5, owner.otherItem).lifecycle);
         assertEquals(-120L, owner.net(t + 26_000L));
     }
 
@@ -391,7 +391,7 @@ public class GePartialCollectAttributionTest
         owner.collect(9_591L, t + 20_000L, true);
         owner.clearSlot(3, SHARK, t + 20_000L + 600L);
         owner.maintenance(t + 22_500L);
-        MarketRows.Row quarantined = owner.rowAt(3, SHARK);
+        Quotes.Line quarantined = owner.rowAt(3, SHARK);
         String deal = quarantined.deal;
         assertTrue("the quarantine books a removable Review receipt",
             !deal.isEmpty() && owner.engine.session().lookup(deal) != null);
@@ -404,11 +404,11 @@ public class GePartialCollectAttributionTest
         assertFalse("the removed sale leaves Recent",
             Live.capture(owner.engine, t + 23_000L, LiveContext.NONE).recent.stream()
                 .anyMatch(row -> row.item == SHARK));
-        Ledger ledger = Ledger.capture(owner.engine, t + 23_000L, Ledger.Entry.current());
+        Book ledger = Book.capture(owner.engine, t + 23_000L, Book.Entry.current());
         assertFalse("the removed sale leaves the Market table",
             ledger.market.groups.stream().anyMatch(group -> group.item == SHARK));
         assertTrue("the underlying receipt stays in Corrected",
-            Meaning.capture(owner.engine.session().transactions(), owner.engine.marketRows(),
+            View.capture(owner.engine.session().transactions(), owner.engine.marketRows(),
                 Collections.singleton(owner.engine.session().id()), null, true).groups.stream()
                 .anyMatch(group -> group.market && group.item == SHARK));
     }
@@ -453,7 +453,7 @@ public class GePartialCollectAttributionTest
         collected.placeAndSell(3, SHARK, 10L, 9_780L, t);
         collected.clearSlot(3, SHARK, t + 20_000L + 600L);
         collected.collect(9_590L, t + 20_000L, true);
-        assertEquals(MarketRows.Lifecycle.REALIZED, collected.row(SHARK).lifecycle);
+        assertEquals(Quotes.Lifecycle.REALIZED, collected.row(SHARK).lifecycle);
         assertPickup(collected, 19_911L, t + 16 * 60_000L);
 
         Owner waiting = new Owner();
@@ -473,7 +473,7 @@ public class GePartialCollectAttributionTest
         assertEquals(Kind.GAIN, pickup.type());
         assertTrue("the pickup counts", pickup.counts());
         assertEquals("", pickup.note());
-        assertFalse("no Review", ReviewRules.needsReview(pickup));
+        assertFalse("no Review", ReviewRules.inspect(pickup));
         assertEquals(coins, pickup.flows().get(0).quantity);
     }
 
@@ -541,15 +541,15 @@ public class GePartialCollectAttributionTest
 
         assertEquals(0, owner.reviewCount());
         assertEquals(0L, EngineProbe.pendingSettlementCash(owner.engine.exchange));
-        MarketRows.Row row = owner.row(RUNE);
-        assertEquals(MarketRows.Lifecycle.REALIZED, row.lifecycle);
-        assertEquals(MarketRows.Coverage.FULLY_KNOWN, row.coverage);
+        Quotes.Line row = owner.row(RUNE);
+        assertEquals(Quotes.Lifecycle.REALIZED, row.lifecycle);
+        assertEquals(Quotes.Coverage.FULLY_KNOWN, row.coverage);
         assertEquals(2L, row.done);
         assertEquals(38_906L, row.cashGp);
         assertEquals(794L, row.taxGp);
         assertEquals(9_026L, row.gain);
         assertEquals(38_906L, owner.net(t + 6_000L));
-        Offer record = owner.engine.exchange.records().stream()
+        Order record = owner.engine.exchange.records().stream()
             .filter(rowRecord -> rowRecord.itemId == RUNE).findFirst().orElseThrow(AssertionError::new);
         assertFalse(record.collectionAmbiguous);
     }
@@ -607,7 +607,7 @@ public class GePartialCollectAttributionTest
         owner.collect(5_256L, t + 20_000L, true);
         owner.maintenance(t + 22_500L);
 
-        MarketRows.Row row = owner.row(RUNE);
+        Quotes.Line row = owner.row(RUNE);
         assertEquals("no clean result is invented", 0L, row.done);
         assertEquals("the earlier counted gain is the only Net", 5_000L, owner.net(t + 23_000L));
         assertFalse(row.collectionAmbiguous);
@@ -624,8 +624,8 @@ public class GePartialCollectAttributionTest
 
         owner.collect(5_356L, t + 20_000L, true);
 
-        MarketRows.Row row = owner.row(RUNE);
-        assertEquals(MarketRows.Coverage.FULLY_KNOWN, row.coverage);
+        Quotes.Line row = owner.row(RUNE);
+        assertEquals(Quotes.Coverage.FULLY_KNOWN, row.coverage);
         assertEquals(5_356L, row.cashGp);
         assertEquals("Result = after-tax Received - proven basis", 356L, row.gain);
         assertEquals("the counted gain plus the sale Result", 5_356L, owner.net(t + 21_000L));
@@ -644,14 +644,14 @@ public class GePartialCollectAttributionTest
         // GE custody and the lifecycle must not be handed to Review.
         owner.unrelatedTransfer(t + 30L * 60_000L);
         assertEquals("the sold offer is still in custody",
-            MarketRows.Lifecycle.EXECUTED_UNSETTLED, owner.row(SHARK).lifecycle);
+            Quotes.Lifecycle.EXECUTED_UNSETTLED, owner.row(SHARK).lifecycle);
         assertEquals("nothing was handed to Review", 0, owner.reviewCount());
         assertTrue("the durable lifecycle survives", owner.recordCount() == 1);
 
         // The late collect still settles exactly.
         owner.clearSlot(0, SHARK, t + 31L * 60_000L + 600L);
         owner.collect(9_590L, t + 31L * 60_000L, true);
-        assertEquals(MarketRows.Lifecycle.REALIZED, owner.row(SHARK).lifecycle);
+        assertEquals(Quotes.Lifecycle.REALIZED, owner.row(SHARK).lifecycle);
         assertEquals(9_590L, owner.row(SHARK).cashGp);
         assertEquals(-190L, owner.net(t + 31L * 60_000L + 2_000L));
         assertEquals(0, owner.reviewCount());
@@ -736,7 +736,7 @@ public class GePartialCollectAttributionTest
     /** One real engine with the owner's frozen references and offline GE offer observations. */
     private static final class Owner
     {
-        final Engine engine;
+        final Model engine;
         final Slots ledger = new Slots();
         final Map<Integer, Long> inventory = new HashMap<>();
         /** The item offered in the second comparison slot (scenario-specific). */
@@ -745,7 +745,7 @@ public class GePartialCollectAttributionTest
 
         Owner()
         {
-            engine = new Engine(deltas ->
+            engine = new Model(deltas ->
             {
                 List<Flow> flows = new ArrayList<>();
                 for (Map.Entry<Integer, Long> delta : deltas.entrySet())
@@ -871,9 +871,9 @@ public class GePartialCollectAttributionTest
             engine.processIfDirty(snapshot, at + 1L, null);
         }
 
-        MarketRows.Row row(int itemId)
+        Quotes.Line row(int itemId)
         {
-            for (MarketRows.Row row : engine.marketRows())
+            for (Quotes.Line row : engine.marketRows())
             {
                 if (row.itemId == itemId)
                 {
@@ -883,9 +883,9 @@ public class GePartialCollectAttributionTest
             throw new AssertionError("no market row for " + itemId);
         }
 
-        MarketRows.Row rowAt(int slot, int itemId)
+        Quotes.Line rowAt(int slot, int itemId)
         {
-            for (MarketRows.Row row : engine.marketRows())
+            for (Quotes.Line row : engine.marketRows())
             {
                 if (MarketFacts.record(engine, row).slot == slot && row.itemId == itemId)
                 {
@@ -905,7 +905,7 @@ public class GePartialCollectAttributionTest
             int reviews = 0;
             for (Transaction transaction : engine.session().transactions())
             {
-                if (ReviewRules.needsReview(transaction))
+                if (ReviewRules.inspect(transaction))
                 {
                     reviews++;
                 }
@@ -916,7 +916,7 @@ public class GePartialCollectAttributionTest
         int ambiguousCount()
         {
             int ambiguous = 0;
-            for (Offer record : engine.exchange.records())
+            for (Order record : engine.exchange.records())
             {
                 if (record.collectionAmbiguous)
                 {

@@ -15,7 +15,7 @@ public class PersistentSaveStatusTest
     public void aStickyFailureIgnoresTheTimerAndTextClicks() throws Exception
     {
         Fixture fixture = new Fixture();
-        onEdt(() ->
+        edt(() ->
         {
             fixture.shell.notifySticky("Data not saved", "disk full", "Retry", () -> { });
             assertTrue(fixture.shell.notice.isVisible());
@@ -39,7 +39,7 @@ public class PersistentSaveStatusTest
     {
         Fixture fixture = new Fixture();
         boolean[] retried = {false};
-        onEdt(() ->
+        edt(() ->
         {
             fixture.shell.notifySticky("Data not saved", "disk full", "Retry", () -> retried[0] = true);
             ((JButton) fixture.shell.noticeAction.getComponent(0)).doClick();
@@ -56,9 +56,9 @@ public class PersistentSaveStatusTest
     public void theSidebarFollowsTheBackendStatusUntilRecovery() throws Exception
     {
         FakePersist persist = new FakePersist();
-        Sidebar panel = onEdt(() -> new Sidebar(engine(), new Settings() {}, null, null, persist));
+        Sidebar panel = edt(() -> new Sidebar(engine(), new Settings() {}, null, null, persist));
         Shell shell = panel.shell;
-        onEdt(() ->
+        edt(() ->
         {
             persist.status = new Status(Status.State.FAILED, "disk full", false, "");
             panel.showPersistenceWarning();
@@ -86,9 +86,9 @@ public class PersistentSaveStatusTest
     public void aRecoveryToastIsAnnouncedOncePerOrigin() throws Exception
     {
         FakePersist persist = new FakePersist();
-        Sidebar panel = onEdt(() -> new Sidebar(engine(), new Settings() {}, null, null, persist));
+        Sidebar panel = edt(() -> new Sidebar(engine(), new Settings() {}, null, null, persist));
         Shell shell = panel.shell;
-        onEdt(() ->
+        edt(() ->
         {
             persist.status = new Status(Status.State.OK, "", false, "backup-2026");
             panel.showPersistenceWarning();
@@ -117,9 +117,9 @@ public class PersistentSaveStatusTest
         });
     }
 
-    private static Engine engine()
+    private static Model engine()
     {
-        return new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(),
+        return new Model(deltas -> Collections.emptyList(), new TransactionClassifier(),
             new Settings() {});
     }
 
@@ -130,7 +130,7 @@ public class PersistentSaveStatusTest
 
         Fixture() throws Exception
         {
-            panel = onEdt(() -> new Sidebar(engine(), new Settings() {}, null, null, null));
+            panel = edt(() -> new Sidebar(engine(), new Settings() {}, null, null, null));
             shell = panel.shell;
         }
     }
@@ -153,7 +153,7 @@ public class PersistentSaveStatusTest
     }
 
     @SuppressWarnings("unchecked")
-    private static <T> T onEdt(java.util.concurrent.Callable<T> callable) throws Exception
+    private static <T> T edt(java.util.concurrent.Callable<T> callable) throws Exception
     {
         Object[] result = new Object[1];
         SwingUtilities.invokeAndWait(() ->

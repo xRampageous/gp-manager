@@ -43,7 +43,7 @@ public class GeReconciliationEngineTest
     /** One offline accounting run: engine, ledger, and an explicit MARKET arm for confirmed ownership. */
     private static final class Harness
     {
-        final Engine engine = engine();
+        final Model engine = engine();
         final Slots ledger = new Slots();
         long now = T0;
         Map<Integer, Long> inventory = new HashMap<>();
@@ -105,13 +105,13 @@ public class GeReconciliationEngineTest
         long filled()
         {
             long total = 0L;
-            for (Offer record : engine.exchange.records()) total += record.getFilled();
+            for (Order record : engine.exchange.records()) total += record.getFilled();
             return total;
         }
 
-        Offer record(int itemId)
+        Order record(int itemId)
         {
-            for (Offer record : engine.exchange.records())
+            for (Order record : engine.exchange.records())
             {
                 if (record.itemId == itemId) return record;
             }
@@ -349,7 +349,7 @@ public class GeReconciliationEngineTest
         Harness h = new Harness();
         h.relog(new Slots.Slot(1, BOUGHT, LOGS, 10, 10, 48, 480));
         assertEquals("no pre-logout snapshot: the completed offer cannot be dated",
-            Offer.Trust.LEGACY_UNBASED, h.record(LOGS).getConfidence());
+            Order.Trust.LEGACY_UNBASED, h.record(LOGS).getConfidence());
         assertTrue(h.counted().isEmpty());
     }
 
@@ -364,7 +364,7 @@ public class GeReconciliationEngineTest
         h.offer(0, BUYING, SHARK, 10, 8, 800, 6_400);
         assertNull("a different item in the same slot retires the old offer", h.record(LOGS));
         assertEquals("and starts a quarantined one, not progress",
-            Offer.Trust.AMBIGUOUS, h.record(SHARK).getConfidence());
+            Order.Trust.AMBIGUOUS, h.record(SHARK).getConfidence());
         assertTrue(h.counted().isEmpty());
     }
 
@@ -452,14 +452,14 @@ public class GeReconciliationEngineTest
         return h.net();
     }
 
-    private static Engine engine()
+    private static Model engine()
     {
         Settings config = new Settings()
         {
             @Override public int stabilizationTicks() { return 0; }
             @Override public boolean keepTransferAuditRows() { return true; }
         };
-        return new Engine(deltas ->
+        return new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             for (Map.Entry<Integer, Long> delta : deltas.entrySet())

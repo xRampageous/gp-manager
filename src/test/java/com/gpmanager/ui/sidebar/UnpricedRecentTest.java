@@ -14,7 +14,7 @@ public class UnpricedRecentTest {
                 List.of(new Flow(id,name,1,price,price,source)));
     }
 
-    private static Engine engine() {
+    private static Model engine() {
         var engine=ReviewFixesTest.engine();engine.startCustom("Unloaded prices",NOW);return engine;
     }
 
@@ -26,9 +26,9 @@ public class UnpricedRecentTest {
         long revision=engine.revision();
         var snapshot=Live.capture(engine,NOW+100,LiveContext.NONE);
         assertTrue(snapshot.recent.isEmpty());
-        var ledger=Ledger.capture(engine,NOW+100,Ledger.Entry.current());
+        var ledger=Book.capture(engine,NOW+100,Book.Entry.current());
         assertEquals(3,ledger.income.groups.size());
-        assertTrue(ledger.income.groups.stream().allMatch(Meaning.Group::incomplete));
+        assertTrue(ledger.income.groups.stream().allMatch(View.Group::partial));
         assertEquals(3,engine.session().transactions().size());
         assertEquals(0,snapshot.net);assertEquals(revision,engine.revision());
         assertTrue(engine.session().transactions().stream().allMatch(value->value.flows().get(0).source()==Quote.UNPRICED));
@@ -36,7 +36,7 @@ public class UnpricedRecentTest {
 
     @Test public void anExistingPriceReadyRefreshRevealsTheReceiptOnce() {
         var ready=new AtomicBoolean();
-        var engine=new Engine(changes->{
+        var engine=new Model(changes->{
             var flows=new ArrayList<Flow>();
             changes.forEach((id,quantity)->flows.add(new Flow(id,"Iron dagger",quantity,ready.get()?21:0,
                     ready.get()?21*quantity:0,ready.get()?Quote.GRAND_EXCHANGE:Quote.UNPRICED)));
@@ -89,9 +89,9 @@ public class UnpricedRecentTest {
         engine.session().addTransaction(cast,2000,false);
         var snapshot=Live.capture(engine,NOW+100,LiveContext.NONE);
         assertTrue(snapshot.recent.isEmpty());assertEquals(-7,snapshot.net);
-        var ledger=Ledger.capture(engine,NOW+100,Ledger.Entry.current());
+        var ledger=Book.capture(engine,NOW+100,Book.Entry.current());
         assertEquals(1,ledger.cost.groups.size());
-        assertTrue(ledger.cost.groups.get(0).incomplete());assertEquals(-7,ledger.cost.total);
+        assertTrue(ledger.cost.groups.get(0).partial());assertEquals(-7,ledger.cost.total);
         assertEquals(-7,LedgerDetailProbe.cards(ledger.cost.groups.get(0)).get(0).knownSubtotal);
         assertEquals(Quote.UNPRICED,cast.flows().get(1).source());
     }

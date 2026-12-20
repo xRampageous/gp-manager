@@ -4,7 +4,7 @@ import static java.awt.RenderingHints.*;
 import static com.gpmanager.Hero.*;
 import static com.gpmanager.Copy.*;
 
-import static com.gpmanager.Meaning.Table.*;
+import static com.gpmanager.View.Table.*;
 import static com.gpmanager.Kit.Tone.MARKET;
 import static com.gpmanager.Kit.SELECTED;
 import static com.gpmanager.Shell.*;
@@ -12,7 +12,7 @@ import static java.lang.String.valueOf;
 
 import static javax.swing.SwingUtilities.*;
 
-import com.gpmanager.Table.Row;
+import com.gpmanager.Table.Line;
 import static com.gpmanager.Kit.TEXT;
 import static java.awt.BorderLayout.CENTER;
 import static java.awt.BorderLayout.EAST;
@@ -33,11 +33,11 @@ import static java.lang.Math.*;
 import static java.util.Collections.*;
 import static java.util.Arrays.*;
 import java.awt.*;
+import java.util.List;
 import java.awt.event.*;
 import java.awt.image.BufferedImage;
 import java.util.*;
 import static java.util.Comparator.*;
-import java.util.List;
 import java.util.function.*;
 import javax.swing.*;
 import javax.swing.Timer;
@@ -48,7 +48,7 @@ import net.runelite.client.ui.components.materialtabs.*;
 import net.runelite.client.ui.components.*;
 import static java.util.Locale.*;
 import java.time.*;
-import static com.gpmanager.Tray.State.*;
+import static com.gpmanager.Panel.State.*;
 import static java.awt.Color.*;
 import static com.gpmanager.GameData.*;
 import static com.gpmanager.Fmt.*;
@@ -64,12 +64,13 @@ import static com.gpmanager.Session.hourly;
 import static java.lang.Math.abs;
 import static com.gpmanager.FlowFilters.*;
 import static com.gpmanager.MarketText.*;
-import com.gpmanager.Ledger.*;
-import com.gpmanager.Meaning.*;
+import com.gpmanager.Book.*;
+import com.gpmanager.Book.Entry;
+import com.gpmanager.View.*;
 import com.gpmanager.Table.Menu;
 import javax.swing.event.*;
-import static com.gpmanager.Ledger.Scope.*;
-import com.gpmanager.LedgerPage.CorrectionOutcome;
+import static com.gpmanager.Book.Scope.*;
+import com.gpmanager.BookPage.CorrectionOutcome;
 import com.gpmanager.Live.Recent;
 import net.runelite.api.gameval.ItemID;
 import java.io.*;
@@ -79,7 +80,6 @@ import org.slf4j.*;
 import net.runelite.client.util.*;
 import java.awt.datatransfer.StringSelection;
 import com.gpmanager.Runs.*;
-import com.gpmanager.Ledger.Entry;
 import com.gpmanager.Save.*;
 import net.runelite.api.*;
 
@@ -562,15 +562,15 @@ class Hero extends JPanel {
      */
     static List<Cell> money(long income, long supplies, long lost, long cost, boolean split, Runnable open) {
         var cells = new ArrayList<Cell>();
-        cells.add(new Cell("GAINS", signed(income), GAIN, msg("lootOther") + exactGp(income),
+        cells.add(new Cell("GAINS", signed(income), GAIN, msg("lootOther") + gpExact(income),
                         open));
         if (split) {
             cells.add(new Cell("SUPPLY", signed(-supplies), SUPPLY,
-                            msg("foodPotions") + exactGp(supplies)
+                            msg("foodPotions") + gpExact(supplies)
                                     + (income > 0 && supplies >= 0 ? format(ROOT,
                                             msg("percentGains"), 100d * supplies / income) : ""), open));
             cells.add(new Cell("LOSS", signed(-lost), LOSS,
-                            msg("deathsTax") + exactGp(lost), open));
+                            msg("deathsTax") + gpExact(lost), open));
         } else
             cells.add(new Cell("COSTS", signed(-cost), LOSS, msg("everythingSpent"), open));
         return cells;
@@ -613,7 +613,7 @@ class Hero extends JPanel {
 class Table extends JPanel {
     /** One row. Equality covers what is drawn, so an unchanged page is not rebuilt. */
     @EqualsAndHashCode(exclude = "open")
-    static class Row {
+    static class Line {
         String key; Icon icon;
         String name, qty, value; Tone tone;
         String tip, exact; boolean selected;
@@ -621,7 +621,7 @@ class Table extends JPanel {
         boolean fitName;
         Runnable open; List<Menu> menu;
 
-        Row(String key, Icon icon, String name, String qty, String value, Tone tone, String tip, String exact,
+        Line(String key, Icon icon, String name, String qty, String value, Tone tone, String tip, String exact,
                 boolean selected, Runnable open, List<Menu> menu) {
             this.key = string(key); this.icon = icon; this.name = string(name); this.qty = string(qty);
             this.value = string(value); this.tone = or(tone, DIM); this.tip = string(tip); this.exact = string(exact);
@@ -651,7 +651,7 @@ class Table extends JPanel {
     JComponent picker;
 
     JPanel left = transparent(new BorderLayout(4, 0)); JComponent action;
-    List<Row> rows = emptyList(), drawn = null; String emptyText = "No entries";
+    List<Line> rows = emptyList(), drawn = null; String emptyText = "No entries";
     int size = 15, minRows, page; boolean foldable;
     @Getter boolean folded;
 
@@ -714,7 +714,7 @@ class Table extends JPanel {
 
     /** One height for every row of a table: icon rows when any row carries an icon. */
     int rowHeight() {
-        for (Row row : rows)
+        for (Line row : rows)
             if (row.icon != null) return ICON_ROW;
 
         return ROW;
@@ -736,13 +736,13 @@ class Table extends JPanel {
         action = component; refreshHeader(); return this;
     }
 
-    Table setRows(List<Row> value) {
+    Table setRows(List<Line> value) {
         rows = value == null ? emptyList() : copied(value); showPage(page);
         return this;
     }
 
     /** A counted page table title; empty lists keep the original bare title. */
-    Table rowTitle(String title, List<Row> list) {
+    Table rowTitle(String title, List<Line> list) {
         return setTitle(list.isEmpty() ? title : title + DOT + list.size()).setRows(list);
     }
 
@@ -765,7 +765,7 @@ class Table extends JPanel {
             int rowHeight = rowHeight();
             // The quantity column hugs each row's own text, so one wide "×2 doses" row no longer
             // steals width from every name; right edges stay aligned against the value column.
-            for (Row row : visible) body.add(rowComponent(row, rowHeight));
+            for (Line row : visible) body.add(rowComponent(row, rowHeight));
             int height = visible.isEmpty() ? max(1, minRows) * ROW : max(minRows, visible.size()) * rowHeight;
             fit(body, height);
         }
@@ -789,7 +789,7 @@ class Table extends JPanel {
         }
     }
 
-    static JComponent rowComponent(Row row, int height) {
+    static JComponent rowComponent(Line row, int height) {
         var line = new JPanel(new BorderLayout(4, 0)); line.setBackground(row.selected ? SELECTED : CARD);
         pad(line, 0, height == ICON_ROW ? 2 : 6, 0, 4); line.setMaximumSize(new Dimension(Integer.MAX_VALUE, height));
         fit(line, height);
@@ -845,7 +845,7 @@ class Shell extends JPanel {
     /** A page contributes an optional toolbar and a scrolling body. */
     static abstract class Page {
         JPanel body = stack(PANEL, GAP); public abstract String id();
-        Function<Integer, BufferedImage> sprites; Map<Integer, ImageIcon> icons = new HashMap<>();
+        Function<Integer, BufferedImage> sprites; Map<Integer, ImageIcon> icons = map();
 
         /** The item's sprite as an icon, cached per item until the sprite image changes. */
         ImageIcon icon(int id) {
@@ -871,7 +871,7 @@ class Shell extends JPanel {
 
     /** One button on a sheet. */
     @AllArgsConstructor
-    static class Choice {
+    static class Option {
         String label; boolean primary;
         Runnable action;
     }
@@ -881,7 +881,7 @@ class Shell extends JPanel {
     static final Border SELECTED = createCompoundBorder(
                     createMatteBorder(0, 0, 1, 0, ACCENT), createEmptyBorder(5, 1, 4, 1)),
         UNSELECTED = createEmptyBorder(5, 1, 5, 1);
-    MaterialTabGroup tabs = new MaterialTabGroup(); Map<String, MaterialTab> buttons = new LinkedHashMap<>();
+    MaterialTabGroup tabs = new MaterialTabGroup(); Map<String, MaterialTab> buttons = linked();
     JPanel bar = transparent(new BorderLayout()), sheet = stack(CARD, GAP);
 
     /**
@@ -891,8 +891,8 @@ class Shell extends JPanel {
     JPanel sheetHolder = transparent(new BorderLayout());
 
     CardLayout cards = new CardLayout();
-    JPanel bodies = transparent(cards); Map<String, Page> pages = new LinkedHashMap<>();
-    Map<String, JScrollPane> scrolls = new LinkedHashMap<>(); Map<String, Integer> scrollMemory = new LinkedHashMap<>();
+    JPanel bodies = transparent(cards); Map<String, Page> pages = linked();
+    Map<String, JScrollPane> scrolls = linked(); Map<String, Integer> scrollMemory = linked();
     JPanel notice = new JPanel(new BorderLayout(GAP, 0)); JLabel message = label("", smallFont, TEXT);
     JPanel noticeAction = transparent(new BorderLayout());
     Timer timer = new Timer(4000, e -> dismiss());
@@ -1059,7 +1059,7 @@ class Shell extends JPanel {
         message.setText(wrappedText(title + (empty(detail) ? "" : DOT + detail), action == null ? 190 : 88));
         message.setToolTipText(title + (detail == null ? "" : DOT + detail)); noticeAction.removeAll();
         if (action != null && onAction != null) {
-            JButton button = button(action, true, () -> {
+            var button = button(action, true, () -> {
                                 dismiss(); onAction.run();
                             });
             noticeAction.add(button, CENTER);
@@ -1078,7 +1078,7 @@ class Shell extends JPanel {
      * then runs; switching pages closes it. A pinned sheet offers no Cancel and stays through page
      * switches until a choice or ESC.
      */
-    void sheet(String title, String message, JComponent content, boolean pin, Choice... choices) {
+    void sheet(String title, String message, JComponent content, boolean pin, Option... choices) {
         pinned = pin;
         sheet.removeAll();
         sheet.setBorder(createCompoundBorder(createMatteBorder(1, 0, 0, 0, ACCENT),
@@ -1106,12 +1106,12 @@ class Shell extends JPanel {
         field.addActionListener(e -> {
                     close(); ok.run();
                 });
-        sheet(title, null, content, false, new Choice("OK", true, ok)); invokeLater(field::requestFocusInWindow);
+        sheet(title, null, content, false, new Option("OK", true, ok)); invokeLater(field::requestFocusInWindow);
     }
 
     /** Asks before an action; it runs only on the named button. */
     void confirm(String title, String message, String action, Runnable onConfirm) {
-        sheet(title, message, null, false, new Choice(action, true, onConfirm));
+        sheet(title, message, null, false, new Option(action, true, onConfirm));
     }
 
     void close() {
@@ -1231,7 +1231,7 @@ class Fmt {
     }
 
     /** Exact unsigned GP with its unit. */
-    String exactGp(long value) {
+    String gpExact(long value) {
         return exact(value) + GP_UNIT;
     }
 
@@ -1404,7 +1404,7 @@ class Builder {
     static final int[] STACKS = intColumn("sprite_stacks", 0);
 
     final Settings config; final Icons icons;
-    final Tray tray = new Tray(); String sessionOwner = "";
+    final Panel tray = new Panel(); String sessionOwner = "";
     Color color = DIM.color; long openedAt;
 
     /** The tray was showing visible loot on the previous update. */
@@ -1474,10 +1474,10 @@ class Builder {
             progress = !goal.time && goal.current <= 0 ? 0d : max(0d, min(1d, goal.fraction)); targetDone = goal.reached;
         }
         String rate = !snapshot.present ? "—" : LivePage.rateText(snapshot.ready, snapshot.rate);
-        boolean always = config.hudTray() == Settings.Tray.ALWAYS_OPEN;
+        boolean always = config.hudTray() == Settings.Panel.ALWAYS_OPEN;
         // Owner 2026-10-03: hidden loot never opens or holds the tray open; an open tray's footer
         // counts it.
-        var listed = new ArrayList<Tray.Entry>(); long shownAt = 0;
+        var listed = new ArrayList<Panel.Entry>(); long shownAt = 0;
         int hidden = 0;
         for (var entry : tray.entries())
             if (visible.test(new Flow(entry.item, entry.name, entry.quantity, entry.unitPrice, entry.value))) {
@@ -1487,12 +1487,12 @@ class Builder {
         boolean open = !listed.isEmpty() && (always || now - shownAt < stayMillis() + 300); // The tray slides open and shut over this long; the chip fades out over it.
         if (!open && trayOpen) tray.expireIfAny();
         trayOpen = open;
-        openedAt = !open ? 0 : openedAt == 0 ? now : openedAt; var rows = new ArrayList<Frame.Row>();
+        openedAt = !open ? 0 : openedAt == 0 ? now : openedAt; var rows = new ArrayList<Frame.Line>();
         // The chip totals the newest booking tick; tray rows retain their running quantities.
         long lastDelta = tray.lastDeltaAt(), chipUntil = lastDelta == 0 ? 0 : lastDelta + 4000L,
             trip = now < chipUntil ? tray.lastDelta() : 0;
-        listed.sort(comparingLong((Tray.Entry entry) -> entry.seen).reversed().thenComparing(entry -> !entry.gold)
-                .thenComparing(comparingLong((Tray.Entry entry) -> Safe.abs(entry.value)).reversed()));
+        listed.sort(comparingLong((Panel.Entry entry) -> entry.seen).reversed().thenComparing(entry -> !entry.gold)
+                .thenComparing(comparingLong((Panel.Entry entry) -> Safe.abs(entry.value)).reversed()));
         // A big drop keeps its row however much cheaper loot follows it; "+N more" takes the rest.
         int plain = 4; for (var entry : listed) if (entry.gold) plain--; // Owner 1.8.0: the tray's fixed row cap; gold rows always keep theirs.
         for (var entry : listed)
@@ -1542,12 +1542,12 @@ class Builder {
         return snapshot.warming ? "Calibrating…" : "";
     }
 
-    static boolean counted(Tray.Entry entry) {
+    static boolean counted(Panel.Entry entry) {
         return entry.state != PENDING && entry.state != TRADED;
     }
 
 
-    Frame.Row row(Tray.Entry entry) {
+    Frame.Line row(Panel.Entry entry) {
         // "(u)" is the game's own short form for uncharged, as in "Craw's bow (u)" (owner 1.2).
         var icon = icon(entry);
         String name = entry.name.replace(" (uncharged)", " (u)")
@@ -1568,12 +1568,12 @@ class Builder {
                 narrow = value; value = (entry.value < 0 ? exactSigned(entry.value) : exact(entry.value)) + suffix;
             }
         }
-        var row = new Frame.Row(icon, name, value, entry.gold ? new Color(0xffc828) : entry.state == LOST ? LOSS.color : entry.state == TRADED ? MARKET.color : counted(entry) ? GAIN.color : DIM.color,
+        var row = new Frame.Line(icon, name, value, entry.gold ? new Color(0xffc828) : entry.state == LOST ? LOSS.color : entry.state == TRADED ? MARKET.color : counted(entry) ? GAIN.color : DIM.color,
                 entry.gold, entry.born);
         row.narrow = narrow; return row;
     }
 
-    static String value(Tray.Entry entry) {
+    static String value(Panel.Entry entry) {
         // A clue drop is worth nothing until its casket opens: no value, never "?" (owner
         // 2026-10-09).
         return entry.value == 0 && entry.unitPrice == 0
@@ -1592,7 +1592,7 @@ class Builder {
                         + signed(sum(snapshot.net, snapshot.netBase) / kills) + "/kill" : tray.label();
     }
 
-    BufferedImage icon(Tray.Entry entry) {
+    BufferedImage icon(Panel.Entry entry) {
         return icons == null || entry.item <= 0 || !config.showItemIcons() ? null
                 : icons.of(entry.item, stack(entry.quantity));
     }
@@ -1629,7 +1629,7 @@ class Frame {
 
     /** One tray row: sprite, "Copper ore ×1", value and its colour; gold for a big drop. */
     @RequiredArgsConstructor
-    static class Row {
+    static class Line {
         final BufferedImage icon; final String name, value;
         /** Short form when optional full figures exceed the HUD width. */
         String narrow; final Color color;
@@ -1677,7 +1677,7 @@ class Frame {
         context;
     final Color contextColor;
 
-    final String trayLabel; final List<Row> rows;
+    final String trayLabel; final List<Line> rows;
 
     /** "+3 more" past the visible rows, else empty. */
     final String more;
@@ -1925,7 +1925,7 @@ class Hud extends Overlay {
     }
 
     /** A row's value, the part that never shortens. */
-    static int right(FontMetrics fb, Frame.Row row) {
+    static int right(FontMetrics fb, Frame.Line row) {
         return width(fb, row.value);
     }
 
@@ -1994,7 +1994,7 @@ class Hud extends Overlay {
  * the EDT by {@link Builder}. Presentation only; nothing here books or values money, it only
  * mirrors the bookings.
  */
-class Tray {
+class Panel {
     static final String LOOTED = "Looted"; long big = 10_000_000L;
 
     enum State {
@@ -2020,10 +2020,10 @@ class Tray {
         boolean worthless;
     }
 
-    Map<String, Entry> entries = new LinkedHashMap<>();
+    Map<String, Entry> entries = linked();
 
     /** One run's loot events: the plain total and each NPC's own count; nothing resets mid-run. */
-    int kills; Map<String, Integer> killsByNpc = new LinkedHashMap<>();
+    int kills; Map<String, Integer> killsByNpc = linked();
 
     /** Changes with every new run (and on clear); HUD+ rebases its width on it. */
     int tripId;
@@ -2041,17 +2041,17 @@ class Tray {
     synchronized void booked(Transaction transaction, long now, long batch) {
         if (transaction == null) return;
         // Agility Pyramid pays 1,000 coins per lap; the next lap starts a clean tray.
-        if (transaction.activityName().equals("Agility Pyramid")
+        if (transaction.activity().equals("Agility Pyramid")
                 && any(transaction.flows(), flow -> flow.item == 995 && flow.quantity > 0))
             clear();
         if (!transaction.counts() || transaction.isTransfer() || transaction.type() == UNCERTAIN
                 // Owner 2026-09-28: eating and drinking stay off HUD+ (a sip's "(3)" is no drop).
                 || transaction.action() == Verb.EAT || transaction.action() == Verb.DRINK
-                || Verbs.doseStep(transaction.flows()))
+                || Words.doseStep(transaction.flows()))
             return;
         boolean market = transaction.context() == Context.MARKET || transaction.type() == TRADE,
             claimed = transaction.action() == Verb.DEFERRED_CLAIM || !transaction.claimId().isEmpty();
-        boolean reclaim = (transaction.activityName() + " " + transaction.note()).toLowerCase(ROOT)
+        boolean reclaim = (transaction.activity() + " " + transaction.note()).toLowerCase(ROOT)
                         .contains("reclaim");
         // Only deaths, drops and destroys ride the tray as lost; other item use is routine.
         String drop = Phrases.has(transaction.note(), "Dropped", "Destroyed") ? transaction.note() : "";
@@ -2092,7 +2092,7 @@ class Tray {
                                         : lost ? "Lost" : verb(transaction, flow.name, now);
                 if (kind != null) label = kind;
                 if ((market || !drop.isEmpty()) && entries.isEmpty())
-                    label = market ? Meaning.shopExchange(transaction) ? "Exchanged" : "Traded" : drop;
+                    label = market ? View.shopExchange(transaction) ? "Exchanged" : "Traded" : drop;
                 any = true; if (!market) beginBatch(batch, now);
             }
             int id = flow.item; long quantity = abs(flow.quantity);
@@ -2220,7 +2220,7 @@ class Tray {
      * A caught impling spends an empty "Impling jar", which is no opening.
      */
     static Flow opened(List<Flow> flows) {
-        return Verbs.all(flows, -1, name -> matches("clue", name)
+        return Words.all(flows, -1, name -> matches("clue", name)
                                                 || name.endsWith(" impling jar"))
                         && flows.stream().anyMatch(Flow::gain)
                 ? flows.stream().filter(flow -> flow.quantity < 0).findFirst().get() : null;
@@ -2233,7 +2233,7 @@ class Tray {
         return matches("routine", lower(name));
     }
 
-    static final List<String[]> VERBS = rows("tray_verbs"); static final Set<String> MINIONS = new HashSet<>();
+    static final List<String[]> VERBS = rows("tray_verbs"); static final Set<String> MINIONS = unique();
 
     static {
         rows("boss_spawns").forEach(row -> MINIONS.add(row[0]));
@@ -2267,7 +2267,7 @@ class Tray {
         if (LOOTED.equals(kind) && (transaction.type() == Kind.GAIN || transaction.type() == PROCESSING)
                 && now - xpAt < 6000)
             kind = xpVerb;
-        if (LOOTED.equals(kind)) kind = labelFor(transaction.activityName());
+        if (LOOTED.equals(kind)) kind = labelFor(transaction.activity());
         // Smithing XP makes bars at a furnace and items at an anvil.
         return "Smithed".equals(kind) && item != null && item.endsWith(" bar") ? "Smelted" : kind;
     }
@@ -2288,7 +2288,7 @@ class Tray {
  * them with its short facts and one Correct ▾ menu. Corrections always target one exact canonical
  * receipt id.
  */
-class LedgerPage extends Page {
+class BookPage extends Page {
     enum CorrectionOutcome {
         APPLIED, REFUSED, STALE
     }
@@ -2381,18 +2381,18 @@ class LedgerPage extends Page {
 
     /** The table focus-collapse last expanded; a focus change re-folds the rest. */
     Table focusedTable;
-    Ledger data; boolean searching, quietSearch, corrections;
+    Book data; boolean searching, quietSearch, corrections;
     String reviewSelected = "", anchored = ""; Correction pendingCorrection;
     String transaction; Preview preview;
 
     /** A split waiting for Confirm: {itemId, keep, total}; null for a correction. */
     long[] share;
 
-    LedgerPage(Actions actions, Function<Integer, BufferedImage> sprites) {
+    BookPage(Actions actions, Function<Integer, BufferedImage> sprites) {
         this.actions = actions; this.sprites = sprites == null ? id -> null : sprites;
         scope = button(msg("thisg"), () -> actions.openScopeMenu(scope)); fit(scope, scope.getPreferredSize().height);
         onResize(scope, this::scopeTitle);
-        JButton find = button("Search", this::toggleSearch); named(find, "Search");
+        var find = button("Search", this::toggleSearch); named(find, "Search");
         find.setToolTipText("Search this scope"); more = menuButton("···", this::moreMenu); more.setToolTipText("Ledger actions");
         named(more, "Ledger actions");
         // Owner 2026-10-01: one toolbar band shared with the Grinds page; actions sit on the right.
@@ -2448,7 +2448,7 @@ class LedgerPage extends Page {
         searching = false;
     }
 
-    void apply(Ledger next) {
+    void apply(Book next) {
         boolean scopeChanged = data == null || data.entry.scope != next.entry.scope || !valueOf(data.entry.session)
                                 .equals(valueOf(next.entry.session));
         data = next; more.setVisible(!isCat()); bar.setVisible(!isCat());
@@ -2488,10 +2488,10 @@ class LedgerPage extends Page {
     }
 
     // ── overview ─────────────────────────────────────────────────────────────────────────────
-    void overview(Ledger data) {
+    void overview(Book data) {
         var focus = data.entry.table;
         // Only the focused table (GAINS when unfocused) starts expanded.
-        var shown = focus == Meaning.Table.MARKET ? market
+        var shown = focus == View.Table.MARKET ? market
                         : focus == COSTS_SUPPLIES || focus == COSTS_LOSS || focus == DEATH ? cost : income;
         if (shown != focusedTable) {
             focusedTable = shown;
@@ -2508,7 +2508,7 @@ class LedgerPage extends Page {
                     data.cost.groups, data.cost.total, focus == COSTS_LOSS || focus == DEATH || data.entry.view == Cost.LOSS ? LOSS : SUPPLY);
             body.add(cost);
         }
-        if (raid || focus != null && focus != Meaning.Table.MARKET) {
+        if (raid || focus != null && focus != View.Table.MARKET) {
             // Owner 1.8.0: the PvP focus shows keys whose worth settles only at the Loot Chest.
             if (focus == KILL || focus == DEATH) showPending(data, emptyList(), true);
             return;
@@ -2521,7 +2521,7 @@ class LedgerPage extends Page {
                 // A shop exchange is a MARKET group with no GE offer lifecycle: it is settled.
                 settled.add(group); settledTotal.add(group);
                 // An offer canceled before anything filled moved no money: it leaves Pending.
-            } else if (row == null || row.lifecycle != MarketRows.Lifecycle.CANCELLED_RETURNED) open.add(group);
+            } else if (row == null || row.lifecycle != Quotes.Lifecycle.CANCELLED_RETURNED) open.add(group);
         }
         fill(market, "TRADE", settled, focus == null || !data.entry.search.isEmpty() ? settledTotal.value() : data.market.total, MARKET);
         body.add(market); if (focus != null) return;
@@ -2539,12 +2539,12 @@ class LedgerPage extends Page {
      * Owner 1.8.0: the Pending table. A KILL/DEATH focus carries the keys' exact observed worth in
      * its total; the ordinary view keeps the plain title and no total.
      */
-    void showPending(Ledger data, List<Group> open, boolean keysTotal) {
+    void showPending(Book data, List<Group> open, boolean keysTotal) {
         if (open.isEmpty() && data.pendingItems.isEmpty()) return;
         var rows = list(open, group -> groupRow(group, DIM)); long worth = 0;
         for (var item : data.pendingItems) {
             boolean valued = item.value > 0; worth = sum(worth, item.value);
-            rows.add(new Row("pending|" + item.name + "|" + item.item, icon(item.item), item.name,
+            rows.add(new Line("pending|" + item.name + "|" + item.item, icon(item.item), item.name,
                             "×" + exact(item.quantity), valued ? signed(item.value) : "", DIM, item.tip,
                             valued ? gp(item.value) : "", false, null, emptyList()));
         }
@@ -2582,9 +2582,9 @@ class LedgerPage extends Page {
         return menu;
     }
 
-    Row groupRow(Group group, Tone tone) {
+    Line groupRow(Group group, Tone tone) {
         var failed = group.failedOf(); String value;
-        Tone shown = tone;
+        var shown = tone;
         String meta = groupLead(group),
             tip = group.name + DOT + (group.count > 1 ? (meta.isEmpty() ? "" : meta + DOT)
                                         + group.count + " entries" : meta);
@@ -2592,7 +2592,7 @@ class LedgerPage extends Page {
             value = "Review"; shown = REVIEW;
         } else if (group.market) {
             var row = data.marketRow(group.marketId);
-            if (isCat() && group.incomplete()) {
+            if (isCat() && group.partial()) {
                 value = PRICE_PENDING; shown = DIM;
             } else if (settled(group, row)) {
                 value = signed(marketPrimary(data, group));
@@ -2601,7 +2601,7 @@ class LedgerPage extends Page {
             } else {
                 value = stateWord(row); shown = DIM; tip = group.name + DOT + group.context;
             }
-        } else if (group.incomplete()) {
+        } else if (group.partial()) {
             value = PRICE_PENDING; shown = DIM; tip = group.name + msg("incompleteValue");
         } else value = worth(group.value);
         String qty = group.claim < 0 ? "−" + max(1, group.quantity) : !failed.isEmpty()
@@ -2615,7 +2615,7 @@ class LedgerPage extends Page {
 
         if (group.failed > 0) tip = group.name + DOT + group.failedTip();
         // Owner 1.8.0: the row's honest unit economics - its captured average, exact.
-        if (!group.market && !group.review && !group.incomplete() && group.item != 995
+        if (!group.market && !group.review && !group.partial() && group.item != 995
                         && group.quantity > 1 && group.value > 0)
             tip += DOT + "avg " + gp(group.value / group.quantity);
         Runnable open = protect.apply(() -> {
@@ -2638,19 +2638,19 @@ class LedgerPage extends Page {
                     group.item, group.composite, group.market);
             if (ignoreLabel != null) menu.add(new Menu(ignoreLabel, () -> actions.ignoreEntries(group, receipts)));
         }
-        return new Row(group.id, icon(group.item), group.name
+        return new Line(group.id, icon(group.item), group.name
                         + (group.failed > 0 && failed.isEmpty() ? " (failed)" : "")
                         + (group.corrected ? " •" : ""), qty, value, shown, tip,
-                group.incomplete() || group.market ? "" : gp(group.value), false, open, menu);
+                group.partial() || group.market ? "" : gp(group.value), false, open, menu);
     }
 
-    Row receiptRow(Receipt receipt) {
+    Line receiptRow(Receipt receipt) {
         Runnable open = protect.apply(() ->
                 actions.select(receipt.transaction, receipt.id, null, Audit.CORRECTED));
         var menu = new ArrayList<Menu>(); menu.add(new Menu("Open", open));
         if (!data.readonly)
             menu.add(new Menu("Correct…", () -> actions.showMenu("Correct entry", correctActions(receipt))));
-        return new Row(receipt.id, icon(receipt.item), receipt.name,
+        return new Line(receipt.id, icon(receipt.item), receipt.name,
                 receipt.quantity > 1 && receipt.item != 995 ? times(receipt.quantity) : "",
                 receipt.unknown ? PRICE_PENDING : worth(receipt.value), receipt.unknown ? DIM : of(receipt.category),
                 receipt.name + DOT + receipt.fix + DOT + receipt.why,
@@ -2658,8 +2658,8 @@ class LedgerPage extends Page {
                 data.detail != null && data.detail.exact == receipt, open, menu);
     }
 
-    void buildReview(Ledger data) {
-        var rows = new ArrayList<Row>(); Pending chosen = null;
+    void buildReview(Book data) {
+        var rows = new ArrayList<Line>(); Pending chosen = null;
         data.review.rows.sort(comparing(row -> row.items.get(0), String.CASE_INSENSITIVE_ORDER));
         for (var row : data.review.rows) {
             String name = row.items.isEmpty() ? "Unknown item" : row.items.get(0);
@@ -2667,7 +2667,7 @@ class LedgerPage extends Page {
             Runnable open = () -> {
                         reviewSelected = selected ? "" : row.transaction; apply(this.data);
                     };
-            rows.add(new Row(row.transaction, null, name, "", "Review", REVIEW, name + DOT + row.why,
+            rows.add(new Line(row.transaction, null, name, "", "Review", REVIEW, name + DOT + row.why,
                             gp(row.value), selected, open, List.of(new Menu("Decide…", open),
                                     new Menu("Report", () -> LinkBrowser.browse(msg("reviewReport"))))));
         }
@@ -2723,7 +2723,7 @@ class LedgerPage extends Page {
     }
 
     /** The visible Ledger rows as CSV, one line per group, in table order. */
-    static String tableCsv(Ledger data) {
+    static String tableCsv(Book data) {
         var text = new StringBuilder("Name,Qty,Value\n");
         for (var table : List.of(data.income, data.cost, data.market))
             for (var group : table.groups)
@@ -2733,14 +2733,14 @@ class LedgerPage extends Page {
     }
 
     // ── detail: one group's receipts; the selected receipt opens in place ────────────────────
-    void buildDetail(Ledger data) {
+    void buildDetail(Book data) {
         detail.removeAll(); var open = data.detail;
         Group group = open.group;
         detail.add(back(raid ? data.entry.session.equals("raid:all") ? "All Time Raids" : "Attempt" : recent ? "Recent" : !isCat() ? "Ledger" : data.entry.table.label, recent ? actions::recent : () -> actions.select(null, null, null)));
         long latest = group.at; for (var receipt : open.entries) latest = max(latest, receipt.at);
         int count = group.market ? open.entries.size() : group.count;
-        var heading = title(fallback(group.detail, group.name), group.incomplete() ? "—" : gp(group.value),
-                        group.incomplete() ? DIM : sign(group.value), (count == 0 ? "" : count + (group.market
+        var heading = title(fallback(group.detail, group.name), group.partial() ? "—" : gp(group.value),
+                        group.partial() ? DIM : sign(group.value), (count == 0 ? "" : count + (group.market
                                                         ? count == 1 ? " trade · " : " trades · "
                                                         : count == 1 ? " entry · " : " entries · ")) + "Latest "
                                 + age(positive(data.at - latest)));
@@ -2763,48 +2763,46 @@ class LedgerPage extends Page {
         // An offer with nothing collected yet has no receipt to show or correct; none is invented.
         // One entry needs no list: the header names it and its detail opens below (owner 1.5.2).
         if (open.entries.isEmpty()) detail.add(note(msg("collectedEntries"), LABEL));
-        else if (group.market || !Ledger.oneEntry(open.entries)) detail.add(receipts);
+        else if (group.market || !Book.oneEntry(open.entries)) detail.add(receipts);
         if (open.exact != null) detail.add(receipt(data, open.exact));
     }
 
     /** The group's items summed across its entries: "Blood rune ×124" and what it came to. */
-    List<Row> items(Group group) {
+    List<Line> items(Group group) {
         if (group.death || group.table == KILL) {
-            var rows = new ArrayList<Row>(); var contents = new ArrayList<Receipt>();
+            var rows = new ArrayList<Line>(); var contents = new ArrayList<Receipt>();
             boolean bag = any(group.entries, entry -> entry.bag);
             for (var entry : group.entries)
-                if (entry.bag || bag && Engine.destroyedBag(entry.item)) contents.add(entry); else rows.add(receiptRow(entry));
+                if (entry.bag || bag && Model.destroyedBag(entry.item)) contents.add(entry); else rows.add(receiptRow(entry));
 
             if (bag) {
-                if (group.ids.contains(bagDetail)) {
-                    return list(contents, this::receiptRow);
-                }
+                if (group.ids.contains(bagDetail)) return list(contents, this::receiptRow);
                 long value = contents.stream().mapToLong(entry -> entry.value).reduce(0, Safe::sum);
                 boolean missing = any(contents, entry -> entry.unknown);
                 String selectedBag = contents.stream().filter(entry -> entry.bag).findFirst().orElseThrow().transaction;
-                rows.add(new Row("bag", icon(ItemID.LOOTING_BAG), "Looting bag", "", missing ? PRICE_PENDING : worth(value),
+                rows.add(new Line("bag", icon(ItemID.LOOTING_BAG), "Looting bag", "", missing ? PRICE_PENDING : worth(value),
                                 missing ? DIM : sign(value), "View contents", missing ? "" : gp(value), false,
                                 () -> { bagDetail = selectedBag; apply(data); }, null));
             }
             return rows;
         }
-        return list(matching(Ledger.itemTotals(group), item -> group.claim >= 0 || !Claims.lootKey(item.head.item)),
-                        item -> new Row("item|" + item.head.item + "|" + item.head.name, icon(item.head.item), item.head.name,
-                            item.head.item == 995 ? "" : times(item.quantity), item.incomplete ? PRICE_PENDING : worth(item.value()),
-                            item.incomplete ? DIM : sign(item.value()), "",
-                            item.incomplete ? "" : gp(item.value()), false, null, null));
+        return list(matching(Book.itemTotals(group), item -> group.claim >= 0 || !Claims.keyOf(item.head.item)),
+                        item -> new Line("item|" + item.head.item + "|" + item.head.name, icon(item.head.item), item.head.name,
+                            item.head.item == 995 ? "" : times(item.quantity), item.partial ? PRICE_PENDING : worth(item.value()),
+                            item.partial ? DIM : sign(item.value()), "",
+                            item.partial ? "" : gp(item.value()), false, null, null));
     }
 
     /**
      * Every entry in the group: a trade each for Market, one canonical transaction each otherwise.
      */
-    void receipts(Ledger data, Detail open) {
+    void receipts(Book data, Detail open) {
         Group group = open.group; var chosen = open.exact;
-        var rows = new ArrayList<Row>();
+        var rows = new ArrayList<Line>();
         if (group.market) {
             for (var receipt : open.entries) {
                 boolean realized = realized(receipt); long primary = !realized ? 0
-                        : settlementCash(receipt.market, receipt.market.side == Offer.Side.SELL);
+                        : settlementCash(receipt.market, receipt.market.side == Order.Side.SELL);
                 rows.add(receiptRow(group.item, receipt.transaction, receipt.id, chosen != null
                                         && chosen.id.equals(receipt.id),
                                 realized && receipt.market.done > 1 ? receipt.name + "  " + times(receipt.market.done) : receipt.name,
@@ -2818,29 +2816,29 @@ class LedgerPage extends Page {
             // A multi-item group's entries say what each use spent ("Blood rune ×2"), not the group
             // again.
             boolean several = items(group).size() > 1 || group.charge;
-            for (var card : Ledger.receiptCards(group)) {
+            for (var card : Book.receiptCards(group)) {
                 // A shop exchange's currency entries are named by what they bought or sold
                 // (owner 2026-10-12): "Death rune ×5", not the tokkul that paid.
-                var cardReceipt = Ledger.firstReceipt(open.entries, card.head.transaction);
+                var cardReceipt = Book.firstReceipt(open.entries, card.head.transaction);
                 String rowName = several ? card.summaryText() : cardReceipt != null && !cardReceipt.traded.isEmpty()
                                         ? cardReceipt.traded : group.name;
                 rows.add(receiptRow(group.item, card.head.transaction, card.representative,
                                 chosen != null && chosen.transaction.equals(card.head.transaction), rowName,
-                                card.incomplete ? PRICE_PENDING : signed(card.value()), card.incomplete ? DIM : sign(card.value()),
-                                card.summaryText() + DOT + age(positive(data.at - card.at)) + (card.incomplete
+                                card.partial ? PRICE_PENDING : signed(card.value()), card.partial ? DIM : sign(card.value()),
+                                card.summaryText() + DOT + age(positive(data.at - card.at)) + (card.partial
                                                 ? " · known value " + gp(card.known()) : ""),
-                                card.incomplete ? "" : gp(card.value()), cardReceipt != null ? cardReceipt : card.head));
+                                card.partial ? "" : gp(card.value()), cardReceipt != null ? cardReceipt : card.head));
             }
         }
         receipts.setTitle("ENTRIES · " + rows.size()).setRows(rows);
     }
 
-    Row receiptRow(int item, String identifier, String id, boolean selected, String name, String value,
+    Line receiptRow(int item, String identifier, String id, boolean selected, String name, String value,
             Tone tone, String tip, String exact, Receipt source) {
         Runnable open = () -> clickReceipt(identifier, id); var menus = new ArrayList<Menu>();
         if (!data.readonly)
             menus.add(new Menu("Correct…", () -> actions.showMenu("Correct entry", correctActions(source))));
-        return new Row(id, icon(item), name, "", value, tone, tip, exact, selected, open, menus);
+        return new Line(id, icon(item), name, "", value, tone, tip, exact, selected, open, menus);
     }
 
     /** A receipt row opens its receipt under the list; clicking the open one closes it again. */
@@ -2852,7 +2850,7 @@ class LedgerPage extends Page {
     }
 
     /** The selected receipt under its list: why, short GE facts, then its correction. */
-    JComponent receipt(Ledger data, Receipt row) {
+    JComponent receipt(Book data, Receipt row) {
         var panel = stack(CARD, 4); pad(panel, 4, GAP, 6, GAP); var trade = row.market;
         boolean realized = trade != null && trade.realized() && trade.done > 0;
         // Why only earns its space for exceptional states; a clean realized trade says Sold /
@@ -2862,7 +2860,7 @@ class LedgerPage extends Page {
         // when.
         long at = trade == null ? row.at : !realized ? trade.timestampEpochMillis : trade.settledAt > 0
                                         ? trade.settledAt : row.at;
-        String what = realized ? trade.side == Offer.Side.SELL ? "Sold" : "Bought" : trade != null
+        String what = realized ? trade.side == Order.Side.SELL ? "Sold" : "Bought" : trade != null
                                 ? orderStateText(trade) : row.verb + (row.action.isEmpty() ? ""
                                                 : DOT + row.action);
         panel.add(note(what + DOT + age(positive(data.at - at)), TEXT)); var facts = new KeyValue(null);
@@ -2909,14 +2907,14 @@ class LedgerPage extends Page {
                                         clear(); actions.refresh();
                                     }), confirm));
         } else {
-            JButton correct = button("Correct", () -> actions.showMenu("Correct entry", correctActions(row)));
+            var correct = button("Correct", () -> actions.showMenu("Correct entry", correctActions(row)));
             named(correct, msg("correctEntry")); panel.add(row(correct));
         }
         return panel;
     }
 
     Map<String, Runnable> correctActions(Receipt row) {
-        boolean food = Verbs.rule("ate-food", lower(row.name)), item = row.market == null && row.item > 0;
+        boolean food = Words.rule("ate-food", lower(row.name)), item = row.market == null && row.item > 0;
         if (eatsItem != null) try { food = eatsItem.test(row.item); } catch (RuntimeException | AssertionError ex) { }
         return corrections(row.transaction, row.id, !row.neutral && !row.unknown && row.gain() && row.quantity >= 2,
                 item && food && (row.review || "Used".equals(row.verb)), item && !row.neutral);
@@ -2930,10 +2928,10 @@ class LedgerPage extends Page {
     static boolean eats(ItemComposition item) {
         var actions = item == null ? null : item.getInventoryActions();
         return actions != null && stream(actions).anyMatch("Eat"::equalsIgnoreCase)
-                && !Verbs.rule("inedible", lower(item.getName()));
+                && !Words.rule("inedible", lower(item.getName()));
     }
 
-    static String marketTip(MarketRows.Row trade, String label, String value) {
+    static String marketTip(Quotes.Line trade, String label, String value) {
         if (value.endsWith("Corrected")) return msg("resultAdjusted");
         switch (label) {
             case "Received":
@@ -3005,7 +3003,7 @@ class LedgerPage extends Page {
 
     // ── small builders ───────────────────────────────────────────────────────────────────────
     JComponent back(String label, Runnable action) {
-        JButton back = button("‹ " + label, () -> {
+        var back = button("‹ " + label, () -> {
                             action.run(); if (data != null) apply(data);
                         });
         named(back, "Back to " + label); return row(back);
@@ -3044,11 +3042,11 @@ class LedgerPage extends Page {
 }
 
 /** Ledger actions: scope menu, search, selection, corrections, splits and review decisions. */
-class LedgerController implements LedgerPage.Actions {
-    Sidebar panel; Engine engine;
+class Control implements BookPage.Actions {
+    Sidebar panel; Model engine;
     boolean live;
 
-    LedgerController(Sidebar panel, boolean live) {
+    Control(Sidebar panel, boolean live) {
         this(panel); this.live = live;
     }
 
@@ -3064,12 +3062,12 @@ class LedgerController implements LedgerPage.Actions {
         panel.cat.resetOwner(); panel.category = null; panel.live.category(null); refresh();
     }
 
-    LedgerController(Sidebar panel) {
+    Control(Sidebar panel) {
         this.panel = panel; engine = panel.engine;
     }
 
-    void mutate(Runnable domain) {
-        panel.mutate(domain);
+    void edit(Runnable domain) {
+        panel.edit(domain);
     }
 
     public void openScopeMenu(JComponent anchor) {
@@ -3082,7 +3080,7 @@ class LedgerController implements LedgerPage.Actions {
         var history = copied(engine.history());
         history.sort(comparingLong((Session itemData) -> itemData.startedAt).reversed());
         var groups = new LinkedHashMap<String, List<Session>>();
-        for (var session : history) groups.computeIfAbsent(session.name(), key -> new ArrayList<>()).add(session);
+        for (var session : history) groups.computeIfAbsent(session.name(), key -> array()).add(session);
         if (!groups.isEmpty()) {
             menu.addSeparator(); int size = 10, pages = pageCount(groups.size(), size);
             int current = clampPage(page, pages); int from = current * size, to = min(groups.size(), from + size);
@@ -3147,7 +3145,7 @@ class LedgerController implements LedgerPage.Actions {
 
     /** The canonical live or finished run this Ledger may correct; "" when it is read-only. */
     String targetId() {
-        var target = Ledger.correctionScope(engine, entry());
+        var target = Book.correctionScope(engine, entry());
         return target == null ? "" : target.id();
     }
 
@@ -3159,7 +3157,7 @@ class LedgerController implements LedgerPage.Actions {
     public Preview preview(String id, Correction decision) {
         var sessionId = correctionTarget();
         if (sessionId.isEmpty()) return null;
-        var preview = Ledger.preview(engine, sessionId, id, decision, now());
+        var preview = Book.preview(engine, sessionId, id, decision, now());
         if (preview == null) panel.shell.tell("Not applied", msg("blocked"), true); return preview;
     }
 
@@ -3171,7 +3169,7 @@ class LedgerController implements LedgerPage.Actions {
         if (live && entry() == null) return CorrectionOutcome.REFUSED; Object owner = panel.ownerToken;
         var sessionId = correctionTarget();
         if (sessionId.isEmpty()) return CorrectionOutcome.REFUSED;
-        mutate(() -> {
+        edit(() -> {
                     boolean stale = engine.revision() != previewRevision || !sessionId.equals(targetId());
                     // A toast, not a page note: the refresh after this edit rebuilds the page.
                     if (stale || !engine.correctEntries(sessionId, List.of(id), decision, "Ledger correction"))
@@ -3186,7 +3184,7 @@ class LedgerController implements LedgerPage.Actions {
         Runnable shown = () -> {
                     if (owner == panel.ownerToken) feedback.run();
                 };
-        Sidebar.onEdt(shown);
+        Sidebar.edt(shown);
     }
 
     public void editValue(String id, String partId) {
@@ -3195,18 +3193,18 @@ class LedgerController implements LedgerPage.Actions {
     }
 
     public void showMenu(String title, Map<String, Runnable> choices) {
-        var items = new ArrayList<Shell.Choice>();
-        choices.forEach((label, action) -> items.add(new Shell.Choice(label, false, action)));
-        panel.shell.sheet(title, null, null, false, items.toArray(new Shell.Choice[0]));
+        var items = new ArrayList<Shell.Option>();
+        choices.forEach((label, action) -> items.add(new Shell.Option(label, false, action)));
+        panel.shell.sheet(title, null, null, false, items.toArray(new Shell.Option[0]));
     }
 
     /** Remove these N entries: the existing audited bulk correction, with its one Undo. */
-    public void removeEntries(Meaning.Group group, Set<String> receipts) {
+    public void removeEntries(View.Group group, Set<String> receipts) {
         if (group != null && !receipts.isEmpty()) panel.exclude(group.name, receipts, entry()).run();
     }
 
     /** Ignore completely: the same bulk correction, then the key joins the Settings list. */
-    public void ignoreEntries(Meaning.Group group, Set<String> receipts) {
+    public void ignoreEntries(View.Group group, Set<String> receipts) {
         if (group != null) {
             String key = Live.ignoreTarget(group);
             panel.ignore(group.charge ? key : group.name, key, receipts, entry()).run();
@@ -3257,7 +3255,7 @@ class LedgerController implements LedgerPage.Actions {
                                 var now = engine.sessionFor(splitOwner);
                                 if (token == panel.ownerToken && splitOwner.equals(targetId()) && now != null
                                         && splittableSplit(now.lookup(identifier), splitItem, splitTotal))
-                                    preview = Ledger.splitPreview(engine, splitOwner, identifier, splitItem, keep, now());
+                                    preview = Book.splitPreview(engine, splitOwner, identifier, splitItem, keep, now());
                             }
                             if (preview == null) {
                                 panel.shell.tell("Not split", msg("entryChanged"), true); return;
@@ -3272,7 +3270,7 @@ class LedgerController implements LedgerPage.Actions {
         String owner = correctionTarget();
         if (owner.isEmpty()) return;
         Object token = panel.ownerToken;
-        mutate(() -> {
+        edit(() -> {
                     // The sheet may be stale: re-check the session and the exact receipt before
                     // mutating.
                     var now = engine.sessionFor(owner);
@@ -3318,30 +3316,30 @@ class LedgerController implements LedgerPage.Actions {
     /** Pin the dispatch too: a queued callback cannot follow a new session or menu. */
     void undo(Runnable action) {
         if (!undoAllowed()) return; String target = menuTarget;
-        mutate(() -> { if (target.equals(menuTarget) && undoAllowed()) action.run(); });
+        edit(() -> { if (target.equals(menuTarget) && undoAllowed()) action.run(); });
     }
 
     public void undoLast() {
-        if (entry() != null && entry().scope == Ledger.Scope.CURRENT_GRIND) undo(engine::undoTransaction);
+        if (entry() != null && entry().scope == Book.Scope.CURRENT_GRIND) undo(engine::undoTransaction);
     }
 
     public void restoreUndo() {
-        if (entry() != null && entry().scope == Ledger.Scope.CURRENT_GRIND) undo(engine::restoreUndo);
+        if (entry() != null && entry().scope == Book.Scope.CURRENT_GRIND) undo(engine::restoreUndo);
     }
 
     /** Previews one Review decision, confirms it with its Net change, then applies it undoably. */
     public void decide(String id, Decision decision) {
-        var target = Ledger.correctionScope(engine, entry()); if (target == null) return;
+        var target = Book.correctionScope(engine, entry()); if (target == null) return;
         String sessionId = target.id();
         var preview = engine.previewDecision(sessionId, decision, row -> row != null && id.equals(row.transaction),
             now());
         if (preview.rowCount() != 1) {
             panel.shell.tell("Not applied", msg("refused"), true); return;
         }
-        String message = LedgerPage.reviewLabel(decision) + msg("decisionNet")
+        String message = BookPage.reviewLabel(decision) + msg("decisionNet")
                         + signed(preview.netDelta) + " gp.";
         Object owner = panel.ownerToken;
-        panel.shell.confirm("Review decision", message, "Apply", () -> mutate(() -> {
+        panel.shell.confirm("Review decision", message, "Apply", () -> edit(() -> {
                                             if (!sessionId.equals(targetId())) return;
                                             int applied = engine.applyDecision(sessionId, preview);
                                             if (applied <= 0)
@@ -3356,7 +3354,7 @@ class LedgerController implements LedgerPage.Actions {
     public void ate(String id) {
         var sessionId = correctionTarget();
         if (sessionId.isEmpty()) return;
-        mutate(() -> {
+        edit(() -> {
             if (sessionId.equals(targetId()))
                 engine.correctEntries(sessionId, List.of(id), Correction.COST, "Review decision: ATE");
         });
@@ -3376,14 +3374,14 @@ class LivePage extends Page {
     interface Actions {
         void togglePause();
 
-        void openLedger(Entry entry);
+        void open(Entry entry);
 
         /** Opens a Recent row's detail in place, with a back link to the Recent list. */
         default void openRecent(Entry entry) {
-            openLedger(entry);
+            open(entry);
         }
 
-        default void openCategory(Meaning.Table table) {}
+        default void openCategory(View.Table table) {}
 
 
         /** Ignore completely: the Ledger row's confirmation and Settings-list write. */
@@ -3474,7 +3472,7 @@ class LivePage extends Page {
 
 
 
-    void category(LedgerPage page) {
+    void category(BookPage page) {
         recent.setVisible(page == null); breakdown.setVisible(page != null);
         if (page != null && breakdown.getComponentCount() == 0) {
             page.body.setBorder(null); breakdown.add(page.body);
@@ -3532,7 +3530,7 @@ class LivePage extends Page {
                                     : " · costs " + exact(snapshot.cost) + msg("splitUnavailable"))
                             + (snapshot.goal == null ? msg("clickSet") : snapshot.goal.time ? "" : " · aim "
                                                     + exactSigned(snapshot.goal.current) + " of "
-                                                    + exactGp(snapshot.goal.target)),
+                                                    + gpExact(snapshot.goal.target)),
                     rateText(snapshot.ready, snapshot.rate), snapshot.ready,
                     clock(snapshot.elapsed) + " ACTIVE");
         } else
@@ -3545,7 +3543,7 @@ class LivePage extends Page {
         // GE offers still on the exchange show only as the GE count icon (owner 2026-11-03), then
         // move to Recent once they settle.
         for (var row : snapshot.recent) if (!row.open) ordered.add(row);
-        var rows = new ArrayList<Row>();
+        var rows = new ArrayList<Line>();
         var recentTotal = new Total();
         for (var row : ordered) {
             rows.add(rowOf(row)); if (row.positive == 0 && row.negative == 0) recentTotal.add(row.net());
@@ -3594,10 +3592,10 @@ class LivePage extends Page {
         heading.setText(fitted); heading.setToolTipText(title);
     }
 
-    Row rowOf(Recent row) {
+    Line rowOf(Recent row) {
         var icon = icon(row.item); Entry entry = entryFor(row);
         String key = row.id + "|" + row.receiptId;
-        var menu = new ArrayList<Menu>(); menu.add(new Menu(msg("open"), () -> actions.openLedger(entry)));
+        var menu = new ArrayList<Menu>(); menu.add(new Menu(msg("open"), () -> actions.open(entry)));
         if (!row.open) {
             if (!row.receipts.isEmpty()) {
                 // A grouped row removes every entry behind it (owner 2026-11-02); Review rows use the
@@ -3607,9 +3605,9 @@ class LivePage extends Page {
                                 ? format(msg("removeAllMenu"), row.receipts.size()) : "Remove entry…", exclude));
                 menu.add(new Menu("Correct…", () -> actions.correct(entry)));
             }
-            boolean charge = row.cost == Ledger.Cost.CHARGES;
+            boolean charge = row.cost == Book.Cost.CHARGES;
             // One label answers both Hide and Ignore for this row kind.
-            String ignoreLabel = Kit.ignoreLabel(charge, row.cost == Ledger.Cost.SUPPLIES,
+            String ignoreLabel = Kit.ignoreLabel(charge, row.cost == Book.Cost.SUPPLIES,
                     row.item, row.composite, row.market);
             if (!row.receipts.isEmpty()) {
                 if (charge && !empty(row.target))
@@ -3629,9 +3627,9 @@ class LivePage extends Page {
         String name = msg("failed").equals(row.label) ? row.name + " (failed)" : row.name, tip = tipOf(row);
         if (shown != null && shown.ready && numeric(row))
             tip += DOT + rate(hourly(row.net(), shown.elapsed)) + "/h";
-        var drawn = new Row(key, icon, name, row.qty, valueText(row), toneOf(row),
+        var drawn = new Line(key, icon, name, row.qty, valueText(row), toneOf(row),
                 tip, numeric(row) ? gp(row.net()) : "", false, () -> {
-                    if (row.neutral) actions.openLedger(entry); else actions.openRecent(entry);
+                    if (row.neutral) actions.open(entry); else actions.openRecent(entry);
                 },
                 menu); return drawn;
     }
@@ -3640,13 +3638,13 @@ class LivePage extends Page {
         if (!snapshot.present)
             return singletonList(asList(new Cell("GAINS", "—", DIM, "", null),
                             new Cell("SUPPLY", "—", DIM, "", null), new Cell("LOSS", "—", DIM, "", null)));
-        Runnable ledger = () -> actions.openLedger(Entry.current());
+        Runnable ledger = () -> actions.open(Entry.current());
         var money = money(snapshot.income, snapshot.supplies, snapshot.loss, snapshot.cost, snapshot.split, ledger);
         if (snapshot.market != 0 || snapshot.pendingMarket > 0)
             money.add(new Cell("TRADE", snapshot.market == 0 ? "open" : signed(snapshot.market), MARKET,
                             msg("realizedMarket"), ledger));
         for (Cell cell : money)
-            for (var table : Meaning.Table.values())
+            for (var table : View.Table.values())
                 if (table.label.equals(cell.label)) cell.open = () -> actions.openCategory(table);
         var rows = new ArrayList<List<Cell>>(singletonList(money));
         // Auto follows the dangerous zone; Always exposes recorded stats anywhere. Risk keeps
@@ -3669,7 +3667,7 @@ class LivePage extends Page {
         if (snapshot.reviews > 0)
             list.add(new Cell("Review", "(!)" + snapshot.reviews, REVIEW, snapshot.reviews == 1 ? msg("itemNeeds")
                                     : snapshot.reviews + msg("itemsNeed"),
-                            () -> actions.openLedger(Entry.current(Audit.REVIEW, null))));
+                            () -> actions.open(Entry.current(Audit.REVIEW, null))));
         return list;
     }
 
@@ -3682,9 +3680,9 @@ class LivePage extends Page {
                             .append(blank(row.marketSide) ? "" : " · " + row.marketSide);
         String key = snapshot.keys + "|" + snapshot.keyValue + "|" + offers; if (key.equals(drawnCounts)) return;
         drawnCounts = key; counts.removeAll();
-        Runnable pending = () -> actions.openLedger(Entry.current());
+        Runnable pending = () -> actions.open(Entry.current());
         // Owner 1.8.0: the key icon deep-links to the KILL-focused Ledger.
-        Runnable keys = () -> actions.openLedger(Entry.current().live(KILL));
+        Runnable keys = () -> actions.open(Entry.current().live(KILL));
         var keyImage = sprites.apply(ItemID.WILDY_LOOT_KEY0);
         String keyTip = msg("lootKeys") + snapshot.keys + (snapshot.keyValue > 0
                                 ? msg("lootKeysWorth") + compact(snapshot.keyValue) : "");
@@ -3799,7 +3797,7 @@ class LivePage extends Page {
  * mutation through its client-thread owner.
  */
 class Sidebar extends PluginPanel {
-    Engine engine; Settings config;
+    Model engine; Settings config;
     ItemManager itemManager; volatile SpriteManager spriteManager;
 
     /** Domain-mutation owner (charter V); the plugin binds the client thread, tests run direct. */
@@ -3809,9 +3807,9 @@ class Sidebar extends PluginPanel {
     Runnable markInviteSeen = () -> {};
 
     Shell shell = new Shell(); LivePage live;
-    LedgerPage ledger, cat; Entry category;
+    BookPage ledger, cat; Entry category;
     GrindsPage plans; RaidsPage raids;
-    GrindsController actions; Repository repository;
+    Plans actions; Repository repository;
     Persistence storage;
 
     /**
@@ -3838,7 +3836,7 @@ class Sidebar extends PluginPanel {
     volatile Function<Integer, BufferedImage> spriteOverride;
 
     /** Presentation-only loot visibility; null keeps every booked row visible. */
-    volatile RecentFilter filter;
+    volatile Filter filter;
 
     volatile boolean active; boolean scheduled;
 
@@ -3849,7 +3847,7 @@ class Sidebar extends PluginPanel {
      * The revision and minute each page was last filled at. Switching back to a page whose data has
      * not changed shows its existing rows instead of re-reading and rebuilding them.
      */
-    Map<String, String> pageKeys = new HashMap<>();
+    Map<String, String> pageKeys = map();
 
     volatile boolean suspended; volatile Object ownerToken = new Object();
     final Object ownerLock = new Object(); Object clearedOwner;
@@ -3858,14 +3856,14 @@ class Sidebar extends PluginPanel {
     /**
      * The plugin supplies the current export/backup/recovery services; tests and previews may not.
      */
-    Sidebar(Engine engine, Settings config, ItemManager items, Repository repository,
+    Sidebar(Model engine, Settings config, ItemManager items, Repository repository,
             Persistence persistence) {
         super(false); this.engine = engine; this.config = config; itemManager = items;
         this.repository = repository; storage = persistence;
-        actions = new GrindsController(this); setLayout(new BorderLayout());
+        actions = new Plans(this); setLayout(new BorderLayout());
         setBackground(PANEL); live = new LivePage(new LiveActions(), this::sprite);
-        ledger = new LedgerPage(new LedgerController(this), this::sprite);
-        ledger.eatsItem = items == null ? null : id -> LedgerPage.eats(items, id);
+        ledger = new BookPage(new Control(this), this::sprite);
+        ledger.eatsItem = items == null ? null : id -> BookPage.eats(items, id);
         plans = new GrindsPage(actions); shell.addPage(live);
         shell.addPage(ledger); shell.addPage(plans); raids = new RaidsPage(this); shell.addPage(raids);
         add(shell, CENTER); shell.show(LIVE); shell.onShow = this::schedule;
@@ -3913,7 +3911,7 @@ class Sidebar extends PluginPanel {
      * The current loot visibility decision (the existing filter authority, bound by the plugin).
      * Presentation only: hidden rows stay booked, accounted and queryable; nothing here values.
      */
-    void bindFilter(RecentFilter source) {
+    void bindFilter(Filter source) {
         filter = source; refresh();
     }
 
@@ -3955,8 +3953,8 @@ class Sidebar extends PluginPanel {
         active = true; super.addNotify(); clockPulse.start();
         if (!shell.pinned && !config.discordInviteSeen()) {
             shell.sheet(msg("inviteTitle"), msg("discordInviteBody"), null, true,
-                new Shell.Choice("Join", true, () -> LinkBrowser.browse(msg("discord"))),
-                new Shell.Choice("Dismiss", false, () -> {}));
+                new Shell.Option("Join", true, () -> LinkBrowser.browse(msg("discord"))),
+                new Shell.Option("Dismiss", false, () -> {}));
         }
     }
 
@@ -3980,10 +3978,10 @@ class Sidebar extends PluginPanel {
         if (suspended) return; long now = now();
         var pvp = pvpSource.get(); if (pvp == null) pvp = Risk.NONE; String page = shell.current;
         long minute = now / 60000; String key;
-        Live snapshot; Ledger book = null;
+        Live snapshot; Book book = null;
         Runs data = null; Raid.State raid = null;
         Map<String,long[]> raidMoney = null; boolean raidProgress;
-        Map<Integer, Flow> bestFlows = null; Map<Integer, String> bestRunIds = null;
+        Map<Integer, Flow> bestMap = null; Map<Integer, String> topIds = null;
         // Capture the small engine inputs under one short hold; the heavy projections below use
         // their detached snapshots and never block the client thread's engine mutations.
         LiveContext context;
@@ -4002,14 +4000,14 @@ class Sidebar extends PluginPanel {
         if (category != null && this.snapshot != null
                 && !this.snapshot.session.equals(snapshot.session)) category = null;
         if (pageDue && LIVE.equals(page) && category != null) {
-            book = Ledger.capture(engine, now, category);
+            book = Book.capture(engine, now, category);
             if (category.search.isEmpty()) {
                 if (category.table != KILL) book.income.total = snapshot.income;
                 if (category.table != DEATH) book.cost.total = category.table == COSTS_LOSS
                             ? -snapshot.loss : -snapshot.supplies;
                 book.market.total = snapshot.market;
             }
-        } else if (pageDue && LEDGER.equals(page)) book = Ledger.capture(engine, now, scope);
+        } else if (pageDue && LEDGER.equals(page)) book = Book.capture(engine, now, scope);
         else if (pageDue && RAIDS.equals(page)) {
             String chosen;
             synchronized (engine) {
@@ -4022,18 +4020,16 @@ class Sidebar extends PluginPanel {
             synchronized (engine) {
                 raid = engine.raids.snapshot();
                 for (var run : raid.runs) run.partial |= engine.raids.missing.contains(run.id); raidMoney = engine.raids.totals;
-                bestFlows = engine.raids.bestFlows; bestRunIds = engine.raids.bestRunIds;
+                bestMap = engine.raids.bestMap; topIds = engine.raids.topIds;
             }
-            if (raids.kind == null || raids.selected != null) book = Ledger.capture(engine, now, raids.entry);
+            if (raids.kind == null || raids.selected != null) book = Book.capture(engine, now, raids.entry);
         } else if (pageDue && GRINDS.equals(page)) data = Runs.capture(engine, now);
-        if (hud != null) {
-            hud.update(snapshot, context::flowVisible, now);
-        }
+        if (hud != null) hud.update(snapshot, context::flowVisible, now);
         if (!showing) return; shell.raidsAvailable(raidProgress); pageForced = false;
         this.snapshot = snapshot; live.alwaysPvp = config.pvpView() == PvpView.Always;
         live.apply(snapshot); live.category(category == null ? null : cat);
         if (raid != null)
-            raids.apply(raid,raidMoney,book,now,bestFlows,bestRunIds);
+            raids.apply(raid,raidMoney,book,now,bestMap,topIds);
         else if (book != null) (LIVE.equals(page) ? cat : ledger).apply(book);
         else if (data != null) plans.apply(data);
         shell.pages.get(page).visible(true);
@@ -4105,7 +4101,7 @@ class Sidebar extends PluginPanel {
         synchronized (ownerLock) {
             suspended = true; owner = ownerToken = new Object();
         }
-        sprites.clear(); engine.clearActionEvidence(); onEdt(() -> clearOwner(owner));
+        sprites.clear(); engine.clearActionEvidence(); edt(() -> clearOwner(owner));
     }
 
     /** EDT-only; a direct resume must finish its pending clear before showing this owner. */
@@ -4120,7 +4116,7 @@ class Sidebar extends PluginPanel {
 
     void resume() {
         Object owner = ownerToken;
-        onEdt(() -> {
+        edt(() -> {
                     if (owner != ownerToken) return; clearOwner(owner);
                     synchronized (ownerLock) {
                         if (owner != ownerToken) return; suspended = false;
@@ -4129,7 +4125,7 @@ class Sidebar extends PluginPanel {
                 });
     }
 
-    static void onEdt(Runnable task) {
+    static void edt(Runnable task) {
         if (isEventDispatchThread()) {
             task.run(); return;
         }
@@ -4156,13 +4152,13 @@ class Sidebar extends PluginPanel {
 
     private Runnable correctRows(String name, String key, Set<String> receipts, boolean keep, Entry scope) {
         Object owner = ownerToken; Session target;
-        synchronized (engine) { target = scope == null ? engine.session() : Ledger.correctionScope(engine, scope); }
+        synchronized (engine) { target = scope == null ? engine.session() : Book.correctionScope(engine, scope); }
         return () -> {
             if (receipts.isEmpty() ? !keep : target == null) return;
             long seen = 0, net = 0;
             if (!receipts.isEmpty()) {
                 synchronized (engine) {
-                    var current = scope == null ? engine.session() : Ledger.correctionScope(engine, scope);
+                    var current = scope == null ? engine.session() : Book.correctionScope(engine, scope);
                     if (suspended || owner != ownerToken || target != current) return; seen = engine.revision();
                     // The same saturating totals Net shows, before and after: no wrap at the extremes.
                     net = subtract(target.netAfter(receipts, null), target.metrics(0).net);
@@ -4174,13 +4170,13 @@ class Sidebar extends PluginPanel {
                             : format(keep ? msg("ignoreOne") : msg("removeOne"), name, signed(net));
             long revision = seen;
             shell.confirm(keep ? "Ignore item" : many ? "Remove entries" : "Remove entry", message,
-                            keep ? "Ignore" : "Remove", () -> mutate(() -> {
+                            keep ? "Ignore" : "Remove", () -> edit(() -> {
                                 if (!receipts.isEmpty()) {
                                     if (engine.revision() != revision) {
-                                        onEdt(() -> shell.tell("Not applied", msg("changed"), true)); return;
+                                        edt(() -> shell.tell("Not applied", msg("changed"), true)); return;
                                     }
                                     if (!engine.correctEntries(target.id(), receipts, Correction.IGNORE, "Ledger correction")) {
-                                        onEdt(() -> shell.tell("Not applied", msg("refused"), true)); return;
+                                        edt(() -> shell.tell("Not applied", msg("refused"), true)); return;
                                     }
                                 }
                                 var source = keep ? filter : null;
@@ -4204,24 +4200,24 @@ class Sidebar extends PluginPanel {
             Preview preview;
             synchronized (engine) {
                 if (token != ownerToken || !valid.getAsBoolean() || engine.sessionFor(sessionId) != session) return;
-                preview = Ledger.valuePreview(engine, sessionId, id, partId, next, now());
+                preview = Book.valuePreview(engine, sessionId, id, partId, next, now());
             }
             if (preview == null) { shell.tell("Not applied", msg("blocked"), true); return; }
             shell.confirm("Edit value", format(msg("valueConfirm"), name, exact(next), signed(preview.change)),
-                            "Apply", () -> mutate(() -> {
+                            "Apply", () -> edit(() -> {
                                 String why = engine.sessionFor(sessionId) != session || engine.revision() != preview.revision
                                         ? "changed" : engine.editValue(sessionId, id, partId, next) ? "" : "refused";
-                                if (!why.isEmpty()) onEdt(() -> { if (token == ownerToken) shell.tell("Not applied", msg(why), true); });
+                                if (!why.isEmpty()) edt(() -> { if (token == ownerToken) shell.tell("Not applied", msg(why), true); });
                             }));
         });
     }
 
     class LiveActions implements LivePage.Actions {
         public void togglePause() {
-            mutate(() -> engine.togglePause(now()));
+            edit(() -> engine.togglePause(now()));
         }
 
-        public void openLedger(Entry entry) {
+        public void open(Entry entry) {
             openEntry(entry);
         }
 
@@ -4254,7 +4250,7 @@ class Sidebar extends PluginPanel {
                 cat.actions.showMenu("Correct entry", cat.correctActions(cat.data.detail.exact));
         }
 
-        public void openCategory(Meaning.Table table) {
+        public void openCategory(View.Table table) {
             if (category != null && category.table == table) {
                 cat.actions.recent(); return;
             }
@@ -4264,8 +4260,8 @@ class Sidebar extends PluginPanel {
         void showPage(Entry entry, boolean recent) {
             category = entry;
             if (cat == null) {
-                cat = new LedgerPage(new LedgerController(Sidebar.this, true), Sidebar.this::sprite);
-                cat.eatsItem = itemManager == null ? null : id -> LedgerPage.eats(itemManager, id);
+                cat = new BookPage(new Control(Sidebar.this, true), Sidebar.this::sprite);
+                cat.eatsItem = itemManager == null ? null : id -> BookPage.eats(itemManager, id);
             }
             cat.recent = recent; cat.resetOwner(); live.category(cat); refresh();
         }
@@ -4279,7 +4275,7 @@ class Sidebar extends PluginPanel {
             synchronized (engine) { if (!engine.customActive()) return; active = engine.session(); }
             if (active == null) return;
             shell.prompt("Rename Grind", "Grind name", active.name(),
-                    name -> mutate(() -> engine.renameActive(name)));
+                    name -> edit(() -> engine.renameActive(name)));
         }
 
         public void openTargets() {
@@ -4297,7 +4293,7 @@ class Sidebar extends PluginPanel {
         ledger.prepareEntry(); scope = entry; shell.show(LEDGER); refresh();
     }
 
-    void mutate(Runnable domain) {
+    void edit(Runnable domain) {
         // A newer-format profile is display-only: no sidebar action may pretend to change it.
         if (engine.readOnly()) return;
         // The change runs on the mutation owner (the client thread in the plugin); the redraw is
@@ -4324,7 +4320,7 @@ class Sidebar extends PluginPanel {
 class Nav {
     static final Logger log = LoggerFactory.getLogger(Nav.class);
 
-    interface NavigationHost {
+    interface Host {
         void add(NavigationButton button);
 
         void remove(NavigationButton button);
@@ -4343,8 +4339,8 @@ class Nav {
         return new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
     }
 
-    static NavigationHost toolbarHost(ClientToolbar toolbar) {
-        return toolbar == null ? null : new NavigationHost() {
+    static Host toolbarHost(ClientToolbar toolbar) {
+        return toolbar == null ? null : new Host() {
             public void add(NavigationButton navigationButton) {
                 toolbar.addNavigation(navigationButton);
             }
@@ -4358,14 +4354,14 @@ class Nav {
     /**
      * @return true when this call installed the button (host, panel and icon present).
      */
-    synchronized boolean install(NavigationHost navigation, PluginPanel panel, BufferedImage icon) {
+    synchronized boolean install(Host navigation, PluginPanel panel, BufferedImage icon) {
         if (button != null || navigation == null || panel == null || icon == null) return false;
         var next = NavigationButton.builder().tooltip("GP Manager").icon(icon).priority(5).panel(panel)
                         .build();
         navigation.add(next); button = next; return true;
     }
 
-    synchronized void uninstall(NavigationHost navigation) {
+    synchronized void uninstall(Host navigation) {
         if (button != null && navigation != null) navigation.remove(button); button = null;
     }
 
@@ -4381,11 +4377,11 @@ class GrindsPage extends Page {
         /** Shows Live. */
         void back();
 
-        void openLedger(String id);
+        void open(String id);
 
         void endGrind();
 
-        void startGrind(String id, String nameOverride);
+        void launch(String id, String nameOverride);
 
         void openTargets();
 
@@ -4402,7 +4398,7 @@ class GrindsPage extends Page {
 
         void favoriteSavedGrind(String id, boolean favorite);
 
-        void deleteSavedGrind(String id);
+        void deleteGrind(String id);
 
         void startAgain(String id);
 
@@ -4422,7 +4418,7 @@ class GrindsPage extends Page {
 
     /** Every finished/saved run across Activities, newest first. */
     Table previous = new Table(msg("previous"));
-    final Set<String> expandedPrevious = new HashSet<>();
+    final Set<String> expandedPrevious = unique();
 
     /** All time as one compact strip; hovering it gives the full breakdown. */
     JPanel overall = stack(CARD, 0);
@@ -4503,12 +4499,12 @@ class GrindsPage extends Page {
         return asList(new Menu("Edit…", () -> actions.editSavedGrind(id)), new Menu(
                         def.favorite ? "Unfavourite" : "★ Favourite",
                         () -> actions.favoriteSavedGrind(id, !def.favorite)),
-                new Menu("Delete…", () -> actions.deleteSavedGrind(id)));
+                new Menu("Delete…", () -> actions.deleteGrind(id)));
     }
 
     List<Menu> activityMenu(Runs.Activity activity) {
         var def = activity.definition; if (def == null) return emptyList(); var menu = new ArrayList<Menu>();
-        menu.add(new Menu("Start", () -> actions.startGrind(def.id(), null))); menu.addAll(manageMenu(def));
+        menu.add(new Menu("Start", () -> actions.launch(def.id(), null))); menu.addAll(manageMenu(def));
         return menu;
     }
 
@@ -4533,14 +4529,14 @@ class GrindsPage extends Page {
         var span = custom ? label(clock(phase ? currentRun.windowMillis : currentRun.activeMillis), smallFont, LABEL) : null;
         var controls = row();
         if (custom) {
-            JButton grind = button("Grind", actions::newSession);
+            var grind = button("Grind", actions::newSession);
             grind.setToolTipText("Grind controls"); controls.add(grind);
         } else if (currentRun.live) {
-            JButton session = button("Session", actions::newSession);
+            var session = button("Session", actions::newSession);
             session.setToolTipText("Session controls"); controls.add(session);
         }
         if (activity.definition != null) {
-            JButton menu = menuButton("···", () -> menuOf(activityMenu(activity)));
+            var menu = menuButton("···", () -> menuOf(activityMenu(activity)));
             named(menu, "Activity actions"); menu.setToolTipText("Activity actions"); controls.add(menu);
         }
         var compact = createCompoundBorder(createLineBorder(LINE), createEmptyBorder(2, 1, 2, 1));
@@ -4571,7 +4567,7 @@ class GrindsPage extends Page {
         section.setBorder(createMatteBorder(0, 2, 0, 0, ACCENT));
         if (custom) {
             // The current Grind's own hero row - state, clock and rate, with End.
-            JButton end = button("End", actions::endGrind); end.setForeground(LOSS.color);
+            var end = button("End", actions::endGrind); end.setForeground(LOSS.color);
             end.setToolTipText("End this Grind");
             section.add(statusRow("●", currentRun.paused ? REVIEW.color : GAIN.color,
                             currentRun.paused ? "Paused" : "Running",
@@ -4579,7 +4575,7 @@ class GrindsPage extends Page {
                                             + rateLine(data.ready, data.rate), end));
         }
         if ("free".equals(activity.id) && currentRun.window) {
-            JButton end = button("End", actions::endFreePlay); end.setForeground(LOSS.color);
+            var end = button("End", actions::endFreePlay); end.setForeground(LOSS.color);
             end.setToolTipText(msg("sessionEndTip"));
             section.add(statusRow("●", GAIN.color, "Session",
                     " " + clock(currentRun.windowMillis) + " · " + valueText(currentRun.windowNet), end));
@@ -4594,7 +4590,7 @@ class GrindsPage extends Page {
         line.add(action, EAST); fit(line, 22); return line;
     }
 
-    List<Row> previousRows(long now, ZoneId zone) {
+    List<Line> previousRows(long now, ZoneId zone) {
         var runs = new ArrayList<Runs.Recent>();
         for (var activity : data.activities) {
             if (activity.archived) continue;
@@ -4602,14 +4598,14 @@ class GrindsPage extends Page {
         }
         runs.sort(comparingLong((Runs.Recent run) -> run.startedAt).reversed());
         var groups = new LinkedHashMap<String, List<Runs.Recent>>();
-        for (var run : runs) groups.computeIfAbsent(run.name, key -> new ArrayList<>()).add(run);
-        var rows = new ArrayList<Row>();
+        for (var run : runs) groups.computeIfAbsent(run.name, key -> array()).add(run);
+        var rows = new ArrayList<Line>();
         for (var group : groups.entrySet()) {
             var list = group.getValue();
             if (list.size() == 1) { rows.add(previousRow(list.get(0), now, zone)); continue; }
             var latest = list.get(0); String state = latest.saved ? msg("runState.saved") : msg("runState.finished");
             String name = group.getKey(), key = "group:" + name;
-            var row = new Row(key, null, name + DOT + list.size(), state, valueText(latest.net),
+            var row = new Line(key, null, name + DOT + list.size(), state, valueText(latest.net),
                             sign(latest.net), name + DOT + list.size() + " runs" + DOT
                                             + contextLine(latest, now, zone) + DOT + state,
                             gp(latest.net), false, () -> {
@@ -4621,20 +4617,20 @@ class GrindsPage extends Page {
         return rows;
     }
 
-    Row previousRow(Runs.Recent run, long now, ZoneId zone) {
+    Line previousRow(Runs.Recent run, long now, ZoneId zone) {
         var day = Instant.ofEpochMilli(run.startedAt).atZone(zone).toLocalDate();
         String when = run.name + DOT + dayLabel(day, now, zone);
         String state = run.saved ? msg("runState.saved") : msg("runState.finished");
         String tip = run.name + DOT + day + DOT + contextLine(run, now, data.zone) + DOT
                         + state;
-        var row = new Row(run.session, null, when, state, valueText(run.net), sign(run.net), tip,
-                        gp(run.net), false, () -> actions.openLedger(run.session), runMenu(run));
+        var row = new Line(run.session, null, when, state, valueText(run.net), sign(run.net), tip,
+                        gp(run.net), false, () -> actions.open(run.session), runMenu(run));
         row.fitName = true; return row;
     }
 
     List<Menu> runMenu(Runs.Recent run) {
         var menus = new ArrayList<Menu>();
-        menus.add(new Menu(msg("open"), () -> actions.openLedger(run.session)));
+        menus.add(new Menu(msg("open"), () -> actions.open(run.session)));
         menus.add(new Menu("Rename…", () -> actions.renameSession(run.session)));
         if (!run.general) menus.add(new Menu("Start again", () -> actions.startAgain(run.session)));
         else if (!run.saved) menus.add(new Menu("Restore…", () -> actions.restoreFreePlay(run.session)));
@@ -4662,8 +4658,8 @@ class GrindsPage extends Page {
 }
 
 /** Grinds actions: start, save, edit, targets, history, export, backups and recovery. */
-class GrindsController implements GrindsPage.Actions {
-    Sidebar panel; Engine engine;
+class Plans implements GrindsPage.Actions {
+    Sidebar panel; Model engine;
     Shell shell; Repository repository;
     Persistence storage;
 
@@ -4674,13 +4670,13 @@ class GrindsController implements GrindsPage.Actions {
         return engine.session();
     }
 
-    GrindsController(Sidebar panel) {
+    Plans(Sidebar panel) {
         this.panel = panel; engine = panel.engine; shell = panel.shell; repository = panel.repository;
         storage = panel.storage;
     }
 
-    void mutate(Runnable domain) {
-        panel.mutate(domain);
+    void edit(Runnable domain) {
+        panel.edit(domain);
     }
 
     void openEntry(Entry entry) {
@@ -4691,7 +4687,7 @@ class GrindsController implements GrindsPage.Actions {
         shell.show(LIVE); panel.refresh();
     }
 
-    public void openLedger(String id) {
+    public void open(String id) {
         var active = session();
         if (active != null && active.id().equals(id)) openEntry(Entry.current());
         else {
@@ -4706,13 +4702,13 @@ class GrindsController implements GrindsPage.Actions {
     public void endGrind() {
         var ending = session(); if (ending == null || !engine.customActive()) return;
         String endedId = ending.id(), endedName = ending.name(); Object owner = panel.ownerToken;
-        mutate(() -> {
+        edit(() -> {
                     if (session() != ending || !engine.finishCustom(now())) return;
                     var ended = engine.historyMetrics(endedId, now());
                     Runnable done = () -> {
                         if (panel.suspended || panel.ownerToken != owner) return;
                         shell.notify(endedName + " ended", ended == null ? "" : signed(ended.net), false, null, null);
-                    }; Sidebar.onEdt(done);
+                    }; Sidebar.edt(done);
                 });
     }
 
@@ -4722,39 +4718,39 @@ class GrindsController implements GrindsPage.Actions {
         var target = engine.session(); boolean custom = engine.customActive();
         var content = stack(CARD, 4);
         content.add(note(custom ? msg("grindHelp") : msg("sessionHelp"), LABEL, 110));
-        var choices = new ArrayList<Shell.Choice>();
-        choices.add(new Shell.Choice("Reset", true, () -> mutate(() -> {
+        var choices = new ArrayList<Shell.Option>();
+        choices.add(new Shell.Option("Reset", true, () -> edit(() -> {
                     if (custom) engine.resetGrind(now()); else engine.newLive(now());
                 })));
-        if (!custom) choices.add(new Shell.Choice("Target\u2026", false, () -> {
+        if (!custom) choices.add(new Shell.Option("Target\u2026", false, () -> {
                     shell.close(); openTargets();
                 }));
-        if (engine.raids.active == null && target != null && !target.isClosed())
-            choices.add(new Shell.Choice(msg("discard"), false, () -> {
+        if (engine.raids.active == null && target != null && !target.finish())
+            choices.add(new Shell.Option(msg("discard"), false, () -> {
             if (engine.session() != target || engine.customActive() != custom) return;
             shell.confirm(custom ? "Discard Grind?" : "Discard session?",
                     custom ? msg("discardGrind") : msg("discardSession"), msg("discard"),
-                    () -> mutate(() -> {
+                    () -> edit(() -> {
                         if (engine.session() == target && engine.customActive() == custom)
                             engine.discardLive(now(), target);
                     }));
         }));
-        shell.sheet(custom ? "Grind" : "Session", null, content, false, choices.toArray(new Shell.Choice[0]));
+        shell.sheet(custom ? "Grind" : "Session", null, content, false, choices.toArray(new Shell.Option[0]));
     }
 
     /** Fresh start from the gear menu: the run so far moves to Grinds history (owner 1.5.2). */
-    void startFreePlayOver() {
+    void freshStart() {
         shell.confirm("Fresh start?", msg("freePlayOver"), "Fresh start", () -> {
-                    mutate(() -> {
-                        if (engine.startFreePlayOver(now()))
-                            Sidebar.onEdt(() -> shell.tell("Free play kept", msg("oldRunSaved"), false));
+                    edit(() -> {
+                        if (engine.freshStart(now()))
+                            Sidebar.edt(() -> shell.tell("Free play kept", msg("oldRunSaved"), false));
                     }); shell.show(LIVE);
                 });
     }
 
     public void endFreePlay() {
-        mutate(() -> {
-            var source = session(); Long start = source == null ? null : source.sessionStartAt;
+        edit(() -> {
+            var source = session(); Long start = source == null ? null : source.startAt;
             if (start != null) {
                 var copy = engine.captureLiveSession(source, start, now());
                 if (copy != null && !copy.session.transactions().isEmpty()) engine.saveLiveSession(start, copy);
@@ -4771,36 +4767,36 @@ class GrindsController implements GrindsPage.Actions {
      * keep their targets, and no session copy is saved.
      */
     public void endGoal() {
-        mutate(() -> {
+        edit(() -> {
             if (engine.customActive()) engine.finishCustom(now());
             else {
-                if (engine.session().targetGp() == null) engine.setMilestone(null);
+                if (engine.session().goal() == null) engine.setMilestone(null);
                 engine.setTargets(null, null, now()); engine.showWholeRun();
             }
         });
     }
 
-    public void startGrind(String id, String nameOverride) {
+    public void launch(String id, String nameOverride) {
         var definition = id == null ? null : engine.plan(id);
         String name = !blank(nameOverride) ? nameOverride.trim()
                         : definition == null ? "" : definition.name();
-        Long net = definition == null ? null : definition.targetGp(),
-            time = definition == null ? null : definition.timeTargetMillis();
+        Long net = definition == null ? null : definition.goal(),
+            time = definition == null ? null : definition.timeGoal();
         if (definition != null) id = definition.id();
-        if (id != null && engine.customActive() && session() != null && id.equals(session().grindId())) {
+        if (id != null && engine.customActive() && session() != null && id.equals(session().grind())) {
             shell.show(LIVE); panel.refresh(); return;
         }
-        startGrind(name, id, net, time);
+        launch(name, id, net, time);
     }
 
     /**
      * Start a Grind through the switch guard and show it on Live, saying Free play is kept (owner
      * 1.5.0: a fresh Grind's empty Live read as lost data).
      */
-    void startGrind(String name, String id, Long net, Long time) {
-        whenSwitchAllowed(name, () -> mutate(() -> {
-                    if (engine.startGrind(name, id, net, time, now()))
-                        Sidebar.onEdt(() -> {
+    void launch(String name, String id, Long net, Long time) {
+        whenSwitchAllowed(name, () -> edit(() -> {
+                    if (engine.launch(name, id, net, time, now()))
+                        Sidebar.edt(() -> {
                                     shell.show(LIVE); shell.tell(name + " started", msg("freePlayKept"), false);
                                 });
                 }));
@@ -4808,20 +4804,20 @@ class GrindsController implements GrindsPage.Actions {
 
     public void openTargets() {
         var active = session(); if (active == null) return;
-        var form = grindForm(null, active.targetGp(), active.timeTargetMillis());
+        var form = grindForm(null, active.goal(), active.timeGoal());
         // Free play's milestone counts all of Free play; a target counts fresh (owner 1.5.2).
         boolean general = !engine.customActive();
         if (general) {
             form.add(dim(msg("milestoneFree")));
             picks(form, inline(form, "milestoneField", "Milestone",
-                            active.milestoneGp == null ? "" : targetNet(active.milestoneGp)), "100m", "500m", "1b",
+                            active.milestone == null ? "" : targetNet(active.milestone)), "100m", "500m", "1b",
                     "2b", "5b", "Clear=");
         }
         targetSheet(msg("target"), form, "Save", (name, net, time) -> {
-                    Long target = applyNet(net, active.targetGp()),
-                        duration = applyTime(time, active.timeTargetMillis()),
-                        milestone = applyNet(field(form, "milestoneField"), active.milestoneGp);
-                    mutate(() -> {
+                    Long target = applyNet(net, active.goal()),
+                        duration = applyTime(time, active.timeGoal()),
+                        milestone = applyNet(field(form, "milestoneField"), active.milestone);
+                    edit(() -> {
                                 engine.saveTargets(target, duration, now()); if (general) engine.setMilestone(milestone);
                             });
                 });
@@ -4840,9 +4836,9 @@ class GrindsController implements GrindsPage.Actions {
         var content = stack(CARD, 2);
         new Paged(saved.size(), (box, from, to) -> {
                             for (var plan : saved.subList(from, to)) {
-                                JButton start = button((plan.favorite ? "★ " : "") + plan.name()
+                                var start = button((plan.favorite ? "★ " : "") + plan.name()
                                                         + (plan == playing ? " · now" : ""), () -> {
-                                                    shell.close(); startGrind(plan.id(), null);
+                                                    shell.close(); launch(plan.id(), null);
                                                 });
                                 start.setHorizontalAlignment(SwingConstants.LEFT);
                                 start.setToolTipText(plan.name() + " · right-click to manage");
@@ -4855,7 +4851,7 @@ class GrindsController implements GrindsPage.Actions {
         var form = grindForm(playing == null ? doing : "", null, null); form.add(content, 0);
         targetSheet(msg("start"), form, "Start", (name, net, time) -> {
                             if (name.isEmpty()) return; var known = engine.grindNamed(name);
-                            startGrind(known == null ? name : known.name(),
+                            launch(known == null ? name : known.name(),
                                     known == null ? null : known.id(), applyNet(net, null),
                                     applyTime(time, null));
                         });
@@ -4900,49 +4896,49 @@ class GrindsController implements GrindsPage.Actions {
     /** Name and targets; a running run of this Grind follows the change (owner 1.5.0). */
     public void editSavedGrind(String id) {
         var definition = engine.plan(id); if (definition == null) return;
-        targetSheet("Edit " + definition.name(), grindForm(definition.name(), definition.targetGp(),
-                        definition.timeTargetMillis()), "Save",
+        targetSheet("Edit " + definition.name(), grindForm(definition.name(), definition.goal(),
+                        definition.timeGoal()), "Save",
                 (name, net, time) -> {
-                    Long target = applyNet(net, definition.targetGp()),
-                        duration = applyTime(time, definition.timeTargetMillis());
-                    mutate(() -> engine.updateSavedGrind(id, name, target, duration, definition.favorite));
+                    Long target = applyNet(net, definition.goal()),
+                        duration = applyTime(time, definition.timeGoal());
+                    edit(() -> engine.updateSavedGrind(id, name, target, duration, definition.favorite));
                 });
     }
 
     public void renameSession(String id) {
         var session = engine.saved(id); if (session == null) return;
-        shell.prompt("Rename session", "Name", session.name(), name -> mutate(() -> {
+        shell.prompt("Rename session", "Name", session.name(), name -> edit(() -> {
             if (engine.saved(id) != session) return; session.rename(name); engine.changed();
         }));
     }
 
     public void favoriteSavedGrind(String id, boolean favorite) {
         var definition = engine.plan(id); if (definition == null) return;
-        mutate(() -> engine.updateSavedGrind(id, definition.name(), definition.targetGp(),
-                                definition.timeTargetMillis(), favorite));
+        edit(() -> engine.updateSavedGrind(id, definition.name(), definition.goal(),
+                                definition.timeGoal(), favorite));
     }
 
-    public void deleteSavedGrind(String id) {
+    public void deleteGrind(String id) {
         var definition = engine.plan(id); if (definition == null) return;
         shell.confirm("Delete " + definition.name(), msg("removesMy"), "Delete",
-                () -> mutate(() -> engine.deleteSavedGrind(id)));
+                () -> edit(() -> engine.deleteGrind(id)));
     }
 
     /** Starts the run's Grind with its current setup; an older one-off run becomes a Grind. */
     public void startAgain(String id) {
         var active = session();
         Session session = empty(id) || active != null && id.equals(active.id()) ? active : engine.saved(id);
-        if (session == null) return; var plan = engine.plan(session.grindId());
+        if (session == null) return; var plan = engine.plan(session.grind());
         if (plan == null) plan = engine.grindNamed(session.name());
-        if (plan != null) startGrind(plan.id(), null);
-        else startGrind(session.name(), null, session.targetGp(), session.timeTargetMillis());
+        if (plan != null) launch(plan.id(), null);
+        else launch(session.name(), null, session.goal(), session.timeGoal());
     }
 
     public void restoreFreePlay(String id) {
         shell.confirm(msg("restorefp"), msg("restoreFreePlay"), "Restore", () -> {
-                    mutate(() -> {
+                    edit(() -> {
                         if (engine.restoreFreePlay(id, now()))
-                            Sidebar.onEdt(() -> shell.tell(msg("freePlayRestored"), msg("freePlayOther"), false));
+                            Sidebar.edt(() -> shell.tell(msg("freePlayRestored"), msg("freePlayOther"), false));
                     }); shell.show(LIVE);
                 });
     }
@@ -4950,7 +4946,7 @@ class GrindsController implements GrindsPage.Actions {
     public void deleteHistorical(String id) {
         var session = engine.saved(id); if (session == null) return;
         shell.confirm("Delete " + session.name(), msg("removesRun"), "Delete", () -> {
-                    mutate(() -> {
+                    edit(() -> {
                         if (!engine.deleteHistory(id)) return;
                         // The deleted run is no longer a scope: never leave its empty Ledger open.
                         Entry current = panel.scope;
@@ -4974,16 +4970,16 @@ class GrindsController implements GrindsPage.Actions {
         Object owner = panel.ownerToken;
         menu.add(item(fix == null || fix.changes().stream()
                         .allMatch(change -> change.newCorrection == Correction.IGNORE)
-                        ? msg("undoRemoval") : msg("undoTip"), fix != null, () -> mutate(() -> {
+                        ? msg("undoRemoval") : msg("undoTip"), fix != null, () -> edit(() -> {
                             if (owner == panel.ownerToken && session() == current
                                     && current.latestCorrection() == fix && !engine.undoEdit())
-                                Sidebar.onEdt(() -> {
+                                Sidebar.edt(() -> {
                                     if (owner == panel.ownerToken)
                                         shell.tell("Not applied", msg("blocked"), true);
                                 });
                         })));
         menu.add(item("Set target…", session() != null, this::openTargets));
-        menu.add(item("Fresh start…", session() != null && !engine.customActive(), this::startFreePlayOver));
+        menu.add(item("Fresh start…", session() != null && !engine.customActive(), this::freshStart));
         menu.add(item(msg("factoryReset"), storage != null, () -> factoryReset())); return menu;
     }
 
@@ -5009,12 +5005,12 @@ class GrindsController implements GrindsPage.Actions {
      * pick matching the field is lit, so the sheet shows the current target at a glance.
      */
     static void picks(JPanel form, JTextField field, String... picks) {
-        var row = transparent(new GridLayout(1, 0)); pad(row, 0, 0, 2, 0); Map<JButton, String> values = new LinkedHashMap<>();
+        var row = transparent(new GridLayout(1, 0)); pad(row, 0, 0, 2, 0); Map<JButton, String> values = linked();
         Runnable light = () -> values.forEach((chip, value) -> chip.setForeground(
                                                 value.equalsIgnoreCase(field.getText().trim()) ? ACCENT : LABEL));
         for (String pick : picks) {
-            String[] part = pick.split("=", -1); String value = part[part.length - 1];
-            JButton chip = button(part[0], () -> {
+            var part = pick.split("=", -1); String value = part[part.length - 1];
+            var chip = button(part[0], () -> {
                                 field.setText(value); light.run();
                             });
             pad(chip, 1, 0, 1, 0); chip.setContentAreaFilled(false); values.put(chip, value); row.add(chip);
@@ -5035,7 +5031,7 @@ class GrindsController implements GrindsPage.Actions {
      * Malformed targets keep the same draft and saved-picker page open for correction.
      */
     void targetSheet(String title, JPanel form, String action, TargetSave save) {
-        shell.sheet(title, null, form, false, new Shell.Choice(action, true, () -> {
+        shell.sheet(title, null, form, false, new Shell.Option(action, true, () -> {
                             String net = field(form, "netField"), time = field(form, "timeField");
                             if (inputsValid(net, time) && parseNet(field(form, "milestoneField"))
                                             != INVALID)
@@ -5049,7 +5045,7 @@ class GrindsController implements GrindsPage.Actions {
     /** One Grind at a time: starting another asks to end the running one first (spec §4). */
     void whenSwitchAllowed(String nextName, Runnable start) {
         var free = engine.freePlay();
-        if (free != null && free.sessionStartAt != null) {
+        if (free != null && free.startAt != null) {
             shell.tell(msg("endSessionFirst"), null, true); return;
         }
         if (session() == null || !engine.customActive()) {
@@ -5060,7 +5056,7 @@ class GrindsController implements GrindsPage.Actions {
                                 : " (" + signed(now.net) + ", " + clock(now.elapsed) + ")");
         // The engine never replaces a running Grind silently: Switch ends it first, then starts.
         shell.confirm("Switch Grind", "End " + running + " and start " + nextName + "?", "Switch", () -> {
-                    mutate(() -> engine.finishCustom(now())); start.run();
+                    edit(() -> engine.finishCustom(now())); start.run();
                 });
     }
 
@@ -5075,7 +5071,7 @@ class GrindsController implements GrindsPage.Actions {
     static String summary(String name, long net, long income, long cost, long supplies, long lost,
             boolean split, long elapsed) {
         return format(ROOT, msg("sessionSummary"), name, exactSigned(net), clock(elapsed),
-                RateReadiness.isEstablished(elapsed) ? exact(hourly(net, elapsed)) : "Calculating…",
+                Rate.isEstablished(elapsed) ? exact(hourly(net, elapsed)) : "Calculating…",
                 exact(income), exact(cost)) + (split ? format(ROOT, msg("summaryCosts"),
                         exact(supplies), exact(lost)) : "");
     }
@@ -5131,8 +5127,8 @@ class GrindsController implements GrindsPage.Actions {
      */
     void factoryReset() {
         shell.sheet("Delete Profile", msg("resetsGp"), null, false,
-                new Shell.Choice(msg("backupdel"), true, () -> resetNow(true)),
-                new Shell.Choice("Delete without backup", false, () -> resetNow(false)));
+                new Shell.Option(msg("backupdel"), true, () -> resetNow(true)),
+                new Shell.Option("Delete without backup", false, () -> resetNow(false)));
     }
 
     /** The direct delete: one confirmation already happened in the sheet. */
@@ -5216,7 +5212,7 @@ class Runs {
      */
     static class Activity {
         final String id, name; final Plan definition;
-        final List<Recent> runs = new ArrayList<>();
+        final List<Recent> runs = array();
 
         /** Hidden: the owning Plan is archived; the Activity list excludes it. */
         boolean archived;
@@ -5268,14 +5264,14 @@ class Runs {
         long bestRate;
     }
 
-    static AllTime allTime(Engine engine, long now) {
+    static AllTime allTime(Model engine, long now) {
         var summary = engine.summary(); long net = 0, active = 0, best = 0, bestRate = 0;
         String bestName = null, rateName = null; var seen = new HashSet<String>();
         var sessions = copied(engine.history()); sessions.add(engine.session()); sessions.add(engine.freePlay());
         for (var session : sessions) {
             if (session == null || !seen.add(session.id())) continue; var run = summary.run(engine, session, now);
             var metrics = run.metrics; net = sum(net, metrics.net); active = sum(active, metrics.elapsed);
-            if (!session.isClosed()) continue;
+            if (!session.finish()) continue;
             if (bestName == null || run.net() > best) {
                 bestName = session.name(); best = run.net();
             }
@@ -5283,11 +5279,11 @@ class Runs {
                 rateName = session.name(); bestRate = run.rate;
             }
         }
-        return new AllTime(net, active, RateReadiness.isEstablished(active) ? hourly(net, active) : null,
+        return new AllTime(net, active, Rate.isEstablished(active) ? hourly(net, active) : null,
                 bestName, best, rateName, bestRate);
     }
 
-    static Runs capture(Engine engine, long now) {
+    static Runs capture(Model engine, long now) {
         Money summary; Session active; List<Session> sessions; List<Saved> saved;
         List<Plan> plans; ZoneId zone;
         // The heavy folds below read only these detached inputs and the session scalars they name,
@@ -5302,8 +5298,8 @@ class Runs {
         Long target = null, duration = null;
         if (active != null) {
             var metrics = summary.metrics(active, now); net = metrics.net;
-            rate = metrics.rate; ready = RateReadiness.isEstablished(metrics.elapsed);
-            elapsed = metrics.elapsed; target = active.targetGp(); duration = active.timeTargetMillis();
+            rate = metrics.rate; ready = Rate.isEstablished(metrics.elapsed);
+            elapsed = metrics.elapsed; target = active.goal(); duration = active.timeGoal();
         }
         // The Active Time target's own window counts from when it was set (owner live 2026-10-13);
         // the displayed Active Time above stays the run's total.
@@ -5312,18 +5308,18 @@ class Runs {
                         ready, rate, targetWindowMillis);
         // One read-side Activity list: every Grind, the built-in Free play and the legacy Other
         // runs bucket. The engine still owns one active Run per Activity; nothing here starts one.
-        var activities = new ArrayList<Activity>(); var byId = new LinkedHashMap<String, Activity>();
+        var activities = new ArrayList<Activity>(); var grid = new LinkedHashMap<String, Activity>();
         for (var definition : plans)
-            ensureActivity(activities, byId, new Activity(definition.id(), definition.name(), definition));
+            ensureActivity(activities, grid, new Activity(definition.id(), definition.name(), definition));
         for (var session : sessions) {
             if (session == null) continue; var metrics = summary.run(engine, session, now).metrics;
-            boolean live = session == active && !session.isClosed(),
-                paused = !session.isClosed() && (!live || session.paused), linked = session.grind || session.isLinked();
+            boolean live = session == active && !session.finish(),
+                paused = !session.finish() && (!live || session.paused), linked = session.grind || session.isLinked();
             var run = new Recent(session.id(), linked ? session.name() : "Free play",
                             session.startedAt, metrics.net, metrics.elapsed, !linked, false, live, paused, false, 0, 0);
-            run.window = live && session.sessionStartAt != null;
+            run.window = live && session.startAt != null;
             if (run.window) { run.windowMillis = session.live(now); run.windowNet = summary.fact(session).window(session).windowMoney.net; }
-            activityFor(session, activities, byId).runs.add(run);
+            activityFor(session, activities, grid).runs.add(run);
         }
         // A Saved snapshot is its own read-only row under the same Activity; it never enters
         // recent or the canonical totals.
@@ -5331,7 +5327,7 @@ class Runs {
             if (savedRun == null || savedRun.session == null) continue;
             Session session = savedRun.session; var metrics = savedRun.view().metrics(session, now);
             boolean linked = session.grind || session.isLinked();
-            activityFor(session, activities, byId).runs.add(new Recent(savedRun.id, session.name(),
+            activityFor(session, activities, grid).runs.add(new Recent(savedRun.id, session.name(),
                             session.startedAt, metrics.net, metrics.elapsed, !linked, true, false, false, false, 0, 0));
         }
         for (var activity : activities)
@@ -5339,7 +5335,7 @@ class Runs {
         // The active run's own Grind, when linked: its last finished Net answers "vs last".
         boolean hasActiveLast = false; long activeLast = 0;
         if (active != null && active.isLinked()) {
-            var activity = byId.get(active.grindId());
+            var activity = grid.get(active.grind());
             if (activity != null) for (var run : activity.runs)
                 if (!run.live && !run.saved && !run.paused) { hasActiveLast = true; activeLast = run.net; break; }
         }
@@ -5349,16 +5345,16 @@ class Runs {
                 profileZone, allTime(engine, now));
     }
 
-    static Activity activityFor(Session session, List<Activity> activities, Map<String, Activity> byId) {
+    static Activity activityFor(Session session, List<Activity> activities, Map<String, Activity> grid) {
         if (!session.grind && !session.isLinked())
-            return ensureActivity(activities, byId, new Activity("free", "Free play", null));
-        var plan = byId.get(session.grindId());
-        return plan != null ? plan : ensureActivity(activities, byId, new Activity("other", "Other runs", null));
+            return ensureActivity(activities, grid, new Activity("free", "Free play", null));
+        var plan = grid.get(session.grind());
+        return plan != null ? plan : ensureActivity(activities, grid, new Activity("other", "Other runs", null));
     }
 
-    static Activity ensureActivity(List<Activity> activities, Map<String, Activity> byId, Activity activity) {
-        var known = byId.get(activity.id); if (known != null) return known;
-        activities.add(activity); byId.put(activity.id, activity); return activity;
+    static Activity ensureActivity(List<Activity> activities, Map<String, Activity> grid, Activity activity) {
+        var known = grid.get(activity.id); if (known != null) return known;
+        activities.add(activity); grid.put(activity.id, activity); return activity;
     }
 }
 
@@ -5379,7 +5375,7 @@ class History {
         /** Detached metrics supplied by the revision summary; fields keep their existing names. */
         Run(Metrics metrics) {
             this.metrics = metrics;
-            rate = RateReadiness.isEstablished(metrics.elapsed) ? hourly(metrics.net, metrics.elapsed) : null;
+            rate = Rate.isEstablished(metrics.elapsed) ? hourly(metrics.net, metrics.elapsed) : null;
         }
 
         long net() {
@@ -5397,7 +5393,7 @@ class History {
  * <p>The minimum window is the historical accepted value (the retired {@code RateAvailability} used
  * the same 60 seconds); it is presentation-only and never affects accounting.
  */
-class RateReadiness {
+class Rate {
     /**
      * GP/h is Net over canonical Active Time; it is shown once that Active Time reaches the floor.
      *
@@ -5414,11 +5410,11 @@ class Raid {
 
     static class Run extends Copy {
         String id, mode; long started, ended;
-        boolean complete, claimed, partial, died, failed; Set<String> owners = new HashSet<>();
+        boolean complete, claimed, partial, died, failed; Set<String> owners = unique();
     }
 
     static class State extends Copy {
-        List<Run> runs = new ArrayList<>(); List<Claim> claims = new ArrayList<>(); long[] clears = new long[RULES.size()];
+        List<Run> runs = array(); List<Claim> claims = array(); long[] clears = new long[RULES.size()];
         int seen; String death;
         Map<Integer, Long> supplies = nums();
     }
@@ -5434,17 +5430,17 @@ class Raid {
         String mode; int[] counters;
     }
 
-    final Engine engine; State state = new State();
+    final Model engine; State state = new State();
     Run active; Sample[] previous = new Sample[RULES.size()];
     int absent, absentTick = -1; long revision = -1;
-    String selected; Map<String, long[]> totals = new HashMap<>();
-    Set<String> missing = new HashSet<>(); Saved view;
+    String selected; Map<String, long[]> totals = map();
+    Set<String> missing = unique(); Saved view;
     /** Best positive flow per family kind (transient read-model, not saved). */
-    Map<Integer, Flow> bestFlows = new HashMap<>();
+    Map<Integer, Flow> bestMap = map();
     /** The run id the best flow came from, for recency display. */
-    Map<Integer, String> bestRunIds = new HashMap<>();
+    Map<Integer, String> topIds = map();
 
-    Raid(Engine engine) {
+    Raid(Model engine) {
         this.engine = engine;
     }
 
@@ -5454,7 +5450,7 @@ class Raid {
     }
 
     Run find(String id) {
-        return firstMatch(state.runs, run -> Objects.equals(id, run.id));
+        return hit(state.runs, run -> Objects.equals(id, run.id));
     }
 
     String activeId() {
@@ -5501,7 +5497,7 @@ class Raid {
         if (run.complete) return; run.complete = true; run.ended = now;
         int kind = kind(run.id), chest = Integer.parseInt(RULES.get(kind)[2]);
         state.claims.removeIf(item -> item.chest == chest && !run.id.equals(item.id));
-        var claim = firstMatch(state.claims, item -> run.id.equals(item.id));
+        var claim = hit(state.claims, item -> run.id.equals(item.id));
         if (claim == null) {
             claim = new Claim(); claim.id = run.id; claim.chest = chest; state.claims.add(claim);
         }
@@ -5536,7 +5532,7 @@ class Raid {
 
     /** A source-confirmed dose allowance, spent first when borrowed and owned stock mix. */
     boolean supplies(List<Flow> flows, boolean use, Map<Integer, Long> loot) {
-        if (!use) claim(flows, f -> byId("raid_pickaxes").containsKey(f.item), (f, q) -> engine.events.take(Inbox.RAID_STORE, -1,
+        if (!use) claim(flows, f -> grid("raid_pickaxes").containsKey(f.item), (f, q) -> engine.events.take(Inbox.RAID_STORE, -1,
                 q - (f.gain() ? min(q, amount(loot, f.item)) : 0L),
                 e -> e.data == state && e.x == Long.signum(f.quantity)));
         if (state.supplies.isEmpty() && engine.events.peek(Inbox.LOAN) == null) return false;
@@ -5546,7 +5542,7 @@ class Raid {
                         quantity - min(quantity, amount(loot, flow.item)), e -> e.data == state);
                 if (n > 0) {
                     state.supplies.merge(ItemVariationMapping.map(flow.item),
-                            multiply(n, max(1, Verbs.dose(flow.name))), Safe::sum);
+                            multiply(n, max(1, Words.dose(flow.name))), Safe::sum);
                     changed();
                 }
                 return n;
@@ -5560,7 +5556,7 @@ class Raid {
         for (int family : copied(state.supplies.keySet())) {
             var group = matching(flows, f -> ItemVariationMapping.map(f.item) == family); long used = 0, cost = 0, vials = 0;
             for (var f : group) {
-                int dose = Verbs.dose(f.name);
+                int dose = Words.dose(f.name);
                 used = subtract(used, multiply(f.quantity, max(1, dose))); cost = subtract(cost, f.value);
                 if (dose == 1 && f.cost()) vials = sum(vials, Safe.abs(f.quantity));
             }
@@ -5594,16 +5590,16 @@ class Raid {
 
     void restore(State saved) {
         state = copy(saved); active = null; previous = new Sample[RULES.size()]; absent = 0;
-        absentTick = -1; if (state.runs == null) state.runs = new ArrayList<>();
+        absentTick = -1; if (state.runs == null) state.runs = array();
         state.runs.removeIf(run -> run == null || kind(run.id) < 0 || run.id.length() != 38 || run.started <= 0);
         state.seen &= (1 << RULES.size()) - 1;
         for (var run : state.runs) {
-            state.seen |= 1 << kind(run.id); if (run.owners == null) run.owners = new HashSet<>();
+            state.seen |= 1 << kind(run.id); if (run.owners == null) run.owners = unique();
             if (run.ended == 0) {
                 run.ended = run.started; run.partial = true;
             }
         }
-        if (state.claims == null) state.claims = new ArrayList<>();
+        if (state.claims == null) state.claims = array();
         state.claims.removeIf(claim -> claim == null || kind(claim.id) < 0 || claim.epoch == null || claim.remaining == null
                 || claim.chest != Integer.parseInt(RULES.get(kind(claim.id))[2]));
         for (var claim : state.claims) claim.remaining = cash(claim.remaining);
@@ -5637,10 +5633,10 @@ class Raid {
                 if (run.complete) state.clears[kind(run.id)] = sum(state.clears[kind(run.id)], 1); iterator.remove();
             }
         }
-        for (var session : engine.sessions()) if (session.compactedRaids != null) {
+        for (var session : engine.sessions()) if (session.raids != null) {
             var next = new HashMap<String, long[]>();
-            session.compactedRaids.forEach((id, money) -> add(next, kept.contains(id) ? id : Integer.toString(kind(id)), money));
-            session.compactedRaids = next;
+            session.raids.forEach((id, money) -> add(next, kept.contains(id) ? id : Integer.toString(kind(id)), money));
+            session.raids = next;
         }
     }
 
@@ -5652,8 +5648,8 @@ class Raid {
 
     static void compact(Session session, Transaction row) {
         for (var flow : row.flows()) if (flow != null && kind(flow.raid) >= 0) {
-            if (session.compactedRaids == null) session.compactedRaids = new HashMap<>(); var money = Accounting.flow(row, flow);
-            add(session.compactedRaids, flow.raid, new long[] {money.income, money.cost});
+            if (session.raids == null) session.raids = map(); var money = Accounting.flow(row, flow);
+            add(session.raids, flow.raid, new long[] {money.income, money.cost});
         }
     }
 
@@ -5664,21 +5660,21 @@ class Raid {
 
     /** One revision-scoped fold when Raids is viewed; a selected attempt reuses existing Ledger. */
     Saved read(String id) {
-        Money summary; List<Session> sessions; Map<String, Map<String, long[]>> compactedRaids; State saved; long current;
+        Money summary; List<Session> sessions; Map<String, Map<String, long[]>> raids; State saved; long current;
         synchronized (engine) {
             current = engine.revision();
             if (revision == current && Objects.equals(id, selected)) return view;
             summary = engine.summary(); sessions = engine.sessions(); saved = snapshot();
-            compactedRaids = new HashMap<>();
-            for (var session : sessions) compactedRaids.put(session.id(), copyMoney(session.compactedRaids));
+            raids = map();
+            for (var session : sessions) raids.put(session.id(), copyMoney(session.raids));
         }
         boolean all = "all".equals(id);
         var totals = new HashMap<String, long[]>(); var missing = new HashSet<String>();
-        var bestFlows = new HashMap<Integer, Flow>(); var bestRunIds = new HashMap<Integer, String>();
+        var bestMap = new HashMap<Integer, Flow>(); var topIds = new HashMap<Integer, String>();
         var owners = new HashSet<String>(); var derived = new Session("Raid receipts", 1, Mode.GENERAL);
         for (var session : sessions) {
             owners.add(session.id());
-            var held = compactedRaids.get(session.id());
+            var held = raids.get(session.id());
             if (held != null) held.forEach((key, money) -> {
                 add(totals, key, money); if (key.length() > 1) add(totals, Integer.toString(kind(key)), money);
                 if (all || Objects.equals(key, id)) {
@@ -5694,9 +5690,9 @@ class Raid {
                     add(totals, Integer.toString(kind(flow.raid)), value);
                     if (money.income > 0 && (all || Objects.equals(id, flow.raid))) {
                         int family = kind(flow.raid);
-                        var best = bestFlows.get(family);
+                        var best = bestMap.get(family);
                         if (best == null || flow.value > best.value) {
-                            bestFlows.put(family, flow); bestRunIds.put(family, flow.raid);
+                            bestMap.put(family, flow); topIds.put(family, flow.raid);
                         }
                     }
                     if (all || Objects.equals(id, flow.raid)) flows.add(Copy.copy(flow));
@@ -5709,7 +5705,7 @@ class Raid {
         for (var run : saved.runs) if (!owners.containsAll(run.owners)) missing.add(run.id);
         synchronized (engine) {
             selected = id; this.totals = totals; this.missing = missing;
-            this.bestFlows = bestFlows; this.bestRunIds = bestRunIds;
+            this.bestMap = bestMap; this.topIds = topIds;
             view = new Saved("raid:" + id, derived, List.of()); revision = current; return view;
         }
     }
@@ -5725,12 +5721,12 @@ class Raid {
         Claim claim; State owner;
         int tick; long at;
         boolean bank, inventory; Map<Integer, Long> last, proof = nums();
-        Map<Transaction, Session> rows = new LinkedHashMap<>();
+        Map<Transaction, Session> rows = linked();
     }
 
     static class Native {
         final GpManagerPlugin plugin; final Raid history;
-        Request request; List<Request> requests = new ArrayList<>();
+        Request request; List<Request> requests = array();
 
         Native(GpManagerPlugin plugin) {
             this.plugin = plugin; history = plugin.engine.raids;
@@ -5795,7 +5791,7 @@ class Raid {
             var container = plugin.container(chest); var sample = sample(rule);
             if (container == null || !Widgets.visible(plugin.client, number(rule, 3) << 16)
                     || (flag > 0 ? plugin.varbit(flag) == 0 : !sample.inside)) return null;
-            var claim = firstMatch(history.state.claims, item -> item.chest == chest);
+            var claim = hit(history.state.claims, item -> item.chest == chest);
             if (claim != null && !Arrays.equals(claim.epoch, sample.counters)) return null;
             if (claim == null) {
                 claim = new Claim();
@@ -5818,10 +5814,10 @@ class Raid {
                 if (event.isConsumed()) return;
                 if (live(request)) container(request.claim.chest, plugin.container(request.claim.chest));
                 requests.removeIf(value -> !live(value));
-                var rule = firstMatch(RULES, row -> number(row, 3) == event.getParam1() >>> 16);
+                var rule = hit(RULES, row -> number(row, 3) == event.getParam1() >>> 16);
                 String option = lower(Text.removeTags(event.getMenuOption()), false);
                 if (ready() && clicked != null && clicked.name().startsWith("GAME_OBJECT_")
-                        && Signals.rule("pickaxe-store", option) && byId("raid_pickaxe_stores").containsKey(event.getId())) {
+                        && Signals.rule("pickaxe-store", option) && grid("raid_pickaxe_stores").containsKey(event.getId())) {
                     var move = history.engine.events.put(Inbox.RAID_STORE, -1, 1, plugin.consumeTicks(), null);
                     move.data = history.state; move.x = option.startsWith("take") ? 1 : -1;
                 }
@@ -5846,7 +5842,7 @@ class Raid {
                 if (!option.startsWith("take") && !option.equals("bank-all") || rule == null || !ready()) return;
                 var claim = preview(rule); if (claim == null || claim.remaining.isEmpty()) return;
                 boolean bank = option.equals("bank-all"); requests.removeIf(value -> value.claim != claim);
-                request = firstMatch(requests, value -> value.bank == bank);
+                request = hit(requests, value -> value.bank == bank);
                 if (request == null) {
                     request = new Request(); request.claim = claim;
                     request.owner = history.state; request.tick = plugin.tick(); request.at = now; request.bank = bank;
@@ -5912,13 +5908,13 @@ class Raid {
 /** Existing paged Ledger tables embedded in the selected raid, with read-only receipt details. */
 class RaidsPage extends Page {
     Sidebar panel; JPanel overview = stack(PANEL, GAP), detail = stack(PANEL, GAP);
-    Table history = new Table("ATTEMPTS"); LedgerPage ledger;
+    Table history = new Table("ATTEMPTS"); BookPage ledger;
     Entry entry = Entry.current().withScope(HISTORY, "raid:all", "Raid receipts").live(GAINS); Integer kind;
     String selected;
 
     RaidsPage(Sidebar panel) {
         this.panel = panel;
-        var actions = new LedgerController(panel) {
+        var actions = new Control(panel) {
             Entry entry() {
                 return RaidsPage.this.entry;
             }
@@ -5926,7 +5922,7 @@ class RaidsPage extends Page {
             void entry(Entry next) {
                 RaidsPage.this.entry = next;
             }
-        }; ledger = new LedgerPage(actions, panel::sprite); ledger.noteWidth = 112;
+        }; ledger = new BookPage(actions, panel::sprite); ledger.noteWidth = 112;
         ledger.raid = true; ledger.income.title.setToolTipText("Saved loot entries");
         ledger.protect = action -> {
             Object owner = panel.ownerToken; return () -> { if (owner == panel.ownerToken && !panel.suspended) action.run(); };
@@ -5982,15 +5978,15 @@ class RaidsPage extends Page {
     }
 
     /** One raid or attempt row: Net on the right in its tone, the exact amount on hover. */
-    static Row row(String id, String name, String detail, long[] money, String tip, Runnable open) {
+    static Line row(String id, String name, String detail, long[] money, String tip, Runnable open) {
         long net = net(money);
-        return new Row(id, null, name, detail, signed(net), sign(net), tip, gp(net), false, open, List.of());
+        return new Line(id, null, name, detail, signed(net), sign(net), tip, gp(net), false, open, List.of());
     }
 
-    void apply(Raid.State state, Map<String, long[]> totals, Ledger data, long now,
-            Map<Integer, Flow> bestFlows, Map<Integer, String> bestRunIds) {
+    void apply(Raid.State state, Map<String, long[]> totals, Book data, long now,
+            Map<Integer, Flow> bestMap, Map<Integer, String> topIds) {
         overview.removeAll(); detail.removeAll(); history.setVisible(selected == null);
-        var rows = new ArrayList<Row>();
+        var rows = new ArrayList<Line>();
         if (kind != null || selected != null) overview.add(button(selected == null || kind == null ? msg("prevr")
                 : msg("prevatt"), () -> open(selected == null ? null : kind, null)));
         if (kind == null) {
@@ -6006,9 +6002,9 @@ class RaidsPage extends Page {
                 var family = card(name, money); long net = net(money);
                 if (count > 0) family.body.add(Kit.row(dim("Clears " + count + " · "
                         + gp(net / max(1, count)) + "/clear")));
-                var best = bestFlows.get(raid);
+                var best = bestMap.get(raid);
                 if (best != null) {
-                    var bestFrom = state.runs.stream().filter(run -> Objects.equals(run.id, bestRunIds.get(raid))).findFirst().orElse(null);
+                    var bestFrom = state.runs.stream().filter(run -> Objects.equals(run.id, topIds.get(raid))).findFirst().orElse(null);
                     var line = Kit.row(dim("Best: "), label(best.name + " · " + gp(best.value), smallFont, GAIN.color));
                     if (bestFrom != null) {
                         long since = state.runs.stream()
@@ -6053,7 +6049,7 @@ class RaidsPage extends Page {
                 detail.add(note(caption, LABEL, 128)); Object owner = panel.ownerToken; detail.add(card(null, money));
                 detail.add(button("Copy summary", () -> {
                     if (owner != panel.ownerToken || panel.suspended) return;
-                    panel.actions.shareSummary(() -> GrindsController.summary(title + DOT + caption, net(money),
+                    panel.actions.shareSummary(() -> Plans.summary(title + DOT + caption, net(money),
                             money[0], money[1], 0, money[1], true, took));
                 }));
             }

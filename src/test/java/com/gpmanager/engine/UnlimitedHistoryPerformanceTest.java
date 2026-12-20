@@ -66,7 +66,7 @@ public class UnlimitedHistoryPerformanceTest {
     @Test
     public void uncappedSingleSessionCeiling() throws Exception {
         Assume.assumeTrue("run the perfUnlimited task (GP_PERF=1)", System.getenv("GP_PERF") != null);
-        JsonCodec.bind(GSON);
+        Json.bind(GSON);
         Path report = Path.of("build", "reports", "perf", REPORT_FILE);
         Files.createDirectories(report.getParent());
         long runId = System.currentTimeMillis();
@@ -103,7 +103,7 @@ public class UnlimitedHistoryPerformanceTest {
         AtomicReference<String> peakPhase = new AtomicReference<>("fixture");
         ScheduledExecutorService sampler = null;
         PersistenceWriter writer = null;
-        Engine engine = null;
+        Model engine = null;
         Repository repository = null;
         boolean payloadEmitted = false;
         String oomPhase = "none";
@@ -120,7 +120,7 @@ public class UnlimitedHistoryPerformanceTest {
             emit(report, "case_start rows=%d run_id=%d used_after_gc_bytes=%d", rows, runId,
                     ManagementFactory.getMemoryMXBean().getHeapMemoryUsage().getUsed());
             Settings config = new Settings() {};
-            engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), config);
+            engine = new Model(deltas -> Collections.emptyList(), new TransactionClassifier(), config);
             MemoryMXBean memory = ManagementFactory.getMemoryMXBean();
             sampler = heapSampler(memory, phase, peak, peakPhase);
             emit(report, "case rows=%d run_id=%d", rows, runId);
@@ -147,10 +147,10 @@ public class UnlimitedHistoryPerformanceTest {
                     .mapToLong(session -> session.transactions().size()).sum();
             engine.startCustom("Current", NOW);
             for (int index = 0; index < GE_RECORDS; index++) {
-                var offer = new Offer("perf-unlimited-" + index, index < 64 ? -1 : index - 64,
-                        index % 2 == 0 ? Offer.Side.SELL : Offer.Side.BUY,
+                var offer = new Order("perf-unlimited-" + index, index < 64 ? -1 : index - 64,
+                        index % 2 == 0 ? Order.Side.SELL : Order.Side.BUY,
                         1_319, "Rune axe", 10, 7_202, NOW - index * 60_000L, engine.session().id());
-                offer.stage = index < 64 ? Offer.Stage.CLOSED : Offer.Stage.OPEN;
+                offer.stage = index < 64 ? Order.Stage.CLOSED : Order.Stage.OPEN;
                 offer.deal = engine.history.get(index).transactions().get(0).id();
                 engine.exchange.records.add(offer);
             }

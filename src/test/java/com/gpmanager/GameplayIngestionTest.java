@@ -24,23 +24,23 @@ public class GameplayIngestionTest
         {
             @Override public synchronized boolean isTrackingReady() { return ready[0]; }
         });
-        assertFalse(plugin.canIngest());
+        assertFalse(plugin.ingest());
         ready[0] = true;
-        assertFalse(plugin.canIngest());
+        assertFalse(plugin.ingest());
         state[0] = GameState.LOGGED_IN;
-        assertTrue(plugin.canIngest());
+        assertTrue(plugin.ingest());
         ready[0] = false;
-        assertFalse("an account switch holds ingestion even while logged in", plugin.canIngest());
+        assertFalse("an account switch holds ingestion even while logged in", plugin.ingest());
     }
 
     @Test
     public void missingOrUnavailableClientFailsClosed() throws Exception
     {
         GpManagerPlugin plugin = new GpManagerPlugin();
-        assertFalse(plugin.canIngest());
+        assertFalse(plugin.ingest());
         set(plugin, "client", Proxy.newProxyInstance(Client.class.getClassLoader(), new Class<?>[] {Client.class},
             (proxy, method, args) -> { throw new IllegalStateException("client unavailable"); }));
-        assertFalse(plugin.canIngest());
+        assertFalse(plugin.ingest());
     }
 
 }

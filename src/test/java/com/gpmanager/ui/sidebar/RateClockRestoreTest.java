@@ -7,19 +7,19 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
-import static com.gpmanager.MilestoneTest.onEdt;
+import static com.gpmanager.MilestoneTest.edt;
 import static com.gpmanager.TargetFreshStartTest.*;
 import static org.junit.Assert.*;
 
 /** Returning to whole-run bookings restores its clock; an optional previous clock stays frozen. */
 public class RateClockRestoreTest {
     private LongSupplier clock;
-    @Before public void setUp() { clock = Safe.clock; JsonCodec.bind(new Gson()); }
+    @Before public void setUp() { clock = Safe.clock; Json.bind(new Gson()); }
     @After public void tearDown() { Safe.clock = clock; }
 
     @Test public void restoreOriginalTimeKeepsAFreshReceiptWindowAndItsNet() throws Exception {
-        onEdt(() -> {
-            Engine engine = engine();
+        edt(() -> {
+            Model engine = engine();
             coins(engine, 5L, 566_329L);
             engine.newLive(16L * HOUR);
             coins(engine, 16L * HOUR + 5L, 34_000L);
@@ -40,8 +40,8 @@ public class RateClockRestoreTest {
     }
 
     @Test public void anotherRestartOrNewSessionStartsAtZeroAfterRestoring() throws Exception {
-        onEdt(() -> {
-            Engine engine = engine();
+        edt(() -> {
+            Model engine = engine();
             coins(engine, 5L, 34_000L);
             choose(engine, 16L * HOUR, "Restart GP/h");
             choose(engine, 17L * HOUR, "Restore time");
@@ -58,8 +58,8 @@ public class RateClockRestoreTest {
     }
 
     @Test public void restoringWhilePausedKeepsTargetsAndExcludesPausedTime() throws Exception {
-        onEdt(() -> {
-            Engine engine = engine();
+        edt(() -> {
+            Model engine = engine();
             engine.setTargets(100_000L, 20L * HOUR, 0L);
             engine.setMilestone(400_000L);
             coins(engine, 5L, 34_000L);
@@ -82,8 +82,8 @@ public class RateClockRestoreTest {
     }
 
     @Test public void resetAndRestoredClocksSurviveRelogAndStayWithTheirProfile() throws Exception {
-        onEdt(() -> {
-            Engine engine = engine();
+        edt(() -> {
+            Model engine = engine();
             coins(engine, 5L, 34_000L);
             engine.newLive(16L * HOUR);
             coins(engine, 16L * HOUR + 5L, 34_000L);
@@ -91,12 +91,12 @@ public class RateClockRestoreTest {
             engine.togglePause(17L * HOUR);
             Safe.clock = () -> 17L * HOUR;
             Gson gson = new Gson();
-            Engine loaded = RateRestartTest.load(gson.toJsonTree(engine.exportState()).getAsJsonObject(), 20L * HOUR);
+            Model loaded = RateRestartTest.load(gson.toJsonTree(engine.exportState()).getAsJsonObject(), 20L * HOUR);
             assertClock(loaded, 20L * HOUR, 17L * HOUR, 4_000L);
             choose(loaded, 20L * HOUR, "Restore time");
             assertClock(loaded, 20L * HOUR, 17L * HOUR, 4_000L);
             loaded.togglePause(20L * HOUR);
-            Engine again = RateRestartTest.load(gson.toJsonTree(loaded.exportState()).getAsJsonObject(), 24L * HOUR);
+            Model again = RateRestartTest.load(gson.toJsonTree(loaded.exportState()).getAsJsonObject(), 24L * HOUR);
             assertClock(again, 24L * HOUR, 17L * HOUR, 4_000L);
             again.restoreProfile("another-owner", new Save(), 24L * HOUR);
             again.ensureSession(24L * HOUR);
@@ -107,8 +107,8 @@ public class RateClockRestoreTest {
     }
 
     @Test public void onlyTheExactOriginalStartPairMayReachBeforeTheReceiptWindow() throws Exception {
-        onEdt(() -> {
-            Engine engine = engine();
+        edt(() -> {
+            Model engine = engine();
             engine.newLive(16L * HOUR);
             coins(engine, 16L * HOUR + 5L, 34_000L);
             JsonObject json = new Gson().toJsonTree(engine.exportState()).getAsJsonObject();
@@ -117,12 +117,12 @@ public class RateClockRestoreTest {
             for (long[] marks : invalid) {
                 run.addProperty("rateStartAt", marks[0]);
                 run.addProperty("rateSetMillis", marks[1]);
-                Engine loaded = RateRestartTest.load(json, 17L * HOUR);
+                Model loaded = RateRestartTest.load(json, 17L * HOUR);
                 assertClock(loaded, 17L * HOUR, HOUR, 34_000L);
             }
             run.addProperty("rateStartAt", 0L);
             run.addProperty("rateSetMillis", 0L);
-            Engine restored = RateRestartTest.load(json, 17L * HOUR);
+            Model restored = RateRestartTest.load(json, 17L * HOUR);
             assertClock(restored, 17L * HOUR, 17L * HOUR, 2_000L);
             return null;
         });
@@ -134,8 +134,8 @@ public class RateClockRestoreTest {
      * reading the whole run. The no-target legacy pair above keeps its whole-run clock.
      */
     @Test public void theDefectiveTargetedStartPairFallsBackToItsSessionWindow() throws Exception {
-        onEdt(() -> {
-            Engine engine = engine();
+        edt(() -> {
+            Model engine = engine();
             coins(engine, 5L, 1_000L);
             engine.setTargets(5_000_000L, HOUR, 10L * HOUR);
             coins(engine, 10L * HOUR + 5L, 500L);
@@ -143,7 +143,7 @@ public class RateClockRestoreTest {
             JsonObject run = json.getAsJsonObject("generalSession");
             run.addProperty("rateStartAt", run.get("startedAtEpochMillis").getAsLong());
             run.addProperty("rateSetMillis", 0);
-            Engine loaded = RateRestartTest.load(json, 11L * HOUR);
+            Model loaded = RateRestartTest.load(json, 11L * HOUR);
             assertClock(loaded, 11L * HOUR, HOUR, 500L);
             Live after = live(loaded, 11L * HOUR);
             assertEquals("the target keeps its progress", 500L, after.goal.current);
@@ -153,17 +153,17 @@ public class RateClockRestoreTest {
     }
 
     @Test public void cancelLeavesStateAndAnIdleRestoreDoesNothing() throws Exception {
-        onEdt(() -> {
-            Engine engine = engine();
+        edt(() -> {
+            Model engine = engine();
             coins(engine, 5L, 34_000L);
             choose(engine, 16L * HOUR, "Restart GP/h");
             Safe.clock = () -> 17L * HOUR;
             Sidebar panel = RateRestartTest.panel(engine);
-            new GrindsController(panel).newSession();
+            new Plans(panel).newSession();
             assertTrue(ShellProbe.sheetButtonTexts(panel.shell).contains("Reset"));
             ShellProbe.pressSheet(panel.shell, "Cancel");
             assertClock(engine, 17L * HOUR, HOUR, 34_000L);
-            Engine idle = PresentationLifecycleTest.engine();
+            Model idle = PresentationLifecycleTest.engine();
             choose(idle, 17L * HOUR, "Restore time");
             assertNull(idle.session());
             assertTrue(idle.history().isEmpty());
@@ -172,9 +172,9 @@ public class RateClockRestoreTest {
     }
 
     @Test public void sessionHelpFitsTheNarrowSheet() throws Exception {
-        onEdt(() -> {
+        edt(() -> {
             Sidebar panel = RateRestartTest.panel(engine());
-            new GrindsController(panel).newSession();
+            new Plans(panel).newSession();
             for (int width : new int[]{213, 225, 300}) {
                 DirectHeaderControlsTest.size(panel.shell.sheet, width);
                 boolean found = false;
@@ -200,9 +200,9 @@ public class RateClockRestoreTest {
     }
 
     @Test public void compactControlsKeepOneResetTargetAndCancel() throws Exception {
-        onEdt(() -> {
+        edt(() -> {
             Sidebar panel = RateRestartTest.panel(engine());
-            new GrindsController(panel).newSession();
+            new Plans(panel).newSession();
             java.util.List<javax.swing.JButton> buttons = ShellProbe.sheetButtons(panel.shell);
             javax.swing.JButton reset = buttons.stream().filter(b -> b.getText().equals("Reset")).findFirst().get();
             javax.swing.JButton target = buttons.stream().filter(b -> b.getText().equals("Target…")).findFirst().get();
@@ -229,14 +229,14 @@ public class RateClockRestoreTest {
         });
     }
 
-    static void choose(Engine engine, long at, String choice) {
+    static void choose(Model engine, long at, String choice) {
         Safe.clock = () -> at;
         if ("Restart GP/h".equals(choice)) EngineProbe.restartRate(engine, at, true);
         else if ("Restore time".equals(choice)) EngineProbe.restoreRate(engine, at);
         else if ("New session".equals(choice)) engine.newLive(at);
     }
 
-    private static void assertClock(Engine engine, long at, long elapsed, long rate) {
+    private static void assertClock(Model engine, long at, long elapsed, long rate) {
         Live live = live(engine, at);
         assertEquals("Live Active Time", elapsed, live.elapsed);
         if (elapsed >= MINUTE || elapsed == 0L) assertEquals(rate, live.rate);

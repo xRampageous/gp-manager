@@ -26,7 +26,7 @@ public class MarketEconomyGateTest
 
     static
     {
-        JsonCodec.bind(new com.google.gson.Gson());
+        Json.bind(new com.google.gson.Gson());
     }
 
     // ── decision table ─────────────────────────────────────────────────────────────────────────
@@ -85,7 +85,7 @@ public class MarketEconomyGateTest
         Prices service = new Prices(new Settings() {}, id -> null,
             (id, active) -> seam.quote, id -> false,
             Prices.Economy.UNSUPPORTED_SPECIAL);
-        Engine engine = new Engine(service, new TransactionClassifier(), config());
+        Model engine = new Model(service, new TransactionClassifier(), config());
         engine.ensureSession(T0);
 
         for (int i = 0; i < 100; i++)
@@ -141,7 +141,7 @@ public class MarketEconomyGateTest
     {
         Prices service = new Prices(new Settings() {}, id -> null,
             (id, active) -> 100, id -> false, Prices.Economy.UNKNOWN);
-        Engine engine = new Engine(service, new TransactionClassifier(), config());
+        Model engine = new Model(service, new TransactionClassifier(), config());
         engine.ensureSession(T0);
         assertEquals(Quote.UNPRICED,
             service.value(Collections.singletonMap(560, 1L), T0).get(0).source());

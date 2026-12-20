@@ -41,7 +41,7 @@ public class SessionTargetCountTest
         Session done = new Session("Vorkath", T0 - 60_000L, Mode.GENERAL);
         done.setTimeTarget(120_000L, T0);
         done.activeTimeTargetSetMillis = 0L;
-        done.sessionStartAt = null;
+        done.startAt = null;
         assertTrue("re-saving a completed aim begins again",
             done.setTimeTarget(120_000L, T0 + 180_000L));
         assertEquals("the count restarts at the save moment",
@@ -51,7 +51,7 @@ public class SessionTargetCountTest
         Session timed = new Session("Vorkath", T0 - 60_000L, Mode.GENERAL);
         timed.setTimeTarget(120_000L, T0);
         timed.activeTimeTargetSetMillis = 0L;
-        timed.sessionStartAt = null;
+        timed.startAt = null;
         assertTrue(ModelProbe.pauseTimeTarget(timed, T0 + 30_000L));
         long atPause = timed.elapsed(T0 + 30_000L);
         assertEquals("the window freezes", atPause,

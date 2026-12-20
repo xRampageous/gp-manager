@@ -15,7 +15,7 @@ public class LiveRecentCacheTest
     @Test
     public void theLiveListIsReusedUntilSomethingItShowsChanges()
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = 1_700_000_000_000L;
         engine.startCustom("Vorkath", now);
         engine.session().addTransaction(Tx.of(now, Kind.LOOT, Context.GENERIC, "", true,
@@ -23,7 +23,7 @@ public class LiveRecentCacheTest
 
         boolean[] hideBones = {false};
         String[] version = {"a"};
-        RecentFilter filter = new RecentFilter()
+        Filter filter = new Filter()
         {
             public boolean isFlowIncluded(Flow flow)
             {

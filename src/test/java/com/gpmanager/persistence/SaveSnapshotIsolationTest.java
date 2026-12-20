@@ -45,14 +45,14 @@ public class SaveSnapshotIsolationTest {
         if(a instanceof Map) {Map<?,?> x=(Map<?,?>)a,y=(Map<?,?>)b;for(Object key:x.keySet())aliases(x.get(key),y.get(key));return;}
         for(Field f:fields(c))if(!Modifier.isStatic(f.getModifiers())&&!Modifier.isTransient(f.getModifiers())&&!f.isSynthetic()) {f.setAccessible(true);aliases(f.get(a),f.get(b));}
     }
-    static void mutate(Object o) throws Exception {
+    static void edit(Object o) throws Exception {
         if(o==null||!inspected.add(o))return;
-        if(o instanceof List) {for(Object v:(List<?>)o)mutate(v);((List<?>)o).clear();return;}
+        if(o instanceof List) {for(Object v:(List<?>)o)edit(v);((List<?>)o).clear();return;}
         if(o instanceof Map) {((Map<?,?>)o).clear();return;}
         Class<?> c=o.getClass();
         if(!c.getName().startsWith("com.gpmanager.")||c.isEnum())return;
         for(Field f:fields(c)) if(!Modifier.isStatic(f.getModifiers())&&!Modifier.isTransient(f.getModifiers())&&!f.isSynthetic()) {
-            f.setAccessible(true);Object value=f.get(o);mutate(value);
+            f.setAccessible(true);Object value=f.get(o);edit(value);
             if(Modifier.isFinal(f.getModifiers()))continue;
             if(f.getType()==String.class)f.set(o,"mutated");
             else if(f.getType()==long.class)f.setLong(o,9876L);
@@ -61,7 +61,7 @@ public class SaveSnapshotIsolationTest {
         }
     }
     static Save capture(Save source) throws Exception {
-        Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), new Settings() {}) {
+        Model engine = new Model(deltas -> Collections.emptyList(), new TransactionClassifier(), new Settings() {}) {
             @Override Save savedState() {
                 assertTrue("capture reads under the engine monitor", Thread.holdsLock(this));
                 return source;
@@ -92,7 +92,7 @@ public class SaveSnapshotIsolationTest {
         inspected.clear();
         aliases(source, copy);
         inspected.clear();
-        mutate(source);
+        edit(source);
         assertEquals("later corrections cannot mutate an enqueued payload", before, payload(gson, copy));
     }
 

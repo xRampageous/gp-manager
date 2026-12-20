@@ -10,7 +10,7 @@ public class SessionHoldingNullTest
     @Test
     public void aNullSettlementIdReturnsNullInsteadOfThrowing()
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         engine.startCustom("Owner", 1_000L);
         engine.session().addTransaction(new Transaction(1_000L, Kind.GAIN, Context.GENERIC,
             "", "Owner", true, java.util.List.of(new Flow(995, "Coins", 1L, 1L, 1L)),

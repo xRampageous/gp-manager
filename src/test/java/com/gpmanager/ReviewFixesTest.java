@@ -27,9 +27,9 @@ public class ReviewFixesTest {
         @Override public boolean discordInviteSeen() { return true; }
     };
 
-    static Engine engine() {
-        JsonCodec.bind(new Gson());
-        Engine e = new Engine(deltas -> {
+    static Model engine() {
+        Json.bind(new Gson());
+        Model e = new Model(deltas -> {
             List<Flow> result = new ArrayList<>();
             deltas.forEach((id, q) -> result.add(new Flow(id, "Item " + id, q, 100, q * 100)));
             return result;
@@ -41,11 +41,11 @@ public class ReviewFixesTest {
 
     static final class Plugin extends GpManagerPlugin {
         boolean ready = true;
-        @Override boolean canIngest() { return ready; }
+        @Override boolean ingest() { return ready; }
         @Override void pulse() { }
     }
 
-    static Plugin plugin(Engine engine, int[] tick) {
+    static Plugin plugin(Model engine, int[] tick) {
         Plugin p = new Plugin();
         p.engine = engine;
         p.config = CONFIG;
@@ -64,8 +64,8 @@ public class ReviewFixesTest {
     }
 
     static Note take(Plugin p) {
-        Note e = p.engine.events.peek(Inbox.GROUND_CLICK);
-        return e == null ? p.engine.events.add(Inbox.GROUND_CLICK, -1, 1, 5, null) : e;
+        Note e = p.engine.events.peek(Inbox.GROUND);
+        return e == null ? p.engine.events.add(Inbox.GROUND, -1, 1, 5, null) : e;
     }
 
     static Note bag(Plugin p) {
@@ -84,7 +84,7 @@ public class ReviewFixesTest {
     }
 
     @Test public void pendingBagGainMustRespectTheAccountReadinessFence() {
-        Engine e = engine();
+        Model e = engine();
         Plugin p = plugin(e, new int[] { 11 });
         ReviewFixesTest.take(p).item = BONES;
         ReviewFixesTest.take(p).held = 0;
@@ -96,7 +96,7 @@ public class ReviewFixesTest {
     }
 
     @Test public void fencedBagSettlementMustNotWaitForTheEngineMonitor() throws Exception {
-        Engine e = engine();
+        Model e = engine();
         Plugin p = plugin(e, new int[] { 11 });
         ReviewFixesTest.take(p).item = BONES;
         ReviewFixesTest.bag(p).at = 10;
@@ -190,8 +190,8 @@ public class ReviewFixesTest {
                 return new Reset(false, "test reset refused");
             }
         };
-        AtomicReference<GrindsController> controller = new AtomicReference<>();
-        SwingUtilities.invokeAndWait(() -> controller.set(new GrindsController(new Sidebar(engine(), CONFIG, null, null, disk))));
+        AtomicReference<Plans> controller = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> controller.set(new Plans(new Sidebar(engine(), CONFIG, null, null, disk))));
         SwingUtilities.invokeLater(() -> controller.get().resetNow(true));
         try {
             assertTrue("the reset was dispatched", diskEntered.await(2, TimeUnit.SECONDS));

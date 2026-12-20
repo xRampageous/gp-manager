@@ -47,14 +47,14 @@ public class RepeatedSameItemDropClickTest
         Safe.clock = previousClock;
     }
 
-    private Engine engine(boolean audit, long logs)
+    private Model engine(boolean audit, long logs)
     {
         Settings config = new Settings()
         {
             @Override public int stabilizationTicks() { return 0; }
             @Override public boolean keepTransferAuditRows() { return audit; }
         };
-        Engine engine = new Engine(deltas ->
+        Model engine = new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             deltas.forEach((id, quantity) -> flows.add(new Flow(id, "Logs", quantity, UNIT,
@@ -73,14 +73,14 @@ public class RepeatedSameItemDropClickTest
         return new Snapshot(items);
     }
 
-    private void tick(Engine engine, Snapshot inventory)
+    private void tick(Model engine, Snapshot inventory)
     {
         engine.processIfDirty(inventory, now += 600, null);
     }
 
-    private Engine dropTwentyEightTimes(boolean audit)
+    private Model dropTwentyEightTimes(boolean audit)
     {
-        Engine engine = engine(audit, DROPS);
+        Model engine = engine(audit, DROPS);
         engine.markDirty();
         tick(engine, held(DROPS));
 
@@ -96,14 +96,14 @@ public class RepeatedSameItemDropClickTest
         return engine;
     }
 
-    private void pickUpAll(Engine engine)
+    private void pickUpAll(Model engine)
     {
         engine.markDirty();
         tick(engine, held(DROPS));
         tick(engine, held(DROPS));
     }
 
-    private static String state(Engine engine)
+    private static String state(Model engine)
     {
         StringBuilder text = new StringBuilder();
         for (Transaction row : engine.session().transactions())
@@ -114,18 +114,18 @@ public class RepeatedSameItemDropClickTest
         return text.toString();
     }
 
-    private static long count(Engine engine, String note)
+    private static long count(Model engine, String note)
     {
         return engine.session().transactions().stream().filter(t -> note.equals(t.note())).count();
     }
 
-    private static long droppedFlows(Engine engine)
+    private static long droppedFlows(Model engine)
     {
         return engine.session().transactions().stream().filter(t -> "Dropped".equals(t.note()))
             .mapToLong(t -> t.flows().size()).sum();
     }
 
-    private static long unlabelledConsumption(Engine engine)
+    private static long unlabelledConsumption(Model engine)
     {
         return engine.session().transactions().stream()
             .filter(t -> t.type() == Kind.CONSUMPTION
@@ -133,13 +133,13 @@ public class RepeatedSameItemDropClickTest
             .count();
     }
 
-    private static Transaction only(Engine engine, String note)
+    private static Transaction only(Model engine, String note)
     {
         return engine.session().transactions().stream().filter(t -> note.equals(t.note()))
             .findFirst().orElse(null);
     }
 
-    private static List<Transaction> transfers(Engine engine)
+    private static List<Transaction> transfers(Model engine)
     {
         List<Transaction> rows = new ArrayList<>();
         for (Transaction row : engine.session().transactions())
@@ -147,14 +147,14 @@ public class RepeatedSameItemDropClickTest
         return rows;
     }
 
-    private void assertMoney(Engine engine, long net, long income, long cost)
+    private void assertMoney(Model engine, long net, long income, long cost)
     {
         assertEquals("net", net, engine.metrics(now).net);
         assertEquals("income", income, engine.metrics(now).income);
         assertEquals("cost", cost, engine.metrics(now).cost);
     }
 
-    private void bankContents(Engine engine, long logs)
+    private void bankContents(Model engine, long logs)
     {
         Map<Integer, Long> counts = new HashMap<>();
         if (logs > 0) counts.put(LOGS, logs);
@@ -163,7 +163,7 @@ public class RepeatedSameItemDropClickTest
 
     @Test public void everyOneOfTwentyEightSameItemDropsKeepsItsOwnClick()
     {
-        Engine engine = dropTwentyEightTimes(false);
+        Model engine = dropTwentyEightTimes(false);
 
         assertEquals("each drop keeps a Dropped row: " + state(engine), DROPS, count(engine, "Dropped"));
         assertEquals("no unlabelled CONSUMPTION", 0, unlabelledConsumption(engine));
@@ -178,7 +178,7 @@ public class RepeatedSameItemDropClickTest
 
     @Test public void everyDropKeepsItsAuditPickupRow()
     {
-        Engine engine = dropTwentyEightTimes(true);
+        Model engine = dropTwentyEightTimes(true);
 
         assertEquals("each drop keeps a Dropped row: " + state(engine), DROPS, count(engine, "Dropped"));
         assertEquals("no unlabelled CONSUMPTION", 0, unlabelledConsumption(engine));
@@ -196,7 +196,7 @@ public class RepeatedSameItemDropClickTest
 
     @Test public void theTwentyEighthPickupBooksNoCostAndGainPair()
     {
-        Engine engine = dropTwentyEightTimes(false);
+        Model engine = dropTwentyEightTimes(false);
 
         pickUpAll(engine);
         assertEquals("no counted gain from the owner's own item", 0, engine.metrics(now).income);
@@ -206,7 +206,7 @@ public class RepeatedSameItemDropClickTest
 
     @Test public void anOutstandingDropClickCannotProveALaterDeposit()
     {
-        Engine engine = engine(true, DROPS);
+        Model engine = engine(true, DROPS);
         engine.noteDrop(LOGS, CORRELATION_TICKS); // the drop is cancelled; the click stays live
 
         engine.bankOpened(CORRELATION_TICKS);

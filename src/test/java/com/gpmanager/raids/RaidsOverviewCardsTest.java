@@ -22,10 +22,10 @@ public class RaidsOverviewCardsTest {
         drop(f, tob, 566, "Smaller", 900);
         drop(f, tob, 22486, "Scythe of Vitur", 1_200_000);
         f.engine.raids.read("all");
-        assertEquals("Dexterous prayer scroll", f.engine.raids.bestFlows.get(0).name);
-        assertEquals(cox.id, f.engine.raids.bestRunIds.get(0));
-        assertEquals("Scythe of Vitur", f.engine.raids.bestFlows.get(1).name);
-        assertEquals(tob.id, f.engine.raids.bestRunIds.get(1));
+        assertEquals("Dexterous prayer scroll", f.engine.raids.bestMap.get(0).name);
+        assertEquals(cox.id, f.engine.raids.topIds.get(0));
+        assertEquals("Scythe of Vitur", f.engine.raids.bestMap.get(1).name);
+        assertEquals(tob.id, f.engine.raids.topIds.get(1));
     }
 
     @Test public void suppliesNeverBecomeTheBestDrop() {
@@ -36,7 +36,7 @@ public class RaidsOverviewCardsTest {
         f.engine.add(new Transaction(f.now(), Kind.CONSUMPTION, Context.GENERIC, "", "General", true,
                 List.of(supply), Confidence.CONFIRMED, "", null), false);
         f.engine.raids.read("all");
-        assertEquals("Blood rune", f.engine.raids.bestFlows.get(0).name);
+        assertEquals("Blood rune", f.engine.raids.bestMap.get(0).name);
     }
 
     @Test public void aStrictlyLargerDropReplacesTheBestAndTiesKeepTheFirst() {
@@ -44,16 +44,16 @@ public class RaidsOverviewCardsTest {
         var run = f.engine.raids.start(2, "Expert", ReviewFixesTest.T0, false);
         drop(f, run, 565, "First", 500);
         f.engine.raids.read("all");
-        assertEquals("First", f.engine.raids.bestFlows.get(2).name);
+        assertEquals("First", f.engine.raids.bestMap.get(2).name);
         drop(f, run, 566, "Smaller", 400);
         f.engine.changed(); f.engine.raids.read("all");
-        assertEquals("a smaller drop cannot replace the best", "First", f.engine.raids.bestFlows.get(2).name);
+        assertEquals("a smaller drop cannot replace the best", "First", f.engine.raids.bestMap.get(2).name);
         drop(f, run, 567, "Tied", 500);
         f.engine.changed(); f.engine.raids.read("all");
-        assertEquals("an equal drop keeps the first observed", "First", f.engine.raids.bestFlows.get(2).name);
+        assertEquals("an equal drop keeps the first observed", "First", f.engine.raids.bestMap.get(2).name);
         drop(f, run, 568, "Larger", 600);
         f.engine.changed(); f.engine.raids.read("all");
-        assertEquals("Larger", f.engine.raids.bestFlows.get(2).name);
+        assertEquals("Larger", f.engine.raids.bestMap.get(2).name);
     }
 
     @Test public void aRunScopedReadTracksOnlyThatRun() {
@@ -63,8 +63,8 @@ public class RaidsOverviewCardsTest {
         drop(f, first, 565, "First drop", 700);
         drop(f, second, 566, "Second drop", 300);
         f.engine.raids.read(first.id);
-        assertEquals("First drop", f.engine.raids.bestFlows.get(2).name);
-        assertEquals(first.id, f.engine.raids.bestRunIds.get(2));
+        assertEquals("First drop", f.engine.raids.bestMap.get(2).name);
+        assertEquals(first.id, f.engine.raids.topIds.get(2));
     }
 
     @Test public void familyCardsShowBestDropRecencyAndUnclaimedLoot() throws Exception {

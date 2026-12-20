@@ -164,14 +164,14 @@ public class EnduranceCommittedLoadTest {
         final Map<Integer, Integer> quotes = new HashMap<>();
         final Client client;
         final Prices valuation;
-        final Engine engine;
+        final Model engine;
         final Snapshots factory;
         final ChargeIntake intake;
         Widget selected;
         int tick;
 
         Harness() {
-            JsonCodec.bind(new com.google.gson.Gson());
+            Json.bind(new com.google.gson.Gson());
             quotes.put(EMPTY, 1_000_000);
             for (int[] family : POTIONS) for (int item : family) quotes.put(item, price(item));
             client = (Client) Proxy.newProxyInstance(Client.class.getClassLoader(), new Class<?>[]{Client.class},
@@ -185,12 +185,12 @@ public class EnduranceCommittedLoadTest {
                         default: return zero(method.getReturnType());
                     }
                 });
-            ItemLookup lookup = new ItemLookup(null) {
+            Lookup lookup = new Lookup(null) {
                 ItemComposition composition(int id) { return EnduranceCommittedLoadTest.composition(id); }
             };
             factory = new Snapshots(client, lookup);
             valuation = ModelProbe.valuation(CONFIG, EnduranceCommittedLoadTest::composition, id -> quotes.getOrDefault(id, 0));
-            engine = new Engine(valuation, new TransactionClassifier(), CONFIG); engine.ensureSession(NOW);
+            engine = new Model(valuation, new TransactionClassifier(), CONFIG); engine.ensureSession(NOW);
             intake = new ChargeIntake(client, lookup, CONFIG, engine, valuation);
         }
 
@@ -207,7 +207,7 @@ public class EnduranceCommittedLoadTest {
             engine.processIfDirty(factory.capture(true, true), NOW + ++tick * 600L, null);
         }
         long cost() { return engine.metrics(NOW + 100_000).cost; }
-        long reviews() { return engine.session().transactions().stream().filter(ReviewRules::needsReview).count(); }
+        long reviews() { return engine.session().transactions().stream().filter(ReviewRules::inspect).count(); }
         List<Transaction> counted() {
             var result = new ArrayList<Transaction>();
             for (Transaction row : engine.session().transactions()) if (row.counts()) result.add(row);

@@ -44,10 +44,10 @@ public class SpellShapesTest
     public void aBrokenTabletBooksAsTheSpellItHolds()
     {
         assertEquals("the tablet's name spells its spell", "Bones to Peaches", Spells.named("bones to peaches"));
-        assertSame("Break is a cast", Verb.CAST, Verbs.verbOf("break"));
+        assertSame("Break is a cast", Verb.CAST, Words.verbOf("break"));
         Transaction tablet = settle(Map.of(TABLET, 5L, BONES, 3L, PEACH, 0L),
             Map.of(TABLET, 4L, BONES, 0L, PEACH, 3L),
-            TABLET, Verbs.verbOf("break"), Label.of(Spells.named("bones to peaches")));
+            TABLET, Words.verbOf("break"), Label.of(Spells.named("bones to peaches")));
         assertSame(Verb.CAST, tablet.action());
         assertEquals("Bones to Peaches", tablet.spellName());
     }
@@ -56,10 +56,10 @@ public class SpellShapesTest
     @Test
     public void aFastSecondClickNeverTakesTheFirstSpendsEvidence()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.startCustom("Magic", T0);
         engine.setBaseline(new Snapshot(new HashMap<>(Map.of(TABLET, 5L, BONES, 3L, PEACH, 1L))));
-        engine.noteConsume(TABLET, 10, false, Verbs.verbOf("break"), Label.of(Spells.named("bones to peaches")));
+        engine.noteConsume(TABLET, 10, false, Words.verbOf("break"), Label.of(Spells.named("bones to peaches")));
         Map<Integer, Long> broken = Map.of(TABLET, 4L, BONES, 0L, PEACH, 4L);
         engine.markDirty();
         List<Transaction> booked = new ArrayList<>();
@@ -95,7 +95,7 @@ public class SpellShapesTest
     public void aSpellWithAProductIsOneRow()
     {
         settle(Map.of(TABLET, 5L, BONES, 3L, PEACH, 0L), Map.of(TABLET, 4L, BONES, 0L, PEACH, 3L),
-            TABLET, Verbs.verbOf("break"), Label.of(Spells.named("bones to peaches")));
+            TABLET, Words.verbOf("break"), Label.of(Spells.named("bones to peaches")));
         List<Live.Recent> rows = Live.capture(last, T0 + 5_000L, null).recent;
         assertEquals("one row: " + rows.stream().map(r -> r.name).collect(java.util.stream.Collectors.toList()), 1, rows.size());
         assertEquals("Bones to Peaches", rows.get(0).name);
@@ -114,7 +114,7 @@ public class SpellShapesTest
     @Test
     public void oldUnpricedRowsRecoverWithoutHistoricalSpellRelabeling()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.startCustom("Magic", T0);
         Session session = engine.session();
         Transaction ate = old(Kind.CONSUMPTION, Confidence.LIKELY, true, "",
@@ -143,7 +143,7 @@ public class SpellShapesTest
         assertEquals("", review.spellName());
         assertSame("retired repair cannot reclassify history", Kind.UNCERTAIN, review.type());
         assertFalse(review.counts());
-        assertTrue(ReviewRules.needsReview(review));
+        assertTrue(ReviewRules.inspect(review));
         assertEquals("", high.spellName());
         assertEquals("", low.spellName());
         assertNull("a dropped tablet is no cast", dropped.action());
@@ -172,10 +172,10 @@ public class SpellShapesTest
     @Test
     public void aPickupWithASpellBooksOnItsOwn()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.startCustom("Magic", T0);
         engine.setBaseline(new Snapshot(new HashMap<>(Map.of(TABLET, 5L, BONES, 3L, PEACH, 0L, DART, 0L))));
-        engine.noteConsume(TABLET, 10, false, Verbs.verbOf("break"), Label.of(Spells.named("bones to peaches")));
+        engine.noteConsume(TABLET, 10, false, Words.verbOf("break"), Label.of(Spells.named("bones to peaches")));
         engine.markDirty();
         List<Transaction> booked = new ArrayList<>();
         for (int i = 0; i < 3; i++)
@@ -199,7 +199,7 @@ public class SpellShapesTest
         old.setAction(Verb.CAST);
         old.setActionLabel(Label.of("Bones to Peaches"));
         List<String> rows = new ArrayList<>();
-        for (Meaning.Group group : Meaning.transactionUnits(old, f -> true)) rows.add(group.name + " " + group.value);
+        for (View.Group group : View.transactionUnits(old, f -> true)) rows.add(group.name + " " + group.value);
         assertTrue("a gain the spell does not make keeps the rows apart: " + rows,
             rows.contains("Rune dart 3900") && rows.size() == 4);
     }
@@ -210,15 +210,15 @@ public class SpellShapesTest
     {
         Transaction coins = old(Kind.GAIN, Confidence.LIKELY, true, "",
             new Flow(COINS, "Coins", 19_911L, 1, 19_911L, Quote.FACE_VALUE));
-        assertNull(Live.quantityText(Meaning.transactionUnits(coins, f -> true).get(0)));
+        assertNull(Live.quantityText(View.transactionUnits(coins, f -> true).get(0)));
     }
 
     @Test
     public void aCastClickNeverNamesABankMove()
     {
         List<Flow> runes = List.of(new Flow(NATURE, "Nature rune", -5L, 100, -500L));
-        assertNull(Verbs.resolve(Verb.CAST, runes, Kind.TRANSFER, ""));
-        assertSame(Verb.CAST, Verbs.resolve(Verb.CAST, runes, Kind.CONSUMPTION, ""));
+        assertNull(Words.resolve(Verb.CAST, runes, Kind.TRANSFER, ""));
+        assertSame(Verb.CAST, Words.resolve(Verb.CAST, runes, Kind.CONSUMPTION, ""));
     }
 
     @Test
@@ -238,12 +238,12 @@ public class SpellShapesTest
         assertTrue(received.flows().get(0).source() == Quote.NO_VALUE);
     }
 
-    private static Engine last;
+    private static Model last;
 
     private static Transaction settle(Map<Integer, Long> before, Map<Integer, Long> after, int clicked,
         Verb verb, Label label)
     {
-        Engine engine = last = engine();
+        Model engine = last = engine();
         engine.startCustom("Magic", T0);
         engine.setBaseline(new Snapshot(new HashMap<>(before)));
         if (verb != null) engine.noteConsume(clicked, 10, false, verb, label);
@@ -258,7 +258,7 @@ public class SpellShapesTest
         return booked.isEmpty() ? null : booked.get(0);
     }
 
-    private static Engine engine()
+    private static Model engine()
     {
         Settings config = new Settings()
         {
@@ -268,7 +268,7 @@ public class SpellShapesTest
                 return 1;
             }
         };
-        return new Engine(deltas ->
+        return new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             for (Map.Entry<Integer, Long> delta : deltas.entrySet())

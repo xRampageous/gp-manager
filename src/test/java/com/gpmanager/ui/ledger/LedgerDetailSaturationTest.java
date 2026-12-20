@@ -9,17 +9,17 @@ public class LedgerDetailSaturationTest {
     private static final long NOW=1_000_000, UNIT=4_000_000_000_000_000_000L;
 
     @Test public void groupedItemDetailCannotWrapThreeKnownGainsNegative() throws Exception {
-        SwingTestSupport.onEdt(() -> {
+        SwingTestSupport.edt(() -> {
             var engine=ReviewFixesTest.engine();engine.startCustom("Large known gains",NOW);
             for(int i=0;i<3;i++)engine.session().addTransaction(Tx.of(NOW+1000+i,Kind.GAIN,
                     Context.GENERIC,"",true,List.of(new Flow(526,"Bones",1,UNIT,UNIT,Quote.MANUAL_OVERRIDE))),2000,false);
             assertEquals(Long.MAX_VALUE,engine.metrics(NOW+5000).net);
-            var entry=Ledger.Entry.current();
-            var data=Ledger.capture(engine,NOW+5000,entry);
+            var entry=Book.Entry.current();
+            var data=Book.capture(engine,NOW+5000,entry);
             assertEquals(1,data.income.groups.size());
             var group=data.income.groups.get(0);
-            data=Ledger.capture(engine,NOW+5000,entry.withSelection(null,null,group.id));
-            var page=new LedgerPage(ReviewFixesTest.proxy(LedgerPage.Actions.class,Map.of()),id->null);
+            data=Book.capture(engine,NOW+5000,entry.withSelection(null,null,group.id));
+            var page=new BookPage(ReviewFixesTest.proxy(BookPage.Actions.class,Map.of()),id->null);
             page.apply(data);
             var item=page.items(group).get(0);
             System.out.println("group="+group.value+" itemDetail="+item.value+" exact="+item.exact);
@@ -44,22 +44,22 @@ public class LedgerDetailSaturationTest {
         assertEquals(-Long.MAX_VALUE,card.knownSubtotal);
     }
 
-    private static Meaning.Receipt receipt(long value, boolean unknown, long quantity) {
+    private static View.Receipt receipt(long value, boolean unknown, long quantity) {
         var transaction=Tx.of(NOW,Kind.GAIN,Context.GENERIC,"",true,List.of(
                 new Flow(526,"Bones",value<0?-quantity:quantity,unknown?0:Math.abs(value)/quantity,value,
                         unknown?Quote.UNPRICED:Quote.MANUAL_OVERRIDE)));
         return SemanticProbe.capture(List.of(transaction),List.of(),"",null).groups.get(0).entries.get(0);
     }
 
-    private static LedgerDetailProbe.Card card(Meaning.Receipt... receipts) {
-        var total=new Ledger.ReceiptCard(receipts[0]);
+    private static LedgerDetailProbe.Card card(View.Receipt... receipts) {
+        var total=new Book.ReceiptCard(receipts[0]);
         for(var receipt:receipts)total.add(receipt);
         return LedgerDetailProbe.card(total);
     }
 
     @Test public void mixedEntryTotalsClampIncomeAndCostBeforeSubtractingInEveryOrder() {
         var gain=receipt(UNIT,false,1);var cost=receipt(-300,false,1);
-        for(var receipts:new Meaning.Receipt[][]{
+        for(var receipts:new View.Receipt[][]{
                 {gain,gain,gain,cost},{gain,cost,gain,gain},{cost,gain,gain,gain}}) {
             var card=card(receipts);
             assertEquals(Long.MAX_VALUE-300,card.value);
@@ -70,13 +70,13 @@ public class LedgerDetailSaturationTest {
 
     @Test public void mixedCostsAndKnownSubtotalsDoNotWrapOrLoseTheirUnpricedChild() {
         var gain=receipt(300,false,1);var cost=receipt(-UNIT,false,1);var unknown=receipt(0,true,2);
-        for(var receipts:new Meaning.Receipt[][]{
+        for(var receipts:new View.Receipt[][]{
                 {cost,cost,cost,gain,unknown},{cost,gain,cost,unknown,cost},{gain,unknown,cost,cost,cost}}) {
             var card=card(receipts);
             assertEquals(300-Long.MAX_VALUE,card.value);
             assertEquals(card.value,card.knownSubtotal);
-            assertTrue(card.incomplete);
-            assertTrue(card.resources.get(0).incomplete);
+            assertTrue(card.partial);
+            assertTrue(card.resources.get(0).partial);
             assertEquals(card.value,card.resources.get(0).knownSubtotal);
             assertEquals(6,card.resources.get(0).quantity);
         }
@@ -112,14 +112,14 @@ public class LedgerDetailSaturationTest {
         var first = receipt(100, false, 2); first.name = "zebra";
         var second = receipt(-30, false, 1); second.item = 555; second.name = "Alpha";
         var repeated = receipt(0, true, 1); repeated.name = "Later name";
-        var card = new Ledger.ReceiptCard(first);
+        var card = new Book.ReceiptCard(first);
         for (var entry : List.of(first, second, repeated)) card.add(entry);
         assertEquals("Alpha · zebra ×3", card.summaryText());
         assertEquals(LedgerDetailProbe.card(card).summaryText(), card.summaryText());
         assertEquals(first.id, card.representative);
         assertEquals(70, card.value());
         assertEquals(70, card.known());
-        assertTrue(card.incomplete);
+        assertTrue(card.partial);
         assertEquals("Later name", repeated.name);
         assertEquals(100, first.value);
     }
@@ -133,7 +133,7 @@ public class LedgerDetailSaturationTest {
             row.setAction(Verb.CAST);row.setActionLabel(Label.of("Ice Barrage"));
             engine.session().addTransaction(row,2000,false);
         }
-        var data=Ledger.capture(engine,NOW+5000,Ledger.Entry.current());
+        var data=Book.capture(engine,NOW+5000,Book.Entry.current());
         var group=data.cost.groups.get(0);
         for(var receipt:group.entries)receipt.uses=receipt.at==NOW?"older":"newer";
         long revision=engine.revision();

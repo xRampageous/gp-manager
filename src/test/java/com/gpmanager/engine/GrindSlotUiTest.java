@@ -12,7 +12,7 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
-import static com.gpmanager.MilestoneTest.onEdt;
+import static com.gpmanager.MilestoneTest.edt;
 import static org.junit.Assert.*;
 
 /** H2's one-line CURRENT header, the Start slot and the simple Reset sheets. */
@@ -23,8 +23,8 @@ public class GrindSlotUiTest {
     @After public void tearDown() { Safe.clock = clock; }
 
     @Test public void startRowIsOnlyShownWithoutACustomGrindAndOpensStart() throws Exception {
-        onEdt(() -> {
-            Engine engine = TargetFreshStartTest.engine();
+        edt(() -> {
+            Model engine = TargetFreshStartTest.engine();
             Sidebar panel = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             panel.shell.show(Shell.GRINDS); SidebarPanelProbe.refresh(panel);
             assertNull("no page bar", panel.plans.pageBar());
@@ -46,10 +46,10 @@ public class GrindSlotUiTest {
     }
 
     @Test public void headerShowsTheRunClockAndNetAndEndFinishesToPrevious() throws Exception {
-        onEdt(() -> {
-            Engine engine = TargetFreshStartTest.engine();
+        edt(() -> {
+            Model engine = TargetFreshStartTest.engine();
             Save.Plan plan = engine.saveGrind("Vorkath", null, null, false);
-            engine.startGrind("Vorkath", plan.id(), null, null, MINUTE);
+            engine.launch("Vorkath", plan.id(), null, null, MINUTE);
             TargetFreshStartTest.coins(engine, MINUTE + 5L, 500L);
             Safe.clock = () -> 2L * MINUTE;
             Sidebar panel = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
@@ -82,12 +82,12 @@ public class GrindSlotUiTest {
     }
 
     @Test public void sessionSheetHasResetTargetAndCancel() throws Exception {
-        onEdt(() -> {
-            Engine engine = TargetFreshStartTest.engine();
+        edt(() -> {
+            Model engine = TargetFreshStartTest.engine();
             TargetFreshStartTest.coins(engine, 5L, 1_000L);
             Safe.clock = () -> MINUTE;
             Sidebar panel = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
-            new GrindsController(panel).newSession();
+            new Plans(panel).newSession();
             assertEquals("Session", ShellProbe.sheetTitle(panel.shell));
             assertEquals(List.of("Reset", "Target\u2026", "Discard", "Cancel"), buttonTexts(panel));
             assertTrue("the simple help", labels(panel.shell.sheet).stream()
@@ -98,9 +98,9 @@ public class GrindSlotUiTest {
             ShellProbe.pressSheet(panel.shell, "Target\u2026");
             assertEquals("the existing targets sheet opens", "Set a Target", ShellProbe.sheetTitle(panel.shell));
             ShellProbe.pressSheet(panel.shell, "Cancel");
-            new GrindsController(panel).newSession();
+            new Plans(panel).newSession();
             ShellProbe.pressSheet(panel.shell, "Reset");
-            assertEquals("the Reset starts the window", Long.valueOf(MINUTE), engine.session().sessionStartAt);
+            assertEquals("the Reset starts the window", Long.valueOf(MINUTE), engine.session().startAt);
             assertTrue("no reset saves a copy", engine.saved.isEmpty());
             assertEquals("the live total stays", 1_000L, engine.metrics(MINUTE).net);
             panel.shell.show(Shell.GRINDS); SidebarPanelProbe.refresh(panel);
@@ -111,13 +111,13 @@ public class GrindSlotUiTest {
     }
 
     @Test public void grindSheetHasOneResetAndNoConfirmation() throws Exception {
-        onEdt(() -> {
-            Engine engine = TargetFreshStartTest.engine();
+        edt(() -> {
+            Model engine = TargetFreshStartTest.engine();
             engine.startCustom("Vorkath", MINUTE);
             TargetFreshStartTest.coins(engine, MINUTE + 5L, 500L);
             Safe.clock = () -> 2L * MINUTE;
             Sidebar panel = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
-            new GrindsController(panel).newSession();
+            new Plans(panel).newSession();
             assertEquals("Grind", ShellProbe.sheetTitle(panel.shell));
             assertEquals(List.of("Reset", "Discard", "Cancel"), buttonTexts(panel));
             assertTrue("the phase help", labels(panel.shell.sheet).stream()
@@ -126,7 +126,7 @@ public class GrindSlotUiTest {
             assertFalse("no rate-only restart", buttonTexts(panel).contains("Restart GP/h"));
             assertFalse("no restore", buttonTexts(panel).contains("Restore time"));
             ShellProbe.pressSheet(panel.shell, "Reset");
-            assertEquals("Reset acts immediately", Long.valueOf(2L * MINUTE), engine.session().sessionStartAt);
+            assertEquals("Reset acts immediately", Long.valueOf(2L * MINUTE), engine.session().startAt);
             assertEquals("the phase is zero", 0L, TargetFreshStartTest.live(engine, 2L * MINUTE).net);
             assertEquals("the whole Grind stays", 500L, engine.metrics(2L * MINUTE).net);
             assertTrue("no reset saves a copy", engine.saved.isEmpty());
@@ -136,10 +136,10 @@ public class GrindSlotUiTest {
     }
 
     @Test public void phaseHeaderShowsTheWindowAndWholeTooltip() throws Exception {
-        onEdt(() -> {
-            Engine engine = TargetFreshStartTest.engine();
+        edt(() -> {
+            Model engine = TargetFreshStartTest.engine();
             Save.Plan plan = engine.saveGrind("Vorkath", null, null, false);
-            engine.startGrind("Vorkath", plan.id(), 5_000_000L, null, MINUTE);
+            engine.launch("Vorkath", plan.id(), 5_000_000L, null, MINUTE);
             TargetFreshStartTest.coins(engine, MINUTE + 5L, 500L);
             engine.resetGrind(2L * MINUTE);
             TargetFreshStartTest.coins(engine, 2L * MINUTE + 5L, 300L);
@@ -169,10 +169,10 @@ public class GrindSlotUiTest {
     }
 
     @Test public void archivedLiveCustomKeepsHeaderAndEndWithoutStart() throws Exception {
-        onEdt(() -> {
-            Engine engine = TargetFreshStartTest.engine();
+        edt(() -> {
+            Model engine = TargetFreshStartTest.engine();
             Save.Plan plan = engine.saveGrind("Vorkath", null, null, false);
-            engine.startGrind("Vorkath", plan.id(), null, null, MINUTE);
+            engine.launch("Vorkath", plan.id(), null, null, MINUTE);
             TargetFreshStartTest.coins(engine, MINUTE + 5L, 500L);
             plan.setArchived(true);
             Sidebar panel = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
@@ -186,12 +186,12 @@ public class GrindSlotUiTest {
     }
 
     @Test public void aCustomWithItsOwnWindowStillSwitches() throws Exception {
-        onEdt(() -> {
-            Engine engine = TargetFreshStartTest.engine();
+        edt(() -> {
+            Model engine = TargetFreshStartTest.engine();
             engine.startCustom("Vorkath", MINUTE);
-            engine.session().sessionStartAt = 2L * MINUTE;
+            engine.session().startAt = 2L * MINUTE;
             Sidebar panel = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
-            new GrindsController(panel).startGrind("Zulrah", null, null, null);
+            new Plans(panel).launch("Zulrah", null, null, null);
             assertEquals("Switch Grind", ShellProbe.sheetTitle(panel.shell));
             ShellProbe.pressSheet(panel.shell, "Switch");
             assertTrue(engine.customActive());
@@ -201,14 +201,14 @@ public class GrindSlotUiTest {
     }
 
     @Test public void aGeneralWindowBlocksBeforeEndingACustom() throws Exception {
-        onEdt(() -> {
-            Engine engine = TargetFreshStartTest.engine();
+        edt(() -> {
+            Model engine = TargetFreshStartTest.engine();
             engine.newLive(MINUTE);
             engine.startCustom("Vorkath", 2L * MINUTE);
             assertTrue(engine.customActive());
-            assertNotNull(engine.freePlay().sessionStartAt);
+            assertNotNull(engine.freePlay().startAt);
             Sidebar panel = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
-            new GrindsController(panel).startGrind("Zulrah", null, null, null);
+            new Plans(panel).launch("Zulrah", null, null, null);
             String notice = ShellProbe.noticeText(panel.shell);
             assertTrue("asks to Stop first: " + notice, notice.contains("Stop the Free play session first."));
             assertFalse("does not claim a start: " + notice, notice.contains("started"));
@@ -219,23 +219,23 @@ public class GrindSlotUiTest {
     }
 
     @Test public void startGrindIsRefusedWhileAFreeWindowIsOpen() {
-        Engine engine = TargetFreshStartTest.engine();
+        Model engine = TargetFreshStartTest.engine();
         engine.newLive(MINUTE);
         TargetFreshStartTest.coins(engine, MINUTE + 5L, 500L);
         assertFalse("the window blocks a new Grind",
-            engine.startGrind("Vorkath", null, null, null, 2L * MINUTE));
+            engine.launch("Vorkath", null, null, null, 2L * MINUTE));
         assertFalse("no custom Grind started", engine.customActive());
         assertFalse("Free play was not paused", engine.freePlay().paused);
-        assertEquals("the window remains", Long.valueOf(MINUTE), engine.session().sessionStartAt);
+        assertEquals("the window remains", Long.valueOf(MINUTE), engine.session().startAt);
         assertTrue("no plan was created", engine.plans(true).isEmpty());
     }
 
     @Test public void blockedStartAsksToEndTheSessionFirst() throws Exception {
-        onEdt(() -> {
-            Engine engine = TargetFreshStartTest.engine();
+        edt(() -> {
+            Model engine = TargetFreshStartTest.engine();
             engine.newLive(MINUTE);
             Sidebar panel = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
-            new GrindsController(panel).startGrind("Vorkath", null, null, null);
+            new Plans(panel).launch("Vorkath", null, null, null);
             assertTrue("the funnel explains the block: " + ShellProbe.noticeText(panel.shell),
                 ShellProbe.noticeText(panel.shell).contains("Stop the Free play session first."));
             assertFalse(engine.customActive());
@@ -244,10 +244,10 @@ public class GrindSlotUiTest {
     }
 
     @Test public void newSessionUnderACustomGrindStaysRefused() {
-        Engine engine = TargetFreshStartTest.engine();
+        Model engine = TargetFreshStartTest.engine();
         engine.startCustom("Vorkath", MINUTE);
         engine.newLive(2L * MINUTE);
-        assertNull("Engine.newLive refuses a custom Grind", engine.session().sessionStartAt);
+        assertNull("Engine.newLive refuses a custom Grind", engine.session().startAt);
     }
 
     static List<String> buttonTexts(Sidebar panel) {

@@ -19,19 +19,19 @@ public class HistoryCorrectionControllerC4Test
 
     static
     {
-        JsonCodec.bind(new Gson());
+        Json.bind(new Gson());
     }
 
     @Test
     public void theControllerCorrectsTheFinishedRunsSession() throws Exception
     {
         Fixture fixture = new Fixture();
-        Ledger.Preview preview = onEdt(() -> fixture.controller.preview(fixture.bones.id(),
+        Book.Preview preview = edt(() -> fixture.controller.preview(fixture.bones.id(),
             Correction.IGNORE));
         assertNotNull(preview);
         assertTrue(preview.revision == fixture.engine.revision());
 
-        onEdt(() ->
+        edt(() ->
         {
             fixture.controller.correct(fixture.bones.id(), Correction.IGNORE, preview.revision);
             return null;
@@ -45,8 +45,8 @@ public class HistoryCorrectionControllerC4Test
     {
         Fixture fixture = new Fixture();
         long[] pending = new long[3];
-        Ledger.Preview[] previewed = new Ledger.Preview[1];
-        onEdt(() ->
+        Book.Preview[] previewed = new Book.Preview[1];
+        edt(() ->
         {
             fixture.controller.split(fixture.bones.id(), (split, preview) ->
             {
@@ -55,14 +55,14 @@ public class HistoryCorrectionControllerC4Test
             });
             return null;
         });
-        onEdt(() ->
+        edt(() ->
         {
             ShellProbe.typeSheet(fixture.panel.shell, "1");
             ShellProbe.pressSheet(fixture.panel.shell, "OK");
             return null;
         });
         assertNotNull(previewed[0]);
-        onEdt(() ->
+        edt(() ->
         {
             fixture.controller.applySplit(fixture.bones.id(), pending, previewed[0].revision);
             return null;
@@ -75,7 +75,7 @@ public class HistoryCorrectionControllerC4Test
     {
         final Spy engine = new Spy();
         final Sidebar panel;
-        final LedgerController controller;
+        final Control controller;
         final Transaction bones;
         final String id;
 
@@ -88,14 +88,14 @@ public class HistoryCorrectionControllerC4Test
             engine.session().addTransaction(bones, 2_000, false);
             id = engine.session().id();
             engine.finishCustom(NOW + 2_000L);
-            panel = onEdt(() -> new Sidebar(engine, new Settings() {}, null, null, null));
-            panel.scope = new Ledger.Entry(Ledger.Scope.HISTORY, id, "Vorkath");
-            controller = new LedgerController(panel);
+            panel = edt(() -> new Sidebar(engine, new Settings() {}, null, null, null));
+            panel.scope = new Book.Entry(Book.Scope.HISTORY, id, "Vorkath");
+            controller = new Control(panel);
         }
     }
 
     /** Records the session id the production controller reaches, then performs the real change. */
-    private static final class Spy extends Engine
+    private static final class Spy extends Model
     {
         String corrected, split;
 
@@ -127,7 +127,7 @@ public class HistoryCorrectionControllerC4Test
     }
 
     @SuppressWarnings("unchecked")
-    private static <T> T onEdt(java.util.concurrent.Callable<T> callable) throws Exception
+    private static <T> T edt(java.util.concurrent.Callable<T> callable) throws Exception
     {
         Object[] result = new Object[1];
         Exception[] failure = new Exception[1];

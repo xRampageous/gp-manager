@@ -3,7 +3,7 @@ package com.gpmanager;
 import javax.swing.JComponent;
 import org.junit.Test;
 
-import static com.gpmanager.MilestoneTest.onEdt;
+import static com.gpmanager.MilestoneTest.edt;
 import static org.junit.Assert.*;
 
 /** D1-lite: only the paused wording, grouped Ledger history and favourite start filtering. */
@@ -11,15 +11,15 @@ public class D1LiteTest {
     static final long NOW = 10_000_000L;
 
     @Test public void currentHeadersSayLiveOnlyWhileTrackingAndPausedOtherwise() throws Exception {
-        onEdt(() -> {
-            Engine engine = TargetFreshStartTest.engine();
+        edt(() -> {
+            Model engine = TargetFreshStartTest.engine();
             Sidebar panel = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             panel.shell.show(Shell.GRINDS); SidebarPanelProbe.refresh(panel);
             assertTrue("Free play live", DirectHeaderControlsTest.anyLabel(
                 SidebarPanelProbe.grindsSection(panel, "free"), "Live"));
 
             Save.Plan plan = engine.saveGrind("Vorkath", null, null, false);
-            engine.startGrind("Vorkath", plan.id(), null, null, NOW);
+            engine.launch("Vorkath", plan.id(), null, null, NOW);
             panel.pageForced = true; SidebarPanelProbe.refresh(panel);
             JComponent custom = SidebarPanelProbe.grindsSection(panel, plan.id());
             JComponent free = SidebarPanelProbe.grindsSection(panel, "free");
@@ -45,14 +45,14 @@ public class D1LiteTest {
     }
 
     @Test public void ledgerHistoryGroupsSameNameRunsAndPagesByGroups() throws Exception {
-        onEdt(() -> {
-            Engine engine = TargetFreshStartTest.engine(); long at = NOW;
+        edt(() -> {
+            Model engine = TargetFreshStartTest.engine(); long at = NOW;
             for (int i = 0; i < 7; i++) {
                 engine.startCustom("TEST", at); engine.finishCustom(at + 1_000L); at += 60_000L;
             }
             engine.startCustom("ZULRAH", at); engine.finishCustom(at + 1_000L);
             Sidebar panel = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
-            javax.swing.JPopupMenu menu = new LedgerController(panel).showScopeMenu(null, 0);
+            javax.swing.JPopupMenu menu = new Control(panel).showScopeMenu(null, 0);
             javax.swing.JMenu grouped = null; javax.swing.JMenuItem single = null;
             for (java.awt.Component item : menu.getComponents()) {
                 if (item instanceof javax.swing.JMenu && ((javax.swing.JMenu) item).getText().contains("TEST"))
@@ -70,24 +70,24 @@ public class D1LiteTest {
     }
 
     @Test public void ledgerHistoryPagerCountsGroupsAndSubmenuSelectsTheRun() throws Exception {
-        onEdt(() -> {
-            Engine engine = TargetFreshStartTest.engine(); long at = NOW;
+        edt(() -> {
+            Model engine = TargetFreshStartTest.engine(); long at = NOW;
             for (int i = 0; i < 12; i++) {
                 engine.startCustom("GROUP " + i, at); engine.finishCustom(at + 1_000L); at += 60_000L;
             }
             Sidebar panel = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
-            LedgerController controller = new LedgerController(panel);
+            Control controller = new Control(panel);
             javax.swing.JPopupMenu first = controller.showScopeMenu(null, 0);
             assertTrue("the pager counts groups", anyMenuText(first, "History 1-10 of 12"));
             javax.swing.JPopupMenu second = controller.showScopeMenu(null, 1);
             assertTrue("the second page holds the remaining groups", anyMenuText(second, "History 11-12 of 12"));
 
-            Engine one = TargetFreshStartTest.engine();
+            Model one = TargetFreshStartTest.engine();
             one.startCustom("TEST", NOW); one.finishCustom(NOW + 1_000L);
             one.startCustom("TEST", NOW + 60_000L); String newest = one.session().id();
             one.finishCustom(NOW + 61_000L);
             Sidebar scoped = new Sidebar(one, PresentationLifecycleTest.config(), null, null, null);
-            javax.swing.JPopupMenu menu = new LedgerController(scoped).showScopeMenu(null, 0);
+            javax.swing.JPopupMenu menu = new Control(scoped).showScopeMenu(null, 0);
             javax.swing.JMenu group = null;
             for (java.awt.Component item : menu.getComponents())
                 if (item instanceof javax.swing.JMenu) group = (javax.swing.JMenu) item;
@@ -100,8 +100,8 @@ public class D1LiteTest {
 
 
     @Test public void startSheetSortsFavouritesFirstAndKeepsTheStar() throws Exception {
-        onEdt(() -> {
-            Engine engine = TargetFreshStartTest.engine();
+        edt(() -> {
+            Model engine = TargetFreshStartTest.engine();
             engine.saveGrind("Alpha", null, null, false);
             engine.saveGrind("Bravo", null, null, true);
             engine.saveGrind("Charlie", null, null, false);
@@ -121,8 +121,8 @@ public class D1LiteTest {
     }
 
     @Test public void startSheetKeepsSavedOrderWhenThereAreNoFavourites() throws Exception {
-        onEdt(() -> {
-            Engine engine = TargetFreshStartTest.engine();
+        edt(() -> {
+            Model engine = TargetFreshStartTest.engine();
             engine.saveGrind("Alpha", null, null, false);
             engine.saveGrind("Bravo", null, null, false);
             Sidebar panel = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
@@ -135,10 +135,10 @@ public class D1LiteTest {
     }
 
     @Test public void heroEndEndsTheGrindAndTheHeaderOffersGrindControlsOnly() throws Exception {
-        onEdt(() -> {
-            Engine engine = TargetFreshStartTest.engine();
+        edt(() -> {
+            Model engine = TargetFreshStartTest.engine();
             Save.Plan plan = engine.saveGrind("Vorkath", null, null, false);
-            engine.startGrind("Vorkath", plan.id(), null, null, NOW);
+            engine.launch("Vorkath", plan.id(), null, null, NOW);
             Sidebar panel = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             panel.shell.show(Shell.GRINDS); SidebarPanelProbe.refresh(panel);
             JComponent custom = SidebarPanelProbe.grindsSection(panel, plan.id());
@@ -169,8 +169,8 @@ public class D1LiteTest {
     }
 
     @Test public void freePlaySessionStillOffersResetTargetAndEnd() throws Exception {
-        onEdt(() -> {
-            Engine engine = TargetFreshStartTest.engine();
+        edt(() -> {
+            Model engine = TargetFreshStartTest.engine();
             Sidebar panel = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             panel.shell.show(Shell.GRINDS); SidebarPanelProbe.refresh(panel);
             JComponent free = SidebarPanelProbe.grindsSection(panel, "free");
@@ -192,7 +192,7 @@ public class D1LiteTest {
     }
 
     @Test public void startRowFitsAtEveryWidth() throws Exception {
-        onEdt(() -> {
+        edt(() -> {
             Sidebar panel = new Sidebar(TargetFreshStartTest.engine(), PresentationLifecycleTest.config(), null, null, null);
             panel.shell.show(Shell.GRINDS); SidebarPanelProbe.refresh(panel);
             assertNull("no page bar", panel.plans.pageBar());

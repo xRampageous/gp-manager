@@ -31,7 +31,7 @@ public class BurningAmuletTeleportTest
     @Test
     public void aTeleportBooksOneDoseNotTheWholeAmulet()
     {
-        Engine engine = new Engine(
+        Model engine = new Model(
             DoseFamilyValueTest.service(new Settings() { }, Map.of(BURNING_5, 2_231)),
             new TransactionClassifier(), CONFIG);
         engine.ensureSession(1_000L);
@@ -54,7 +54,7 @@ public class BurningAmuletTeleportTest
         return new Snapshot(new HashMap<>(Map.of(itemId, quantity)));
     }
 
-    private static Transaction settle(Engine engine, Snapshot snapshot, long firstTick)
+    private static Transaction settle(Model engine, Snapshot snapshot, long firstTick)
     {
         assertNull(engine.processIfDirty(snapshot, firstTick, null));
         assertNull(engine.processIfDirty(snapshot, firstTick + 600L, null));

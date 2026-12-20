@@ -28,7 +28,7 @@ public class EstimateBasisReleaseTest
     @Test
     public void checkShrinkReturnsTheBasisTheReceiptConsumed()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.ensureSession(T0);
         seed(engine, 10L, 100L, T0);
         Transaction estimate = estimate(engine, 2L, 100L, T0 + 1L);
@@ -45,7 +45,7 @@ public class EstimateBasisReleaseTest
     @Test
     public void shrinkReturnsTheReceiptsOwnBasisNotTheCurrentPoolShare()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.ensureSession(T0);
         seed(engine, 10L, 100L, T0);
         estimate(engine, 2L, 100L, T0 + 1L);
@@ -63,7 +63,7 @@ public class EstimateBasisReleaseTest
     @Test
     public void voidingAnAutomaticEstimateReleasesAllConsumedBasis()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.ensureSession(T0);
         seed(engine, 10L, 100L, T0);
         Transaction estimate = estimate(engine, 2L, 100L, T0 + 1L);
@@ -78,7 +78,7 @@ public class EstimateBasisReleaseTest
     @Test
     public void refusedPendantTeleportReleasesTheWholeReceipt()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.ensureSession(T0);
         seed(engine, 10L, 100L, T0);
         Transaction estimate = estimate(engine, 2L, 100L, T0 + 1L);
@@ -94,7 +94,7 @@ public class EstimateBasisReleaseTest
     @Test
     public void aRepeatedVoidNeverDoubleReleases()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.ensureSession(T0);
         seed(engine, 10L, 100L, T0);
         estimate(engine, 2L, 100L, T0 + 1L);
@@ -109,7 +109,7 @@ public class EstimateBasisReleaseTest
     @Test
     public void exactCheckWithoutShrinkKeepsTheConsumedBasis()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.ensureSession(T0);
         seed(engine, 10L, 100L, T0);
         Transaction estimate = estimate(engine, 2L, 100L, T0 + 1L);
@@ -125,7 +125,7 @@ public class EstimateBasisReleaseTest
     @Test
     public void manualIgnoreNeverReleasesTheReceiptsBasis()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.ensureSession(T0);
         seed(engine, 10L, 100L, T0);
         Transaction estimate = estimate(engine, 2L, 100L, T0 + 1L);
@@ -144,7 +144,7 @@ public class EstimateBasisReleaseTest
     @Test
     public void manuallyCorrectedReceiptIsNotShrunkOrReleasedByACheck()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.ensureSession(T0);
         seed(engine, 10L, 100L, T0);
         Transaction estimate = estimate(engine, 2L, 100L, T0 + 1L);
@@ -162,7 +162,7 @@ public class EstimateBasisReleaseTest
     @Test
     public void aReceiptThatConsumedNoBasisCannotCreateAny()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.ensureSession(T0);
         Transaction estimate = estimate(engine, 2L, 100L, T0 + 1L);
         assertPool(engine, 0L, 0L, "no known basis existed to consume");
@@ -177,7 +177,7 @@ public class EstimateBasisReleaseTest
     @Test
     public void partialCoverageReturnsOnlyTheConsumedPart()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.ensureSession(T0);
         seed(engine, 1L, 100L, T0);
         estimate(engine, 2L, 100L, T0 + 1L);
@@ -192,7 +192,7 @@ public class EstimateBasisReleaseTest
     @Test
     public void partialCoveragePartialShrinkRemovesTheUncoveredUnitFirst()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.ensureSession(T0);
         seed(engine, 1L, 100L, T0);
         Transaction estimate = estimate(engine, 2L, 100L, T0 + 1L);
@@ -210,7 +210,7 @@ public class EstimateBasisReleaseTest
         assertEquals(100L, taken[1]);
     }
 
-    private static Transaction estimate(Engine engine, long quantity, long unit, long at)
+    private static Transaction estimate(Model engine, long quantity, long unit, long at)
     {
         return engine.bookEstimatedCharge(TARGET, "Trident of the seas", Verb.CAST,
             Collections.singletonList(flow(-quantity, unit)), at);
@@ -234,7 +234,7 @@ public class EstimateBasisReleaseTest
             Delta.Check.SPEND);
     }
 
-    private static void seed(Engine engine, long quantity, long unit, long at)
+    private static void seed(Model engine, long quantity, long unit, long at)
     {
         engine.session().addTransaction(new Transaction(at, Kind.GAIN,
             Context.GENERIC, "", "Loot", true,
@@ -243,17 +243,17 @@ public class EstimateBasisReleaseTest
             Confidence.CONFIRMED, "", null), 2_000, false);
     }
 
-    private static void assertPool(Engine engine, long quantity, long basis, String message)
+    private static void assertPool(Model engine, long quantity, long basis, String message)
     {
         long actualQuantity = EngineProbe.availableQty(engine, RUNE),
-            actualBasis = EngineProbe.availableBasisGp(engine, RUNE);
+            actualBasis = EngineProbe.basis(engine, RUNE);
         assertEquals(message + " (quantity/basis)",
             quantity + "/" + basis, actualQuantity + "/" + actualBasis);
     }
 
-    private static Engine engine()
+    private static Model engine()
     {
-        return new Engine(deltas -> Collections.emptyList(),
+        return new Model(deltas -> Collections.emptyList(),
             new TransactionClassifier(), new Settings() {});
     }
 }

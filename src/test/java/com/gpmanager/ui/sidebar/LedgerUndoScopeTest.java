@@ -20,7 +20,7 @@ public class LedgerUndoScopeTest
 {
     static
     {
-        JsonCodec.bind(new Gson());
+        Json.bind(new Gson());
     }
 
     private static final long NOW = 1_700_000_000_000L;
@@ -35,7 +35,7 @@ public class LedgerUndoScopeTest
             2_000, false);
         String id = fixture.engine.session().id();
         fixture.engine.finishCustom(NOW + 2_000L);
-        fixture.apply(Ledger.Entry.current().withScope(Ledger.Scope.HISTORY, id, "Past"));
+        fixture.apply(Book.Entry.current().withScope(Book.Scope.HISTORY, id, "Past"));
 
         JPopupMenu menu = fixture.page().moreMenu();
         assertTrue(undo(menu, "Undo latest correction").isEnabled());
@@ -49,19 +49,19 @@ public class LedgerUndoScopeTest
     public void historicalAndTodayDisableUndoWhileCurrentEnablesIt()
     {
         Fixture fixture = new Fixture();
-        fixture.apply(Ledger.Entry.current());
+        fixture.apply(Book.Entry.current());
         JPopupMenu current = fixture.page().moreMenu();
         assertTrue(undo(current, "Undo latest correction").isEnabled());
         assertTrue(undo(current, "Undo last change").isEnabled());
         assertTrue(undo(current, "Restore last undo").isEnabled());
 
-        fixture.apply(Ledger.Entry.current().withScope(Ledger.Scope.HISTORY, "past-run", "Past run"));
+        fixture.apply(Book.Entry.current().withScope(Book.Scope.HISTORY, "past-run", "Past run"));
         JPopupMenu historical = fixture.page().moreMenu();
         assertFalse(undo(historical, "Undo latest correction").isEnabled());
         assertFalse(undo(historical, "Undo last change").isEnabled());
         assertFalse(undo(historical, "Restore last undo").isEnabled());
 
-        fixture.apply(Ledger.Entry.current().withScope(Ledger.Scope.TODAY, null, null));
+        fixture.apply(Book.Entry.current().withScope(Book.Scope.TODAY, null, null));
         assertFalse(undo(fixture.page().moreMenu(), "Undo last change").isEnabled());
     }
 
@@ -69,11 +69,11 @@ public class LedgerUndoScopeTest
     public void aStaleMenuCannotMutateAfterAScopeSwitch()
     {
         Fixture fixture = new Fixture();
-        fixture.apply(Ledger.Entry.current());
+        fixture.apply(Book.Entry.current());
         JMenuItem undoLast = undo(fixture.page().moreMenu(), "Undo last change");
         assertTrue(undoLast.isEnabled());
 
-        fixture.apply(Ledger.Entry.current().withScope(Ledger.Scope.HISTORY, "past-run", "Past run"));
+        fixture.apply(Book.Entry.current().withScope(Book.Scope.HISTORY, "past-run", "Past run"));
         undoLast.doClick();
 
         assertEquals("an open menu must not undo across a scope switch", 0, fixture.engine.lastChanges);
@@ -83,7 +83,7 @@ public class LedgerUndoScopeTest
     public void currentScopeStillUndoesAllThreeOperations()
     {
         Fixture fixture = new Fixture();
-        fixture.apply(Ledger.Entry.current());
+        fixture.apply(Book.Entry.current());
         undo(fixture.page().moreMenu(), "Undo latest correction").doClick();
         undo(fixture.page().moreMenu(), "Undo last change").doClick();
         undo(fixture.page().moreMenu(), "Restore last undo").doClick();
@@ -97,7 +97,7 @@ public class LedgerUndoScopeTest
     public void anOwnerSwitchLeavesAnOpenMenuInert()
     {
         Fixture fixture = new Fixture();
-        fixture.apply(Ledger.Entry.current());
+        fixture.apply(Book.Entry.current());
         JMenuItem undoLast = undo(fixture.page().moreMenu(), "Undo last change");
 
         fixture.engine.restoreProfile("profile-b", new Save(), NOW + 1_000L);
@@ -138,20 +138,20 @@ public class LedgerUndoScopeTest
             engine.ensureSession(NOW);
         }
 
-        LedgerPage page()
+        BookPage page()
         {
             return panel.ledger;
         }
 
-        void apply(Ledger.Entry entry)
+        void apply(Book.Entry entry)
         {
             panel.scope = entry;
-            panel.ledger.apply(Ledger.capture(engine, NOW + 10L, entry));
+            panel.ledger.apply(Book.capture(engine, NOW + 10L, entry));
         }
     }
 
     /** Counts the engine mutations the controller would perform. */
-    private static final class UndoSpy extends Engine
+    private static final class UndoSpy extends Model
     {
         int corrections;
         int lastChanges;

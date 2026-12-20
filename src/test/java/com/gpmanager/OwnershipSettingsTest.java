@@ -44,7 +44,7 @@ public class OwnershipSettingsTest {
                 default: return null;
             }
         });
-        Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), config);
+        Model engine = new Model(deltas -> Collections.emptyList(), new TransactionClassifier(), config);
         engine.ensureSession(1_000_000L);
         GpManagerPlugin plugin = new GpManagerPluginProbe();
         set(plugin, "config", config);

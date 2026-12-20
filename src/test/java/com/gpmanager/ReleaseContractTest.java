@@ -27,10 +27,10 @@ public class ReleaseContractTest
         Save state = new Save();
         Save.Plan grind = new Save.Plan("grind", "Vorkath", 1L, 2L, true);
         grind.setArchived(true);
-        state.setSavedGrinds(List.of(grind));
+        state.setPlans(List.of(grind));
         Session run = new Session("Vorkath", 10L, Mode.AUTO);
         run.setGrindId("grind");
-        run.sessionStartAt = 20L;
+        run.startAt = 20L;
         run.close(30L);
         state.history = new ArrayList<>(List.of(run));
 

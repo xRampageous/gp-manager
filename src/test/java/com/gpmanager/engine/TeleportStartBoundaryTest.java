@@ -31,7 +31,7 @@ public class TeleportStartBoundaryTest
     @Before public void fixedClock() { previousClock = Safe.clock; Safe.clock = () -> now; }
     @After public void restoreClock() { Safe.clock = previousClock; }
 
-    private final Engine engine = new Engine(deltas -> {
+    private final Model engine = new Model(deltas -> {
         List<Flow> flows = new ArrayList<>();
         deltas.forEach((id, count) -> flows.add(new Flow(id, "Revenant cave teleport", count,
                 492, count * 492, Quote.GRAND_EXCHANGE)));

@@ -43,7 +43,7 @@ public class HerbSackHarvestTest
 
     private ReviewFixesTest.Plugin plugin(int... carried)
     {
-        Engine engine = ReviewFixesTest.engine();
+        Model engine = ReviewFixesTest.engine();
         ReviewFixesTest.Plugin p = ReviewFixesTest.plugin(engine, tick);
         Item[] items = new Item[carried.length];
         for (int i = 0; i < carried.length; i++) items[i] = new Item(carried[i], 1);
@@ -59,7 +59,7 @@ public class HerbSackHarvestTest
         {
             @Override Snapshot capture(boolean equipment, boolean pouch) { return FixtureReads.empty(); }
         };
-        p.lookup = new ItemLookup(null)
+        p.lookup = new Lookup(null)
         {
             @Override ItemComposition composition(int id)
             {

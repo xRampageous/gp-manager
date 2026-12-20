@@ -63,7 +63,7 @@ public class RaidClaimPolishTest {
         assertNull(f.engine.processIfDirty(snapshot,f.now(),null));f.tick+=4;
         var row=f.engine.processIfDirty(snapshot,f.now(),null);assertNotNull(row);
         f.nativeRaids.booked(row,false,0);assertEquals(5000,f.net(f.id()));
-        assertFalse(ReviewRules.needsReview(row));assertEquals(1,f.engine.session().transactions().size());
+        assertFalse(ReviewRules.inspect(row));assertEquals(1,f.engine.session().transactions().size());
         assertEquals(5000,f.engine.session().metrics(f.now()).net);
         assertNull(f.engine.processIfDirty(snapshot,f.now(),null));
     }

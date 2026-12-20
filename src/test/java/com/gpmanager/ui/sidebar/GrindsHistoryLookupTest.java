@@ -9,7 +9,7 @@ import static org.junit.Assert.*;
 public class GrindsHistoryLookupTest {
     private static final long NOW = 1_700_000_000_000L;
 
-    static class Probe extends Engine {
+    static class Probe extends Model {
         int lookups;
 
         Probe() {

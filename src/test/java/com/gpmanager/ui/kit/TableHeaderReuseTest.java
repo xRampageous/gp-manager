@@ -22,8 +22,8 @@ public class TableHeaderReuseTest {
         SwingUtilities.invokeAndWait(action);
     }
 
-    static List<Table.Row> rows(int count) {
-        List<Table.Row> rows = new ArrayList<>();
+    static List<Table.Line> rows(int count) {
+        List<Table.Line> rows = new ArrayList<>();
         for (int i = 0; i < count; i++)
             rows.add(TableRows.row("id" + i, "Item " + i, "x1", "+500", Kit.Tone.GAIN));
         return rows;
@@ -126,7 +126,7 @@ public class TableHeaderReuseTest {
             Table table = new Table("RECENT");
             table.setRows(Collections.singletonList(TableRows.row("id", "Item", "x1", "+500", Kit.Tone.GAIN)));
             Component old = table.body.getComponent(0);
-            Table.Row row = TableRows.row("id", "Item", "x1", "+500", Kit.Tone.GAIN);
+            Table.Line row = TableRows.row("id", "Item", "x1", "+500", Kit.Tone.GAIN);
             row.menu = Collections.singletonList(new Table.Menu("Correct", () -> {}));
             table.setRows(Collections.singletonList(row));
             assertNotSame(old, table.body.getComponent(0));

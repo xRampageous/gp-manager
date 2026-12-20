@@ -46,7 +46,7 @@ public class ConsumptionBurialEngineTest
     @Test
     public void activeBurialIsCountedConsumptionCost()
     {
-        Engine engine = startedWithBones(1L);
+        Model engine = startedWithBones(1L);
 
         Transaction burial = settle(engine, FixtureReads.empty(), 1_600L);
 
@@ -63,7 +63,7 @@ public class ConsumptionBurialEngineTest
     public void sameTickPickupThenBuryBooksConsumption()
     {
         // Acquire + bury in one stabilize window nets to zero vs baseline.
-        Engine engine = new Engine(valuator, new TransactionClassifier(), CONFIG);
+        Model engine = new Model(valuator, new TransactionClassifier(), CONFIG);
         engine.ensureSession(1_000L);
         engine.setBaseline(FixtureReads.empty());
         assertNull(engine.processIfDirty(snapshot(526, 1L), 1_000L, null));
@@ -81,7 +81,7 @@ public class ConsumptionBurialEngineTest
     @Test
     public void hardTransferWithStaleBoneIntentDoesNotBookOakDepositAsConsume()
     {
-        Engine engine = new Engine(valuator, new TransactionClassifier(), CONFIG);
+        Model engine = new Model(valuator, new TransactionClassifier(), CONFIG);
         engine.ensureSession(1_000L);
         engine.setBaseline(snapshot(1511, 1L)); // oak logs
         engine.noteConsume(526, 6, false, null, null); // stale bones bury
@@ -98,7 +98,7 @@ public class ConsumptionBurialEngineTest
     @Test
     public void repeatedBurialsAccumulateCosts()
     {
-        Engine engine = startedWithBones(2L);
+        Model engine = startedWithBones(2L);
 
         settle(engine, snapshot(526, 1L), 1_600L);
         settle(engine, FixtureReads.empty(), 3_400L);
@@ -112,7 +112,7 @@ public class ConsumptionBurialEngineTest
     @Test
     public void lootThenBurialRecordsRevenueAndConsumptionRatherThanPerpetualProfit()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.ensureSession(1_000L);
         engine.setBaseline(FixtureReads.empty());
         engine.markLoot(Collections.singletonMap(526, 1L), 6, "Loot from Chicken", "Chicken");
@@ -132,7 +132,7 @@ public class ConsumptionBurialEngineTest
     @Test
     public void staleTransferContextCannotHideBurialButFreshBankEvidenceCan()
     {
-        Engine stale = startedWithBones(1L);
+        Model stale = startedWithBones(1L);
         stale.markContext(Context.TRANSFER, 6, "Bank transfer");
         for (int tick = 1; tick <= 7; tick++)
         {
@@ -143,7 +143,7 @@ public class ConsumptionBurialEngineTest
         assertEquals(Kind.CONSUMPTION, burial.type());
         assertTrue(burial.counts());
 
-        Engine duringBank = startedWithBones(1L);
+        Model duringBank = startedWithBones(1L);
         duringBank.bankOpened(6);
         duringBank.markDirty();
         Transaction deposit = settle(duringBank, FixtureReads.empty(), 1_600L);
@@ -155,7 +155,7 @@ public class ConsumptionBurialEngineTest
     @Test
     public void closingBankBeforeBurialClearsTransferClassification()
     {
-        Engine engine = startedWithBones(1L);
+        Model engine = startedWithBones(1L);
         engine.bankOpened(6);
         engine.bankClosed();
         engine.markDirty();
@@ -180,7 +180,7 @@ public class ConsumptionBurialEngineTest
     @Test
     public void burialAfterBankClosesWithNoFurtherOpenNotificationsIsConsumptionNotTransfer()
     {
-        Engine engine = startedWithBones(1L);
+        Model engine = startedWithBones(1L);
         // Live GameTick refreshes bank-open (soft) evidence every tick the bank is visible.
         for (int tick = 0; tick < 5; tick++)
         {
@@ -209,7 +209,7 @@ public class ConsumptionBurialEngineTest
     @Test
     public void repeatedBankOpenCloseFlutterBeforeFinalCloseStillBooksBurialAsConsumption()
     {
-        Engine engine = startedWithBones(1L);
+        Model engine = startedWithBones(1L);
         engine.bankOpened(6);
         engine.bankClosed();
         engine.bankOpened(6);
@@ -233,7 +233,7 @@ public class ConsumptionBurialEngineTest
     @Test
     public void multipleBurialsAfterFinalBankCloseAllBookAsConsumption()
     {
-        Engine engine = startedWithBones(3L);
+        Model engine = startedWithBones(3L);
         engine.bankOpened(6);
         engine.bankOpened(6);
         engine.bankClosed();
@@ -254,7 +254,7 @@ public class ConsumptionBurialEngineTest
     @Test
     public void withdrawThenBurySameItemRecordsTransferThenConsumption()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.ensureSession(1_000L);
         engine.setBaseline(FixtureReads.empty());
         engine.bankOpened(6);
@@ -278,7 +278,7 @@ public class ConsumptionBurialEngineTest
     {
         // Live race: bank-container/menu hard evidence, GameTick closes bank and advances
         // idle context, then inventory callback arrives — must stay ownership-neutral.
-        Engine engine = startedWithBones(1L);
+        Model engine = startedWithBones(1L);
         engine.markContext(Context.TRANSFER, 6, "Bank container transfer");
         assertNull(engine.processIfDirty(snapshot(526, 1L), 1_200L, null));
         engine.bankClosed();
@@ -296,7 +296,7 @@ public class ConsumptionBurialEngineTest
     @Test
     public void softOnlyDepositWhileBankOpenIsTransferNotLoss()
     {
-        Engine engine = startedWithBones(1L);
+        Model engine = startedWithBones(1L);
         engine.bankOpened(6);
         engine.markDirty();
 
@@ -310,7 +310,7 @@ public class ConsumptionBurialEngineTest
     @Test
     public void buryIntentAfterBankCloseBothCallbackOrdersBooksConsumption()
     {
-        Engine closeFirst = startedWithBones(1L);
+        Model closeFirst = startedWithBones(1L);
         closeFirst.bankOpened(6);
         closeFirst.bankClosed();
         closeFirst.noteConsume(526, 6, false, null, null);
@@ -320,7 +320,7 @@ public class ConsumptionBurialEngineTest
         assertTrue(burialCloseFirst.counts());
         assertEquals(31L, closeFirst.metrics(4_000L).cost);
 
-        Engine dirtyFirst = startedWithBones(1L);
+        Model dirtyFirst = startedWithBones(1L);
         dirtyFirst.bankOpened(6);
         dirtyFirst.markDirty();
         dirtyFirst.bankClosed();
@@ -334,7 +334,7 @@ public class ConsumptionBurialEngineTest
     @Test
     public void buryIntentWinsOverSurvivingHardTransferEvidence()
     {
-        Engine engine = startedWithBones(1L);
+        Model engine = startedWithBones(1L);
         engine.markContext(Context.TRANSFER, 6, "Bank container transfer");
         engine.bankClosed();
         assertNull(engine.processIfDirty(snapshot(526, 1L), 1_200L, null));
@@ -351,7 +351,7 @@ public class ConsumptionBurialEngineTest
     @Test
     public void eatIntentBooksConsumptionCost()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.ensureSession(1_000L);
         engine.setBaseline(snapshot(379, 1L)); // lobster
         engine.noteConsume(379, 6, false, null, null);
@@ -368,7 +368,7 @@ public class ConsumptionBurialEngineTest
     public void drinkIntentWithDoseLeftoverStillBooksConsumption()
     {
         // Prayer potion(4) → potion(3): mixed delta would be UNCERTAIN without intent.
-        Engine engine = engine();
+        Model engine = engine();
         engine.ensureSession(1_000L);
         engine.setBaseline(snapshot(2434, 1L));
         engine.noteConsume(2434, 6, false, null, null);
@@ -387,7 +387,7 @@ public class ConsumptionBurialEngineTest
     public void openDrinkIntentWithoutItemIdStillBooksDoseLeftover()
     {
         // Live CC_OP Drink often reports itemId -1; open intent + dose step must still count.
-        Engine engine = namedEngine();
+        Model engine = namedEngine();
         engine.ensureSession(1_000L);
         engine.setBaseline(snapshot(2434, 1L));
         engine.noteConsume(-1, 6, false, null, null);
@@ -409,7 +409,7 @@ public class ConsumptionBurialEngineTest
     @Test
     public void openBuryIntentBeatsSurvivingHardTransferEvidence()
     {
-        Engine engine = startedWithBones(1L);
+        Model engine = startedWithBones(1L);
         engine.markContext(Context.TRANSFER, 6, "Bank container transfer");
         engine.bankClosed();
         assertNull(engine.processIfDirty(snapshot(526, 1L), 1_200L, null));
@@ -427,7 +427,7 @@ public class ConsumptionBurialEngineTest
     public void runeCastStylePureLossBooksConsumption()
     {
         // Air rune stack spend — pure cost; cast intent confirms over stale transfer.
-        Engine engine = engine();
+        Model engine = engine();
         engine.ensureSession(1_000L);
         engine.setBaseline(snapshot(556, 100L)); // air rune
         engine.markContext(Context.TRANSFER, 6, "Bank container transfer");
@@ -448,7 +448,7 @@ public class ConsumptionBurialEngineTest
     {
         // High-alchemy metadata is not a quote. An actual cast is represented by the observed
         // item removal plus the observed coin receipt under the existing cast/consume intent.
-        Engine engine = alchemyEngine();
+        Model engine = alchemyEngine();
         engine.ensureSession(1_000L);
         engine.setBaseline(snapshot(1942, 1L));
         engine.noteConsume(1942, 8, false, null, null);
@@ -471,7 +471,7 @@ public class ConsumptionBurialEngineTest
     @Test
     public void bankDepositStillTransferWhenConsumptionIntentAbsent()
     {
-        Engine engine = startedWithBones(1L);
+        Model engine = startedWithBones(1L);
         engine.markContext(Context.TRANSFER, 6, "Bank container transfer");
         engine.markDirty();
 
@@ -485,7 +485,7 @@ public class ConsumptionBurialEngineTest
     @Test
     public void bankOpenClearsStaleConsumeIntentSoDepositStaysTransfer()
     {
-        Engine engine = startedWithBones(1L);
+        Model engine = startedWithBones(1L);
         engine.noteConsume(526, 6, false, null, null);
         engine.bankOpened(6);
         engine.markDirty();
@@ -500,7 +500,7 @@ public class ConsumptionBurialEngineTest
     @Test
     public void pickingPotatoRegistersCountedGain()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.ensureSession(1_000L);
         engine.setBaseline(FixtureReads.empty());
         engine.setActivity("Farming");
@@ -521,7 +521,7 @@ public class ConsumptionBurialEngineTest
         // Live screenshot sequence: Drink dose leftover + Pick potato×2 + Bury×2 settle
         // in one dirty window. Open menu itemId (-1) previously failed dose-pair /
         // pure-cost match → UNCERTAIN → Used/lost 0 and no Potato row.
-        Engine engine = namedEngine();
+        Model engine = namedEngine();
         engine.ensureSession(1_000L);
         Map<Integer, Long> before = new HashMap<>();
         before.put(526, 4L); // bones
@@ -576,7 +576,7 @@ public class ConsumptionBurialEngineTest
     @Test
     public void chatReinforceKeepsNamedIntentItemId()
     {
-        Engine engine = startedWithBones(1L);
+        Model engine = startedWithBones(1L);
         engine.noteConsume(526, 4, false, null, null);
         engine.extendConsume(8, null);
         engine.markDirty();
@@ -590,7 +590,7 @@ public class ConsumptionBurialEngineTest
     @Test
     public void openDrinkWithCompanionPotatoGainStillBooksDoseCost()
     {
-        Engine engine = namedEngine();
+        Model engine = namedEngine();
         engine.ensureSession(1_000L);
         Map<Integer, Long> before = new HashMap<>();
         before.put(2434, 1L);
@@ -616,7 +616,7 @@ public class ConsumptionBurialEngineTest
         // Live miss: Drink intent expired before settle; dose leftover + Pick potato
         // coalesced into UNCERTAIN (Used/lost x0, no Potato row). Dose shape alone
         // must force CONSUMPTION without an armed intent.
-        Engine engine = namedEngine();
+        Model engine = namedEngine();
         engine.ensureSession(1_000L);
         Map<Integer, Long> before = new HashMap<>();
         before.put(3012, 1L); // energy potion(2)
@@ -649,7 +649,7 @@ public class ConsumptionBurialEngineTest
     {
         // CC_OP sometimes resolves the wrong inventory slot id. Named match fails and
         // companion potato gains block hasOnlyCosts — any armed intent + any cost wins.
-        Engine engine = namedEngine();
+        Model engine = namedEngine();
         engine.ensureSession(1_000L);
         Map<Integer, Long> before = new HashMap<>();
         before.put(526, 2L);
@@ -674,7 +674,7 @@ public class ConsumptionBurialEngineTest
     public void chatReinforcedBuryWithPotatoPickBooksUsedLostAndGain()
     {
         // Dig+bury chat arms open intent after menu itemId was -1; Pick coalesces.
-        Engine engine = namedEngine();
+        Model engine = namedEngine();
         engine.ensureSession(1_000L);
         Map<Integer, Long> before = new HashMap<>();
         before.put(526, 2L);
@@ -698,7 +698,7 @@ public class ConsumptionBurialEngineTest
     {
         // Live GameTick calls ze every tick while bank is open.
         // Clearing intent each refresh made Drink→Pick settle as soft TRANSFER.
-        Engine engine = namedEngine();
+        Model engine = namedEngine();
         engine.ensureSession(1_000L);
         Map<Integer, Long> before = new HashMap<>();
         before.put(3012, 1L);
@@ -726,7 +726,7 @@ public class ConsumptionBurialEngineTest
     {
         // Soft UI-open transfer evidence previously forced TRANSFER for any dirty
         // settle — including Drink dose leftover + Pick potato (Used/lost ×0).
-        Engine engine = namedEngine();
+        Model engine = namedEngine();
         engine.ensureSession(1_000L);
         Map<Integer, Long> before = new HashMap<>();
         before.put(526, 2L);
@@ -753,7 +753,7 @@ public class ConsumptionBurialEngineTest
     @Test
     public void softBankLatchDoseWithoutIntentStillBooksWhenMixedWithPick()
     {
-        Engine engine = namedEngine();
+        Model engine = namedEngine();
         engine.ensureSession(1_000L);
         Map<Integer, Long> before = new HashMap<>();
         before.put(3012, 1L);
@@ -778,7 +778,7 @@ public class ConsumptionBurialEngineTest
     {
         // Closest offline replay of the live Falador potato sequence:
         // Drink energy(2)→(1) + Pick×2 + Bury×2 settle together; Eat potato next.
-        Engine engine = namedEngine();
+        Model engine = namedEngine();
         engine.ensureSession(1_000L);
         Map<Integer, Long> before = new HashMap<>();
         before.put(526, 4L);
@@ -838,7 +838,7 @@ public class ConsumptionBurialEngineTest
     @Test
     public void pausedBurialDoesNotCreateCatchUpCostAfterResume()
     {
-        Engine engine = startedWithBones(1L);
+        Model engine = startedWithBones(1L);
         engine.togglePause(1_100L);
         engine.markDirty();
         assertNull(engine.processIfDirty(FixtureReads.empty(), 1_600L, null));
@@ -852,7 +852,7 @@ public class ConsumptionBurialEngineTest
     @Test
     public void duplicateContainerDirtyForSameRemovalDoesNotDoubleCount()
     {
-        Engine engine = startedWithBones(1L);
+        Model engine = startedWithBones(1L);
         engine.markDirty();
         Transaction burial = settle(engine, FixtureReads.empty(), 1_600L);
         assertNotNull(burial);
@@ -866,7 +866,7 @@ public class ConsumptionBurialEngineTest
     @Test
     public void retainedSessionMetricsExposeCountedNegativeFlowForUsedLostAggregation()
     {
-        Engine engine = startedWithBones(1L);
+        Model engine = startedWithBones(1L);
         Transaction burial = settle(engine, FixtureReads.empty(), 1_600L);
 
         assertTrue(burial.counts());
@@ -882,7 +882,7 @@ public class ConsumptionBurialEngineTest
         // bank just closed — the +26 and the −1 settled together, netted positive, and the bite
         // vanished into the transfer. A later click re-arms the intent at the lower count, so the
         // window's high-water must keep the stack's top for the split.
-        Engine engine = engine();
+        Model engine = engine();
         engine.ensureSession(1_000L);
         engine.setBaseline(FixtureReads.empty());
         engine.bankOpened(6);
@@ -926,7 +926,7 @@ public class ConsumptionBurialEngineTest
     {
         // Live capture (owner 2026-10-12): withdraw one chicken, close the bank, eat it right
         // away — the +1 and the −1 net to zero and the bite vanished into the bank window.
-        Engine engine = engine();
+        Model engine = engine();
         engine.ensureSession(1_000L);
         engine.setBaseline(FixtureReads.empty());
         engine.bankOpened(6);
@@ -954,7 +954,7 @@ public class ConsumptionBurialEngineTest
     {
         // A looted stack settling with a bite must keep the loot as revenue and book the bite as
         // its own Supplies cost, never one mixed row (review 2026-10-12).
-        Engine engine = engine();
+        Model engine = engine();
         engine.ensureSession(1_000L);
         engine.setBaseline(FixtureReads.empty());
         engine.markLoot(Collections.singletonMap(526, 26L), 6, "Loot from Goblin", "Goblin");
@@ -990,7 +990,7 @@ public class ConsumptionBurialEngineTest
     {
         // Live capture (owner 2026-10-12): the Eat clicks stopped and the queued last bite
         // matched a chat-armed intent, reading "Used"; the chat line itself proves Ate.
-        Engine engine = startedWithBones(1L);
+        Model engine = startedWithBones(1L);
         engine.extendConsume(6, Verb.BURY);
         engine.markDirty();
 
@@ -1002,20 +1002,20 @@ public class ConsumptionBurialEngineTest
         assertEquals(31L, engine.metrics(4_000L).cost);
     }
 
-    private Engine startedWithBones(long quantity)
+    private Model startedWithBones(long quantity)
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.ensureSession(1_000L);
         engine.setBaseline(snapshot(526, quantity));
         return engine;
     }
 
-    private Engine engine()
+    private Model engine()
     {
-        return new Engine(valuator, new TransactionClassifier(), CONFIG);
+        return new Model(valuator, new TransactionClassifier(), CONFIG);
     }
 
-    private Engine alchemyEngine()
+    private Model alchemyEngine()
     {
         FlowValuator alchemy = deltas ->
         {
@@ -1029,11 +1029,11 @@ public class ConsumptionBurialEngineTest
             }
             return flows;
         };
-        return new Engine(alchemy, new TransactionClassifier(), CONFIG);
+        return new Model(alchemy, new TransactionClassifier(), CONFIG);
     }
 
     /** Valuator with potion dose names so open-intent dose matching can run offline. */
-    private Engine namedEngine()
+    private Model namedEngine()
     {
         FlowValuator named = deltas ->
         {
@@ -1083,10 +1083,10 @@ public class ConsumptionBurialEngineTest
             }
             return flows;
         };
-        return new Engine(named, new TransactionClassifier(), CONFIG);
+        return new Model(named, new TransactionClassifier(), CONFIG);
     }
 
-    private static Transaction settle(Engine engine, Snapshot snapshot, long firstTick)
+    private static Transaction settle(Model engine, Snapshot snapshot, long firstTick)
     {
         assertNull(engine.processIfDirty(snapshot, firstTick, null));
         assertNull(engine.processIfDirty(snapshot, firstTick + 600L, null));

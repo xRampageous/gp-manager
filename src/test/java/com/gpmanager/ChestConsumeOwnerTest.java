@@ -38,15 +38,15 @@ public class ChestConsumeOwnerTest
         final int[] tick = {100};
         final Item[][] chest = {{new Item(ItemID.TWISTED_BOW, 1), new Item(ItemID.DRAGON_ARROW, 50)}};
         final AtomicReference<Runnable> onValue = new AtomicReference<>();
-        final Engine engine;
+        final Model engine;
         final Persistence persistence;
         final GpManagerPlugin plugin = new GpManagerPlugin();
         final ItemContainer rewards;
 
         Rig()
         {
-            JsonCodec.bind(new Gson());
-            engine = new Engine(deltas ->
+            Json.bind(new Gson());
+            engine = new Model(deltas ->
             {
                 Runnable hook = onValue.getAndSet(null);
                 if (hook != null) hook.run();

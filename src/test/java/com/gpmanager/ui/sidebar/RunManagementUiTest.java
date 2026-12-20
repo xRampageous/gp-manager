@@ -3,7 +3,7 @@ package com.gpmanager;
 import java.util.List;
 import org.junit.Test;
 
-import static com.gpmanager.MilestoneTest.onEdt;
+import static com.gpmanager.MilestoneTest.edt;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -17,10 +17,10 @@ public class RunManagementUiTest {
 
     @Test
     public void activitiesReplaceTheOldTablesAndKeepTheFourTabShell() throws Exception {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         Save.Plan plan = engine.saveGrind("Vorkath", 5_000_000L, null, true);
-        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
-        onEdt(() -> {
+        Sidebar panel = edt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
+        edt(() -> {
             List<String> before = List.of(ShellProbe.tabLabels(panel.shell));
             panel.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(panel);
@@ -32,7 +32,7 @@ public class RunManagementUiTest {
             assertNull("a saved Grind with no current run has no current header",
                 SidebarPanelProbe.grindsSection(panel, plan.id()));
             assertFalse("no previous run, no Previous band", panel.plans.previous.isVisible());
-            new GrindsController(panel).newGrind();
+            new Plans(panel).newGrind();
             javax.swing.JButton start = ShellProbe.sheetButtons(panel.shell).stream()
                 .filter(button -> button.getText().contains("Vorkath")).findFirst().orElseThrow();
             assertNotNull("the Start sheet still offers each saved Grind", start);
@@ -46,7 +46,7 @@ public class RunManagementUiTest {
 
     @Test
     public void currentHeadersAndOnePreviousListReplacePerActivitySections() throws Exception {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         engine.ensureSession(NOW);
         String freeId = engine.freePlay().id();
         TargetFreshStartTest.coins(engine, NOW + 1_000L, 1_000L);
@@ -57,11 +57,11 @@ public class RunManagementUiTest {
         String nomad = engine.session().id();
         engine.finishCustom(NOW - 8L * MINUTE);
         Save.Plan zeta = engine.saveGrind("Zeta", null, null, false);
-        engine.startGrind("Zeta", zeta.id(), null, null, NOW + 2L * MINUTE);
+        engine.launch("Zeta", zeta.id(), null, null, NOW + 2L * MINUTE);
         String zetaRun = engine.session().id();
         TargetFreshStartTest.coins(engine, NOW + 2L * MINUTE + 1_000L, 500L);
-        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
-        onEdt(() -> {
+        Sidebar panel = edt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
+        edt(() -> {
             panel.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(panel);
             Runs data = panel.plans.data;
@@ -99,7 +99,7 @@ public class RunManagementUiTest {
             assertTrue("custom finished", engine.finishCustom(NOW + 4L * MINUTE));
             panel.pageForced = true;
             SidebarPanelProbe.refresh(panel);
-            Table.Row resumed = run(panel, zetaRun);
+            Table.Line resumed = run(panel, zetaRun);
             assertNotNull("the finished custom moves to Previous", resumed);
             List<String> keys = TableRows.keys(panel.plans.previous, "");
             assertTrue("Previous is newest first", keys.indexOf(zetaRun) < keys.indexOf(nomad));
@@ -112,15 +112,15 @@ public class RunManagementUiTest {
 
     @Test
     public void previousSameNameRunsGroupAndExpandWithTheirMenus() throws Exception {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         Session first = finished(engine, "Vorkath", NOW, 500L, 2L * MINUTE);
         Session second = finished(engine, "Vorkath", NOW + 3L * MINUTE, 700L, 2L * MINUTE);
-        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
-        onEdt(() -> {
+        Sidebar panel = edt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
+        edt(() -> {
             panel.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(panel);
             Table previous = panel.plans.previous;
-            Table.Row group = TableRows.row(previous, "", "group:Vorkath");
+            Table.Line group = TableRows.row(previous, "", "group:Vorkath");
             assertNotNull("same-name runs form one group", group);
             assertEquals("Vorkath · 2", group.name);
             assertEquals("latest state", "Finished", group.qty);
@@ -131,10 +131,10 @@ public class RunManagementUiTest {
                     || TableRows.keys(previous, "").contains(second.id()));
             group.open.run();
             SidebarPanelProbe.refresh(panel);
-            Table.Row firstRow = run(panel, first.id()), secondRow = run(panel, second.id());
+            Table.Line firstRow = run(panel, first.id()), secondRow = run(panel, second.id());
             assertTrue("expanded rows keep their menus",
                 menu(firstRow).contains("Start again") && menu(secondRow).contains("Start again"));
-            Table.Row again = TableRows.row(panel.plans.previous, "", "group:Vorkath");
+            Table.Line again = TableRows.row(panel.plans.previous, "", "group:Vorkath");
             assertNotNull(again);
             again.open.run();
             SidebarPanelProbe.refresh(panel);
@@ -150,14 +150,14 @@ public class RunManagementUiTest {
 
     @Test
     public void groupMenuActsOnTheLatestRun() throws Exception {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         Session first = finished(engine, "Vorkath", NOW, 500L, 2L * MINUTE);
         Session second = finished(engine, "Vorkath", NOW + 3L * MINUTE, 700L, 2L * MINUTE);
-        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
-        onEdt(() -> {
+        Sidebar panel = edt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
+        edt(() -> {
             panel.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(panel);
-            Table.Row group = TableRows.row(panel.plans.previous, "", "group:Vorkath");
+            Table.Line group = TableRows.row(panel.plans.previous, "", "group:Vorkath");
             assertNotNull(group);
             action(group, "Delete…").run();
             ShellProbe.pressSheet(panel.shell, "Delete");
@@ -170,18 +170,18 @@ public class RunManagementUiTest {
 
     @Test
     public void aSavedFreePlayCopyOffersNoResumeOrRestore() throws Exception {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         engine.ensureSession(NOW);
         TargetFreshStartTest.coins(engine, NOW + 1_000L, 1_000L);
         engine.newLive(NOW + 2L * MINUTE);
         TargetFreshStartTest.coins(engine, NOW + 2L * MINUTE + 5L, 500L);
-        String id = EngineProbe.saveLiveSession(engine, engine.session(), engine.session().sessionStartAt, NOW + 3L * MINUTE);
+        String id = EngineProbe.saveLiveSession(engine, engine.session(), engine.session().startAt, NOW + 3L * MINUTE);
         engine.showWholeRun();
-        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
-        onEdt(() -> {
+        Sidebar panel = edt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
+        edt(() -> {
             panel.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(panel);
-            Table.Row saved = run(panel, id);
+            Table.Line saved = run(panel, id);
             assertEquals(List.of("Open in Ledger", "Rename…", "Delete…"), menu(saved));
             assertFalse(menu(saved).contains("Start again"));
             assertFalse(menu(saved).contains("Restore…"));
@@ -191,20 +191,20 @@ public class RunManagementUiTest {
 
     @Test
     public void aLinkedSavedTestCopyStaysUnderTestAndOffersStartAgain() throws Exception {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         engine.ensureSession(NOW);
         long now = System.currentTimeMillis() - 2L * MINUTE;
         Save.Plan plan = engine.saveGrind("Test", null, null, false);
-        engine.startGrind("Test", plan.id(), null, null, now);
+        engine.launch("Test", plan.id(), null, null, now);
         TargetFreshStartTest.coins(engine, now + 1_000L, 1_790_000L);
         String id = EngineProbe.saveLiveSession(engine, engine.session(), null, now + MINUTE);
         engine.savedSession(id).session.grind = false;
         engine.finishCustom(now + 2L * MINUTE);
-        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
-        onEdt(() -> {
+        Sidebar panel = edt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
+        edt(() -> {
             panel.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(panel);
-            Table.Row saved = run(panel, id);
+            Table.Line saved = run(panel, id);
             assertEquals("Test · Today", saved.name);
             assertTrue("a linked saved copy keeps Start again", menu(saved).contains("Start again"));
             assertFalse("it never becomes a Free play session", menu(saved).contains("Restore…"));
@@ -219,20 +219,20 @@ public class RunManagementUiTest {
 
     @Test
     public void runRowsNameTheGrindAndKeepTheExactDayInTheTip() throws Exception {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis() - 2L * MINUTE;
         Save.Plan plan = engine.saveGrind("TEST", null, null, false);
-        engine.startGrind("TEST", plan.id(), null, null, now);
+        engine.launch("TEST", plan.id(), null, null, now);
         engine.session().addTransaction(ActivityRunsGroupingTest.booked(now + 1_000L, 500L), 2_000, false);
         String id = engine.session().id();
         engine.finishCustom(now + 2L * MINUTE);
         String exact = java.time.Instant.ofEpochMilli(now).atZone(java.time.ZoneId.systemDefault())
             .toLocalDate().toString();
-        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
-        onEdt(() -> {
+        Sidebar panel = edt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
+        edt(() -> {
             panel.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(panel);
-            Table.Row row = run(panel, id);
+            Table.Line row = run(panel, id);
             assertEquals("TEST · Today", row.name);
             assertTrue("the tip keeps the full name: " + row.tip, row.tip.contains("TEST"));
             assertTrue("the tip keeps the exact day and year: " + row.tip, row.tip.contains(exact));
@@ -242,20 +242,20 @@ public class RunManagementUiTest {
 
     @Test
     public void everyRunStateCarriesItsBadgeAndOnlyItsValidMenu() throws Exception {
-        Engine engine = PresentationLifecycleTest.engine();
-        String plan = finished(engine, "Vorkath", NOW, 500L, 2L * MINUTE).grindId();
-        engine.startGrind("Vorkath", plan, null, null, NOW + 3L * MINUTE);
+        Model engine = PresentationLifecycleTest.engine();
+        String plan = finished(engine, "Vorkath", NOW, 500L, 2L * MINUTE).grind();
+        engine.launch("Vorkath", plan, null, null, NOW + 3L * MINUTE);
         engine.session().addTransaction(ActivityRunsGroupingTest.booked(NOW + 3L * MINUTE + 1_000L, 300L), 2_000, false);
         String liveId = engine.session().id();
         String doneId = engine.history().get(0).id();
-        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
-        onEdt(() -> {
+        Sidebar panel = edt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
+        edt(() -> {
             panel.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(panel);
             assertNull("the current run is not repeated in Previous",
                 TableRows.row(panel.plans.previous, "", liveId));
             assertNotNull("the live custom header remains", SidebarPanelProbe.grindsSection(panel, plan));
-            Table.Row done = run(panel, doneId);
+            Table.Line done = run(panel, doneId);
             assertEquals("Finished", done.qty);
             assertEquals(List.of("Open in Ledger", "Rename…", "Start again", "Delete…"), menu(done));
             done.open.run();
@@ -268,12 +268,12 @@ public class RunManagementUiTest {
 
     @Test
     public void renameStartAgainAndDeleteActOnTheRunNotOnItsActivity() throws Exception {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         Session first = finished(engine, "Vorkath", NOW, 500L, 2L * MINUTE);
-        String plan = first.grindId();
+        String plan = first.grind();
         String firstId = first.id();
-        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
-        onEdt(() -> {
+        Sidebar panel = edt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
+        edt(() -> {
             panel.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(panel);
             action(run(panel, firstId), "Rename…").run();
@@ -284,7 +284,7 @@ public class RunManagementUiTest {
             action(run(panel, firstId), "Start again").run();
             panel.refreshNow();
             assertTrue("Continue starts a new Run", engine.customActive());
-            assertEquals("the setup is repeated, never the money", plan, engine.session().grindId());
+            assertEquals("the setup is repeated, never the money", plan, engine.session().grind());
             assertEquals(0L, engine.metrics(NOW + 4L * MINUTE).net);
             String secondId = engine.session().id();
             assertFalse(secondId.equals(firstId));
@@ -303,11 +303,11 @@ public class RunManagementUiTest {
 
     @Test
     public void archivedActivitiesAreExcludedAndHaveNoArchiveAction() throws Exception {
-        Engine engine = PresentationLifecycleTest.engine();
-        String plan = finished(engine, "Vorkath", NOW, 500L, 2L * MINUTE).grindId();
+        Model engine = PresentationLifecycleTest.engine();
+        String plan = finished(engine, "Vorkath", NOW, 500L, 2L * MINUTE).grind();
         engine.plan(plan).setArchived(true);
-        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
-        onEdt(() -> {
+        Sidebar panel = edt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
+        edt(() -> {
             panel.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(panel);
             assertNull("the Activity is absent from the front",
@@ -326,21 +326,21 @@ public class RunManagementUiTest {
 
     @Test
     public void freePlayPastRunsRestoreWhileSavedCopiesOnlyContinue() throws Exception {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         engine.ensureSession(NOW);
         String old = engine.freePlay().id();
         engine.session().addTransaction(ActivityRunsGroupingTest.booked(NOW + 1_000L, 400L), 2_000, false);
-        assertTrue(engine.startFreePlayOver(NOW + 2L * MINUTE));
-        String plan = finished(engine, "Vorkath", NOW + 3L * MINUTE, 500L, 2L * MINUTE).grindId();
-        engine.startGrind("Vorkath", plan, null, null, NOW + 6L * MINUTE);
+        assertTrue(engine.freshStart(NOW + 2L * MINUTE));
+        String plan = finished(engine, "Vorkath", NOW + 3L * MINUTE, 500L, 2L * MINUTE).grind();
+        engine.launch("Vorkath", plan, null, null, NOW + 6L * MINUTE);
         engine.session().addTransaction(ActivityRunsGroupingTest.booked(NOW + 6L * MINUTE + 1_000L, 300L), 2_000, false);
         String savedId = EngineProbe.saveLiveSession(engine, engine.session(), null, NOW + 7L * MINUTE);
         engine.finishCustom(NOW + 8L * MINUTE);
-        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
-        onEdt(() -> {
+        Sidebar panel = edt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
+        edt(() -> {
             panel.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(panel);
-            Table.Row past = run(panel, old);
+            Table.Line past = run(panel, old);
             assertTrue("a past Free play can be restored: " + menu(past), menu(past).contains("Restore…"));
             assertFalse(menu(past).contains("Start again"));
             action(past, "Restore…").run();
@@ -349,7 +349,7 @@ public class RunManagementUiTest {
             assertEquals("the past run becomes Free play again", old, engine.freePlay().id());
             panel.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(panel);
-            Table.Row saved = run(panel, savedId);
+            Table.Line saved = run(panel, savedId);
             assertTrue("a Saved row carries its badge", "Saved".equals(saved.qty));
             assertEquals(List.of("Open in Ledger", "Rename…", "Start again", "Delete…"), menu(saved));
             assertFalse("a Saved copy is never resumed", menu(saved).contains("Restore…"));
@@ -363,16 +363,16 @@ public class RunManagementUiTest {
 
     @Test
     public void aStaleSavedRowSaysThatSessionIsGone() throws Exception {
-        Engine engine = PresentationLifecycleTest.engine();
-        String plan = finished(engine, "Vorkath", NOW, 500L, 2L * MINUTE).grindId();
-        engine.startGrind("Vorkath", plan, null, null, NOW + 3L * MINUTE);
+        Model engine = PresentationLifecycleTest.engine();
+        String plan = finished(engine, "Vorkath", NOW, 500L, 2L * MINUTE).grind();
+        engine.launch("Vorkath", plan, null, null, NOW + 3L * MINUTE);
         engine.session().addTransaction(ActivityRunsGroupingTest.booked(NOW + 3L * MINUTE + 1_000L, 300L), 2_000, false);
         String id = EngineProbe.saveLiveSession(engine, engine.session(), null, NOW + 4L * MINUTE);
-        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
-        onEdt(() -> {
+        Sidebar panel = edt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
+        edt(() -> {
             panel.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(panel);
-            Table.Row stale = run(panel, id);
+            Table.Line stale = run(panel, id);
             assertTrue(engine.deleteHistory(id));
             stale.open.run();
             panel.refreshNow();
@@ -384,24 +384,24 @@ public class RunManagementUiTest {
 
     // ---- helpers ---------------------------------------------------------------------------
 
-    static Session finished(Engine engine, String name, long start, long net, long active) {
-        engine.startGrind(name, null, null, null, start);
+    static Session finished(Model engine, String name, long start, long net, long active) {
+        engine.launch(name, null, null, null, start);
         engine.session().addTransaction(ActivityRunsGroupingTest.booked(start + 1_000L, net), 2_000, false);
         Session run = engine.session();
         engine.finishCustom(start + active);
         return run;
     }
 
-    static List<String> menu(Table.Row row) {
+    static List<String> menu(Table.Line row) {
         return row.menu.stream().map(item -> item.label).collect(java.util.stream.Collectors.toList());
     }
 
-    static Runnable action(Table.Row row, String label) {
+    static Runnable action(Table.Line row, String label) {
         return row.menu.stream().filter(item -> item.label.equals(label)).findFirst().orElseThrow().action;
     }
 
-    static Table.Row run(Sidebar panel, String key) {
-        Table.Row row = SidebarPanelProbe.previousRow(panel, key);
+    static Table.Line run(Sidebar panel, String key) {
+        Table.Line row = SidebarPanelProbe.previousRow(panel, key);
         assertNotNull("run row " + key, row); return row;
     }
 

@@ -15,7 +15,7 @@ public class BigDropLineTest
     public void theTrayLightsGoldFromTheLineItWasGiven()
     {
         assertEquals("the fixed line is 10M", 10_000_000L, 10_000_000L);
-        Tray tray = new Tray();
+        Panel tray = new Panel();
         tray.big = 1_000_000L;
         tray.booked(receipt(1_000L, Kind.LOOT, flow(4151, "Abyssal whip", 1L, 1_500_000)), 1_000L, 1_000L);
         assertTrue(tray.entries().get(0).gold);

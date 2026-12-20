@@ -20,8 +20,8 @@ public class PotionBasisTest
     @Test
     public void drinkingOneDoseUsesTheFamilyQuoteAndNeedsNoReview()
     {
-        JsonCodec.bind(new com.google.gson.Gson());
-        Engine engine = new Engine(deltas ->
+        Json.bind(new com.google.gson.Gson());
+        Model engine = new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             deltas.forEach((id, quantity) -> {
@@ -42,7 +42,7 @@ public class PotionBasisTest
             Quote.GRAND_EXCHANGE)), Confidence.CONFIRMED, "", null);
         engine.basis.onAdded(acquired, false);
         assertEquals(1L, engine.basis.known(PRAYER_4).availableQty);
-        assertEquals(9_800L, engine.basis.known(PRAYER_4).availableBasisGp);
+        assertEquals(9_800L, engine.basis.known(PRAYER_4).basis);
         engine.noteConsume(PRAYER_4, 6, false, Verb.DRINK, null);
         engine.markDirty();
         for (int tick = 1; tick <= 5; tick++)
@@ -52,11 +52,11 @@ public class PotionBasisTest
 
         Transaction row = engine.session().transactions().get(0);
         assertEquals(Kind.CONSUMPTION, row.type());
-        assertFalse(ReviewRules.needsReview(row));
+        assertFalse(ReviewRules.inspect(row));
         assertTrue(row.flows().stream().anyMatch(flow -> flow.item == PRAYER_4 && flow.cost()));
         assertEquals(0L, engine.basis.known(PRAYER_4).availableQty);
         assertEquals(1L, engine.basis.known(PRAYER_3).availableQty);
         assertEquals(0L, engine.session().transactions().stream()
-            .filter(ReviewRules::needsReview).count());
+            .filter(ReviewRules::inspect).count());
     }
 }

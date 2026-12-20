@@ -10,7 +10,7 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
-import static com.gpmanager.MilestoneTest.onEdt;
+import static com.gpmanager.MilestoneTest.edt;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -39,9 +39,9 @@ public class DiscardLiveRunTest {
     }
 
     @Test public void discardingALiveGrindStopsItAndKeepsNoHistory() {
-        Engine engine = TargetFreshStartTest.engine();
+        Model engine = TargetFreshStartTest.engine();
         Save.Plan plan = engine.saveGrind("Vorkath", null, null, false);
-        assertTrue(engine.startGrind("Vorkath", plan.id(), null, null, NOW));
+        assertTrue(engine.launch("Vorkath", plan.id(), null, null, NOW));
         TargetFreshStartTest.coins(engine, NOW + 1_000L, 900L);
         Session grind = engine.session();
         assertEquals(900L, engine.metrics(NOW + 2_000L).net);
@@ -60,7 +60,7 @@ public class DiscardLiveRunTest {
     }
 
     @Test public void discardingALiveFreePlayStartsAFreshBaseline() {
-        Engine engine = TargetFreshStartTest.engine();
+        Model engine = TargetFreshStartTest.engine();
         TargetFreshStartTest.coins(engine, NOW + 1_000L, 1_000L);
         Session old = engine.session();
         assertEquals(1_000L, engine.metrics(NOW + 2_000L).net);
@@ -79,8 +79,8 @@ public class DiscardLiveRunTest {
     }
 
     @Test public void discardIsOfferedOnlyForACurrentRunAndCancelChangesNothing() throws Exception {
-        Engine engine = PresentationLifecycleTest.engine();
-        onEdt(() -> {
+        Model engine = PresentationLifecycleTest.engine();
+        edt(() -> {
             engine.ensureSession(NOW);
             TargetFreshStartTest.coins(engine, NOW + 1_000L, 500L);
             engine.startCustom("Vorkath", NOW + 2_000L);
@@ -88,7 +88,7 @@ public class DiscardLiveRunTest {
             Sidebar panel = RateRestartTest.panel(engine);
             panel.shell.show(Shell.GRINDS); SidebarPanelProbe.refresh(panel);
 
-            new GrindsController(panel).newSession();
+            new Plans(panel).newSession();
             assertEquals("Grind", ShellProbe.sheetTitle(panel.shell));
             assertTrue("the live Grind offers Discard",
                 ShellProbe.sheetButtonTexts(panel.shell).contains("Discard"));
@@ -101,13 +101,13 @@ public class DiscardLiveRunTest {
             assertEquals(400L, engine.metrics(NOW + 4_000L).net);
             assertTrue(engine.history().isEmpty());
 
-            new GrindsController(panel).newSession();
+            new Plans(panel).newSession();
             ShellProbe.pressSheet(panel.shell, "Discard");
             ShellProbe.pressSheet(panel.shell, "Discard");
             assertFalse("the Grind is gone", engine.customActive());
             assertTrue(engine.history().isEmpty());
             assertEquals("only the Grind's receipts leave Net", 500L, engine.metrics(NOW + 4_000L).net);
-            new GrindsController(panel).newSession();
+            new Plans(panel).newSession();
             assertEquals("the current run is Free play again", "Session", ShellProbe.sheetTitle(panel.shell));
             assertTrue("the fresh Free play is itself current",
                 ShellProbe.sheetButtonTexts(panel.shell).contains("Discard"));
@@ -116,11 +116,11 @@ public class DiscardLiveRunTest {
     }
 
     @Test public void freePlayOffersDiscardOnlyWhileItIsCurrentAndNeverOnHistoryRows() throws Exception {
-        Engine engine = PresentationLifecycleTest.engine();
-        onEdt(() -> {
+        Model engine = PresentationLifecycleTest.engine();
+        edt(() -> {
             Sidebar panel = RateRestartTest.panel(engine);
             panel.shell.show(Shell.GRINDS); SidebarPanelProbe.refresh(panel);
-            new GrindsController(panel).newSession();
+            new Plans(panel).newSession();
             assertEquals("Session", ShellProbe.sheetTitle(panel.shell));
             assertFalse("no current run, no Discard",
                 ShellProbe.sheetButtonTexts(panel.shell).contains("Discard"));
@@ -129,7 +129,7 @@ public class DiscardLiveRunTest {
             engine.ensureSession(NOW);
             TargetFreshStartTest.coins(engine, NOW + 1_000L, 700L);
             SidebarPanelProbe.refresh(panel);
-            new GrindsController(panel).newSession();
+            new Plans(panel).newSession();
             assertEquals("Session", ShellProbe.sheetTitle(panel.shell));
             assertTrue("the live session offers Discard",
                 ShellProbe.sheetButtonTexts(panel.shell).contains("Discard"));
@@ -145,7 +145,7 @@ public class DiscardLiveRunTest {
             engine.finishCustom(NOW + 4_000L);
             SidebarPanelProbe.refresh(panel);
             String id = engine.history().get(0).id();
-            Table.Row row = SidebarPanelProbe.previousRow(panel, id);
+            Table.Line row = SidebarPanelProbe.previousRow(panel, id);
             assertNotNull(row);
             List<String> labels = row.menu.stream().map(menu -> menu.label)
                 .collect(java.util.stream.Collectors.toList());
@@ -156,8 +156,8 @@ public class DiscardLiveRunTest {
 
     /** HIGH: the sheet is not modal, so Stop can land while its confirmation is open. */
     @Test public void stopAfterTheConfirmOpensKeepsTheGrindAndTheFreePlay() throws Exception {
-        Engine engine = PresentationLifecycleTest.engine();
-        onEdt(() -> {
+        Model engine = PresentationLifecycleTest.engine();
+        edt(() -> {
             engine.ensureSession(NOW);
             TargetFreshStartTest.coins(engine, NOW + 1_000L, 500L);
             engine.startCustom("Vorkath", NOW + 2_000L);
@@ -165,10 +165,10 @@ public class DiscardLiveRunTest {
             Sidebar panel = RateRestartTest.panel(engine);
             panel.shell.show(Shell.GRINDS); SidebarPanelProbe.refresh(panel);
 
-            new GrindsController(panel).newSession();
+            new Plans(panel).newSession();
             ShellProbe.pressSheet(panel.shell, "Discard");
             assertEquals("Discard Grind?", ShellProbe.sheetTitle(panel.shell));
-            new GrindsController(panel).endGrind();
+            new Plans(panel).endGrind();
             assertFalse("the Grind was stopped", engine.customActive());
             Session free = engine.session();
             assertEquals("the stopped Grind stays in history", 1, engine.history().size());
@@ -184,8 +184,8 @@ public class DiscardLiveRunTest {
 
     /** HIGH: Stop can land between opening the Grind sheet and its first Discard press. */
     @Test public void stopBeforeTheFirstDiscardPressMakesTheSheetStale() throws Exception {
-        Engine engine = PresentationLifecycleTest.engine();
-        onEdt(() -> {
+        Model engine = PresentationLifecycleTest.engine();
+        edt(() -> {
             engine.ensureSession(NOW);
             TargetFreshStartTest.coins(engine, NOW + 1_000L, 500L);
             engine.startCustom("Vorkath", NOW + 2_000L);
@@ -193,9 +193,9 @@ public class DiscardLiveRunTest {
             Sidebar panel = RateRestartTest.panel(engine);
             panel.shell.show(Shell.GRINDS); SidebarPanelProbe.refresh(panel);
 
-            new GrindsController(panel).newSession();
+            new Plans(panel).newSession();
             assertEquals("Grind", ShellProbe.sheetTitle(panel.shell));
-            new GrindsController(panel).endGrind();
+            new Plans(panel).endGrind();
             Session free = engine.session();
             assertFalse("the Grind was stopped", engine.customActive());
             ShellProbe.pressSheet(panel.shell, "Discard");
@@ -208,8 +208,8 @@ public class DiscardLiveRunTest {
 
     /** MEDIUM: a paused Free play is current and must still offer Discard. */
     @Test public void pausedFreePlayStillOffersDiscard() throws Exception {
-        Engine engine = PresentationLifecycleTest.engine();
-        onEdt(() -> {
+        Model engine = PresentationLifecycleTest.engine();
+        edt(() -> {
             engine.ensureSession(NOW);
             TargetFreshStartTest.coins(engine, NOW + 1_000L, 700L);
             engine.togglePause(NOW + 2_000L);
@@ -217,7 +217,7 @@ public class DiscardLiveRunTest {
             Sidebar panel = RateRestartTest.panel(engine);
             panel.shell.show(Shell.GRINDS); SidebarPanelProbe.refresh(panel);
 
-            new GrindsController(panel).newSession();
+            new Plans(panel).newSession();
             assertEquals("Session", ShellProbe.sheetTitle(panel.shell));
             assertTrue("a paused Free play offers Discard",
                 ShellProbe.sheetButtonTexts(panel.shell).contains("Discard"));
@@ -233,8 +233,8 @@ public class DiscardLiveRunTest {
 
     /** A paused Grind is still current and must still offer Discard. */
     @Test public void pausedGrindStillOffersDiscard() throws Exception {
-        Engine engine = PresentationLifecycleTest.engine();
-        onEdt(() -> {
+        Model engine = PresentationLifecycleTest.engine();
+        edt(() -> {
             engine.ensureSession(NOW);
             TargetFreshStartTest.coins(engine, NOW + 1_000L, 500L);
             engine.startCustom("Vorkath", NOW + 2_000L);
@@ -244,7 +244,7 @@ public class DiscardLiveRunTest {
             Sidebar panel = RateRestartTest.panel(engine);
             panel.shell.show(Shell.GRINDS); SidebarPanelProbe.refresh(panel);
 
-            new GrindsController(panel).newSession();
+            new Plans(panel).newSession();
             assertEquals("Grind", ShellProbe.sheetTitle(panel.shell));
             assertTrue("a paused Grind offers Discard",
                 ShellProbe.sheetButtonTexts(panel.shell).contains("Discard"));
@@ -261,21 +261,21 @@ public class DiscardLiveRunTest {
 
     /** A raid hides Discard in the sheet too, and it returns once the raid ends. */
     @Test public void aRaidHidesDiscardUntilItEnds() throws Exception {
-        Engine engine = PresentationLifecycleTest.engine();
-        onEdt(() -> {
+        Model engine = PresentationLifecycleTest.engine();
+        edt(() -> {
             engine.ensureSession(NOW);
             TargetFreshStartTest.coins(engine, NOW + 1_000L, 500L);
             engine.raids.active = engine.raids.start(2, "Tombs of Amascut", NOW + 1_500L, false);
             Sidebar panel = RateRestartTest.panel(engine);
             panel.shell.show(Shell.GRINDS); SidebarPanelProbe.refresh(panel);
 
-            new GrindsController(panel).newSession();
+            new Plans(panel).newSession();
             assertEquals("Session", ShellProbe.sheetTitle(panel.shell));
             assertFalse("a raid hides Discard",
                 ShellProbe.sheetButtonTexts(panel.shell).contains("Discard"));
 
             engine.raids.end(NOW + 2_000L);
-            new GrindsController(panel).newSession();
+            new Plans(panel).newSession();
             assertTrue("after the raid Discard is offered again",
                 ShellProbe.sheetButtonTexts(panel.shell).contains("Discard"));
             return null;
@@ -284,14 +284,14 @@ public class DiscardLiveRunTest {
 
     /** The sheet takes its kind from the one captured current run, never a stale parameter. */
     @Test public void sheetKindFollowsTheCurrentRun() throws Exception {
-        Engine engine = PresentationLifecycleTest.engine();
-        onEdt(() -> {
+        Model engine = PresentationLifecycleTest.engine();
+        edt(() -> {
             engine.ensureSession(NOW);
             TargetFreshStartTest.coins(engine, NOW + 1_000L, 500L);
             Sidebar panel = RateRestartTest.panel(engine);
             panel.shell.show(Shell.GRINDS); SidebarPanelProbe.refresh(panel);
 
-            new GrindsController(panel).newSession();
+            new Plans(panel).newSession();
             assertEquals("Free play opens the Session sheet", "Session",
                 ShellProbe.sheetTitle(panel.shell));
             assertTrue("Free play offers Targets",
@@ -302,7 +302,7 @@ public class DiscardLiveRunTest {
 
             engine.startCustom("Vorkath", NOW + 2_000L);
             SidebarPanelProbe.refresh(panel);
-            new GrindsController(panel).newSession();
+            new Plans(panel).newSession();
             assertEquals("the Grind opens the Grind sheet", "Grind",
                 ShellProbe.sheetTitle(panel.shell));
             assertFalse("a Grind has no Free play Targets",
@@ -315,7 +315,7 @@ public class DiscardLiveRunTest {
 
     /** Free play's All time and every saved copy survive a Discard correctly. */
     @Test public void freePlayDiscardResetsAllTimeAndKeepsSavedCopies() {
-        Engine engine = TargetFreshStartTest.engine();
+        Model engine = TargetFreshStartTest.engine();
         TargetFreshStartTest.coins(engine, NOW + 1_000L, 1_000L);
         assertEquals(1_000L, Runs.allTime(engine, NOW + 2_000L).net);
         Session run = engine.session();
@@ -334,7 +334,7 @@ public class DiscardLiveRunTest {
 
     /** A raid owns the live run's receipts, so Discard waits until the raid ends. */
     @Test public void discardIsRefusedWhileARaidIsActive() {
-        Engine engine = TargetFreshStartTest.engine();
+        Model engine = TargetFreshStartTest.engine();
         Session run = engine.session();
         TargetFreshStartTest.coins(engine, NOW + 1_000L, 500L);
         engine.raids.active = engine.raids.start(2, "Tombs of Amascut", NOW + 1_500L, false);
@@ -353,7 +353,7 @@ public class DiscardLiveRunTest {
 
     /** Pending dispenser/bank evidence belongs to the discarded run, never the fresh one. */
     @Test public void discardDropsAPendingBagAwardAndBankPaidFee() {
-        Engine engine = ReviewFixesTest.engine();
+        Model engine = ReviewFixesTest.engine();
         TargetFreshStartTest.coins(engine, NOW + 1_000L, 500L);
         engine.noteBagReward(Map.of(AgilityBagRewardTest.ANGLERFISH, 3L), NOW + 1_500L);
         var fee = engine.events.put(Inbox.FEE, -1, 500L, 10, "Reclaim fee (bank)");
@@ -371,13 +371,13 @@ public class DiscardLiveRunTest {
     }
 
     @Test public void discardRequiresTheCurrentRunAndADoubleDiscardRefuses() {
-        Engine idle = PresentationLifecycleTest.engine();
+        Model idle = PresentationLifecycleTest.engine();
         assertNull(idle.session());
         assertFalse("no current run", idle.discardLive(NOW, null));
         assertFalse("no current run", idle.discardLive(NOW,
             new Session("Ghost", NOW, Mode.GENERAL)));
 
-        Engine engine = TargetFreshStartTest.engine();
+        Model engine = TargetFreshStartTest.engine();
         Session old = engine.session();
         TargetFreshStartTest.coins(engine, NOW + 1_000L, 300L);
         assertTrue(engine.discardLive(NOW + 2_000L, old));
@@ -389,7 +389,7 @@ public class DiscardLiveRunTest {
         assertTrue(engine.history().isEmpty());
         assertEquals(0L, engine.metrics(NOW + 3_000L).net);
 
-        Engine swapped = TargetFreshStartTest.engine();
+        Model swapped = TargetFreshStartTest.engine();
         Session free = swapped.session();
         swapped.startCustom("Vorkath", NOW + 1_000L);
         Session grind = swapped.session();
@@ -399,7 +399,7 @@ public class DiscardLiveRunTest {
     }
 
     @Test public void aClosedExpectedRunIsRefused() {
-        Engine engine = TargetFreshStartTest.engine();
+        Model engine = TargetFreshStartTest.engine();
         Session run = engine.session();
         TargetFreshStartTest.coins(engine, NOW + 1_000L, 300L);
         run.close(NOW + 1_500L);
@@ -413,7 +413,7 @@ public class DiscardLiveRunTest {
 
     /** A restore can leave a closed custom behind; the live Free play must still discard. */
     @Test public void aLingeringClosedCustomDoesNotBlockTheFreePlayDiscard() {
-        Engine engine = TargetFreshStartTest.engine();
+        Model engine = TargetFreshStartTest.engine();
         Session free = engine.freePlay();
         TargetFreshStartTest.coins(engine, NOW + 1_000L, 500L);
         Session closed = new Session("Closed Grind", NOW, Mode.AUTO);
@@ -432,20 +432,20 @@ public class DiscardLiveRunTest {
     }
 
     @Test public void discardDoesNotResurrectAfterSaveAndReload() {
-        Engine engine = TargetFreshStartTest.engine();
+        Model engine = TargetFreshStartTest.engine();
         Save.Plan plan = engine.saveGrind("Vorkath", null, null, false);
-        assertTrue(engine.startGrind("Vorkath", plan.id(), null, null, NOW));
+        assertTrue(engine.launch("Vorkath", plan.id(), null, null, NOW));
         TargetFreshStartTest.coins(engine, NOW + 1_000L, 900L);
         assertTrue(engine.discardLive(NOW + 2_000L, engine.session()));
 
-        Engine restored = PresentationLifecycleTest.engine();
+        Model restored = PresentationLifecycleTest.engine();
         restored.restore(Copy.copy(engine.savedState()), NOW + 3_000L);
 
         assertFalse(restored.customActive());
         assertSame("the restarted run is Free play", restored.freePlay(), restored.session());
         assertTrue("history does not resurrect the discarded run", restored.history().isEmpty());
         assertEquals(0L, restored.metrics(NOW + 4_000L).net);
-        assertTrue("the discarded Grind's lineage is gone", restored.session().grindId().isEmpty());
+        assertTrue("the discarded Grind's lineage is gone", restored.session().grind().isEmpty());
         assertNotNull("the reusable definition survives", restored.plan(plan.id()));
     }
 
@@ -455,9 +455,9 @@ public class DiscardLiveRunTest {
      * spends that basis; this test characterizes today's Net rather than asserting a desired one.
      */
     @Test public void discardedAcquisitionLeavesTrackedBasisForALaterSale() {
-        JsonCodec.bind(new Gson());
+        Json.bind(new Gson());
         final int item = 1203;
-        Engine engine = new Engine(changes -> {
+        Model engine = new Model(changes -> {
             var result = new ArrayList<Flow>();
             changes.forEach((id, quantity) -> result.add(new Flow(id,
                 id == 995 ? "Coins" : "Iron dagger", quantity, id == 995 ? 1 : 100,
@@ -471,7 +471,7 @@ public class DiscardLiveRunTest {
             false);
         engine.recheck();
         assertEquals(1, engine.basis.known(item).availableQty);
-        assertEquals(100, engine.basis.known(item).availableBasisGp);
+        assertEquals(100, engine.basis.known(item).basis);
 
         assertTrue(engine.discardLive(NOW + 2, engine.session()));
         assertEquals("Discard does not reverse the durable basis pool", 1,
@@ -494,7 +494,7 @@ public class DiscardLiveRunTest {
             engine.metrics(NOW + 6_000L).net);
     }
 
-    private static void settleSale(Engine engine, Map<Integer, Long> inventory, long at) {
+    private static void settleSale(Model engine, Map<Integer, Long> inventory, long at) {
         engine.markDirty();
         for (int tick = 0; tick < 3; tick++)
             engine.processIfDirty(new Snapshot(inventory), at + tick * 600, null);

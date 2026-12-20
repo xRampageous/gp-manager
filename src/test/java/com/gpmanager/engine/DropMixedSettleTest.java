@@ -64,7 +64,7 @@ public class DropMixedSettleTest
     @Test
     public void aDropKeepsItsOwnItemWhenAHarvestLands()
     {
-        Engine engine = engine(Map.of(EMPTY_PLANT_POT, 11L));
+        Model engine = engine(Map.of(EMPTY_PLANT_POT, 11L));
         engine.noteDrop(EMPTY_PLANT_POT, 6);
         settle(engine, held(Map.of(CALQUAT_FRUIT, 1L)), 1_600L);
 
@@ -87,7 +87,7 @@ public class DropMixedSettleTest
     @Test
     public void pickingPartOfTheSplitDropBackUpShrinksIt()
     {
-        Engine engine = engine(Map.of(EMPTY_PLANT_POT, 11L));
+        Model engine = engine(Map.of(EMPTY_PLANT_POT, 11L));
         engine.noteDrop(EMPTY_PLANT_POT, 6);
         settle(engine, held(Map.of(CALQUAT_FRUIT, 1L)), 1_600L);
 
@@ -103,7 +103,7 @@ public class DropMixedSettleTest
     @Test
     public void aSecondLossCancelsTheSplit()
     {
-        Engine engine = engine(Map.of(EMPTY_PLANT_POT, 11L, SHARK, 2L));
+        Model engine = engine(Map.of(EMPTY_PLANT_POT, 11L, SHARK, 2L));
         engine.noteDrop(EMPTY_PLANT_POT, 6);
         settle(engine, held(Map.of(CALQUAT_FRUIT, 1L, SHARK, 1L)), 1_600L);
 
@@ -117,7 +117,7 @@ public class DropMixedSettleTest
     @Test
     public void aConsumeIntentCancelsTheSplit()
     {
-        Engine engine = engine(Map.of(EMPTY_PLANT_POT, 11L, SHARK, 2L));
+        Model engine = engine(Map.of(EMPTY_PLANT_POT, 11L, SHARK, 2L));
         engine.noteDrop(EMPTY_PLANT_POT, 6);
         engine.noteConsume(SHARK, 6, false, null, null);
         settle(engine, held(Map.of(CALQUAT_FRUIT, 1L, SHARK, 1L)), 1_600L);
@@ -131,7 +131,7 @@ public class DropMixedSettleTest
     @Test
     public void aPkLootContextCancelsTheSplit()
     {
-        Engine engine = engine(Map.of(EMPTY_PLANT_POT, 11L));
+        Model engine = engine(Map.of(EMPTY_PLANT_POT, 11L));
         engine.noteDrop(EMPTY_PLANT_POT, 6);
         engine.markContext(Context.PK_LOOT, 6, "PKing");
         settle(engine, held(Map.of(CALQUAT_FRUIT, 1L)), 1_600L);
@@ -141,9 +141,9 @@ public class DropMixedSettleTest
         assertFalse("Dropped", "Dropped".equals(rows.get(0).note()));
     }
 
-    private Engine engine(Map<Integer, Long> baseline)
+    private Model engine(Map<Integer, Long> baseline)
     {
-        Engine engine = new Engine(valuator, new TransactionClassifier(), CONFIG);
+        Model engine = new Model(valuator, new TransactionClassifier(), CONFIG);
         engine.ensureSession(1_000L);
         engine.setBaseline(new Snapshot(new HashMap<>(baseline)));
         return engine;
@@ -154,7 +154,7 @@ public class DropMixedSettleTest
         return new Snapshot(new HashMap<>(quantities));
     }
 
-    private static Transaction settle(Engine engine, Snapshot snapshot, long firstTick)
+    private static Transaction settle(Model engine, Snapshot snapshot, long firstTick)
     {
         assertNull(engine.processIfDirty(snapshot, firstTick, null));
         assertNull(engine.processIfDirty(snapshot, firstTick + 600L, null));

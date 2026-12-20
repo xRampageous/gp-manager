@@ -31,12 +31,12 @@ public class DetailRetentionC2Test
 
     static
     {
-        JsonCodec.bind(new Gson());
+        Json.bind(new Gson());
     }
 
-    private static Engine engine(Keep retention)
+    private static Model engine(Keep retention)
     {
-        return new Engine(changes ->
+        return new Model(changes ->
         {
             var flows = new java.util.ArrayList<Flow>();
             changes.forEach((id, quantity) -> flows.add(new Flow(id, "Item " + id, quantity, 100, quantity * 100)));
@@ -83,15 +83,15 @@ public class DetailRetentionC2Test
     @Test
     public void anOlderDetailSummaryStillShowsEveryItemForTheWholeRetainedYear() throws Exception
     {
-        Engine engine = engine(Keep.DAYS_365);
+        Model engine = engine(Keep.DAYS_365);
         engine.restore(new Save(null, null, Collections.singletonList(history())), NOW);
 
         String id = engine.history().get(0).id();
         FixtureReads.LedgerView data = FixtureReads.ledger(engine, NOW,
-            new Ledger.Entry(Ledger.Scope.HISTORY, id, "Old run"));
+            new Book.Entry(Book.Scope.HISTORY, id, "Old run"));
         assertTrue("every retained receipt is summarized", data.compacted && !data.detailed);
-        Meaning.Group bones = null;
-        for (Meaning.Group group : data.income.groups)
+        View.Group bones = null;
+        for (View.Group group : data.income.groups)
         {
             if (group.name.equals("Dragon bones"))
             {
@@ -111,7 +111,7 @@ public class DetailRetentionC2Test
     @Test
     public void retentionWritesNoArchiveFile() throws Exception
     {
-        Engine engine = engine(Keep.DAYS_365);
+        Model engine = engine(Keep.DAYS_365);
         engine.restore(new Save(null, null, Collections.singletonList(history())), NOW);
         Path directory = temporary.newFolder().toPath();
         Repository repository = new Repository(new Gson(), FilepathTestSupport.root(directory),

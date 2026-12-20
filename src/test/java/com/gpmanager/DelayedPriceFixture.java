@@ -5,11 +5,11 @@ import net.runelite.api.ItemComposition;
 /** Detached potion receipts and mutable prices; never loads player data. */
 final class DelayedPriceFixture {
   final Map<Integer,Integer> prices=new HashMap<>();String overrides="";
-  final Prices service;final Engine engine;
+  final Prices service;final Model engine;
   DelayedPriceFixture() {
    var config=new Settings(){public int stabilizationTicks(){return 1;}public String manualPriceOverrides(){return overrides;}};
    service=ModelProbe.valuation(config,id->ReviewFixesTest.proxy(ItemComposition.class,Map.of("getName",HighAlchSipReviewTest.NAMES.getOrDefault(id,"Item "+id),"isTradeable",true)),id->prices.getOrDefault(id,0));
-   engine=new Engine(service,new TransactionClassifier(),config);
+   engine=new Model(service,new TransactionClassifier(),config);
   }
   Transaction sip() {
    engine.ensureSession(1700000000000L);engine.setBaseline(new Snapshot(Map.of(2434,1L)));engine.noteConsume(2434,10,false,Verb.DRINK, null);engine.markDirty();

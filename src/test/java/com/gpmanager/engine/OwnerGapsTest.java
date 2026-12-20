@@ -33,7 +33,7 @@ public class OwnerGapsTest
         THIRD_AGE, 900_000_000, TEAK_PLANK, 600, TEAK_LOGS, 90, JAR, 290);
 
     private final Map<Integer, Long> inventory = new HashMap<>(Map.of(COINS, 100_000L));
-    private final Engine engine = new Engine(deltas ->
+    private final Model engine = new Model(deltas ->
     {
         List<Flow> flows = new ArrayList<>();
         deltas.forEach((id, quantity) ->
@@ -61,9 +61,9 @@ public class OwnerGapsTest
         start();
         Transaction drop = change(CLUE, 1L);
         assertTrue("a clue drop books now", drop != null);
-        Tray tray = new Tray();
+        Panel tray = new Panel();
         tray.booked(drop, now, now);
-        Tray.Entry entry = tray.entries().get(0);
+        Panel.Entry entry = tray.entries().get(0);
         assertEquals("Clue scroll (hard)", entry.name);
         assertEquals("worth nothing yet, and no question mark", "", Builder.value(entry));
         assertNull("opening it books nothing", change(CLUE, -1L, CASKET, 1L));
@@ -72,11 +72,11 @@ public class OwnerGapsTest
     @Test
     public void openingCasketsIsOneRowPerCasketTypeWithItsTotal()
     {
-        Tray tray = new Tray();
+        Panel tray = new Panel();
         tray.booked(opened(PLATEBODY, 38_000L), now, now);
         tray.booked(opened(PLATEBODY, 38_000L), now + 600L, now + 600L);
         assertEquals("one row, not one per reward", 1, tray.entries().size());
-        Tray.Entry casket = tray.entries().get(0);
+        Panel.Entry casket = tray.entries().get(0);
         assertEquals("Reward casket (hard)", casket.name);
         assertEquals(2L, casket.quantity);
         assertEquals(76_000L, casket.value);
@@ -88,8 +88,8 @@ public class OwnerGapsTest
 
         Flow empty = new Flow(JAR, "Impling jar", -1L, 290, -290L);
         Flow full = new Flow(11248, "Eclectic impling jar", 1L, 20_000, 20_000L);
-        assertNull("catching an impling is no opening", Tray.opened(List.of(empty, full)));
-        assertEquals("looting the jar is", 11248, Tray.opened(List.of(new Flow(11248, "Eclectic impling jar", -1L, 20_000, -20_000L),
+        assertNull("catching an impling is no opening", Panel.opened(List.of(empty, full)));
+        assertEquals("looting the jar is", 11248, Panel.opened(List.of(new Flow(11248, "Eclectic impling jar", -1L, 20_000, -20_000L),
             new Flow(PLATEBODY, "Rune platebody", 1L, 38_000, 38_000L))).item);
     }
 
@@ -97,13 +97,13 @@ public class OwnerGapsTest
     public void coinsForAnItemWhileTalkingToAnNpcIsAPurchase()
     {
         start();
-        assertTrue("without a conversation it stays Review", ReviewRules.needsReview(change(COINS, -2_000L, JAR, 1L)));
+        assertTrue("without a conversation it stays Review", ReviewRules.inspect(change(COINS, -2_000L, JAR, 1L)));
         engine.events.put(Inbox.DIALOGUE, 0, 1L, 4, null);
         Transaction bought = change(COINS, -2_000L, JAR, 1L);
         assertSame(Kind.TRADE, bought.type());
         assertSame(Context.MARKET, bought.context());
         assertTrue(bought.counts());
-        assertTrue("not Review", !ReviewRules.needsReview(bought));
+        assertTrue("not Review", !ReviewRules.inspect(bought));
         assertEquals("paid 2,000 for a 290 jar; the first is still in Review", -1_710L, net());
     }
 
@@ -135,9 +135,9 @@ public class OwnerGapsTest
     @Test
     public void thePvpTutorialArenaIsALendingZone()
     {
-        assertTrue(Minigames.pvpTutorial(10588));
-        assertTrue("Ferox Enclave itself is not", !Minigames.pvpTutorial(12344));
-        assertTrue("the Gauntlet keeps its own rule", Minigames.isNeutralZoneRegion(7512) && !Minigames.pvpTutorial(7512));
+        assertTrue(Games.pvpTutorial(10588));
+        assertTrue("Ferox Enclave itself is not", !Games.pvpTutorial(12344));
+        assertTrue("the Gauntlet keeps its own rule", Games.isNeutralZoneRegion(7512) && !Games.pvpTutorial(7512));
     }
 
     private Transaction opened(int reward, long value)

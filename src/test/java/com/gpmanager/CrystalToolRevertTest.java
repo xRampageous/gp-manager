@@ -64,7 +64,7 @@ public class CrystalToolRevertTest {
     }
 
     static boolean reviewed(ProductionRecentTest.Fixture f) {
-        return f.engine.session().transactions().stream().anyMatch(ReviewRules::needsReview);
+        return f.engine.session().transactions().stream().anyMatch(ReviewRules::inspect);
     }
 
     @Test public void aConfirmedRevertCostsOnlyTheShardsHoweverLongTheDialogsTook() {

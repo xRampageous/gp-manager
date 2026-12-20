@@ -17,8 +17,8 @@ public class ProductionRowLayoutTest
 {
     @Test public void requestedExamplesKeepNamesIconsCountsAndOneLineAtSupportedWidths() throws Exception
     {
-        SwingTestSupport.onEdt(()->{
-            Engine engine=ProductionRecipeTest.engine();
+        SwingTestSupport.edt(()->{
+            Model engine=ProductionRecipeTest.engine();
             for(Transaction receipt:List.of(
                 ProductionRecipeTest.receipt("Cooking",ProductionRecipeTest.leg(1933,"Pot of flour",-14),
                     ProductionRecipeTest.leg(1937,"Jug of water",-14),ProductionRecipeTest.leg(1931,"Pot",14),
@@ -32,7 +32,7 @@ public class ProductionRowLayoutTest
             assertEquals(5,snapshot.recent.size());
             LivePage page=new LivePage(ReviewFixesTest.proxy(LivePage.Actions.class,Map.of()),id->new BufferedImage(16,16,BufferedImage.TYPE_INT_ARGB));
             page.apply(snapshot);
-            for(Table.Row row:page.recent.rows)
+            for(Table.Line row:page.recent.rows)
             {
                 assertNotNull(row.icon);
                 assertTrue(row.qty.matches("×(?:14|150|336)"));

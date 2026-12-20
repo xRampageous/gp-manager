@@ -13,44 +13,44 @@ public class PriceProvenanceTest
 {
     private static final long T0 = 1_700_000_000_000L;
 
-    private static Engine session()
+    private static Model session()
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
         return engine;
     }
 
-    private static Ledger capture(Engine engine, String transactionId)
+    private static Book capture(Model engine, String transactionId)
     {
-        return capture(engine, transactionId, Ledger.Cost.SUPPLIES, null);
+        return capture(engine, transactionId, Book.Cost.SUPPLIES, null);
     }
 
-    private static Ledger capture(Engine engine, String transactionId, Ledger.Cost view,
+    private static Book capture(Model engine, String transactionId, Book.Cost view,
         String receiptId)
     {
-        return Ledger.capture(engine, T0 + 10_000L,
-            new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null, view, "",
+        return Book.capture(engine, T0 + 10_000L,
+            new Book.Entry(Book.Scope.CURRENT_GRIND, null, null, view, "",
                 transactionId, receiptId, null, null));
     }
 
-    private static LedgerPage receiptPage(Ledger data) throws Exception
+    private static BookPage receiptPage(Book data) throws Exception
     {
-        return onEdt(() ->
+        return edt(() ->
         {
-            LedgerPage created = new LedgerPage(new NoopActions(), id -> null);
+            BookPage created = new BookPage(new NoopActions(), id -> null);
             created.apply(data);
             return created;
         });
     }
 
-    private static List<String> detailLabels(Engine engine, Transaction transaction, Ledger.Cost view)
+    private static List<String> detailLabels(Model engine, Transaction transaction, Book.Cost view)
         throws Exception
     {
         engine.session().addTransaction(transaction, 2_000, false);
         return labels(receiptPage(capture(engine, transaction.id(), view, null)));
     }
 
-    private static List<String> labels(Engine engine, String transactionId, Ledger.Cost view,
+    private static List<String> labels(Model engine, String transactionId, Book.Cost view,
         String receiptId) throws Exception
     {
         return labels(receiptPage(capture(engine, transactionId, view, receiptId)));
@@ -69,10 +69,10 @@ public class PriceProvenanceTest
             Confidence.CONFIRMED, "Loot", null);
     }
 
-    private static void assertSource(Engine engine, Transaction transaction, Quote source)
+    private static void assertSource(Model engine, Transaction transaction, Quote source)
         throws Exception
     {
-        List<String> labels = detailLabels(engine, transaction, Ledger.Cost.SUPPLIES);
+        List<String> labels = detailLabels(engine, transaction, Book.Cost.SUPPLIES);
         assertTrue("Price source row present: " + labels, labels.contains("Price source"));
         assertTrue("source value present: " + labels, labels.contains(source.toString()));
     }
@@ -115,7 +115,7 @@ public class PriceProvenanceTest
     @Test
     public void deferredClaimShowsClaimOnOpen() throws Exception
     {
-        Engine engine = session();
+        Model engine = session();
         Transaction claim = new Transaction(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC,
             "Open clue box", "Clues", true, Arrays.asList(
                 new Flow(1, "Clue box", -1L, 0, 0L, Quote.DEFERRED_CLAIM),
@@ -123,14 +123,14 @@ public class PriceProvenanceTest
             Confidence.CONFIRMED, "Claim", null);
         engine.session().addTransaction(claim, 2_000, false);
 
-        Ledger data = capture(engine, claim.id(), Ledger.Cost.ALL, null);
+        Book data = capture(engine, claim.id(), Book.Cost.ALL, null);
         assertNotNull("claim detail opens", data.detail);
         var spend = data.detail.entries.stream()
             .filter(receipt -> receipt.priceSource == Quote.DEFERRED_CLAIM)
             .findFirst().orElse(null);
         assertNotNull("the deferred spend keeps its source: " + data.detail.entries, spend);
 
-        List<String> labels = labels(engine, claim.id(), Ledger.Cost.ALL, spend.id);
+        List<String> labels = labels(engine, claim.id(), Book.Cost.ALL, spend.id);
         assertTrue("Price source row present: " + labels, labels.contains("Price source"));
         assertTrue("deferred label present: " + labels, labels.contains("Claim on open"));
     }
@@ -138,14 +138,14 @@ public class PriceProvenanceTest
     @Test
     public void chargeReceiptKeepsOnlyItsPriceRow() throws Exception
     {
-        Engine engine = session();
+        Model engine = session();
         Transaction charge = new Transaction(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC,
             "Estimated charge use \u00b7 Trident of the Seas", "Vorkath", true, Arrays.asList(
                 new Flow(560, "Death rune", -1L, 100, -100L, Quote.GRAND_EXCHANGE)),
             Confidence.LIKELY, "Estimated", null);
         charge.setAction(Verb.CAST);
 
-        List<String> labels = detailLabels(engine, charge, Ledger.Cost.CHARGES);
+        List<String> labels = detailLabels(engine, charge, Book.Cost.CHARGES);
         assertTrue("the long-standing Price row stays: " + labels, labels.contains("Price"));
         assertTrue("its captured unit price stays: " + labels,
             labels.contains("100 gp each \u00b7 RuneLite market"));
@@ -159,11 +159,11 @@ public class PriceProvenanceTest
         Transaction note = new Transaction(T0 + 1_000L, Kind.CONSUMPTION, Context.GENERIC,
             "Manual note", "Vorkath", true, List.of(),
             Confidence.CONFIRMED, "Note", null);
-        List<String> labels = detailLabels(session(), note, Ledger.Cost.ALL);
+        List<String> labels = detailLabels(session(), note, Book.Cost.ALL);
         assertFalse("a flow-less note has no priced source: " + labels, labels.contains("Price source"));
     }
 
-    private static <T> T onEdt(java.util.concurrent.Callable<T> callable) throws Exception
+    private static <T> T edt(java.util.concurrent.Callable<T> callable) throws Exception
     {
         if (javax.swing.SwingUtilities.isEventDispatchThread()) return callable.call();
         java.util.concurrent.atomic.AtomicReference<T> value =
@@ -179,9 +179,9 @@ public class PriceProvenanceTest
         return value.get();
     }
 
-    private static List<String> labels(LedgerPage page) throws Exception
+    private static List<String> labels(BookPage page) throws Exception
     {
-        return onEdt(() -> {
+        return edt(() -> {
             List<String> out = new java.util.ArrayList<>();
             walk(page.body(), out);
             return out;
@@ -199,15 +199,15 @@ public class PriceProvenanceTest
             for (java.awt.Component ch : ((java.awt.Container) c).getComponents()) walk(ch, out);
     }
 
-    private static final class NoopActions implements LedgerPage.Actions
+    private static final class NoopActions implements BookPage.Actions
     {
         @Override public void openScopeMenu(javax.swing.JComponent anchor) { }
-        @Override public void costViewChanged(Ledger.Cost view) { }
+        @Override public void costViewChanged(Book.Cost view) { }
         @Override public void searchChanged(String text) { }
-        @Override public Ledger.Preview preview(String id, Correction fix) { return null; }
-        @Override public LedgerPage.CorrectionOutcome correct(String id, Correction fix, long previewRevision)
-        { return LedgerPage.CorrectionOutcome.REFUSED; }
-        @Override public void split(String id, java.util.function.BiConsumer<long[], Ledger.Preview> previewed) { }
+        @Override public Book.Preview preview(String id, Correction fix) { return null; }
+        @Override public BookPage.CorrectionOutcome correct(String id, Correction fix, long previewRevision)
+        { return BookPage.CorrectionOutcome.REFUSED; }
+        @Override public void split(String id, java.util.function.BiConsumer<long[], Book.Preview> previewed) { }
         @Override public void undoEdit() { }
         @Override public void refresh() { }
     }

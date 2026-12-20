@@ -61,8 +61,8 @@ public class ChargedParentValuationTest {
     }
 
     @Test public void oldFrozenAlchRowsAreNotRepricedOnRestore() {
-        JsonCodec.bind(new Gson());
-        Engine engine = new Engine(valuation("", false), new TransactionClassifier(), ReviewFixesTest.CONFIG);
+        Json.bind(new Gson());
+        Model engine = new Model(valuation("", false), new TransactionClassifier(), ReviewFixesTest.CONFIG);
         engine.ensureSession(ReviewFixesTest.T0);
         var row = Tx.of(ReviewFixesTest.T0, Kind.GAIN, Context.GENERIC, "Old quote", true,
                 List.of(new Flow(ItemID.OBLIGATOR, "Obligator", 1, 2_400_000, 2_400_000,

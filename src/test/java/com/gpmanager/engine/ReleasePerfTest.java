@@ -30,7 +30,7 @@ public class ReleasePerfTest
     public void heavyProfileTimings() throws Exception
     {
         Assume.assumeTrue("set GP_PERF to run", System.getenv("GP_PERF") != null);
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         for (int grind = 0; grind < 300; grind++)
         {
             Session done = new Session("Grind " + grind, T0 - (300 - grind) * 3_600_000L, Mode.GENERAL);
@@ -58,33 +58,33 @@ public class ReleasePerfTest
         report("Live capture (cold)", () -> Live.capture(engine, now,
             new LiveContext(false, null, flip[0]++ % 2, Risk.NONE, "", false, "", false)).net);
         report("Live capture (warm)", () -> Live.capture(engine, now, LiveContext.NONE).net);
-        report("Ledger capture", () -> Ledger.capture(engine, now, Ledger.Entry.current()).net);
+        report("Ledger capture", () -> Book.capture(engine, now, Book.Entry.current()).net);
         report("Grinds capture", () -> Runs.capture(engine, now).activities.size());
         // A flipper-sized G.E. history (the 64 retained closed lifecycles plus 8 open slots), each
         // settled by a receipt deep in the finished Grinds, so Market rows pay their receipt lookups.
         for (int i = 0; i < 72; i++)
         {
-            Offer offer = new Offer("perf-offer-" + i, i < 64 ? -1 : i - 64,
-                i % 2 == 0 ? Offer.Side.SELL : Offer.Side.BUY, 1_319, "Rune axe", 10L, 7_202L,
+            Order offer = new Order("perf-offer-" + i, i < 64 ? -1 : i - 64,
+                i % 2 == 0 ? Order.Side.SELL : Order.Side.BUY, 1_319, "Rune axe", 10L, 7_202L,
                 T0 - i * 60_000L, engine.session().id());
             Session holder = engine.history.get(engine.history.size() - 1 - i);
             offer.deal = holder.transactions().get(holder.transactions().size() - 1).id();
-            offer.stage = i < 64 ? Offer.Stage.CLOSED : Offer.Stage.OPEN;
+            offer.stage = i < 64 ? Order.Stage.CLOSED : Order.Stage.OPEN;
             engine.exchange.records.add(offer);
         }
         report("Market rows x72 (old)", () -> engine.marketRows().size());
         report("Live capture (warm, G.E.)", () -> Live.capture(engine, now, LiveContext.NONE).net);
         // Settlements in the newest Grinds, then settlements whose receipts retention has compacted.
-        List<Offer> offers = engine.exchange.records;
+        List<Order> offers = engine.exchange.records;
         for (int i = 0; i < offers.size(); i++)
         {
             Session holder = engine.history.get(i);
             offers.get(i).deal = holder.transactions().get(0).id();
         }
         report("Market rows x72 (recent)", () -> engine.marketRows().size());
-        for (Offer offer : offers)
+        for (Order offer : offers)
         {
-            offer.deal = "compacted-" + offer.offerId;
+            offer.deal = "compacted-" + offer.id;
         }
         report("Market rows x72 (compacted)", () -> engine.marketRows().size());
         Settings config = HudBuilderTest.config(true);

@@ -20,7 +20,7 @@ public class ActivityDetectorTest
                 return 0;
             }
         };
-        Engine engine = new Engine(deltas -> Collections.emptyList(),
+        Model engine = new Model(deltas -> Collections.emptyList(),
             new TransactionClassifier(), config);
         engine.ensureSession(1_000L);
         ActivityDetector detector = new ActivityDetector(config, engine);
@@ -43,7 +43,7 @@ public class ActivityDetectorTest
                 return 0;
             }
         };
-        Engine engine = new Engine(deltas -> Collections.emptyList(),
+        Model engine = new Model(deltas -> Collections.emptyList(),
             new TransactionClassifier(), config);
         engine.ensureSession(1_000L);
         ActivityDetector detector = new ActivityDetector(config, engine);
@@ -68,7 +68,7 @@ public class ActivityDetectorTest
     public void aSmeltingRunSurvivesFailedSmeltsWithoutXp()
     {
         Settings config = new Settings() {};
-        Engine engine = new Engine(deltas -> Collections.emptyList(),
+        Model engine = new Model(deltas -> Collections.emptyList(),
             new TransactionClassifier(), config);
         engine.ensureSession(1_000L);
         ActivityDetector detector = new ActivityDetector(config, engine);

@@ -13,7 +13,7 @@ public class FactoryResetResumeTest
     @Test
     public void factoryResetResumesByItselfShortly()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.ensureSession(T0);
         assertNotNull(engine.session());
         engine.resetData(T0 + 1_000L);
@@ -28,7 +28,7 @@ public class FactoryResetResumeTest
     @Test
     public void aManualPauseCancelsThePendingResume()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.resetData(T0);
         engine.togglePause(T0 + 1_000L);
         assertNotNull(engine.session());
@@ -41,9 +41,9 @@ public class FactoryResetResumeTest
         assertTrue(engine.session().paused);
     }
 
-    private static Engine engine()
+    private static Model engine()
     {
-        return new Engine(deltas -> Collections.emptyList(),
+        return new Model(deltas -> Collections.emptyList(),
             new TransactionClassifier(), new Settings() {});
     }
 }

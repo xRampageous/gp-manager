@@ -9,9 +9,9 @@ public class GrindPhaseTest {
     static final long MINUTE = 60_000L;
 
     @Test public void resetZerosThePhaseAndKeepsTheWholeGrindTotal() {
-        Engine engine = TargetFreshStartTest.engine();
+        Model engine = TargetFreshStartTest.engine();
         Save.Plan plan = engine.saveGrind("Vorkath", null, null, false);
-        engine.startGrind("Vorkath", plan.id(), 5_000_000L, null, MINUTE);
+        engine.launch("Vorkath", plan.id(), 5_000_000L, null, MINUTE);
         TargetFreshStartTest.coins(engine, MINUTE + 5L, 500L);
         assertTrue(engine.resetGrind(2L * MINUTE));
 
@@ -41,10 +41,10 @@ public class GrindPhaseTest {
     }
 
     @Test public void freePlayResetStartsAWindowWithoutSavingACopy() {
-        Engine engine = TargetFreshStartTest.engine();
+        Model engine = TargetFreshStartTest.engine();
         TargetFreshStartTest.coins(engine, 5L, 1_000L);
         engine.newLive(MINUTE);
-        assertEquals(Long.valueOf(MINUTE), engine.session().sessionStartAt);
+        assertEquals(Long.valueOf(MINUTE), engine.session().startAt);
         assertEquals(0L, TargetFreshStartTest.live(engine, MINUTE).net);
         assertEquals("the live total stays", 1_000L, engine.metrics(MINUTE).net);
         assertTrue("Reset never saves", engine.saved.isEmpty());
@@ -52,9 +52,9 @@ public class GrindPhaseTest {
     }
 
     @Test public void newLiveStillRefusesACustomGrind() {
-        Engine engine = TargetFreshStartTest.engine();
+        Model engine = TargetFreshStartTest.engine();
         engine.startCustom("Vorkath", MINUTE);
         engine.newLive(2L * MINUTE);
-        assertNull(engine.session().sessionStartAt);
+        assertNull(engine.session().startAt);
     }
 }

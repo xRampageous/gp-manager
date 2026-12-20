@@ -1,7 +1,7 @@
 package com.gpmanager;
 import java.util.Collections;
 import org.junit.Test;
-import static com.gpmanager.MilestoneTest.onEdt;
+import static com.gpmanager.MilestoneTest.edt;
 import static org.junit.Assert.*;
 
 /**
@@ -14,20 +14,20 @@ public class GrindsTrimContractTest {
                 Collections.singletonList(new Flow(itemId, name, quantity, unitPrice, value)), Confidence.LIKELY, "test", null);
     }
 
-    static Sidebar panel(Engine engine) throws Exception {
-        var panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
+    static Sidebar panel(Model engine) throws Exception {
+        var panel = edt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
         return panel;
     }
 
     @Test public void finishedRowsOpenTheLedgerScopeDirectly() throws Exception {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now - 20L * 60_000L);
         engine.session().addTransaction(booked(now - 15L * 60_000L, "Dragon bones", 536, 1, 200_000, 200_000L), 2_000, false);
         String runId = engine.session().id();
         engine.finishCustom(now);
         Sidebar panel = panel(engine);
-        onEdt(() -> {
+        edt(() -> {
             panel.shell.show(Shell.GRINDS);
             panel.refreshNow();
             var row = TableRows.row(panel.plans.previous, "", runId);
@@ -41,13 +41,13 @@ public class GrindsTrimContractTest {
     }
 
     @Test public void theLiveSectionTooltipCarriesThePaceQuestion() throws Exception {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now - 20L * 60_000L);
         engine.session().addTransaction(booked(now - 15L * 60_000L, "Dragon bones", 536, 1, 200_000, 200_000L), 2_000, false);
         engine.session().setNetTarget(5_000_000L, 0, 0);
         Sidebar panel = panel(engine);
-        onEdt(() -> {
+        edt(() -> {
             panel.shell.show(Shell.GRINDS);
             panel.refreshNow();
             String tip = header(panel).getToolTipText();
@@ -55,14 +55,14 @@ public class GrindsTrimContractTest {
             assertTrue("the net target's ETA rides the live header: " + tip, tip.contains("remaining"));
             return null;
         });
-        Engine combined = PresentationLifecycleTest.engine();
+        Model combined = PresentationLifecycleTest.engine();
         long at = System.currentTimeMillis();
         combined.startCustom("Vorkath", at - 20L * 60_000L);
         combined.session().addTransaction(booked(at - 15L * 60_000L, "Dragon bones", 536, 1, 200_000, 200_000L), 2_000, false);
         combined.session().setNetTarget(5_000_000L, 0, 0);
         combined.session().setTimeTarget(3L * 3_600_000L, at);
         Sidebar second = panel(combined);
-        onEdt(() -> {
+        edt(() -> {
             second.shell.show(Shell.GRINDS);
             second.refreshNow();
             String tip = header(second).getToolTipText();
@@ -82,17 +82,17 @@ public class GrindsTrimContractTest {
     }
 
     @Test public void myGrindsActivityTipNamesItsNet() throws Exception {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis() - 10L * 3_600_000L;
-        engine.startGrind("Vorkath", null, null, null, now);
+        engine.launch("Vorkath", null, null, null, now);
         engine.session().addTransaction(booked(now + 1_000L, "Dragon bones", 536, 1, 1_000_000, 1_000_000L), 2_000, false);
         String runId = engine.session().id();
         engine.finishCustom(now + 3_600_000L);
         Sidebar panel = panel(engine);
-        onEdt(() -> {
+        edt(() -> {
             panel.shell.show(Shell.GRINDS);
             panel.refreshNow();
-            Table.Row row = TableRows.row(panel.plans.previous, "", runId);
+            Table.Line row = TableRows.row(panel.plans.previous, "", runId);
             assertNotNull("the finished run is in Previous", row);
             assertTrue("the row exact names its Net", row.exact.contains(Fmt.gp(1_000_000L)));
             return null;
@@ -100,21 +100,21 @@ public class GrindsTrimContractTest {
     }
 
     @Test public void finishedRowsKeepTheRenameContract() throws Exception {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now - 20L * 60_000L);
         engine.session().addTransaction(booked(now - 15L * 60_000L, "Dragon bones", 536, 1, 200_000, 200_000L), 2_000, false);
         String runId = engine.session().id();
         engine.finishCustom(now);
-        Engine free = PresentationLifecycleTest.engine();
+        Model free = PresentationLifecycleTest.engine();
         long at = System.currentTimeMillis();
         free.ensureSession(at - 3_600_000L);
         var old = free.freePlay();
         TargetFreshStartTest.coins(free, at - 60_000L, 1_000L);
-        assertTrue(free.startFreePlayOver(at - 30_000L));
+        assertTrue(free.freshStart(at - 30_000L));
         String oldId = old.id();
         Sidebar first = panel(engine), second = panel(free);
-        onEdt(() -> {
+        edt(() -> {
             first.shell.show(Shell.GRINDS);
             first.refreshNow();
             assertTrue("a finished Grind row keeps Rename",
@@ -132,14 +132,14 @@ public class GrindsTrimContractTest {
     }
 
     @Test public void myGrindsRowsAreMenuDrivenWithNoSelectionCard() throws Exception {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis() - 10L * 3_600_000L;
-        engine.startGrind("Vorkath", null, null, null, now);
+        engine.launch("Vorkath", null, null, null, now);
         engine.session().addTransaction(booked(now + 1_000L, "Dragon bones", 536, 1, 1_000_000, 1_000_000L), 2_000, false);
         String runId = engine.session().id();
         engine.finishCustom(now + 3_600_000L);
         Sidebar panel = panel(engine);
-        onEdt(() -> {
+        edt(() -> {
             panel.shell.show(Shell.GRINDS);
             panel.refreshNow();
             Runs.Activity activity = SidebarPanelProbe.activity(panel.plans.data, engine.plans(false).get(0).id());

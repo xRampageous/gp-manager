@@ -294,23 +294,23 @@ public class AtesTeleportInterfaceTest
 
     private static final class Harness
     {
-        final Engine engine;
+        final Model engine;
         final ChargeIntake intake;
 
         Harness(ItemContainer worn, ItemContainer inventory)
         {
             Prices valuation = ModelProbe.valuation(CONFIG, AtesTeleportInterfaceTest::compositionOf,
                 id -> id == TEAR ? 1_000 : 0);
-            engine = new Engine(valuation, new TransactionClassifier(), CONFIG);
+            engine = new Model(valuation, new TransactionClassifier(), CONFIG);
             engine.startCustom("Ates", T0);
             engine.setBaseline(new Snapshot(new HashMap<>()));
             intake = new ChargeIntake(client(worn, inventory), lookup(), CONFIG, engine, valuation);
         }
     }
 
-    private static ItemLookup lookup()
+    private static Lookup lookup()
     {
-        return new ItemLookup(null)
+        return new Lookup(null)
         {
             @Override
             ItemComposition composition(int id)

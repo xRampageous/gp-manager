@@ -100,7 +100,7 @@ public class PersistenceHardeningTest
     {
         // Hub v1 replaced the perpetual unknown-field compatibility layer with one supported
         // migration: stray fields on a same-schema payload are dropped, a newer schema is read-only.
-        Engine engine = engine();
+        Model engine = engine();
         long now = 10L * DAY;
         history(engine, "Vorkath", now - DAY, 30 * 60_000L, 40L);
         Gson gson = new Gson();
@@ -115,7 +115,7 @@ public class PersistenceHardeningTest
         Save loaded = gson.fromJson(json, Save.class);
         assertFalse((loaded.schemaVersion > Save.CURRENT_SCHEMA_VERSION));
         assertTrue(loaded.isSupportedSchema());
-        Engine second = engine();
+        Model second = engine();
         second.restore(loaded, now);
         assertEquals(engine.history().get(0).metrics(now).net,
             second.history().get(0).metrics(now).net);
@@ -165,7 +165,7 @@ public class PersistenceHardeningTest
     @Test
     public void backgroundSaveNeverHoldsTheEngineLock() throws Exception
     {
-        Engine engine = engine();
+        Model engine = engine();
         long now = 400L * DAY;
         for (int i = 0; i < 300; i++)
         {
@@ -230,7 +230,7 @@ public class PersistenceHardeningTest
             Random random = new Random(seed);
             try
             {
-                Engine source = engine();
+                Model source = engine();
                 long now = 500L * DAY + random.nextInt(1000) * 60_000L;
                 int sessions = 1 + random.nextInt(12);
                 for (int i = 0; i < sessions; i++)
@@ -262,11 +262,11 @@ public class PersistenceHardeningTest
                 }
 
                 Save degraded = gson.fromJson(json, Save.class);
-                Engine target = engine();
+                Model target = engine();
                 target.restore(degraded, now);
                 invariants(target, now, sessions);
                 // Whatever came out restores again without loss of the invariants.
-                Engine again = engine();
+                Model again = engine();
                 again.restore(gson.fromJson(gson.toJson(target.savedState()), Save.class), now);
                 invariants(again, now, sessions);
                 assertEquals(target.history().size(), again.history().size());
@@ -305,7 +305,7 @@ public class PersistenceHardeningTest
         }
     }
 
-    private static void invariants(Engine engine, long now, int sessionsPlayed)
+    private static void invariants(Model engine, long now, int sessionsPlayed)
     {
         List<Session> history = engine.history();
         assertTrue(history.size() <= sessionsPlayed + 1);
@@ -324,7 +324,7 @@ public class PersistenceHardeningTest
 
     // ── fixture ─────────────────────────────────────────────────────────────
 
-    private static String history(Engine engine, String name, long startedAt, long length, long logs)
+    private static String history(Model engine, String name, long startedAt, long length, long logs)
     {
         engine.startCustom(name, startedAt);
         String id = engine.session().id();
@@ -334,13 +334,13 @@ public class PersistenceHardeningTest
         return id;
     }
 
-    private static Engine engine()
+    private static Model engine()
     {
         Settings config = new Settings()
         {
             @Override public int stabilizationTicks() { return 0; }
         };
-        return new Engine(deltas ->
+        return new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             for (Map.Entry<Integer, Long> delta : deltas.entrySet())
@@ -354,7 +354,7 @@ public class PersistenceHardeningTest
         }, new TransactionClassifier(), config);
     }
 
-    private static Transaction settle(Engine engine, Snapshot snapshot, long now)
+    private static Transaction settle(Model engine, Snapshot snapshot, long now)
     {
         engine.markDirty();
         Transaction first = engine.processIfDirty(snapshot, now, null);

@@ -20,7 +20,7 @@ public class LiveSessionTest
     @Test
     public void aNewSessionStartsLiveAtZeroAndTheRunKeepsEverything()
     {
-        Engine engine = TargetFreshStartTest.engine();
+        Model engine = TargetFreshStartTest.engine();
         coins(engine, 5L, 1_000L);
         engine.newLive(HOUR);
         Live fresh = live(engine, HOUR);
@@ -45,7 +45,7 @@ public class LiveSessionTest
     @Test
     public void aNewSessionDuringATargetStartsTheTargetAgain()
     {
-        Engine engine = TargetFreshStartTest.engine();
+        Model engine = TargetFreshStartTest.engine();
         engine.setTargets(5_000_000L, null, 0L);
         coins(engine, 5L, 1_000L);
         engine.newLive(HOUR);
@@ -58,7 +58,7 @@ public class LiveSessionTest
     @Test
     public void theRunTotalShowsTheWholeRunAgain()
     {
-        Engine engine = TargetFreshStartTest.engine();
+        Model engine = TargetFreshStartTest.engine();
         coins(engine, 5L, 1_000L);
         engine.newLive(HOUR);
         coins(engine, HOUR + 5L, 500L);
@@ -83,7 +83,7 @@ public class LiveSessionTest
     @Test
     public void theWholeRunHasNoTotalLine()
     {
-        Engine engine = TargetFreshStartTest.engine();
+        Model engine = TargetFreshStartTest.engine();
         coins(engine, 5L, 1_000L);
         assertFalse(live(engine, HOUR).fresh);
     }
@@ -91,15 +91,15 @@ public class LiveSessionTest
     @Test
     public void theLiveClockEndsOnlyACustomGrindAndKeepsItsHistory() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis() - HOUR;
         engine.startCustom("TEST", now);
         coins(engine, now + 5L, 500L);
-        Sidebar panel = MilestoneTest.onEdt(() ->
+        Sidebar panel = MilestoneTest.edt(() ->
             new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
-        MilestoneTest.onEdt(() ->
+        MilestoneTest.edt(() ->
         {
-            new GrindsController(panel).newSession();
+            new Plans(panel).newSession();
             var buttons = ShellProbe.sheetButtonTexts(panel.shell);
             assertEquals("Grind", ShellProbe.sheetTitle(panel.shell));
             assertTrue("Grind controls offer the phase Reset", buttons.contains("Reset"));
@@ -116,13 +116,13 @@ public class LiveSessionTest
         assertTrue("history keeps the ended Grind", engine.history().stream()
             .anyMatch(run -> "TEST".equals(run.name()) && run.metrics(now + HOUR).net == 500L));
 
-        Engine free = PresentationLifecycleTest.engine();
+        Model free = PresentationLifecycleTest.engine();
         free.ensureSession(now);
-        Sidebar freePanel = MilestoneTest.onEdt(() ->
+        Sidebar freePanel = MilestoneTest.edt(() ->
             new Sidebar(free, PresentationLifecycleTest.config(), null, null, null));
-        assertFalse("Free play keeps Reset and has no End Grind", MilestoneTest.onEdt(() ->
+        assertFalse("Free play keeps Reset and has no End Grind", MilestoneTest.edt(() ->
         {
-            new GrindsController(freePanel).newSession();
+            new Plans(freePanel).newSession();
             var buttons = ShellProbe.sheetButtonTexts(freePanel.shell);
             assertTrue(buttons.contains("Reset"));
             assertTrue(buttons.contains("Target…"));
@@ -141,18 +141,18 @@ public class LiveSessionTest
     @Test
     public void theClockKeepsTheSimpleReset() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         engine.ensureSession(System.currentTimeMillis() - HOUR);
-        Sidebar panel = MilestoneTest.onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
+        Sidebar panel = MilestoneTest.edt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
         Shell shell = panel.shell;
-        GrindsController grinds = new GrindsController(panel);
-        assertEquals("Session", MilestoneTest.onEdt(() ->
+        Plans grinds = new Plans(panel);
+        assertEquals("Session", MilestoneTest.edt(() ->
         {
             grinds.newSession();
             String title = ShellProbe.sheetTitle(shell);
             ShellProbe.pressSheet(shell, "Reset");
             return title;
         }));
-        assertTrue(engine.session().sessionStartAt != null);
+        assertTrue(engine.session().startAt != null);
     }
 }

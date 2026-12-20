@@ -35,7 +35,7 @@ public class ItemValuationServiceTest
             sip.put(step[0], -1L);
             sip.put(step[1], 1L);
             long net = 0L;
-            for (Flow flow : service.normalizeConsumedFlows(
+            for (Flow flow : service.normalizeFlows(
                 service.value(sip, 1_725_000_000_123L), Verb.DRINK, 1_725_000_000_123L))
             {
                 net += flow.value;
@@ -59,7 +59,7 @@ public class ItemValuationServiceTest
         assertEquals(2_600L, flow(raw, 139).value);
         assertEquals(1_000L, flow(raw, 143).value);
 
-        List<Flow> afterDrinkGate = service.normalizeConsumedFlows(raw, Verb.DRINK,
+        List<Flow> afterDrinkGate = service.normalizeFlows(raw, Verb.DRINK,
             1_725_000_000_123L);
         assertEquals("dose-conserving decants stay at their captured quotes", -3_600L,
             flow(afterDrinkGate, 2434).value);
@@ -77,7 +77,7 @@ public class ItemValuationServiceTest
         sip.put(2434, -1L);
         sip.put(139, 1L);
 
-        List<Flow> normalized = service.normalizeConsumedFlows(
+        List<Flow> normalized = service.normalizeFlows(
             service.value(sip, 1_725_000_000_123L), Verb.DRINK, 1_725_000_000_123L);
         assertEquals(-3_108L, flow(normalized, 2434).value);
         assertEquals(2_331L, flow(normalized, 139).value);
@@ -97,7 +97,7 @@ public class ItemValuationServiceTest
         sip.put(139, 1L);
 
         List<Flow> raw = service.value(sip, 1_725_000_000_123L);
-        List<Flow> normalized = service.normalizeConsumedFlows(raw, Verb.DRINK,
+        List<Flow> normalized = service.normalizeFlows(raw, Verb.DRINK,
             1_725_000_000_123L);
         assertNull("mixed provenance routes the original receipt to Review", normalized);
         assertEquals("mixed GE/manual pair keeps the GE loss", -3_600L,
@@ -116,7 +116,7 @@ public class ItemValuationServiceTest
         sip.put(139, 1L);
 
         List<Flow> raw = service.value(sip, 1_725_000_000_123L);
-        List<Flow> normalized = service.normalizeConsumedFlows(raw, Verb.DRINK,
+        List<Flow> normalized = service.normalizeFlows(raw, Verb.DRINK,
             1_725_000_000_123L);
         assertNull("missing authority routes the original receipt to Review", normalized);
         assertEquals("a missing (1) must not become a fabricated zero price", -3_600L,
@@ -175,7 +175,7 @@ public class ItemValuationServiceTest
             service.value(Collections.singletonMap(ItemID.VIAL_EMPTY, -1L),
                 1_725_000_000_123L).isEmpty());
 
-        List<Flow> normalized = service.normalizeConsumedFlows(raw, Verb.DRINK,
+        List<Flow> normalized = service.normalizeFlows(raw, Verb.DRINK,
             1_725_000_000_123L);
         assertEquals(-1_000L, flow(normalized, 143).value);
         assertNull("the neutral vessel never becomes revenue", findFlow(normalized, ItemID.VIAL_EMPTY));
@@ -190,7 +190,7 @@ public class ItemValuationServiceTest
             filledVial.value);
         assertEquals(Quote.GRAND_EXCHANGE, filledVial.source());
 
-        List<Flow> smashed = service.normalizeConsumedFlows(
+        List<Flow> smashed = service.normalizeFlows(
             service.value(Collections.singletonMap(143, -1L), 1_725_000_000_123L),
             Verb.DRINK, 1_725_000_000_123L);
         assertEquals("a smashed final vial still books one dose cost", -1_000L,
@@ -208,7 +208,7 @@ public class ItemValuationServiceTest
         List<Flow> raw = service.value(sip, 1_725_000_000_123L);
         long rawLoss = flow(raw, 2434).value;
         long rawRemainder = flow(raw, 139).value;
-        List<Flow> normalized = service.normalizeConsumedFlows(raw, Verb.DRINK,
+        List<Flow> normalized = service.normalizeFlows(raw, Verb.DRINK,
             1_725_000_000_123L);
         assertNull("overflow routes the original receipt to Review", normalized);
         assertEquals("overflow leaves the captured loss untouched", rawLoss, flow(raw, 2434).value);
@@ -458,8 +458,8 @@ public class ItemValuationServiceTest
             Collections.singletonList(flow), Confidence.CONFIRMED, "", null);
         Part contribution = Part.from(transaction, flow, 0);
         assertNotNull(contribution);
-        assertFalse("Deferred claim is not an unknown/unpriced review edge", contribution.unpriced());
-        assertFalse("Confirmed deferred claim should not be flagged for review", contribution.needsReview);
+        assertFalse("Deferred claim is not an unknown/unpriced review edge", contribution.noPrice());
+        assertFalse("Confirmed deferred claim should not be flagged for review", contribution.inspect);
     }
 
     @Test public void tradeableCrystalKeyKeepsGeOpportunityCost()
@@ -476,7 +476,7 @@ public class ItemValuationServiceTest
         for (boolean retainVial : new boolean[] {false, true})
         {
             Settings config = new Settings() { };
-            Engine engine = new Engine(potionService(config), new TransactionClassifier(), config);
+            Model engine = new Model(potionService(config), new TransactionClassifier(), config);
             engine.ensureSession(1_000L);
             engine.setBaseline(new Snapshot(Map.of(2434, 1L)));
             int[] ids = {2434, 139, 141, 143};
@@ -504,7 +504,7 @@ public class ItemValuationServiceTest
             @Override public String manualPriceOverrides() { return "139=5000"; }
             @Override public boolean countUncertainMixedChanges() { return true; }
         };
-        Engine engine = new Engine(potionService(config), new TransactionClassifier(), config);
+        Model engine = new Model(potionService(config), new TransactionClassifier(), config);
         engine.ensureSession(1_000L);
         engine.setBaseline(new Snapshot(Map.of(2434, 1L)));
         engine.noteConsume(2434, 6, false, Verb.DRINK, null);
@@ -522,7 +522,7 @@ public class ItemValuationServiceTest
             @Override public String manualPriceOverrides() { return "139=5000"; }
             @Override public boolean countUncertainMixedChanges() { return true; }
         };
-        Engine engine = new Engine(potionService(config), new TransactionClassifier(), config);
+        Model engine = new Model(potionService(config), new TransactionClassifier(), config);
         engine.ensureSession(1_000L);
         engine.setBaseline(new Snapshot(Map.of(2434, 1L)));
         Slots offers = new Slots();
@@ -546,7 +546,7 @@ public class ItemValuationServiceTest
         assertEquals(0L, engine.metrics(5_000L).cost);
     }
 
-    static Transaction settleDrink(Engine engine, Map<Integer, Long> inventory, long now)
+    static Transaction settleDrink(Model engine, Map<Integer, Long> inventory, long now)
     {
         engine.markDirty();
         Snapshot snapshot = new Snapshot(inventory);

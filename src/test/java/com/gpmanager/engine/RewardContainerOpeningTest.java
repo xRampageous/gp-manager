@@ -49,11 +49,11 @@ public class RewardContainerOpeningTest {
             }
         });
     }
-    private Engine engine() {
-        JsonCodec.bind(new com.google.gson.Gson());
+    private Model engine() {
+        Json.bind(new com.google.gson.Gson());
         var values = new Prices(new Settings(){}, this::definition, (id,active) -> id == REWARD ? 50 : 0,
                 id -> Prices.hasUnsupportedMapping(ItemMapping.map(id)), Prices.Economy.NORMAL);
-        var engine = new Engine(values,new TransactionClassifier(),new Settings(){
+        var engine = new Model(values,new TransactionClassifier(),new Settings(){
             @Override public int stabilizationTicks(){return 0;}
         });
         engine.startCustom("Reward container",now);
@@ -67,8 +67,8 @@ public class RewardContainerOpeningTest {
         engine.processIfDirty(new Snapshot(opened),now + 600,null);
         var rows = engine.session().transactions();
         assertEquals(rows.toString(),1,rows.size());
-        assertFalse(name+" must not wait for a decision",ReviewRules.needsReview(rows.get(0)));
-        long containerCost = Catalogue.isQuestJunk(container) ? 0 : ha;
+        assertFalse(name+" must not wait for a decision",ReviewRules.inspect(rows.get(0)));
+        long containerCost = Catalog.questJunk(container) ? 0 : ha;
         assertEquals("the contents less any ordinary container's own alchemy value",
                 4*50L+500-containerCost,engine.metrics(now+1000).net);
     }

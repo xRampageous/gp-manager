@@ -7,11 +7,11 @@ import static org.junit.Assert.*;
 /** Native PvP preview plus recorded death/retrieval prove these two items remain owned. */
 public class PvpGravestoneTest {
     static final Map<Integer,Long> HELD = Map.of(10499,1L,19564,1L,861,1L,11941,1L);
-    static Engine engine() {
+    static Model engine() {
         return engine(true);
     }
-    static Engine engine(boolean audit) {
-        var engine = new Engine(deltas -> {
+    static Model engine(boolean audit) {
+        var engine = new Model(deltas -> {
             var flows = new ArrayList<Flow>();
             deltas.forEach((id,qty) -> {
                 int price = id == 10499 ? 600 : id == 19564 ? 12 : id == 861 ? 715 : id == 11941 ? 6 : 100;
@@ -26,11 +26,11 @@ public class PvpGravestoneTest {
         engine.setBaseline(new Snapshot(HELD));
         return engine;
     }
-    static void settle(Engine engine, Map<Integer,Long> items, long at) {
+    static void settle(Model engine, Map<Integer,Long> items, long at) {
         engine.markDirty();
         for (int i = 0; i < 4; i++) engine.processIfDirty(new Snapshot(items), at+i, null);
     }
-    static void death(Engine engine) {
+    static void death(Model engine) {
         engine.markPkDeath(2000, Map.of(1079,2L), HELD, engine.events.owner);
         settle(engine, Map.of(), 3000);
     }
@@ -43,7 +43,7 @@ public class PvpGravestoneTest {
         var rows = engine.session().transactions();
         assertEquals(2, rows.stream().filter(row -> row.original() == Kind.PK_DEATH_LOSS).count());
         var loss = rows.stream().filter(row -> row.flows().stream().anyMatch(flow -> flow.item == 861)).findFirst().orElseThrow();
-        assertTrue(loss.encounterId().startsWith("death:"));
+        assertTrue(loss.encounter().startsWith("death:"));
         assertEquals(Kind.PK_DEATH_LOSS, loss.original());
         assertTrue(engine.death.noteReclaimIntent(Retrieval.serviceFor("Loot", "Grave"), 20));
         settle(engine, Map.of(10499,1L,19564,1L), 5000);
@@ -54,7 +54,7 @@ public class PvpGravestoneTest {
     @Test public void whitelistMatchesPinnedNamedGameItems() throws Exception {
         for (var row : GameData.rows("pvp_gravestone"))
             assertEquals(Integer.parseInt(row[0]),net.runelite.api.gameval.ItemID.class.getField(row[1]).getInt(null));
-        assertEquals(Set.of(10499,19564),GameData.byId("pvp_gravestone").keySet());
+        assertEquals(Set.of(10499,19564),GameData.grid("pvp_gravestone").keySet());
     }
 
     @Test public void pendingWhitelistSurvivesReloadBeforeTheWipe() {

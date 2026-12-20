@@ -27,20 +27,20 @@ public class CompactedItemAggregateTest
     @BeforeClass
     public static void bindCodec()
     {
-        JsonCodec.bind(new Gson());
+        Json.bind(new Gson());
     }
 
     @Test
     public void gainCompactionKeepsTheItemRowAndTheTablesReconcile()
     {
-        Engine engine = session();
+        Model engine = session();
         engine.session().addTransaction(
             gain(T0 - 2L * DAY, "Dragon bones", BONES, 3L, 1_000, 3_000L), 2_000, false);
 
         assertEquals("the old receipt is compacted", 1, FixtureReads.compactOlderThan(engine, 1, T0));
 
-        FixtureReads.LedgerView data = FixtureReads.ledger(engine, T0, Ledger.Entry.current());
-        Meaning.Group row = groupNamed(data.income.groups, "Dragon bones");
+        FixtureReads.LedgerView data = FixtureReads.ledger(engine, T0, Book.Entry.current());
+        View.Group row = groupNamed(data.income.groups, "Dragon bones");
         assertNotNull("the item does not disappear", row);
         assertEquals("quantity survives compaction", 3L, row.quantity);
         assertEquals("value survives compaction", 3_000L, row.value);
@@ -52,13 +52,13 @@ public class CompactedItemAggregateTest
     @Test
     public void supplyCompactionKeepsTheCostRow()
     {
-        Engine engine = session();
+        Model engine = session();
         engine.session().addTransaction(food(T0 - 2L * DAY, "Shark", SHARK, 950L), 2_000, false);
 
         assertEquals(1, FixtureReads.compactOlderThan(engine, 1, T0));
 
-        FixtureReads.LedgerView data = FixtureReads.ledger(engine, T0, Ledger.Entry.current());
-        Meaning.Group row = groupNamed(data.cost.groups, "Shark");
+        FixtureReads.LedgerView data = FixtureReads.ledger(engine, T0, Book.Entry.current());
+        View.Group row = groupNamed(data.cost.groups, "Shark");
         assertNotNull(row);
         assertEquals(1L, row.quantity);
         assertEquals(-950L, row.value);
@@ -69,7 +69,7 @@ public class CompactedItemAggregateTest
     @Test
     public void aLiveRowAndItsCompactedPartMergeIntoOneRow()
     {
-        Engine engine = session();
+        Model engine = session();
         engine.session().addTransaction(
             gain(T0 - 2L * DAY, "Dragon bones", BONES, 3L, 1_000, 3_000L), 2_000, false);
         engine.session().addTransaction(
@@ -77,8 +77,8 @@ public class CompactedItemAggregateTest
 
         assertEquals(1, FixtureReads.compactOlderThan(engine, 1, T0));
 
-        FixtureReads.LedgerView data = FixtureReads.ledger(engine, T0, Ledger.Entry.current());
-        List<Meaning.Group> rows = matchingGroups(data.income.groups, "Dragon bones");
+        FixtureReads.LedgerView data = FixtureReads.ledger(engine, T0, Book.Entry.current());
+        List<View.Group> rows = matchingGroups(data.income.groups, "Dragon bones");
         assertEquals("one merged row, never a second compacted row", 1, rows.size());
         assertEquals(4L, rows.get(0).quantity);
         assertEquals(4_000L, rows.get(0).value);
@@ -90,18 +90,18 @@ public class CompactedItemAggregateTest
     @Test
     public void saveAndRestoreDoNotDoubleCountTheAggregate()
     {
-        Engine engine = session();
+        Model engine = session();
         engine.session().addTransaction(
             gain(T0 - 2L * DAY, "Dragon bones", BONES, 3L, 1_000, 3_000L), 2_000, false);
         assertEquals(1, FixtureReads.compactOlderThan(engine, 1, T0));
 
-        Save saved = JsonCodec.gson().fromJson(JsonCodec.gson().toJson(engine.savedState()),
+        Save saved = Json.gson().fromJson(Json.gson().toJson(engine.savedState()),
             Save.class);
-        Engine restored = PresentationLifecycleTest.engine();
+        Model restored = PresentationLifecycleTest.engine();
         restored.restoreProfile(null, saved, T0);
 
-        FixtureReads.LedgerView data = FixtureReads.ledger(restored, T0, Ledger.Entry.current());
-        Meaning.Group row = groupNamed(data.income.groups, "Dragon bones");
+        FixtureReads.LedgerView data = FixtureReads.ledger(restored, T0, Book.Entry.current());
+        View.Group row = groupNamed(data.income.groups, "Dragon bones");
         assertNotNull(row);
         assertEquals(3_000L, row.value);
         assertEquals(3_000L, data.income.total);
@@ -110,14 +110,14 @@ public class CompactedItemAggregateTest
     @Test
     public void reviewRowsAreNeverAggregated()
     {
-        Engine engine = session();
+        Model engine = session();
         Transaction review = gain(T0 - 2L * DAY, "Dragon bones", BONES, 3L, 1_000, 3_000L,
             Confidence.UNCERTAIN);
         engine.session().addTransaction(review, 2_000, false);
 
         FixtureReads.compactOlderThan(engine, 1, T0);
 
-        FixtureReads.LedgerView data = FixtureReads.ledger(engine, T0, Ledger.Entry.current());
+        FixtureReads.LedgerView data = FixtureReads.ledger(engine, T0, Book.Entry.current());
         assertEquals("the Review row keeps its own detail", 1, engine.session().transactions().size());
         assertEquals("it stays in the Review audit", 1, data.review.total);
         assertNull("nothing is aggregated for it", engine.session().compactedItems);
@@ -126,7 +126,7 @@ public class CompactedItemAggregateTest
     @Test
     public void marketSettlementsNeverBecomeItemAggregates()
     {
-        Engine engine = session();
+        Model engine = session();
         engine.session().addTransaction(gain(T0 - 2L * DAY, "Dragon bones", BONES, 3L, 1_000, 3_000L),
             2_000, false);
         Transaction trade = new Transaction(T0 - 2L * DAY, Kind.TRADE, Context.GENERIC, "",
@@ -143,14 +143,14 @@ public class CompactedItemAggregateTest
     @Test
     public void aSavedLiveWindowDropsTheSessionsAggregate()
     {
-        Engine engine = session();
+        Model engine = session();
         engine.session().addTransaction(
             gain(T0 - 2L * DAY, "Dragon bones", BONES, 3L, 1_000, 3_000L), 2_000, false);
         assertEquals(1, FixtureReads.compactOlderThan(engine, 1, T0));
         Session live = engine.session();
-        live.sessionStartAt = T0 - DAY;
+        live.startAt = T0 - DAY;
 
-        Save.Saved saved = engine.captureLiveSession(live, live.sessionStartAt, T0);
+        Save.Saved saved = engine.captureLiveSession(live, live.startAt, T0);
 
         assertNotNull(saved);
         assertNull("the window has no retained money to explain", saved.session.compactedItems);
@@ -159,13 +159,13 @@ public class CompactedItemAggregateTest
     @Test
     public void theSummaryRowStaysFindableBySearch()
     {
-        Engine engine = session();
+        Model engine = session();
         engine.session().addTransaction(
             gain(T0 - 2L * DAY, "Dragon bones", BONES, 3L, 1_000, 3_000L), 2_000, false);
         assertEquals(1, FixtureReads.compactOlderThan(engine, 1, T0));
 
         FixtureReads.LedgerView data = FixtureReads.ledger(engine, T0,
-            new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null, Ledger.Cost.ALL,
+            new Book.Entry(Book.Scope.CURRENT_GRIND, null, null, Book.Cost.ALL,
                 "Dragon", null, null, null, null));
 
         assertEquals(1, data.income.groups.size());
@@ -175,29 +175,29 @@ public class CompactedItemAggregateTest
     @Test
     public void aCorruptAggregateKeyDegradesInsteadOfBreakingTheLedger()
     {
-        Engine engine = session();
+        Model engine = session();
         engine.session().addTransaction(
             gain(T0 - 2L * DAY, "Dragon bones", BONES, 3L, 1_000, 3_000L), 2_000, false);
         assertEquals(1, FixtureReads.compactOlderThan(engine, 1, T0));
         engine.session().compactedItems.put("GAINS:not-a-number:Dragon bones", new long[] {1L, 100L});
 
-        FixtureReads.LedgerView data = FixtureReads.ledger(engine, T0, Ledger.Entry.current());
+        FixtureReads.LedgerView data = FixtureReads.ledger(engine, T0, Book.Entry.current());
 
         assertEquals("the valid aggregate still renders", 1, data.income.groups.size());
         assertEquals("Net is unchanged", 3_000L, data.net);
     }
 
-    private static Engine session()
+    private static Model session()
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         engine.startCustom("Compacted items", T0 - 10L * DAY);
         return engine;
     }
 
-    private static List<Meaning.Group> matchingGroups(List<Meaning.Group> groups, String name)
+    private static List<View.Group> matchingGroups(List<View.Group> groups, String name)
     {
-        java.util.ArrayList<Meaning.Group> rows = new java.util.ArrayList<>();
-        for (Meaning.Group group : groups)
+        java.util.ArrayList<View.Group> rows = new java.util.ArrayList<>();
+        for (View.Group group : groups)
         {
             if (name.equals(group.name))
             {
@@ -207,9 +207,9 @@ public class CompactedItemAggregateTest
         return rows;
     }
 
-    private static Meaning.Group groupNamed(List<Meaning.Group> groups, String name)
+    private static View.Group groupNamed(List<View.Group> groups, String name)
     {
-        for (Meaning.Group group : groups)
+        for (View.Group group : groups)
         {
             if (name.equals(group.name))
             {

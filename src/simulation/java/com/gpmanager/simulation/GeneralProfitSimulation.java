@@ -48,7 +48,7 @@ public final class GeneralProfitSimulation
 
     private static void openingInventoryIsNotProfit()
     {
-        Engine engine = SimulationSupport.newEngine(Mode.GENERAL);
+        Model engine = SimulationSupport.newEngine(Mode.GENERAL);
         long start = 100_000L;
         engine.ensureSession(start);
         engine.beginPriming();
@@ -69,7 +69,7 @@ public final class GeneralProfitSimulation
 
     private static void bankAndEquipmentTransfersAreNeutral()
     {
-        Engine engine = SimulationSupport.newEngine(Mode.GENERAL);
+        Model engine = SimulationSupport.newEngine(Mode.GENERAL);
         long start = 200_000L;
         engine.ensureSession(start);
         engine.setBaseline(SimulationSupport.snapshot(1265, 1L));
@@ -90,7 +90,7 @@ public final class GeneralProfitSimulation
 
     private static void npcLootAndSupplies()
     {
-        Engine engine = SimulationSupport.newEngine(Mode.GENERAL);
+        Model engine = SimulationSupport.newEngine(Mode.GENERAL);
         long start = 300_000L;
         engine.ensureSession(start);
         engine.setBaseline(SimulationSupport.snapshot(379, 4L, 892, 100L, 555, 50L));
@@ -125,7 +125,7 @@ public final class GeneralProfitSimulation
 
     private static void processingMargin()
     {
-        Engine engine = SimulationSupport.newEngine(Mode.GENERAL);
+        Model engine = SimulationSupport.newEngine(Mode.GENERAL);
         long start = 400_000L;
         engine.ensureSession(start);
         engine.setBaseline(SimulationSupport.snapshot(1511, 10L));
@@ -145,7 +145,7 @@ public final class GeneralProfitSimulation
 
     private static void uncertainCorrectionAndUndo()
     {
-        Engine engine = SimulationSupport.newEngine(Mode.GENERAL);
+        Model engine = SimulationSupport.newEngine(Mode.GENERAL);
         long start = 500_000L;
         engine.ensureSession(start);
         engine.setBaseline(SimulationSupport.snapshot(995, 100L));
@@ -199,7 +199,7 @@ public final class GeneralProfitSimulation
 
     private static void idlePauseAndAutoActivity()
     {
-        Engine engine = SimulationSupport.newEngine(Mode.AUTO);
+        Model engine = SimulationSupport.newEngine(Mode.AUTO);
         engine.ensureSession(0L);
         engine.setActivity("PvM");
         engine.setActivity("Skilling");
@@ -247,7 +247,7 @@ public final class GeneralProfitSimulation
             "restored session name");
         SimulationSupport.equal(62L, SimulationSupport.currentSession(restored).metrics(3_000L).net, "restored session net");
 
-        Engine engine = SimulationSupport.newEngine(Mode.GENERAL);
+        Model engine = SimulationSupport.newEngine(Mode.GENERAL);
         engine.restore(restored, Safe.now());
         SimulationSupport.equal(Pause.RECOVERY, engine.session().pauseReason(),
             "interrupted active session waits paused for recovery");
@@ -318,7 +318,7 @@ public final class GeneralProfitSimulation
                 Collections.singletonList(SimulationSupport.valuedFlow(20012, "Current", 1L, 600))),
             100, false);
 
-        Engine engine = SimulationSupport.newEngine(Mode.GENERAL);
+        Model engine = SimulationSupport.newEngine(Mode.GENERAL);
         engine.restore(new Save(current, null, Arrays.asList(profitable, loss)), 3_600_000L);
 
         SimulationSupport.equal(2, engine.history().size(), "compared session count");
@@ -370,7 +370,7 @@ public final class GeneralProfitSimulation
         trading.addTransaction(tradeLoss, 100, false);
         trading.close(3_600_000L);
 
-        Engine engine = SimulationSupport.newEngine(Mode.GENERAL);
+        Model engine = SimulationSupport.newEngine(Mode.GENERAL);
         engine.restore(new Save(null, null, Arrays.asList(pvm, skilling, trading)), 3_600_000L);
 
         engine.saved(pvm.id()).rename("Vorkath");
@@ -400,7 +400,7 @@ public final class GeneralProfitSimulation
         Session skilling = completedSession("Fletching", now - 10L * day, Context.PRODUCTION, Kind.PROCESSING, 500L);
         Session trading = completedSession("Flipping", now - 40L * day, Context.MARKET, Kind.TRADE, -200L);
 
-        Engine engine = SimulationSupport.newEngine(Mode.GENERAL);
+        Model engine = SimulationSupport.newEngine(Mode.GENERAL);
         engine.restore(new Save(null, null, Arrays.asList(pvm, skilling, trading)), now);
 
         SimulationSupport.equal(3, engine.history().size(), "history retained");

@@ -36,7 +36,7 @@ public class ItemSetExchangeTest
 
         assertNotNull(made);
         assertEquals(Kind.PROCESSING, made.type());
-        assertFalse(ReviewRules.needsReview(made));
+        assertFalse(ReviewRules.inspect(made));
         assertNotNull(ProductionRecipes.match(made.flows()));
     }
 
@@ -50,7 +50,7 @@ public class ItemSetExchangeTest
 
         assertNotNull(made);
         assertEquals(Kind.PROCESSING, made.type());
-        assertFalse(ReviewRules.needsReview(made));
+        assertFalse(ReviewRules.inspect(made));
         assertNotNull(ProductionRecipes.match(made.flows()));
     }
 
@@ -65,7 +65,7 @@ public class ItemSetExchangeTest
 
         assertNotNull(made);
         assertEquals(Kind.PROCESSING, made.type());
-        assertFalse(ReviewRules.needsReview(made));
+        assertFalse(ReviewRules.inspect(made));
         assertNotNull(ProductionRecipes.match(made.flows()));
     }
 
@@ -101,10 +101,10 @@ public class ItemSetExchangeTest
 
         assertNotNull(made);
         assertEquals(Kind.PROCESSING, made.type());
-        assertFalse(ReviewRules.needsReview(made));
+        assertFalse(ReviewRules.inspect(made));
         assertNotNull(ProductionRecipes.match(made.flows()));
-        assertTrue(GameData.byId("set_items").keySet().contains(SET_LEGS));
-        for (int id : GameData.byId("set_items").keySet())
+        assertTrue(GameData.grid("set_items").keySet().contains(SET_LEGS));
+        for (int id : GameData.grid("set_items").keySet())
             assertTrue("set " + id + " has a production recipe",
                 ProductionRecipes.BY_OUTPUT.containsKey(id));
     }
@@ -136,7 +136,7 @@ public class ItemSetExchangeTest
 
             assertNotNull(made);
             assertEquals(Kind.PROCESSING, made.type());
-            assertFalse(ReviewRules.needsReview(made));
+            assertFalse(ReviewRules.inspect(made));
             assertNotNull(ProductionRecipes.match(made.flows()));
         }
     }

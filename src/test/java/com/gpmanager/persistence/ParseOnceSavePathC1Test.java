@@ -34,7 +34,7 @@ public class ParseOnceSavePathC1Test {
     @Rule public TemporaryFolder temporary = new TemporaryFolder();
 
     static {
-        JsonCodec.bind(new Gson());
+        Json.bind(new Gson());
     }
 
     /** The established synthetic receipt shape: one flow, alternating income and supply cost. */
@@ -64,7 +64,7 @@ public class ParseOnceSavePathC1Test {
         Save state = new Save(general, custom,
                 new ArrayList<>(Collections.singletonList(history)));
 
-        Offer offer = new Offer("offer-1", 3, Offer.Side.SELL, 536, "Dragon bones",
+        Order offer = new Order("offer-1", 3, Order.Side.SELL, 536, "Dragon bones",
                 10L, 2_000L, NOW, custom.id());
         offer.filled = 4L; offer.done = 2L; offer.execution = 4_000L;
 
@@ -72,15 +72,15 @@ public class ParseOnceSavePathC1Test {
         copy.transactions.add(receipt(NOW, 2));
         state.savedSessions = new ArrayList<>();
         state.savedSessions.add(new Save.Saved("copy-1", copy,
-                MarketRows.rows(Collections.singletonList(offer), id -> null, null)));
-        state.geCustody().add(offer);
+                Quotes.rows(Collections.singletonList(offer), id -> null, null)));
+        state.custody().add(offer);
         state.setProfileTimeZoneId("Europe/London");
         state.setSavedAtEpochMillis(NOW - 5_000L);
 
         Basis basis = state.trackedBasis();
         basis.basisEpochMillis = NOW;
         Pool pool = new Pool(536);
-        pool.availableQty = 5L; pool.availableBasisGp = 1_000L;
+        pool.availableQty = 5L; pool.basis = 1_000L;
         pool.fencedAt = NOW - 1L; pool.acquiredAt = NOW - 2L;
         pool.fenceOwners = new HashSet<>(Collections.singletonList("review-1"));
         basis.pools().add(pool);
@@ -153,14 +153,14 @@ public class ParseOnceSavePathC1Test {
         assertEquals("Copy", loaded.savedSessions.get(0).session.name());
         assertEquals(1, loaded.savedSessions.get(0).market.size());
         assertEquals("offer-1", loaded.savedSessions.get(0).market.get(0).presentationId);
-        assertEquals(1, loaded.geCustody().size());
-        assertEquals("offer-1", loaded.geCustody().get(0).offerId);
-        assertEquals(4L, loaded.geCustody().get(0).filled);
+        assertEquals(1, loaded.custody().size());
+        assertEquals("offer-1", loaded.custody().get(0).id);
+        assertEquals(4L, loaded.custody().get(0).filled);
         assertEquals(1, loaded.trackedBasis().pools().size());
         assertEquals(NOW, loaded.trackedBasis().basisEpochMillis);
         assertEquals(536, loaded.trackedBasis().pools().get(0).itemId);
         assertEquals(5L, loaded.trackedBasis().pools().get(0).availableQty);
-        assertEquals(1_000L, loaded.trackedBasis().pools().get(0).availableBasisGp);
+        assertEquals(1_000L, loaded.trackedBasis().pools().get(0).basis);
         assertEquals(NOW - 1L, loaded.trackedBasis().pools().get(0).fencedAt);
         assertEquals(NOW - 2L, loaded.trackedBasis().pools().get(0).acquiredAt);
         assertEquals(Collections.singleton("review-1"),
@@ -361,7 +361,7 @@ public class ParseOnceSavePathC1Test {
     @Test
     public void coldSaveAtThirtyThousandStaysUnderFiveSeconds() throws Exception {
         Path directory = temporary.newFolder().toPath();
-        Engine engine = new Engine(deltas -> Collections.emptyList(),
+        Model engine = new Model(deltas -> Collections.emptyList(),
                 new TransactionClassifier(), new Settings() {});
         engine.startCustom("Cold", NOW);
         for (int index = 0; index < 30_000; index++)

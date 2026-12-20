@@ -47,13 +47,13 @@ public class BankBoundaryEvidenceTest
     }
     @After public void restoreClock() { Safe.clock = previousClock; }
     private boolean bankShown;
-    private Engine e;
+    private Model e;
     private GpManagerPlugin plugin;
     private final List<Transaction> published = new ArrayList<>();
 
     private void start(long logs, long air) throws Exception
     {
-        e = new Engine(deltas ->
+        e = new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             deltas.forEach((id, quantity) -> {
@@ -82,7 +82,7 @@ public class BankBoundaryEvidenceTest
                 return zero(method.getReturnType());
             });
         plugin = new GpManagerPlugin() {
-            @Override boolean canIngest() { return true; }
+            @Override boolean ingest() { return true; }
             @Override void transactionBooked(Transaction transaction, long at) { published.add(transaction); }
         };
         GpManagerPluginProbe.set(plugin, "engine", e);
@@ -142,7 +142,7 @@ public class BankBoundaryEvidenceTest
 
     private void groundClick(int item)
     {
-        e.events.put(Inbox.GROUND_CLICK, item, 1, 5, null);
+        e.events.put(Inbox.GROUND, item, 1, 5, null);
     }
 
     /** A Take click on a ground item through the plugin, as the game sends it. */
@@ -255,7 +255,7 @@ public class BankBoundaryEvidenceTest
     private void assertKnown(int item, long quantity, long basis)
     {
         assertEquals("known quantity", quantity, EngineProbe.availableQty(e, item));
-        assertEquals("known basis", basis, EngineProbe.availableBasisGp(e, item));
+        assertEquals("known basis", basis, EngineProbe.basis(e, item));
     }
 
     @Test public void pickingUpDroppedBoltsImmediatelyAfterBankCloseRecoversTheLoss() throws Exception

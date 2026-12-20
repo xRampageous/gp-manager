@@ -26,7 +26,7 @@ public class ArmourRepairTest {
         final Map<Integer,Long> held = new HashMap<>();
         final Map<Integer,String> names = new HashMap<>();
         final Map<Integer,Integer> prices = new HashMap<>();
-        final Engine engine;
+        final Model engine;
         long now = 1000;
         Fixture(int... gear) {
             held.put(COINS,10000000L); names.put(COINS,"Coins"); prices.put(COINS,1);
@@ -34,7 +34,7 @@ public class ArmourRepairTest {
             for (int[] family : MOONS) for (int id : family) {
                 names.put(id,"Moon armour"); prices.put(id,1200000);
             }
-            engine = new Engine(delta -> {
+            engine = new Model(delta -> {
                 var flows = new ArrayList<Flow>();
                 delta.forEach((id,q) -> {
                     int price = prices.getOrDefault(id,1200000);
@@ -67,7 +67,7 @@ public class ArmourRepairTest {
         Metrics money() { return engine.metrics(now+60000); }
         void feeOnly(long fee) {
             assertEquals(0,money().income);assertEquals(fee,money().cost);assertEquals(-fee,money().net);
-            assertFalse(engine.session().transactions().stream().anyMatch(ReviewRules::needsReview));
+            assertFalse(engine.session().transactions().stream().anyMatch(ReviewRules::inspect));
             for (var row : engine.session().transactions()) if (row.counts()) {
                 assertEquals(1,row.flows().size());assertEquals(COINS,row.flows().get(0).item);
             }
@@ -172,7 +172,7 @@ public class ArmourRepairTest {
         f.engine.markLoot(Map.of(ids[0],1L),30,"Lunar Chest","Lunar Chest");
         f.change(Map.of(ids[1],-1L,ids[0],2L));
         assertEquals(1200000,f.money().income);assertEquals(0,f.money().cost);
-        assertFalse(f.engine.session().transactions().stream().anyMatch(ReviewRules::needsReview));
+        assertFalse(f.engine.session().transactions().stream().anyMatch(ReviewRules::inspect));
         var bought = new Fixture();bought.engine.events.put(Inbox.DIALOGUE,0,1L,4,null);
         bought.change(Map.of(ids[0],1L,COINS,-1200000L));
         assertTrue(bought.engine.session().transactions().stream().anyMatch(t -> t.counts() && t.flows().stream().anyMatch(x -> x.item == ids[0])));
@@ -189,7 +189,7 @@ public class ArmourRepairTest {
     @Test public void unknownSameNameVariantsAndDifferentPiecesNeverGetPaired() {
         var f = new Fixture(999998);f.swap(999998,999999,0);
         assertFalse(f.engine.session().transactions().stream().anyMatch(t -> t.type() == Kind.TRANSFER));
-        assertNull(Engine.piece(new Flow(999999,"Dharok's helm 75",1,10,10)));
+        assertNull(Model.piece(new Flow(999999,"Dharok's helm 75",1,10,10)));
         var different = new Fixture(MOONS[0][1]);different.swap(MOONS[0][1],MOONS[1][0],1500000);
         assertFalse(different.engine.session().transactions().stream().anyMatch(t -> t.note().equals(GameData.msg("barrowsWear"))));
     }
@@ -198,7 +198,7 @@ public class ArmourRepairTest {
         var f = new Fixture(MOONS[0][2]);f.swap(MOONS[0][2],MOONS[0][0],1500000);f.feeOnly(1500000);
         var snapshot = Live.capture(f.engine,f.now+60000,null);
         assertEquals(0,snapshot.income);assertEquals(-1500000,snapshot.net);
-        var ledger = Ledger.capture(f.engine,f.now+60000,Ledger.Entry.current());
+        var ledger = Book.capture(f.engine,f.now+60000,Book.Entry.current());
         assertTrue(ledger.income.groups.isEmpty());assertEquals(-1500000,ledger.cost.total);
         assertFalse(snapshot.recent.stream().anyMatch(row -> row.item == MOONS[0][0]));
         var hud = new Builder(HudBuilderTest.config(false),(id,q) -> null);

@@ -17,7 +17,7 @@ public class RatePaceConsistencyTest
     @Test
     public void immatureRateIsUnavailableNotZeroOnEverySurface() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now - 19_000L);
         engine.session().addTransaction(consumed(now - 10_000L, "Prayer potion(4)", 3, -1, 100, -100L), 2_000, false);
@@ -39,7 +39,7 @@ public class RatePaceConsistencyTest
     @Test
     public void matureRateMayShowAZeroBecauseItIsReal() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now - 5 * 60_000L);
         // Balanced receipts: a real booked net of zero, with a mature Active-Time window.
@@ -144,7 +144,7 @@ public class RatePaceConsistencyTest
         assertEquals("Target reached", reached.line);
 
         // Projection never writes accounting.
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now - 5 * 60_000L);
         engine.session().addTransaction(gain(now - 4 * 60_000L, 1_000L), 2_000, false);
@@ -159,7 +159,7 @@ public class RatePaceConsistencyTest
     @Test
     public void rateDerivationNeverTouchesAccounting() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now - 20_000L);
         long net = engine.metrics(now).net;

@@ -18,7 +18,7 @@ public class HudTrayOwnerBoundaryTest
     {
         GpManagerPlugin plugin = new GpManagerPlugin();
         plugin.config = new Settings() {};
-        plugin.engine = new Engine(d -> Collections.emptyList(), new TransactionClassifier(), plugin.config);
+        plugin.engine = new Model(d -> Collections.emptyList(), new TransactionClassifier(), plugin.config);
         plugin.hud = new Builder(plugin.config, null);
         return plugin;
     }

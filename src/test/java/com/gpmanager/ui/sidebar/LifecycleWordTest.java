@@ -15,7 +15,7 @@ public class LifecycleWordTest
     @Test
     public void aHopSaysReconnectingWhileALogoutSaysLoggedOut() throws Exception
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.startCustom("Vorkath", NOW);
         engine.pauseForLifecycle(NOW + 1_000L);
 
@@ -37,7 +37,7 @@ public class LifecycleWordTest
     @Test
     public void aManualPauseSurvivesLifecycleResumeAndKeepsItsWord() throws Exception
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.startCustom("Vorkath", NOW);
         engine.togglePause(NOW + 1_000L);
         engine.resume(NOW + 2_000L, Pause.LIFECYCLE);
@@ -50,11 +50,11 @@ public class LifecycleWordTest
     @Test
     public void theSidebarReadsTheHopSupplier() throws Exception
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.startCustom("Vorkath", NOW);
         engine.pauseForLifecycle(NOW + 1_000L);
-        Sidebar panel = onEdt(() -> new Sidebar(engine, new Settings() {}, null, null, null));
-        onEdt(() ->
+        Sidebar panel = edt(() -> new Sidebar(engine, new Settings() {}, null, null, null));
+        edt(() ->
         {
             panel.bindHopping(() -> true);
             SidebarPanelProbe.refresh(panel);
@@ -68,14 +68,14 @@ public class LifecycleWordTest
         return new LiveContext(false, null, 0L, Risk.NONE, "", offline, "", hopping);
     }
 
-    private static Engine engine()
+    private static Model engine()
     {
-        return new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(),
+        return new Model(deltas -> Collections.emptyList(), new TransactionClassifier(),
             new Settings() {});
     }
 
     @SuppressWarnings("unchecked")
-    private static <T> T onEdt(java.util.concurrent.Callable<T> callable) throws Exception
+    private static <T> T edt(java.util.concurrent.Callable<T> callable) throws Exception
     {
         Object[] result = new Object[1];
         SwingUtilities.invokeAndWait(() ->

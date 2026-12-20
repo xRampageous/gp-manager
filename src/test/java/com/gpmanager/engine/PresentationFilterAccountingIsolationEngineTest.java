@@ -10,13 +10,13 @@ import static org.junit.Assert.*;
  */
 public class PresentationFilterAccountingIsolationEngineTest
 {
-    private Engine engine()
+    private Model engine()
     {
         Settings config = new Settings() {
             public int stabilizationTicks() { return 2; }
             public boolean keepTransferAuditRows() { return true; }
         };
-        Engine engine = new Engine(deltas -> {
+        Model engine = new Model(deltas -> {
             List<Flow> flows = new ArrayList<>();
             deltas.forEach((id, quantity) -> flows.add(new Flow(id, "Bones", quantity, 35, quantity * 35L)));
             return flows;
@@ -33,7 +33,7 @@ public class PresentationFilterAccountingIsolationEngineTest
 
     @Test public void burialCallbackBeforeGameTickBankCloseMustNotLatchOldTransfer()
     {
-        Engine engine = engine();
+        Model engine = engine();
         Snapshot bones = new Snapshot(Collections.singletonMap(526, 1L));
         engine.setBaseline(bones);
         engine.bankOpened(6);
@@ -48,14 +48,14 @@ public class PresentationFilterAccountingIsolationEngineTest
 
     @Test public void hiddenItemsStillCountInNetAndInsights()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.session().addTransaction(gain(new Flow(526, "Bones", 1L, 35, 35L)), 100, false);
         assertEquals(35L, engine.metrics(2800L).net);
     }
 
     @Test public void correctionsOperateOnTheWholeCanonicalRow()
     {
-        Engine engine = engine();
+        Model engine = engine();
         Transaction tx = gain(new Flow(526, "Bones", 1L, 35, 35L),
             new Flow(314, "Feather", 1L, 10, 10L));
         engine.session().addTransaction(tx, 100, false);
@@ -66,7 +66,7 @@ public class PresentationFilterAccountingIsolationEngineTest
 
     @Test public void compactionFoldsExactRawValues()
     {
-        Engine engine = engine();
+        Model engine = engine();
         Session session = engine.session();
         session.addTransaction(gain(new Flow(526, "Bones", 1L, 35, 35L)), 1, false);
         session.addTransaction(gain(new Flow(526, "Bones", 1L, 35, 35L)), 1, false);

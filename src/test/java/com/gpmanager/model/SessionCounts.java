@@ -9,7 +9,7 @@ final class SessionCounts {
         int count = 0;
         for (Transaction transaction : session.transactions()) {
             if (transaction == null) { continue; }
-            Accounting.Amounts amounts = Accounting.transaction(transaction);
+            Accounting.Values amounts = Accounting.transaction(transaction);
             if (amounts.transfer ? transfers : !transfers && amounts.available && amounts.included) {
                 count++;
             }

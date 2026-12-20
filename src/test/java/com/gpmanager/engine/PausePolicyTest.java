@@ -14,7 +14,7 @@ import static org.junit.Assert.assertTrue;
 
 public class PausePolicyTest
 {
-    private Engine engine(boolean autoStart)
+    private Model engine(boolean autoStart)
     {
         Settings config = new Settings()
         {
@@ -31,7 +31,7 @@ public class PausePolicyTest
                 return 0;
             }
         };
-        return new Engine(
+        return new Model(
             deltas -> Collections.emptyList(),
             new TransactionClassifier(),
             config);
@@ -40,7 +40,7 @@ public class PausePolicyTest
     @Test
     public void manualPauseSurvivesGameplayActivityEvenWhenLegacyAutoResumeEnabled()
     {
-        Engine engine = engine(true);
+        Model engine = engine(true);
         engine.ensureSession(1_000L);
         engine.togglePause(2_000L);
         assertEquals(Pause.MANUAL, engine.session().pauseReason());
@@ -55,7 +55,7 @@ public class PausePolicyTest
     @Test
     public void idlePauseResumesOnActivityButManualPauseDoesNot()
     {
-        Engine engine = engine(true);
+        Model engine = engine(true);
         engine.ensureSession(1_000L);
         engine.session().pause(2_000L, Pause.IDLE);
         engine.resume(3_000L, Pause.IDLE, Pause.RECOVERY);
@@ -71,7 +71,7 @@ public class PausePolicyTest
     @Test
     public void aManualPauseSurvivesRestoreAndOnlyTheOwnerResumesIt()
     {
-        Engine engine = engine(true);
+        Model engine = engine(true);
         engine.ensureSession(1_000L);
         engine.togglePause(2_000L);
         engine.restore(engine.savedState(), Safe.now());
@@ -88,7 +88,7 @@ public class PausePolicyTest
     @Test
     public void inventoryChangesDuringManualPauseDoNotBecomeCatchUpProfit()
     {
-        Engine engine = new Engine(
+        Model engine = new Model(
             deltas -> Collections.singletonList(
                 new Flow(1511, "Oak logs", deltas.getOrDefault(1511, 0L), 39,
                     deltas.getOrDefault(1511, 0L) * 39L)),
@@ -117,7 +117,7 @@ public class PausePolicyTest
     @Test
     public void theActionThatResumesAnIdlePauseStillCounts()
     {
-        Engine engine = new Engine(
+        Model engine = new Model(
             deltas -> Collections.singletonList(
                 new Flow(1511, "Oak logs", deltas.getOrDefault(1511, 0L), 39,
                     deltas.getOrDefault(1511, 0L) * 39L)),
@@ -151,12 +151,12 @@ public class PausePolicyTest
     @Test
     public void automaticStartupCreatesGeneralOnlyWhenEnabledAndMissing()
     {
-        Engine disabled = engine(false);
+        Model disabled = engine(false);
         assertFalse(disabled.autoStart(1_000L));
         assertNull(disabled.session());
         assertNull(disabled.processIfDirty(new Snapshot(Collections.emptyMap()), 1_100L, null));
 
-        Engine enabled = engine(true);
+        Model enabled = engine(true);
         assertTrue(enabled.autoStart(1_000L));
         assertNotNull(enabled.session());
         assertFalse(enabled.autoStart(1_200L));
@@ -165,7 +165,7 @@ public class PausePolicyTest
     @Test
     public void lifecycleResumeDoesNotCancelManualPause()
     {
-        Engine engine = engine(true);
+        Model engine = engine(true);
         engine.ensureSession(1_000L);
         engine.pauseForLifecycle(2_000L);
         engine.togglePause(2_500L); // explicit manual while... actually if already paused lifecycle, toggle resumes then we'd pause manual
@@ -184,13 +184,13 @@ public class PausePolicyTest
     @Test
     public void loginResumePolicyClearsLifecycleOnly()
     {
-        Engine lifecycle = engine(true);
+        Model lifecycle = engine(true);
         lifecycle.ensureSession(1_000L);
         lifecycle.pauseForLifecycle(2_000L);
         lifecycle.resume(3_000L, Pause.LIFECYCLE);
         assertFalse(lifecycle.session().paused);
 
-        Engine idle = engine(true);
+        Model idle = engine(true);
         idle.ensureSession(1_000L);
         idle.session().pause(2_000L, Pause.IDLE);
         idle.resume(3_000L, Pause.LIFECYCLE);
@@ -204,7 +204,7 @@ public class PausePolicyTest
     @Test
     public void resumeReportsWhetherItActuallyClearedAPause()
     {
-        Engine engine = engine(true);
+        Model engine = engine(true);
         engine.ensureSession(1_000L);
         assertFalse("a live session does not resume", engine.resume(2_000L, Pause.IDLE));
         engine.session().pause(3_000L, Pause.IDLE);

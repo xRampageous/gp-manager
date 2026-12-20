@@ -11,7 +11,7 @@ public class CollectedLootVisibilityTest
         Settings config = new Settings() {
             public int stabilizationTicks() { return 0; }
         };
-        Engine engine = new Engine(deltas -> {
+        Model engine = new Model(deltas -> {
             java.util.List<Flow> flows = new java.util.ArrayList<>();
             deltas.forEach((id, qty) -> flows.add(new Flow(id, "Bones", qty, 500, qty * 500)));
             return flows;

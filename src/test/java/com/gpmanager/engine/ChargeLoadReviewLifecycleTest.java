@@ -19,7 +19,7 @@ public class ChargeLoadReviewLifecycleTest
 {
     static
     {
-        JsonCodec.bind(new com.google.gson.Gson());
+        Json.bind(new com.google.gson.Gson());
     }
 
     private static final String TARGET = "149:0:9764864:12934:BLOWPIPE";
@@ -32,7 +32,7 @@ public class ChargeLoadReviewLifecycleTest
     @Test
     public void measuredCheckConvertsLoadAndLaterUseBooksOneCost()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long start = 10_000L;
         engine.ensureSession(start);
         engine.setBaseline(snapshot(12934, 100L));
@@ -72,7 +72,7 @@ public class ChargeLoadReviewLifecycleTest
     @Test
     public void measuredCheckConversionAdvancesTheRevision()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long start = 10_000L;
         engine.ensureSession(start);
         engine.setBaseline(snapshot(12934, 100L));
@@ -89,7 +89,7 @@ public class ChargeLoadReviewLifecycleTest
     @Test
     public void tridentRecipeCheckConvertsTheCompleteMeasuredLoad()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long start = 15_000L;
         String target = "149:0:9764864:11905:TRIDENT_SEAS";
         engine.ensureSession(start);
@@ -120,7 +120,7 @@ public class ChargeLoadReviewLifecycleTest
     @Test
     public void noCheckAfterConfiguredWindowLeavesLossInReview()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long start = 25_000L;
         engine.ensureSession(start);
         engine.setBaseline(snapshot(12934, 100L));
@@ -138,7 +138,7 @@ public class ChargeLoadReviewLifecycleTest
     @Test
     public void stalePreLoadCheckCannotConfirmFreshReviewRow()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long start = 50_000L;
         engine.ensureSession(start);
         engine.setBaseline(snapshot(12934, 100L));
@@ -160,7 +160,7 @@ public class ChargeLoadReviewLifecycleTest
     @Test
     public void blowpipeCheckConfirmsScalesButLeavesUnmeasuredDartsInReview()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long start = 20_000L;
         engine.ensureSession(start);
         engine.setBaseline(snapshot(mapOf(12934, 100L,  ItemID.RUNE_DART, 10L)));
@@ -193,7 +193,7 @@ public class ChargeLoadReviewLifecycleTest
     @Test
     public void partialCheckConfirmationTransfersOnlyMeasuredScaleQuantity()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long start = 22_000L;
         engine.ensureSession(start);
         engine.setBaseline(snapshot(12934, 100L));
@@ -215,7 +215,7 @@ public class ChargeLoadReviewLifecycleTest
     @Test
     public void multipleSameTargetLossesStayInReviewAndOwnerCorrectionIsAvailable()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long start = 30_000L;
         engine.ensureSession(start);
         engine.setBaseline(snapshot(12934, 100L));
@@ -252,7 +252,7 @@ public class ChargeLoadReviewLifecycleTest
     @Test
     public void duplicateSameIdFlowsInsideOneLossStayInReview()
     {
-        Engine engine = engineWithSplitScaleFlow();
+        Model engine = engineWithSplitScaleFlow();
         long start = 35_000L;
         engine.ensureSession(start);
         engine.setBaseline(snapshot(12934, 100L));
@@ -273,7 +273,7 @@ public class ChargeLoadReviewLifecycleTest
     @Test
     public void aMeasuredSpendBooksOnceTheLoadTransferred()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long start = 40_000L;
         engine.ensureSession(start);
         engine.setBaseline(snapshot(12934, 100L));
@@ -300,7 +300,7 @@ public class ChargeLoadReviewLifecycleTest
     @Test
     public void repeatedMeasuredSpendAndRefillBooksEachDecreaseOnce()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long start = 45_000L;
         engine.ensureSession(start);
 
@@ -329,7 +329,7 @@ public class ChargeLoadReviewLifecycleTest
     @Test
     public void pauseAndProfileRestoreDiscardAnInFlightChargeBaseline()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long start = 55_000L;
         engine.ensureSession(start);
         ChargeOutcomeTest.none(engine.observeCheck(blowpipe(100, 10), TARGET, start));
@@ -349,7 +349,7 @@ public class ChargeLoadReviewLifecycleTest
     @Test
     public void duplicateSameVariantWeaponsKeepTheirOwnBaselines()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long start = 65_000L;
         engine.ensureSession(start);
         String second = "149:0:9764864:12934:BLOWPIPE#2";
@@ -376,7 +376,7 @@ public class ChargeLoadReviewLifecycleTest
     @Test
     public void topUpIsMeasuredAgainstTheSameWeaponsLastCheckAcrossAnotherWeaponsCheck()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long start = 70_000L;
         engine.ensureSession(start);
         engine.setBaseline(snapshot(12934, 100L));
@@ -401,7 +401,7 @@ public class ChargeLoadReviewLifecycleTest
     @Test
     public void aNewSameVariantInstanceInvalidatesTheStaleMeasuredBaseline()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long start = 95_000L;
         engine.ensureSession(start);
         engine.setBaseline(snapshot(ItemID.TOXIC_BLOWPIPE_LOADED, 1L));
@@ -422,7 +422,7 @@ public class ChargeLoadReviewLifecycleTest
     @Test
     public void spendIsAttributedToTheActivityBeingPlayed()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long start = 75_000L;
         engine.ensureSession(start);
         engine.session().setActivityHint("Zulrah");
@@ -431,12 +431,12 @@ public class ChargeLoadReviewLifecycleTest
         Transaction spend = engine.bookChargeSpend(use, "Toxic blowpipe",
             Collections.singletonList(new Flow(12934, "Zulrah's scales", -2L, 100, -200L, Quote.GRAND_EXCHANGE)), start + 1_000L, null);
         assertTrue(spend != null);
-        assertEquals("Zulrah", spend.activityName());
+        assertEquals("Zulrah", spend.activity());
         engine.session().setActivityHint("Vorkath");
         Delta later = engine.observeCheck(blowpipe(97, 10), TARGET, start + 3_000L);
         Transaction laterSpend = engine.bookChargeSpend(later, "Toxic blowpipe",
             Collections.singletonList(new Flow(12934, "Zulrah's scales", -1L, 100, -100L, Quote.GRAND_EXCHANGE)), start + 3_000L, null);
-        assertEquals("Vorkath", laterSpend.activityName());
+        assertEquals("Vorkath", laterSpend.activity());
     }
 
 
@@ -448,7 +448,7 @@ public class ChargeLoadReviewLifecycleTest
             Charges.Charge.CRYSTAL_HELM, Charges.Charge.CRYSTAL_BODY,
             Charges.Charge.CRYSTAL_LEGS, Charges.Charge.CRYSTAL_SHIELD})
         {
-            Engine engine = engine();
+            Model engine = engine();
             long start = 100_000L;
             engine.ensureSession(start);
             engine.setBaseline(snapshot(ItemID.PRIF_CRYSTAL_SHARD, 42L));
@@ -481,15 +481,15 @@ public class ChargeLoadReviewLifecycleTest
         return count;
     }
 
-    private static Engine engine()
+    private static Model engine()
     {
-        return new Engine(ChargeLoadReviewLifecycleTest::flowsForTest,
+        return new Model(ChargeLoadReviewLifecycleTest::flowsForTest,
             new TransactionClassifier(), CONFIG);
     }
 
-    private static Engine engineWithSplitScaleFlow()
+    private static Model engineWithSplitScaleFlow()
     {
-        return new Engine(deltas -> {
+        return new Model(deltas -> {
             Long scaleDelta = deltas.get(12934);
             if (scaleDelta == null || scaleDelta >= 0L || scaleDelta != -50L)
             {
@@ -559,7 +559,7 @@ public class ChargeLoadReviewLifecycleTest
     }
 
 
-    private static Transaction settle(Engine engine, Snapshot next, long firstTick)
+    private static Transaction settle(Model engine, Snapshot next, long firstTick)
     {
         Transaction result = engine.processIfDirty(next, firstTick, null);
         assertNull(result);

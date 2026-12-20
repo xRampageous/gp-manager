@@ -29,7 +29,7 @@ public class SeedlingSaplingTest {
         final Map<Integer, Long> pack = new HashMap<>();
         int tick = 100;
         Widget selected;
-        final Engine engine;
+        final Model engine;
         final GpManagerPluginProbe plugin = new GpManagerPluginProbe();
         final ItemContainer inventory = LootingBagMovementTest.proxy(ItemContainer.class, (method, args) -> {
             if (method.equals("contains")) return pack.containsKey((int) args[0]);
@@ -42,8 +42,8 @@ public class SeedlingSaplingTest {
         });
 
         Fixture(Map<Integer, Long> held) {
-            JsonCodec.bind(new Gson());
-            engine = new Engine(deltas -> {
+            Json.bind(new Gson());
+            engine = new Model(deltas -> {
                 List<Flow> result = new ArrayList<>();
                 deltas.forEach((id, q) -> {
                     long unit = PRICES.getOrDefault(id, 0L);
@@ -109,7 +109,7 @@ public class SeedlingSaplingTest {
             assertEquals(Kind.PROCESSING, sown.type());
             assertTrue(sown.counts());
             assertEquals("Sowing", sown.note());
-            assertEquals("the HUD+ tray never says Harvested", "Sowed", Tray.labelFor(sown.note()));
+            assertEquals("the HUD+ tray never says Harvested", "Sowed", Panel.labelFor(sown.note()));
             assertEquals("the seedling is its sapling", 1L, sown.quantity(SAPLING, true));
             assertEquals(1L, sown.quantity(SEED, false));
             assertEquals(1L, sown.quantity(POT, false));

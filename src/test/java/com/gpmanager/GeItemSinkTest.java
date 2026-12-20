@@ -30,7 +30,7 @@ public class GeItemSinkTest
     static final long GROSS = 3_000_000_000L, TAX = 5_000_000L, CASH = GROSS - TAX;
     static final java.util.function.LongSupplier REAL_CLOCK = Safe.clock;
 
-    static final class SinkEngine extends Engine
+    static final class SinkEngine extends Model
     {
         final List<String> marketArms = new ArrayList<>();
 
@@ -71,7 +71,7 @@ public class GeItemSinkTest
 
         Harness() throws Exception
         {
-            JsonCodec.bind(new com.google.gson.Gson());
+            Json.bind(new com.google.gson.Gson());
             Safe.clock = () -> now[0];
             engine.ensureSession(START);
             engine.setBaseline(new Snapshot(inventory));
@@ -158,7 +158,7 @@ public class GeItemSinkTest
         {
             long at = tickAt + 10_000;
             engine.noteGeCollect(at);
-            inventory.merge(COINS, gross - GeTaxRule.provableTax(BOW, gross, 1), Long::sum);
+            inventory.merge(COINS, gross - Tax.provableTax(BOW, gross, 1), Long::sum);
             settle(at + 100);
         }
 
@@ -179,7 +179,7 @@ public class GeItemSinkTest
             offers.finishSeed();
         }
 
-        List<Offer> records(int slot)
+        List<Order> records(int slot)
         {
             return engine.exchange.records().stream().filter(row -> row.slot == slot)
                     .collect(java.util.stream.Collectors.toList());
@@ -194,7 +194,7 @@ public class GeItemSinkTest
 
         long reviews()
         {
-            return engine.session().transactions().stream().filter(ReviewRules::needsReview).count();
+            return engine.session().transactions().stream().filter(ReviewRules::inspect).count();
         }
 
         long bowFlow(Transaction row)
@@ -226,7 +226,7 @@ public class GeItemSinkTest
         var record = h.records(2).get(0);
         assertEquals(1, record.filled);
         assertEquals(GROSS, record.spent);
-        assertEquals(Offer.Side.SELL, record.side);
+        assertEquals(Order.Side.SELL, record.side);
         assertTrue("a sink sale never arms MARKET context", h.engine.marketArms.isEmpty());
 
         h.collect(GROSS);
@@ -272,7 +272,7 @@ public class GeItemSinkTest
         h.poll();
         h.saleAppears(1, GROSS);
         assertEquals(2, h.records(1).size());
-        assertNotEquals(h.records(1).get(0).offerId, h.records(1).get(1).offerId);
+        assertNotEquals(h.records(1).get(0).id, h.records(1).get(1).id);
         h.collect(GROSS);
         assertEquals(2, h.trades().size());
         assertEquals(-2 * TAX, h.engine.metrics(h.tickAt + 20_000).net);

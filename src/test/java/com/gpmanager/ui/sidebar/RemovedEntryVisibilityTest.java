@@ -19,15 +19,15 @@ public class RemovedEntryVisibilityTest {
         assertEquals(0, engine.metrics(NOW + 2).net);
         assertTrue("removed entries must not become neutral Recent rows",
                 Live.capture(engine, NOW + 2, LiveContext.NONE).recent.isEmpty());
-        var data = Ledger.capture(engine, NOW + 2, Ledger.Entry.current());
+        var data = Book.capture(engine, NOW + 2, Book.Entry.current());
         assertTrue(data.income.groups.isEmpty());
         assertTrue(data.cost.groups.isEmpty());
         assertTrue(data.market.groups.isEmpty());
         assertFalse("the explicit correction audit remains available", data.corrected.isEmpty());
         assertSame("unchanged reads reuse the revision's correction projection", data.corrected.get(0),
-                Ledger.capture(engine, NOW + 3, Ledger.Entry.current()).corrected.get(0));
-        assertNull(Ledger.capture(engine, NOW + 2,
-                Ledger.Entry.current().withSelection(row.id(), null, null)).detail);
+                Book.capture(engine, NOW + 3, Book.Entry.current()).corrected.get(0));
+        assertNull(Book.capture(engine, NOW + 2,
+                Book.Entry.current().withSelection(row.id(), null, null)).detail);
         assertTrue("original receipts stay available for Undo", engine.session().transactions().contains(row));
         assertTrue(engine.undoEdit());
         assertEquals(612, engine.metrics(NOW + 2).net);
@@ -74,7 +74,7 @@ public class RemovedEntryVisibilityTest {
         assertEquals(100, snapshot.net);
         assertTrue(snapshot.recent.stream().noneMatch(entry -> entry.receiptId.equals(second.id())));
         assertTrue(snapshot.recent.stream().anyMatch(entry -> entry.receiptId.equals(first.id())));
-        assertTrue(Meaning.capture(List.of(transfer), List.of(), java.util.Set.of(engine.session().id()), null)
+        assertTrue(View.capture(List.of(transfer), List.of(), java.util.Set.of(engine.session().id()), null)
                 .groups.stream().anyMatch(group -> group.neutral));
     }
 }

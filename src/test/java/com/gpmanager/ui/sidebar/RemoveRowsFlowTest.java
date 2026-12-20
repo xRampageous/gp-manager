@@ -31,9 +31,9 @@ public class RemoveRowsFlowTest
         Transaction first = f.book("Dragon bones", 536, 1L, 100L);
         Transaction second = f.book("Dragon bones", 536, 2L, 200L);
         f.book("Shark", 385, 1L, 900L);
-        f.openLedger();
+        f.open();
 
-        Table.Row row = f.row("Dragon bones");
+        Table.Line row = f.row("Dragon bones");
         assertEquals("the Ledger row offers exactly its intents",
             List.of("Open in Ledger", "Remove these 2 entries…", "Correct…", "Ignore this item completely"),
             labels(row));
@@ -62,7 +62,7 @@ public class RemoveRowsFlowTest
         Fixture f = new Fixture();
         Transaction first = f.book("Dragon bones", 536, 1L, 100L);
         Transaction second = f.book("Dragon bones", 536, 2L, 200L);
-        f.openLedger();
+        f.open();
         f.run(f.row("Dragon bones"), "Ignore this item completely");
         f.confirm("Ignore");
 
@@ -79,7 +79,7 @@ public class RemoveRowsFlowTest
         assertEquals("the audit names the automatic reason, not a Ledger action",
             "Ignored item", f.engine.session().latestCorrection().reason());
         assertEquals("and it changes no money", 0L, f.engine.metrics(NOW + 5_000L).net);
-        Ledger audit = Ledger.capture(f.engine, NOW + 5_000L, Ledger.Entry.current());
+        Book audit = Book.capture(f.engine, NOW + 5_000L, Book.Entry.current());
         assertTrue("the auto-ignored booking appears in Corrected",
             audit.corrected.stream().anyMatch(receipt -> automatic.id().equals(receipt.transaction)));
 
@@ -101,8 +101,8 @@ public class RemoveRowsFlowTest
     {
         Fixture f = new Fixture();
         f.book("Dragon bones", 536, 1L, 100L);
-        f.openLedger();
-        Table.Row row = f.row("Dragon bones");
+        f.open();
+        Table.Line row = f.row("Dragon bones");
         assertTrue("an item row offers right-click Correct: " + labels(row), labels(row).contains("Correct…"));
         f.run(row, "Correct…");
         assertEquals("Correct entry", ShellProbe.sheetTitle(f.panel.shell));
@@ -114,7 +114,7 @@ public class RemoveRowsFlowTest
         Fixture f = new Fixture();
         Transaction first = f.book("Dragon bones", 536, 1L, 100L);
         Transaction second = f.book("Dragon bones", 536, 2L, 200L);
-        f.openLedger();
+        f.open();
         f.run(f.row("Dragon bones"), "Ignore this item completely");
         f.confirm("Ignore");
         assertEquals("Dragon bones", f.config.ignoredItems());
@@ -157,7 +157,7 @@ public class RemoveRowsFlowTest
         f.runLive(recent, "Correct…");
         assertEquals("Correct entry", ShellProbe.sheetTitle(f.panel.shell));
         assertTrue(ShellProbe.sheetButtonTexts(f.panel.shell).contains("Edit value…"));
-        onEdt(() -> { ShellProbe.pressSheet(f.panel.shell, "Edit value…"); return null; });
+        edt(() -> { ShellProbe.pressSheet(f.panel.shell, "Edit value…"); return null; });
         assertEquals("Edit value", ShellProbe.sheetTitle(f.panel.shell));
     }
 
@@ -272,11 +272,11 @@ public class RemoveRowsFlowTest
         assertTrue("a charge row is a charge: " + chargeLabels,
             chargeLabels.contains("Ignore this charge completely"));
 
-        f.openLedger();
-        Meaning.Group dose = onEdt(() -> f.panel.ledger.data.cost.groups.stream()
-            .filter(group -> group.table == Meaning.Table.COSTS_SUPPLIES && !group.charge)
+        f.open();
+        View.Group dose = edt(() -> f.panel.ledger.data.cost.groups.stream()
+            .filter(group -> group.table == View.Table.COSTS_SUPPLIES && !group.charge)
             .findFirst().orElseThrow());
-        Table.Row doseRow = onEdt(() -> f.panel.ledger.groupRow(dose, Kit.Tone.SUPPLY));
+        Table.Line doseRow = edt(() -> f.panel.ledger.groupRow(dose, Kit.Tone.SUPPLY));
         assertTrue("the Ledger supply row says supply: " + labels(doseRow),
             labels(doseRow).contains("Ignore this supply completely"));
     }
@@ -299,13 +299,13 @@ public class RemoveRowsFlowTest
             assertTrue(row.id() + " offers Hide: " + labels, labels.contains("Hide this charge"));
         }
 
-        f.openLedger();
+        f.open();
         boolean sawCharge = false;
-        for (Meaning.Group group : onEdt(() -> f.panel.ledger.data.cost.groups))
+        for (View.Group group : edt(() -> f.panel.ledger.data.cost.groups))
         {
             if (!group.charge) continue;
             sawCharge = true;
-            Table.Row row = onEdt(() -> f.panel.ledger.groupRow(group, Kit.Tone.SUPPLY));
+            Table.Line row = edt(() -> f.panel.ledger.groupRow(group, Kit.Tone.SUPPLY));
             List<String> labels = row.menu.stream().map(menu -> menu.label).collect(Collectors.toList());
             assertTrue("Ledger keeps Remove: " + labels,
                 labels.stream().anyMatch(label -> label.startsWith("Remove")));
@@ -378,13 +378,13 @@ public class RemoveRowsFlowTest
         f.refresh();
         assertFalse("Recent hides the charge", f.hasRecent(charge));
 
-        onEdt(() ->
+        edt(() ->
         {
-            f.panel.live.actions.openCategory(Meaning.Table.COSTS_SUPPLIES);
+            f.panel.live.actions.openCategory(View.Table.COSTS_SUPPLIES);
             f.panel.refreshNow();
             return null;
         });
-        LedgerPage category = onEdt(() -> LiveCategoryLayoutTest.focused(f.panel));
+        BookPage category = edt(() -> LiveCategoryLayoutTest.focused(f.panel));
         assertNotNull(category.data);
         assertTrue("the Live Costs view still lists the charge",
             category.data.cost.groups.stream().anyMatch(group -> group.charge
@@ -506,7 +506,7 @@ public class RemoveRowsFlowTest
         Transaction second = f.book("Dragon bones", 536, 1L, 100L);
         assertTrue(f.engine.correctEntries(List.of(first.id()), Correction.IGNORE));
 
-        onEdt(() ->
+        edt(() ->
         {
             f.panel.ignore("Dragon bones", "Dragon bones", Set.of(first.id(), second.id())).run();
             return null;
@@ -537,10 +537,10 @@ public class RemoveRowsFlowTest
 
     private static int ledgerCostGroups(Fixture fixture)
     {
-        return Ledger.capture(fixture.engine, NOW + 5_000L, Ledger.Entry.current()).cost.groups.size();
+        return Book.capture(fixture.engine, NOW + 5_000L, Book.Entry.current()).cost.groups.size();
     }
 
-    private static List<String> labels(Table.Row row)
+    private static List<String> labels(Table.Line row)
     {
         return row.menu.stream().map(menu -> menu.label).collect(Collectors.toList());
     }
@@ -573,7 +573,7 @@ public class RemoveRowsFlowTest
     }
 
     @SuppressWarnings("unchecked")
-    private static <T> T onEdt(Callable<T> work) throws Exception
+    private static <T> T edt(Callable<T> work) throws Exception
     {
         Object[] value = new Object[1];
         Exception[] failure = new Exception[1];
@@ -590,15 +590,15 @@ public class RemoveRowsFlowTest
     {
         final ConfigManager manager = IsolatedConfigManager.create(null);
         final Settings config = manager.getConfig(Settings.class);
-        final Engine engine = new Engine(deltas -> List.of(), new TransactionClassifier(), config);
+        final Model engine = new Model(deltas -> List.of(), new TransactionClassifier(), config);
         final Sidebar panel;
 
         Fixture() throws Exception
         {
-            JsonCodec.bind(new com.google.gson.Gson());
+            Json.bind(new com.google.gson.Gson());
             engine.startCustom("Remove rows", NOW);
-            panel = onEdt(() -> new Sidebar(engine, config, null, null, null));
-            panel.bindFilter(new RecentFilter()
+            panel = edt(() -> new Sidebar(engine, config, null, null, null));
+            panel.bindFilter(new Filter()
             {
                 public boolean isFlowIncluded(Flow flow) { return true; }
                 public int recentRows() { return config.recentRows(); }
@@ -625,11 +625,11 @@ public class RemoveRowsFlowTest
                 List.of(new Flow(item, name, quantity, unitPrice, quantity * unitPrice))), false);
         }
 
-        void openLedger() throws Exception
+        void open() throws Exception
         {
-            onEdt(() ->
+            edt(() ->
             {
-                panel.openEntry(Ledger.Entry.current());
+                panel.openEntry(Book.Entry.current());
                 panel.refreshNow();
                 return null;
             });
@@ -637,22 +637,22 @@ public class RemoveRowsFlowTest
 
         void refresh() throws Exception
         {
-            onEdt(() -> { panel.refresh(); panel.refreshNow(); return null; });
+            edt(() -> { panel.refresh(); panel.refreshNow(); return null; });
         }
 
-        Table.Row row(String name) throws Exception
+        Table.Line row(String name) throws Exception
         {
-            return onEdt(() ->
+            return edt(() ->
             {
-                Meaning.Group group = panel.ledger.data.income.groups.stream()
+                View.Group group = panel.ledger.data.income.groups.stream()
                     .filter(candidate -> name.equals(candidate.name)).findFirst().orElseThrow();
                 return panel.ledger.groupRow(group, Kit.Tone.GAIN);
             });
         }
 
-        void run(Table.Row row, String label) throws Exception
+        void run(Table.Line row, String label) throws Exception
         {
-            onEdt(() ->
+            edt(() ->
             {
                 row.menu.stream().filter(menu -> label.equals(menu.label)).findFirst().orElseThrow().action.run();
                 return null;
@@ -661,7 +661,7 @@ public class RemoveRowsFlowTest
 
         void runLive(Live.Recent recent, String label) throws Exception
         {
-            onEdt(() ->
+            edt(() ->
             {
                 panel.live.rowOf(recent).menu.stream().filter(menu -> label.equals(menu.label))
                     .findFirst().orElseThrow(() -> new AssertionError("Missing " + label)).action.run();
@@ -671,7 +671,7 @@ public class RemoveRowsFlowTest
 
         List<String> labelsOf(Transaction row) throws Exception
         {
-            return onEdt(() ->
+            return edt(() ->
             {
                 Live.Recent recent = panel.snapshot.recent.stream()
                     .filter(candidate -> row.id().equals(candidate.receiptId)).findFirst().orElseThrow();
@@ -682,7 +682,7 @@ public class RemoveRowsFlowTest
 
         Live.Recent recentOf(Transaction row) throws Exception
         {
-            return onEdt(() ->
+            return edt(() ->
             {
                 var rows = panel.snapshot.recent;
                 return rows.stream()
@@ -695,18 +695,18 @@ public class RemoveRowsFlowTest
 
         boolean hasRecent(Transaction row) throws Exception
         {
-            return onEdt(() -> panel.snapshot.recent.stream()
+            return edt(() -> panel.snapshot.recent.stream()
                 .anyMatch(candidate -> row.id().equals(candidate.receiptId)));
         }
 
         String question() throws Exception
         {
-            return onEdt(() -> text(panel.shell.sheet));
+            return edt(() -> text(panel.shell.sheet));
         }
 
         void confirm(String action) throws Exception
         {
-            onEdt(() ->
+            edt(() ->
             {
                 JButton button = button(panel.shell.sheet, action);
                 assertNotNull("Missing " + action + " control", button);

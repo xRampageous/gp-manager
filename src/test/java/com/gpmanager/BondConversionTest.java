@@ -65,7 +65,7 @@ public class BondConversionTest {
             f.become(inventory);
         }
         boolean reviewed() {
-            return f.engine.session().transactions().stream().anyMatch(ReviewRules::needsReview);
+            return f.engine.session().transactions().stream().anyMatch(ReviewRules::inspect);
         }
         void change(long coins) {
             converted(coins);
@@ -73,7 +73,7 @@ public class BondConversionTest {
         void fee(long expected) {
             var live=f.live();
             assertEquals(0,live.income);assertEquals(-expected,live.net);
-            assertFalse(f.engine.session().transactions().stream().anyMatch(ReviewRules::needsReview));
+            assertFalse(f.engine.session().transactions().stream().anyMatch(ReviewRules::inspect));
             assertTrue(f.engine.session().transactions().stream().filter(Transaction::counts)
                 .flatMap(t->t.flows().stream()).allMatch(flow->flow.item==995));
         }
@@ -120,12 +120,12 @@ public class BondConversionTest {
         f.count="2";f.quoted="999,991 coins";f.accept();
         f.inventory.clear();f.inventory.put(NEW,2L);f.f.become(f.inventory);f.fee(999991);
         var fee=f.f.engine.session().transactions().stream().filter(Transaction::counts).findFirst().get();
-        String prices=JsonCodec.gson().toJson(fee.flows());
+        String prices=Json.gson().toJson(fee.flows());
         assertTrue(f.f.engine.correctEntries(List.of(fee.id()),Correction.IGNORE));
         assertEquals(0,f.f.live().net);
         var restored=ProductionRecipeTest.engine();restored.restore(Copy.copy(f.f.engine.savedState()),f.f.at);
         assertTrue(restored.undoEdit());assertEquals(-999991,restored.metrics(f.f.at+1).net);
-        assertEquals(prices,JsonCodec.gson().toJson(restored.session().lookup(fee.id()).flows()));
+        assertEquals(prices,Json.gson().toJson(restored.session().lookup(fee.id()).flows()));
     }
 
     @Test public void partialOrUnquotedTransitionsAndUnexplainedCashCannotProveTheFee() {
@@ -134,7 +134,7 @@ public class BondConversionTest {
         partial.inventory.put(OLD,1L);partial.inventory.put(NEW,1L);partial.accept();
         assertEquals(0,partial.f.live().net);
         var absent=new Fixture(0);absent.inventory.clear();absent.inventory.put(NEW,1L);absent.f.become(absent.inventory);
-        assertTrue(absent.f.engine.session().transactions().stream().anyMatch(ReviewRules::needsReview));
+        assertTrue(absent.f.engine.session().transactions().stream().anyMatch(ReviewRules::inspect));
         // Cash after Accept is unrelated to the accepted total: it neither proves nor disproves the
         // fee, and it is never absorbed into the bank share.
         for(long coins:new long[]{1_000_001,0}) {
@@ -212,7 +212,7 @@ public class BondConversionTest {
         var restored=ProductionRecipeTest.engine();restored.restore(Copy.copy(f.f.engine.savedState()),f.f.at+1200);
         assertEquals("the completed conversion's paid basis belongs to the tradeable raw id",1,
             restored.basis.known(NEW).availableQty);
-        assertEquals(1_200_000,restored.basis.known(NEW).availableBasisGp);
+        assertEquals(1_200_000,restored.basis.known(NEW).basis);
         assertEquals(0,restored.basis.known(OLD).availableQty);
     }
 
@@ -226,11 +226,11 @@ public class BondConversionTest {
         partial.inventory.clear();partial.inventory.put(NEW,3L);
         partial.f.become(partial.inventory);
         assertEquals(2,partial.f.engine.basis.known(NEW).availableQty);
-        assertEquals(1_200_000,partial.f.engine.basis.known(NEW).availableBasisGp);
+        assertEquals(1_200_000,partial.f.engine.basis.known(NEW).basis);
         assertEquals(0,partial.f.engine.basis.known(OLD).availableQty);
         var unknown=new Fixture(0);unknown.accept();unknown.converted(0);
         assertEquals(0,unknown.f.engine.basis.known(NEW).availableQty);
-        assertEquals(0,unknown.f.engine.basis.known(NEW).availableBasisGp);
+        assertEquals(0,unknown.f.engine.basis.known(NEW).basis);
     }
 
     @Test public void recentLedgerAndCanonicalTotalsReconcileAfterAConversion() {
@@ -239,7 +239,7 @@ public class BondConversionTest {
         assertEquals(-357123,live.net);
         assertEquals(-357123,f.f.engine.metrics(f.f.at+1).net);
         var fee=live.recent.stream().filter(row->row.value==-357123).findFirst().orElseThrow();
-        var ledger=Ledger.capture(f.f.engine,f.f.at+1,LivePage.entryFor(fee));
+        var ledger=Book.capture(f.f.engine,f.f.at+1,LivePage.entryFor(fee));
         assertEquals(live.net,ledger.detail.group.value);
     }
 

@@ -24,7 +24,7 @@ public class PlatinumCustodyTest {
     }
 
     @Test public void wildernessPvmBagTokensReturnWithoutIncomeAndResolveTheGrave() {
-        Engine engine = engine();
+        Model engine = engine();
         var before = factory(Map.of(ItemID.LOOTING_BAG, 1L), Map.of()).capture(true, false);
         engine.setBaseline(before);
         engine.rememberBag(Map.of(TOKENS, 2L));
@@ -57,7 +57,7 @@ public class PlatinumCustodyTest {
     }
 
     @Test public void tokenKeyManifestKeepsItsOriginalKeyReceiptLink() {
-        Engine engine = engine(); int key = ItemID.WILDY_LOOT_KEY0;
+        Model engine = engine(); int key = ItemID.WILDY_LOOT_KEY0;
         engine.setBaseline(FixtureReads.empty());
         engine.markPkLoot(Map.of(key, 1L), 50, NOW);
         settle(engine, new Snapshot(Map.of(key, 1L)), NOW + 600);
@@ -74,9 +74,9 @@ public class PlatinumCustodyTest {
     }
 
     @Test public void restoredRawTokenGraveNormalisesOutstandingAndDelayedHeldStock() {
-        Engine engine = engine(); var state = engine.savedState();
-        state.pendingDeathReclaim = new PendingDeath(List.of(new DeathItem(TOKENS, 2)),
-                List.of(new DeathItem(TOKENS, 1)), 8, 0);
+        Model engine = engine(); var state = engine.savedState();
+        state.pendingDeathReclaim = new PendingDeath(List.of(new Drop(TOKENS, 2)),
+                List.of(new Drop(TOKENS, 1)), 8, 0);
         engine.restore(state, NOW); engine.resume(NOW, Pause.IDLE, Pause.RECOVERY);
         engine.setBaseline(cash(1));
         settle(engine, cash(0), NOW + 600);
@@ -89,7 +89,7 @@ public class PlatinumCustodyTest {
     }
 
     @Test public void bankAllChestCashCountsTokensAndCoinsTogetherOnlyOnce() {
-        Engine engine = engine(); int[] tick = {100}; ItemContainer[] contents = {box(2, 7)};
+        Model engine = engine(); int[] tick = {100}; ItemContainer[] contents = {box(2, 7)};
         var plugin = new GpManagerPlugin(); plugin.engine = engine;
         plugin.client = LootingBagMovementTest.proxy(Client.class, (method, args) ->
                 method.equals("getTickCount") ? tick[0] : method.equals("getItemContainer") ? contents[0] : null);
@@ -118,9 +118,9 @@ public class PlatinumCustodyTest {
 
     @Test public void privateCashProofReservesOnlyWholeTokensWithoutLosingItsSource() {
         for (int proof : new int[]{500, 1000, 1500, 2000}) {
-            Engine engine = engine();
+            Model engine = engine();
             engine.markLoot(Map.of(COINS, (long) proof), 50, "Loot from Guard", "Guard");
-            long reserved = engine.events.reserve(Inbox.PRIVATE_LOOT, TOKENS, 2, Inbox.LOOT_RESERVE);
+            long reserved = engine.events.reserve(Inbox.PRIVATE_LOOT, TOKENS, 2, Inbox.RESERVE);
             assertEquals(proof / 1000, reserved);
             var source = engine.events.peek(Inbox.PRIVATE_LOOT);
             assertEquals(proof % 1000, source == null ? 0 : source.qty);
@@ -132,11 +132,11 @@ public class PlatinumCustodyTest {
     }
 
     @Test public void previouslyBookedRawTokenHistoryKeepsItsFrozenUnitsAndPrice() {
-        Engine engine = engine();
+        Model engine = engine();
         var old = new Transaction(NOW, Kind.LOOT, Context.LOOT, "Old receipt", "General", true,
                 List.of(new Flow(TOKENS, "Platinum token", 2, 987, 1974)), Confidence.CONFIRMED, "", null);
         engine.add(old, false);
-        var persisted = JsonCodec.gson().fromJson(JsonCodec.gson().toJson(engine.savedState()), Save.class);
+        var persisted = Json.gson().fromJson(Json.gson().toJson(engine.savedState()), Save.class);
         engine.restore(persisted, NOW);
         var retained = engine.session().transactions().get(0).flows().get(0);
         assertEquals(TOKENS, retained.item);

@@ -19,14 +19,14 @@ public class BondTargetPresetTest
     @After
     public void reset()
     {
-        GrindsController.bondPrice = () -> 0;
+        Plans.bondPrice = () -> 0;
     }
 
     @Test
     public void theBondButtonFillsTheNetTarget()
     {
-        GrindsController.bondPrice = () -> 9_120_000L;
-        JPanel form = GrindsController.grindForm(null, null, null);
+        Plans.bondPrice = () -> 9_120_000L;
+        JPanel form = Plans.grindForm(null, null, null);
         JButton bond = button(form, "Bond");
         assertNotNull("a priced bond offers the preset", bond);
         bond.doClick();
@@ -38,7 +38,7 @@ public class BondTargetPresetTest
     @Test
     public void noPriceNoButton()
     {
-        JPanel form = GrindsController.grindForm(null, null, null);
+        JPanel form = Plans.grindForm(null, null, null);
         assertNull("without a bond price there is no Bond pick", button(form, "Bond"));
         assertNotNull("10m keeps the rows aligned", button(form, "10m"));
     }
@@ -46,7 +46,7 @@ public class BondTargetPresetTest
     @Test
     public void offClearsAndExistingTargetsReadBack()
     {
-        JPanel form = GrindsController.grindForm(null, 5_000_000L, 3L * 3_600_000L);
+        JPanel form = Plans.grindForm(null, 5_000_000L, 3L * 3_600_000L);
         assertEquals("5m", net(form).getText());
         assertEquals("3h", ((JTextField) form.getClientProperty("timeField")).getText());
         Color lit = button(form, "5m").getForeground();

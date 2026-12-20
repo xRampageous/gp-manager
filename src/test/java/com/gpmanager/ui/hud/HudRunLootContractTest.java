@@ -20,7 +20,7 @@ public class HudRunLootContractTest {
     }
 
     @Test public void targetSwitchesKeepEveryRunRow() {
-        Tray tray = new Tray();
+        Panel tray = new Panel();
         tray.kill("Guard");
         tray.booked(receipt(NOW + 600L, Kind.LOOT, flow(995, "Coins", 30L, 1)), NOW + 600L, NOW + 600L);
         tray.kill("Hill Giant");
@@ -33,7 +33,7 @@ public class HudRunLootContractTest {
     }
 
     @Test public void rotationCountsPerNpcWithoutMerging() {
-        Tray tray = new Tray();
+        Panel tray = new Panel();
         tray.kill("Guard");
         tray.kill("Man");
         tray.kill("Guard");
@@ -55,7 +55,7 @@ public class HudRunLootContractTest {
     }
 
     @Test public void aNewRunNeverResurrectsTheOldRunsRows() {
-        Tray tray = new Tray();
+        Panel tray = new Panel();
         tray.kill("Guard");
         tray.booked(receipt(NOW + 600L, Kind.LOOT, flow(995, "Coins", 30L, 1)), NOW + 600L, NOW + 600L);
         tray.clear();
@@ -67,7 +67,7 @@ public class HudRunLootContractTest {
     }
 
     @Test public void skillChangesKeepRowsButRenameTheVerb() {
-        Tray tray = new Tray();
+        Panel tray = new Panel();
         tray.booked(receipt(NOW, Kind.LOOT, flow(536, "Dragon bones", 1L, 2_000)), NOW, NOW);
         Transaction ore = Tx.of(NOW + 1_000L, null, Kind.GAIN, Context.GENERIC,
                 "", "Mining", true, Arrays.asList(flow(436, "Copper ore", 1L, 50)));
@@ -77,7 +77,7 @@ public class HudRunLootContractTest {
     }
 
     @Test public void lateLeftoversOfAnotherNpcRideTheRunTray() {
-        Tray tray = new Tray();
+        Panel tray = new Panel();
         tray.kill("Skeleton");
         tray.booked(npcLoot(NOW + 600L, "Guard", flow(995, "Coins", 30L, 1)), NOW + 600L, NOW + 600L);
         assertEquals("run money rides the run tray, whoever dropped it", 1, tray.entries().size());
@@ -85,11 +85,11 @@ public class HudRunLootContractTest {
     }
 
     @Test public void deathSpawnsNeverTouchTheRunsCounts() {
-        assertTrue("the plugin never passes a spawn on", Tray.minion("Death spawn"));
-        assertTrue(Tray.minion(" death SPAWN "));
-        assertFalse(Tray.minion("Greater Nechryael"));
-        assertFalse(Tray.minion(null));
-        Tray tray = new Tray();
+        assertTrue("the plugin never passes a spawn on", Panel.minion("Death spawn"));
+        assertTrue(Panel.minion(" death SPAWN "));
+        assertFalse(Panel.minion("Greater Nechryael"));
+        assertFalse(Panel.minion(null));
+        Panel tray = new Panel();
         tray.kill("Greater Nechryael");
         tray.kill("Greater Nechryael");
         assertEquals("spawns aside, the count keeps (owner 2026-09-28)", 2, tray.killsOf("Greater Nechryael"));
@@ -97,13 +97,13 @@ public class HudRunLootContractTest {
     }
 
     @Test public void aDeathNeverResetsTheRunsLootOrCounts() {
-        Tray tray = new Tray();
+        Panel tray = new Panel();
         tray.kill("Vorkath");
         tray.booked(receipt(NOW, Kind.LOOT, flow(536, "Dragon bones", 1L, 2_000)), NOW, NOW);
         tray.booked(receipt(NOW + 600L, Kind.PK_DEATH_LOSS, flow(4151, "Abyssal whip", -1L, 1_500_000)), NOW + 600L, NOW + 600L);
         tray.kill("Vorkath");
         assertEquals("the death row rides beside the loot", 2, tray.entries().size());
-        assertEquals(Tray.State.LOST, tray.entries().get(0).state);
+        assertEquals(Panel.State.LOST, tray.entries().get(0).state);
         assertEquals("a death never resets counts", 2, tray.killsOf("Vorkath"));
         assertEquals("Looted", tray.label());
     }

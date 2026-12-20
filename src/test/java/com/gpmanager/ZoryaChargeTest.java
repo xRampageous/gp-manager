@@ -372,9 +372,9 @@ public class ZoryaChargeTest
         assertEquals("the booked amount is unchanged",
             -value, rows.stream().mapToLong(Transaction::net).sum());
 
-        Meaning.Result result = SemanticProbe.capture(rows, List.of(), "", null);
+        View.Result result = SemanticProbe.capture(rows, List.of(), "", null);
         assertEquals(1, result.groups.size());
-        Meaning.Group group = result.groups.get(0);
+        View.Group group = result.groups.get(0);
         assertEquals("the row names the consumed tome, not a bare Cast",
             "Zorya's tome", group.name);
         assertEquals("its second line keeps the composition", "2 rune types", group.context);
@@ -575,9 +575,9 @@ public class ZoryaChargeTest
 
         List<Transaction> rows = f.counted();
         assertEquals(2, rows.size());
-        Meaning.Result result = SemanticProbe.capture(rows, List.of(), "", null);
+        View.Result result = SemanticProbe.capture(rows, List.of(), "", null);
         assertEquals(1, result.groups.size());
-        Meaning.Group group = result.groups.get(0);
+        View.Group group = result.groups.get(0);
         assertEquals("the row names the tome", "Zorya's tome", group.name);
         assertEquals("its second line keeps the composition", "2 rune types", group.context);
         assertEquals("its detail names the runes", "Runes", group.detail);
@@ -826,8 +826,8 @@ public class ZoryaChargeTest
     {
         final Map<Integer, ItemContainer> containers = new HashMap<>();
         final Map<Integer, Integer> varbits = new HashMap<>();
-        final Engine engine = engine();
-        final ItemLookup lookup = new ItemLookup(null)
+        final Model engine = engine();
+        final Lookup lookup = new Lookup(null)
         {
             @Override ItemComposition composition(int id)
             {
@@ -992,10 +992,10 @@ public class ZoryaChargeTest
         }
     }
 
-    private static Engine engine()
+    private static Model engine()
     {
-        JsonCodec.bind(new Gson());
-        Engine engine = new Engine(deltas ->
+        Json.bind(new Gson());
+        Model engine = new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             deltas.forEach((id, quantity) -> flows.add(new Flow(id, name(id), quantity, unit(id),

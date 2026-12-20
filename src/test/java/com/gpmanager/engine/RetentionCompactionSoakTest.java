@@ -59,7 +59,7 @@ public class RetentionCompactionSoakTest
     @BeforeClass
     public static void bindCodec()
     {
-        JsonCodec.bind(GSON);
+        Json.bind(GSON);
     }
 
     /** Ground truth computed from the uncompacted fixture rows. */
@@ -120,7 +120,7 @@ public class RetentionCompactionSoakTest
         // Legacy Forever migrates to 365 days (charter L); the enum read is the migration.
 
         // The default 90-day window carries the lifetime, merge, CSV and reload soak.
-        Engine engine = engine(Keep.DAYS_90);
+        Model engine = engine(Keep.DAYS_90);
         t = System.nanoTime();
         engine.restore(copy(fullJson), NOW);
         line("restore_and_compact_90d_ms=" + ms(t));
@@ -140,7 +140,7 @@ public class RetentionCompactionSoakTest
     private void verifyWindow(Keep period, String fullJson, Truth truth)
     {
         int days = period.getDays();
-        Engine engine = engine(period);
+        Model engine = engine(period);
         long t = System.nanoTime();
         engine.restore(copy(fullJson), NOW);
         long restoreMs = ms(t);
@@ -173,7 +173,7 @@ public class RetentionCompactionSoakTest
                     continue;
                 }
                 assertTrue(days + "d window retained an older row at " + row.timestamp,
-                    row.timestamp >= cutoff || ReviewRules.needsReview(row));
+                    row.timestamp >= cutoff || ReviewRules.inspect(row));
             }
             compacted += session.compactedTransactionCount;
             long itemValue = 0L;
@@ -197,7 +197,7 @@ public class RetentionCompactionSoakTest
 
     // ── lifetime archive / records ────────────────────────────────────────────
 
-    private void verifyLifetimeArchive(Engine engine, Truth truth, List<Session> fixture)
+    private void verifyLifetimeArchive(Model engine, Truth truth, List<Session> fixture)
     {
         // PvP facts live on each session and survive receipt compaction and reload.
         AllTime pvp = new AllTime();
@@ -205,7 +205,7 @@ public class RetentionCompactionSoakTest
         assertEquals(truth.kills, pvp.kills);
         assertEquals(truth.deaths, pvp.deaths);
         assertEquals("best kill survives compaction", truth.bestKill, pvp.bestKill);
-        Engine reloaded = engine(Keep.DAYS_90);
+        Model reloaded = engine(Keep.DAYS_90);
         reloaded.restore(copy(GSON.toJson(engine.savedState())), NOW);
         AllTime afterReload = new AllTime();
         afterReload.addPvp(reloaded.sessions());
@@ -240,7 +240,7 @@ public class RetentionCompactionSoakTest
 
     // ── pending claim ─────────────────────────────────────────────────────────
 
-    private void verifyPendingClaim(Engine engine, Truth truth, String when)
+    private void verifyPendingClaim(Model engine, Truth truth, String when)
     {
         List<Save.PendingClaim> claims = engine.pendingClaims();
         assertEquals("the unresolved claim is neither lost nor duplicated " + when, 1, claims.size());
@@ -273,7 +273,7 @@ public class RetentionCompactionSoakTest
     // ── CSV ───────────────────────────────────────────────────────────────────
 
     /** Retained receipts plus the one compacted contribution reconcile exactly to the session. */
-    private void verifyCsvReconciliation(Engine engine, Truth truth)
+    private void verifyCsvReconciliation(Model engine, Truth truth)
     {
         for (String name : new String[] {"PK trip " + (DAYS - 90), "Day 10"})
         {
@@ -285,7 +285,7 @@ public class RetentionCompactionSoakTest
             long costs = session.retainedCosts;
             for (Transaction row : session.transactions())
             {
-                Accounting.Amounts amounts = Accounting.transaction(row);
+                Accounting.Values amounts = Accounting.transaction(row);
                 if (amounts.available && amounts.included)
                 {
                     revenue += amounts.income;
@@ -301,12 +301,12 @@ public class RetentionCompactionSoakTest
 
     // ── repeated save / reload ────────────────────────────────────────────────
 
-    private void verifyRepeatedSaveReload(Engine seed, Truth truth) throws IOException, InterruptedException
+    private void verifyRepeatedSaveReload(Model seed, Truth truth) throws IOException, InterruptedException
     {
         Path directory = folder.newFolder("reload").toPath();
         Repository repository = new Repository(GSON,
             FilepathTestSupport.root(directory), false);
-        Engine engine = seed;
+        Model engine = seed;
         String fingerprint = fingerprint(engine);
         long saveNs = 0L;
         long loadNs = 0L;
@@ -350,7 +350,7 @@ public class RetentionCompactionSoakTest
     }
 
     /** Every accounting fact a reload must preserve, as one comparable string. */
-    private static String fingerprint(Engine engine)
+    private static String fingerprint(Model engine)
     {
         StringBuilder sb = new StringBuilder();
         AllTime pvp = new AllTime();
@@ -491,7 +491,7 @@ public class RetentionCompactionSoakTest
             }
             if (session.name().startsWith("PK trip"))
             {
-                PkTally pk = session.pk();
+                Score pk = session.pk();
                 truth.sessionPk.put(session.name(), new long[] {pk.kills, pk.deaths, session.bestKill()});
                 truth.kills += pk.kills;
                 truth.deaths += pk.deaths;
@@ -524,17 +524,17 @@ public class RetentionCompactionSoakTest
         return GSON.fromJson(json, Save.class);
     }
 
-    private static Engine engine(Keep period)
+    private static Model engine(Keep period)
     {
         Settings config = new Settings()
         {
             @Override public int maxHistorySessions() { return 5_000; }
             @Override public Keep receiptRetentionDays() { return period; }
         };
-        return new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), config);
+        return new Model(deltas -> Collections.emptyList(), new TransactionClassifier(), config);
     }
 
-    private static Session session(Engine engine, String name)
+    private static Session session(Model engine, String name)
     {
         for (Session session : engine.history())
         {

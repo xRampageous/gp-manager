@@ -19,7 +19,7 @@ public class ReceiptRetentionTest
 {
     static
     {
-        JsonCodec.bind(new com.google.gson.Gson());
+        Json.bind(new com.google.gson.Gson());
     }
 
     private static final long DAY = 86_400_000L;
@@ -55,7 +55,7 @@ public class ReceiptRetentionTest
         active.addTransaction(receipt(cutoff - DAY, 300L), 10, false);
         active.addTransaction(receipt(cutoff + DAY, 50L), 10, false);
 
-        Engine engine = engine();
+        Model engine = engine();
         engine.restore(new Save(null, null, Arrays.asList(boundary, old, old, active)), now);
 
         assertEquals(2, FixtureReads.compactOlderThan(engine, 30, now));
@@ -83,7 +83,7 @@ public class ReceiptRetentionTest
             audit.id() + "#2", net.runelite.api.gameval.ItemID.WILDY_LOOT_KEY1, 1L,
             audit.timestamp)));
 
-        Engine engine = engine();
+        Model engine = engine();
         engine.restore(state, now);
 
         assertEquals("a multi-key claim protects the shared origin audit row", 1,
@@ -107,7 +107,7 @@ public class ReceiptRetentionTest
 
         Metrics before = session.metrics(now);
         long bestKillBefore = session.bestKill();
-        Engine engine = engine();
+        Model engine = engine();
         engine.restore(new Save(null, null, Collections.singletonList(session)), now);
 
         assertEquals("current-schema restore already compacted the overdue rows", 0,
@@ -135,7 +135,7 @@ public class ReceiptRetentionTest
         Session overdue = closedWithReceipt("Overdue", now - 120L * DAY - 1L, 750L);
         Save current = new Save(null, null, Collections.singletonList(overdue));
 
-        Engine engine = engine();
+        Model engine = engine();
         engine.restore(current, now);
 
         assertTrue(overdue.transactions().isEmpty());
@@ -174,8 +174,8 @@ public class ReceiptRetentionTest
                 value < 0L ? -1L : 1L, (int) Math.min(Integer.MAX_VALUE, Math.abs(value)), value)));
     }
 
-    private static Engine engine()
+    private static Model engine()
     {
-        return new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), CONFIG);
+        return new Model(deltas -> Collections.emptyList(), new TransactionClassifier(), CONFIG);
     }
 }

@@ -59,7 +59,7 @@ public class GpManagerPluginResumeBaselineTest
         {
             @Override public int stabilizationTicks() { return 0; }
         };
-        final Engine engine = new Engine(GpManagerPluginResumeBaselineTest::value,
+        final Model engine = new Model(GpManagerPluginResumeBaselineTest::value,
             new TransactionClassifier(), config);
         final GpManagerPlugin plugin = new GpManagerPluginProbe();
 

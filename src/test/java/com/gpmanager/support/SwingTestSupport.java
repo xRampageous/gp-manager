@@ -8,7 +8,7 @@ import javax.swing.SwingUtilities;
 public final class SwingTestSupport {
     private SwingTestSupport() { }
 
-    public static <T> T onEdt(Callable<T> callable) throws Exception
+    public static <T> T edt(Callable<T> callable) throws Exception
     {
         AtomicReference<T> result = new AtomicReference<>();
         AtomicReference<Exception> failure = new AtomicReference<>();

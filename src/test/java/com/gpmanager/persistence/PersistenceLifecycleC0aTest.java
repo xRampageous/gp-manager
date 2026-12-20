@@ -68,7 +68,7 @@ public class PersistenceLifecycleC0aTest
 
     static
     {
-        JsonCodec.bind(new Gson());
+        Json.bind(new Gson());
     }
 
     @Rule
@@ -158,7 +158,7 @@ public class PersistenceLifecycleC0aTest
             }
         };
         PersistenceWriter writer = new PersistenceWriter(repository);
-        Engine engine = new Engine(
+        Model engine = new Model(
             deltas -> Collections.emptyList(), new TransactionClassifier(), new Settings() {});
         Persistence coordinator = new Persistence(
             null, null, repository, writer, engine);
@@ -219,7 +219,7 @@ public class PersistenceLifecycleC0aTest
             }
         };
         PersistenceWriter writer = new PersistenceWriter(repository);
-        Engine engine = new Engine(
+        Model engine = new Model(
             deltas -> Collections.emptyList(), new TransactionClassifier(), new Settings() {});
         Persistence coordinator = new Persistence(
             null, null, repository, writer, engine);
@@ -295,7 +295,7 @@ public class PersistenceLifecycleC0aTest
                 writerShutdown.countDown();
             }
         };
-        Engine engine = new Engine(
+        Model engine = new Model(
             deltas -> Collections.emptyList(), new TransactionClassifier(), new Settings() {});
         Persistence coordinator = new Persistence(
             null, null, repository, writer, engine);
@@ -345,7 +345,7 @@ public class PersistenceLifecycleC0aTest
         Path directory = temporary.newFolder().toPath();
         Repository repository = new Repository(new Gson(), FilepathTestSupport.root(directory), true);
         PersistenceWriter writer = new PersistenceWriter(repository);
-        Engine engine = new Engine(
+        Model engine = new Model(
             deltas -> Collections.emptyList(), new TransactionClassifier(), new Settings() {});
         Persistence coordinator = new Persistence(
             null, null, repository, writer, engine);
@@ -382,7 +382,7 @@ public class PersistenceLifecycleC0aTest
         CountDownLatch release = new CountDownLatch(1);
         FailingRepository repository = new FailingRepository(directory, entered, release);
         PersistenceWriter writer = new PersistenceWriter(repository);
-        Engine engine = new Engine(
+        Model engine = new Model(
             deltas -> Collections.emptyList(), new TransactionClassifier(), new Settings() {});
         Persistence coordinator = new Persistence(
             null, null, repository, writer, engine);

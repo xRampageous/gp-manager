@@ -30,13 +30,13 @@ public class GeEvidenceOwnershipTest
 
     static
     {
-        JsonCodec.bind(new com.google.gson.Gson());
+        Json.bind(new com.google.gson.Gson());
     }
 
     @Test
     public void realLootKeepsItsDeltaWhenARecentBuyForTheSameItemExists()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long now = T0;
         engine.startCustom("Trading", now);
         engine.setBaseline(new Snapshot(inventory(COINS, 100_000L)));
@@ -57,7 +57,7 @@ public class GeEvidenceOwnershipTest
     @Test
     public void passiveProgressCannotClaimAnUnrelatedItemDelta()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long now = T0;
         engine.startCustom("Trading", now);
         engine.setBaseline(new Snapshot(inventory(COINS, 100_000L)));
@@ -75,7 +75,7 @@ public class GeEvidenceOwnershipTest
     @Test
     public void passiveProgressAloneCannotClaimTheSameItemDelta()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long now = T0;
         engine.startCustom("Trading", now);
         engine.setBaseline(new Snapshot(inventory(COINS, 100_000L)));
@@ -94,7 +94,7 @@ public class GeEvidenceOwnershipTest
     @Test
     public void shopLikeMovementAfterPassiveProgressIsNotStolenAsMarket()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long now = T0;
         engine.startCustom("Trading", now);
         engine.setBaseline(new Snapshot(inventory(COINS, 100_000L)));
@@ -113,7 +113,7 @@ public class GeEvidenceOwnershipTest
     @Test
     public void cancelledSellRefundCannotExplainALaterItemLoss()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long now = T0;
         engine.startCustom("Trading", now);
         engine.setBaseline(new Snapshot(inventory(COINS, 100_000L, SHARK, 5L)));
@@ -131,7 +131,7 @@ public class GeEvidenceOwnershipTest
     @Test
     public void cancelledBuyRefundCannotExplainALaterCoinLoss()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long now = T0;
         engine.startCustom("Trading", now);
         engine.setBaseline(new Snapshot(inventory(COINS, 100_000L)));
@@ -149,7 +149,7 @@ public class GeEvidenceOwnershipTest
     @Test
     public void profileSwitchClearsRecentGeEvidence()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long now = T0;
         engine.startCustom("Trading", now);
         engine.setBaseline(new Snapshot(inventory(COINS, 100_000L)));
@@ -174,7 +174,7 @@ public class GeEvidenceOwnershipTest
     @Test
     public void destructiveResetClearsRecentGeEvidence()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long now = T0;
         engine.startCustom("Trading", now);
         engine.setBaseline(new Snapshot(inventory(COINS, 100_000L)));
@@ -199,7 +199,7 @@ public class GeEvidenceOwnershipTest
     @Test
     public void recentSellPlacementClaimsTheItemLossAsOwnershipNeutralCustody()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long now = T0;
         engine.startCustom("Trading", now);
         engine.setBaseline(new Snapshot(inventory(COINS, 100_000L, SHARK, 5L)));
@@ -221,7 +221,7 @@ public class GeEvidenceOwnershipTest
     @Test
     public void recentBuyPlacementClaimsTheCoinLossAsOwnershipNeutralCustody()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long now = T0;
         engine.startCustom("Trading", now);
         engine.setBaseline(new Snapshot(inventory(COINS, 100_000L)));
@@ -242,7 +242,7 @@ public class GeEvidenceOwnershipTest
     @Test
     public void observationsAloneNeverBookWithoutAnInventoryMovement()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long now = T0;
         engine.startCustom("Trading", now);
         engine.setBaseline(new Snapshot(inventory(COINS, 100_000L)));
@@ -256,7 +256,7 @@ public class GeEvidenceOwnershipTest
     }
 
     private static void noteGe(
-        Engine engine,
+        Model engine,
         Slots ledger,
         int slot,
         GrandExchangeOfferState state,
@@ -276,7 +276,7 @@ public class GeEvidenceOwnershipTest
         }
     }
 
-    private static Transaction settle(Engine engine, Map<Integer, Long> next, long now)
+    private static Transaction settle(Model engine, Map<Integer, Long> next, long now)
     {
         engine.markDirty();
         Snapshot snapshot = new Snapshot(next);
@@ -312,14 +312,14 @@ public class GeEvidenceOwnershipTest
         return id == LOGS ? 48 : id == SHARK ? 800 : id == COINS ? 1 : 0;
     }
 
-    private static Engine engine()
+    private static Model engine()
     {
         Settings config = new Settings()
         {
             @Override public int stabilizationTicks() { return 0; }
             @Override public boolean keepTransferAuditRows() { return true; }
         };
-        return new Engine(deltas ->
+        return new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             for (Map.Entry<Integer, Long> delta : deltas.entrySet())

@@ -38,13 +38,13 @@ public class HerbBoxTest
     public void theBoxIsAClaimUntilOpened()
     {
         assertTrue(GameData.pattern("clue").matcher("herb box").matches());
-        assertTrue(Verbs.isClaim("Herb box"));
+        assertTrue(Words.isClaim("Herb box"));
     }
 
     @Test
     public void everyTakeOneCountsItsHerbWithoutReview()
     {
-        Engine engine = new Engine(valuator, new TransactionClassifier(), CONFIG);
+        Model engine = new Model(valuator, new TransactionClassifier(), CONFIG);
         engine.ensureSession(1_000L);
         engine.setBaseline(snapshot(1L, 0L));
         assertEquals(Kind.GAIN, settle(engine, snapshot(1L, 1L), 1_600L).type());
@@ -61,7 +61,7 @@ public class HerbBoxTest
         return new Snapshot(held);
     }
 
-    private static Transaction settle(Engine engine, Snapshot snapshot, long firstTick)
+    private static Transaction settle(Model engine, Snapshot snapshot, long firstTick)
     {
         Transaction row = null;
         for (long t = firstTick; row == null && t < firstTick + 4_000L; t += 600L) row = engine.processIfDirty(snapshot, t, null);

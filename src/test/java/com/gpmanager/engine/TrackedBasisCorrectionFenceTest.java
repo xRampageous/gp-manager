@@ -32,7 +32,7 @@ public class TrackedBasisCorrectionFenceTest
 
     static
     {
-        JsonCodec.bind(new com.google.gson.Gson());
+        Json.bind(new com.google.gson.Gson());
     }
 
     @Test
@@ -218,10 +218,10 @@ public class TrackedBasisCorrectionFenceTest
         Harness h = new Harness(159);
         h.gain(LOGS, 5L, 775L, h.now - 60_000L);
         h.sell(0, LOGS, 5L, 159, 790L);
-        MarketRows.Row before = h.rows().get(0);
+        Quotes.Line before = h.rows().get(0);
         assertEquals(15L, before.gain);
         assertEquals("after-tax cash", 790L, before.cashGp);
-        Offer record = h.engine.exchange.records().get(0);
+        Order record = h.engine.exchange.records().get(0);
 
         Transaction settlement = h.transaction(before.deal);
         assertNotNull(settlement);
@@ -230,7 +230,7 @@ public class TrackedBasisCorrectionFenceTest
 
         assertEquals("physical basis consumption is unchanged", 775L,
             record.getUsedBasis());
-        MarketRows.Row after = h.rows().get(0);
+        Quotes.Line after = h.rows().get(0);
         assertEquals("GE execution evidence is never rewritten", 790L, after.cashGp);
         assertTrue(after.resultKnown);
         assertEquals("the corrected financial result is visible", -1_565L, after.gain);
@@ -245,7 +245,7 @@ public class TrackedBasisCorrectionFenceTest
         legacy.setSchemaVersion(105);
         legacy.setTrackedBasis(null);
 
-        Engine migrated = engine(new int[] {159});
+        Model migrated = engine(new int[] {159});
         migrated.restore(legacy, h.now + 1_000L);
         Transaction gain = migrated.session().lookup(gainId);
         assertNotNull(gain);
@@ -284,7 +284,7 @@ public class TrackedBasisCorrectionFenceTest
         assertTrue(h.engine.undoEdit());
         assertEquals(790, h.net());
         assertEquals(0, EngineProbe.availableQty(h.engine, LOGS));
-        assertEquals(0, EngineProbe.availableBasisGp(h.engine, LOGS));
+        assertEquals(0, EngineProbe.basis(h.engine, LOGS));
     }
 
     @Test public void manualRemovalAfterSaleNeverRewritesTheTradeOrRecreatesStock() throws Exception {
@@ -320,7 +320,7 @@ public class TrackedBasisCorrectionFenceTest
         assertEquals(stock, stock(h.engine));
         var gson = new com.google.gson.Gson();
         var state = gson.fromJson(gson.toJson(h.engine.exportState()), Save.class);
-        Engine restored = engine(new int[] {159});
+        Model restored = engine(new int[] {159});
         restored.restore(state, h.now + 1);
         assertEquals(stock, stock(restored));
         h.engine = restored;
@@ -334,7 +334,7 @@ public class TrackedBasisCorrectionFenceTest
         assertEquals(5, EngineProbe.availableQty(restored, LOGS));
         assertTrue(restored.undoEdit());
         assertEquals(5, EngineProbe.availableQty(restored, LOGS));
-        assertEquals(775, EngineProbe.availableBasisGp(restored, LOGS));
+        assertEquals(775, EngineProbe.basis(restored, LOGS));
         assertEquals(before, restored.metrics(h.now + 2).net);
     }
 
@@ -344,7 +344,7 @@ public class TrackedBasisCorrectionFenceTest
         var legacy = h.engine.exportState();
         legacy.setSchemaVersion(105);
         legacy.setTrackedBasis(null);
-        Engine restored = engine(new int[] {159});
+        Model restored = engine(new int[] {159});
         restored.restore(legacy, h.now + 1_000);
         String stock = stock(restored);
         long before = restored.metrics(h.now + 1_000).net;
@@ -398,11 +398,11 @@ public class TrackedBasisCorrectionFenceTest
         assertEquals(5, EngineProbe.availableQty(h.engine, LOGS));
         h.engine.session().usedUp(drop);
         assertEquals(3, EngineProbe.availableQty(h.engine, LOGS));
-        assertEquals(465, EngineProbe.availableBasisGp(h.engine, LOGS));
+        assertEquals(465, EngineProbe.basis(h.engine, LOGS));
         assertTrue(h.engine.undoEdit());
         assertEquals(465, h.net());
         assertEquals(3, EngineProbe.availableQty(h.engine, LOGS));
-        assertEquals(465, EngineProbe.availableBasisGp(h.engine, LOGS));
+        assertEquals(465, EngineProbe.basis(h.engine, LOGS));
     }
 
     @Test public void removalMarkerIsOptionalAndRoundTripsWithoutChangingSavedNames() throws Exception {
@@ -411,7 +411,7 @@ public class TrackedBasisCorrectionFenceTest
         var gson = new com.google.gson.Gson();
         var oldJson = gson.toJson(h.engine.exportState());
         assertFalse(oldJson.contains("ownershipCorrection"));
-        Engine old = engine(new int[] {159});
+        Model old = engine(new int[] {159});
         old.restore(gson.fromJson(oldJson, Save.class), h.now);
         assertEquals(h.net(), old.metrics(h.now).net);
         assertEquals(stock(h.engine), stock(old));
@@ -420,7 +420,7 @@ public class TrackedBasisCorrectionFenceTest
         assertTrue(json.contains("\"ownershipCorrection\":\"AUTO\""));
         var saved = gson.fromJson(json, Save.class);
         assertEquals(110, saved.schemaVersion);
-        Engine restored = engine(new int[] {159});
+        Model restored = engine(new int[] {159});
         restored.restore(saved, h.now);
         assertEquals(0, restored.metrics(h.now).net);
         assertEquals(stock(h.engine), stock(restored));
@@ -429,7 +429,7 @@ public class TrackedBasisCorrectionFenceTest
         assertEquals(stock(h.engine), stock(restored));
         var unknown = gson.fromJson(json.replace("\"ownershipCorrection\":\"AUTO\"",
                 "\"ownershipCorrection\":\"FUTURE_VALUE\""), Save.class);
-        Engine tolerant = engine(new int[] {159});
+        Model tolerant = engine(new int[] {159});
         tolerant.restore(unknown, h.now);
         assertEquals(0, tolerant.metrics(h.now).net);
         assertEquals(stock(h.engine), stock(tolerant));
@@ -454,7 +454,7 @@ public class TrackedBasisCorrectionFenceTest
         assertTrue(h.engine.undoEdit());
         assertTrue(h.engine.splitItem(gain, LOGS, 0, "owner"));
         assertEquals(0, EngineProbe.availableQty(h.engine, LOGS));
-        assertEquals(0, EngineProbe.availableBasisGp(h.engine, LOGS));
+        assertEquals(0, EngineProbe.basis(h.engine, LOGS));
         h.sell(0, LOGS, 5, 159, 790);
         assertEquals(0, h.net());
         assertNull(h.transaction(gain).ownershipCorrection);
@@ -481,7 +481,7 @@ public class TrackedBasisCorrectionFenceTest
         assertEquals(1, h.engine.session().correctionHistory.size());
         h.expire();
         assertEquals(5, EngineProbe.availableQty(h.engine, LOGS));
-        assertEquals(775, EngineProbe.availableBasisGp(h.engine, LOGS));
+        assertEquals(775, EngineProbe.basis(h.engine, LOGS));
         assertEquals(155, h.transaction(gain).flows().get(0).unitPrice);
         // 5 x 159 = 795 gross, 5 x (159 / 50 = 3) = 15 tax, 780 received; 780 - 775 basis = +5.
         h.sellTaxed(0, LOGS, 5, 159, 780);
@@ -501,7 +501,7 @@ public class TrackedBasisCorrectionFenceTest
         assertEquals(0, h.net());
         h.expire();
         assertEquals(0, EngineProbe.availableQty(h.engine, LOGS));
-        assertEquals(0, EngineProbe.availableBasisGp(h.engine, LOGS));
+        assertEquals(0, EngineProbe.basis(h.engine, LOGS));
         // Unknown basis with a proven 15 GP tax books exactly the tax as the trade cost.
         h.sellTaxed(0, LOGS, 5, 159, 780);
         assertEquals(-15, h.net());
@@ -518,7 +518,7 @@ public class TrackedBasisCorrectionFenceTest
         assertEquals(3, drop.quantity(LOGS, false));
         h.expire();
         assertEquals(2, EngineProbe.availableQty(h.engine, LOGS));
-        assertEquals(310, EngineProbe.availableBasisGp(h.engine, LOGS));
+        assertEquals(310, EngineProbe.basis(h.engine, LOGS));
         assertEquals(775, h.net());
         // 2 x 159 = 318 gross, 6 tax, 312 received; 312 - 310 basis = +2.
         h.sellTaxed(0, LOGS, 2, 159, 312);
@@ -543,9 +543,9 @@ public class TrackedBasisCorrectionFenceTest
         h.expire();
         assertEquals(1_075, h.net());
         assertEquals(7, EngineProbe.availableQty(h.engine, LOGS));
-        assertEquals(1_093, EngineProbe.availableBasisGp(h.engine, LOGS));
+        assertEquals(1_093, EngineProbe.basis(h.engine, LOGS));
         assertEquals(1, EngineProbe.availableQty(h.engine, OAK));
-        assertEquals(100, EngineProbe.availableBasisGp(h.engine, OAK));
+        assertEquals(100, EngineProbe.basis(h.engine, OAK));
     }
 
     @Test public void ordinaryOwnDropStillShrinksAndDepletesItsRemainder() throws Exception {
@@ -559,7 +559,7 @@ public class TrackedBasisCorrectionFenceTest
         h.expire();
         assertEquals(298, h.net());
         assertEquals(2, EngineProbe.availableQty(h.engine, LOGS));
-        assertEquals(310, EngineProbe.availableBasisGp(h.engine, LOGS));
+        assertEquals(310, EngineProbe.basis(h.engine, LOGS));
     }
 
     @Test public void legacyExcludedDropWithoutMarkerReconcilesItsPickup() throws Exception {
@@ -573,7 +573,7 @@ public class TrackedBasisCorrectionFenceTest
         assertEquals(775, h.net());
         h.expire();
         assertEquals(5, EngineProbe.availableQty(h.engine, LOGS));
-        assertEquals(775, EngineProbe.availableBasisGp(h.engine, LOGS));
+        assertEquals(775, EngineProbe.basis(h.engine, LOGS));
     }
 
     @Test public void otherDropCorrectionsKeepTheirExistingPickupRule() throws Exception {
@@ -600,7 +600,7 @@ public class TrackedBasisCorrectionFenceTest
         full.expire();
         assertEquals(775, full.net());
         assertEquals(5, EngineProbe.availableQty(full.engine, LOGS));
-        assertEquals(775, EngineProbe.availableBasisGp(full.engine, LOGS));
+        assertEquals(775, EngineProbe.basis(full.engine, LOGS));
 
         Harness part = new Harness(159);
         part.gain(LOGS, 5, 775, part.now - 60_000);
@@ -613,7 +613,7 @@ public class TrackedBasisCorrectionFenceTest
         part.expire();
         assertEquals(298, part.net());
         assertEquals(2, EngineProbe.availableQty(part.engine, LOGS));
-        assertEquals(310, EngineProbe.availableBasisGp(part.engine, LOGS));
+        assertEquals(310, EngineProbe.basis(part.engine, LOGS));
     }
 
     @Test public void completedRecoverySurvivesJsonButPendingDropMemoryDoesNot() throws Exception {
@@ -631,7 +631,7 @@ public class TrackedBasisCorrectionFenceTest
         done.expire();
         assertEquals(775, done.net());
         assertEquals(5, EngineProbe.availableQty(done.engine, LOGS));
-        assertEquals(775, EngineProbe.availableBasisGp(done.engine, LOGS));
+        assertEquals(775, EngineProbe.basis(done.engine, LOGS));
 
         Harness pending = new Harness(159);
         pending.gain(LOGS, 5, 775, pending.now - 60_000);
@@ -647,20 +647,20 @@ public class TrackedBasisCorrectionFenceTest
         assertEquals(5, pending.transaction(left.id()).quantity(LOGS, false));
     }
 
-    private static String stableState(Engine engine) {
+    private static String stableState(Model engine) {
         var state = engine.exportState();
         state.savedAtEpochMillis = 0; // Compare durable facts, not the time a copy was requested.
         return new com.google.gson.Gson().toJson(state);
     }
 
-    private static String stock(Engine engine) {
+    private static String stock(Model engine) {
         return new com.google.gson.Gson().toJson(engine.exportState().trackedBasis());
     }
 
-    private static void removeInLedger(Engine engine, String id) throws Exception {
-        MilestoneTest.onEdt(() -> {
+    private static void removeInLedger(Model engine, String id) throws Exception {
+        MilestoneTest.edt(() -> {
             var panel = new Sidebar(engine, new Settings() {}, null, null, null);
-            var controller = new LedgerController(panel, false);
+            var controller = new Control(panel, false);
             var preview = controller.preview(id, Correction.IGNORE);
             assertNotNull("explicit removal must have a usable preview", preview);
             controller.correct(id, Correction.IGNORE, preview.revision);
@@ -674,7 +674,7 @@ public class TrackedBasisCorrectionFenceTest
     private static final class Harness
     {
         final int[] quote;
-        Engine engine;
+        Model engine;
         final Slots ledger = new Slots();
         long now = T0;
         Map<Integer, Long> inventory = new HashMap<>();
@@ -801,7 +801,7 @@ public class TrackedBasisCorrectionFenceTest
         {
             var gson = new com.google.gson.Gson();
             var state = gson.fromJson(gson.toJson(engine.exportState()), Save.class);
-            Engine restored = engine(quote);
+            Model restored = engine(quote);
             restored.restore(state, now + 1);
             engine = restored;
             engine.setBaseline(new Snapshot(inventory));
@@ -818,7 +818,7 @@ public class TrackedBasisCorrectionFenceTest
             return engine.metrics(now).net;
         }
 
-        List<MarketRows.Row> rows()
+        List<Quotes.Line> rows()
         {
             return engine.marketRows();
         }
@@ -847,14 +847,14 @@ public class TrackedBasisCorrectionFenceTest
         return map;
     }
 
-    private static Engine engine(int[] quote)
+    private static Model engine(int[] quote)
     {
         Settings config = new Settings()
         {
             @Override public int stabilizationTicks() { return 0; }
             @Override public boolean keepTransferAuditRows() { return true; }
         };
-        return new Engine(deltas ->
+        return new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             for (Map.Entry<Integer, Long> delta : deltas.entrySet())

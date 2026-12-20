@@ -107,7 +107,7 @@ public class BankDepositClickTest
         assertEquals("no cost", 0L, f.engine.metrics(now).cost);
         assertEquals("Net is retained", 30L, f.engine.metrics(now).net);
         assertEquals("quantity is retained", 3L, EngineProbe.availableQty(f.engine, LOGS));
-        assertEquals("basis is retained", 30L, EngineProbe.availableBasisGp(f.engine, LOGS));
+        assertEquals("basis is retained", 30L, EngineProbe.basis(f.engine, LOGS));
         assertTrue("the deposit click must arm hard transfer while the bank interface is loaded",
             armed);
     }
@@ -216,7 +216,7 @@ public class BankDepositClickTest
             @Override public boolean keepTransferAuditRows() { return true; }
         };
         String name = item == LOGS ? "Logs" : item == BONES ? "Bones" : "Item " + item;
-        Engine engine = new Engine(deltas ->
+        Model engine = new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             deltas.forEach((id, qty) -> {
@@ -363,14 +363,14 @@ public class BankDepositClickTest
     private static final class Fixture
     {
         final Client client;
-        final Engine engine;
+        final Model engine;
         final GpManagerPlugin plugin;
         final EventBus bus;
         final Snapshot baseline;
         final int item;
         final long quantity;
 
-        Fixture(Client client, Engine engine, GpManagerPlugin plugin, EventBus bus, Snapshot baseline,
+        Fixture(Client client, Model engine, GpManagerPlugin plugin, EventBus bus, Snapshot baseline,
             int item, long quantity)
         {
             this.client = client;

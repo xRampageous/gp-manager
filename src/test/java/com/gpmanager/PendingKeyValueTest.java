@@ -47,7 +47,7 @@ public class PendingKeyValueTest
     @Test
     public void theObservedChestPricesExactly()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.claims.setLootChestVisible(true);
         engine.claims.observeKeyContents(KEY, mapOf(FANG, 1L, RING, 1L));
         assertEquals(
@@ -59,7 +59,7 @@ public class PendingKeyValueTest
     @Test
     public void anUnseenChestShowsNothing()
     {
-        Engine engine = engine();
+        Model engine = engine();
         assertEquals(0L, engine.pendingKeyValue(KEY, T0));
         engine.claims.setLootChestVisible(true);
         assertEquals(0L, engine.pendingKeyValue(KEY, T0));
@@ -68,7 +68,7 @@ public class PendingKeyValueTest
     @Test
     public void aClosedOrEmptiedChestShowsNothing()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.claims.setLootChestVisible(true);
         engine.claims.observeKeyContents(KEY, mapOf(FANG, 1L, RING, 1L));
         assertEquals(FANG_PRICE + RING_PRICE, engine.pendingKeyValue(KEY, T0));
@@ -86,7 +86,7 @@ public class PendingKeyValueTest
     @Test
     public void twoObservedKeyTypesSumTheirChests()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.markPkLoot(mapOf(KEY, 1L, KEY1, 1L), 50, T0);
         assertNotNull(settle(engine, mapOf(KEY, 1L, KEY1, 1L), T0 + 600L));
         engine.claims.setLootChestVisible(true);
@@ -98,7 +98,7 @@ public class PendingKeyValueTest
     @Test
     public void theLedgerNamesTheWorthOncePerKeyType()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.markPkLoot(mapOf(KEY, 1L), 50, T0);
         assertNotNull(settle(engine, mapOf(KEY, 1L), T0 + 600L));
         engine.markPkLoot(mapOf(KEY, 1L), 50, T0 + 5_000L);
@@ -106,11 +106,11 @@ public class PendingKeyValueTest
         engine.claims.setLootChestVisible(true);
         engine.claims.observeKeyContents(KEY, mapOf(FANG, 1L, RING, 1L));
 
-        List<Ledger.PendingItem> items =
-                Ledger.pendingItems(engine, Ledger.Entry.current(), T0 + 10_000L);
+        List<Book.PendingItem> items =
+                Book.pendingItems(engine, Book.Entry.current(), T0 + 10_000L);
         int rows = 0;
         int valued = 0;
-        for (Ledger.PendingItem item : items)
+        for (Book.PendingItem item : items)
         {
             if (item.item != KEY) continue;
             rows++;
@@ -124,7 +124,7 @@ public class PendingKeyValueTest
     @Test
     public void anUnpricedPartShowsNothing()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.claims.setLootChestVisible(true);
         engine.claims.observeKeyContents(KEY, mapOf(FANG, 1L, 123456, 1L));
         assertEquals(
@@ -136,7 +136,7 @@ public class PendingKeyValueTest
     @Test
     public void everyPendingKeyTypeCountsItsObservedChestOnce()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.markPkLoot(Collections.singletonMap(KEY, 2L), 50, T0);
         assertNotNull("the key pickup books its audit row", settle(engine, KEY, 2L, T0 + 600L));
         assertFalse("and opens a pending claim", engine.pendingClaims().isEmpty());
@@ -151,12 +151,12 @@ public class PendingKeyValueTest
         assertEquals(FANG_PRICE + RING_PRICE, engine.pendingKeyValue(KEY, T0 + 10_000L));
     }
 
-    private static Transaction settle(Engine engine, int id, long qty, long now)
+    private static Transaction settle(Model engine, int id, long qty, long now)
     {
         return settle(engine, Collections.singletonMap(id, qty), now);
     }
 
-    private static Transaction settle(Engine engine, Map<Integer, Long> quantities, long now)
+    private static Transaction settle(Model engine, Map<Integer, Long> quantities, long now)
     {
         engine.markDirty();
         Snapshot snapshot = new Snapshot(quantities);
@@ -164,9 +164,9 @@ public class PendingKeyValueTest
         return result != null ? result : engine.processIfDirty(snapshot, now + 1L, null);
     }
 
-    private static Engine engine()
+    private static Model engine()
     {
-        Engine engine = new Engine(PendingKeyValueTest::flows, new TransactionClassifier(), CONFIG);
+        Model engine = new Model(PendingKeyValueTest::flows, new TransactionClassifier(), CONFIG);
         engine.ensureSession(T0);
         engine.setBaseline(new Snapshot(new HashMap<>()));
         return engine;

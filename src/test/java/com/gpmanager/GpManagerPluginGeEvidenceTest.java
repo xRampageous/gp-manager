@@ -68,7 +68,7 @@ public class GpManagerPluginGeEvidenceTest
     @Test
     public void aGenuineOfferModifyArmsMarketSoItsMovementIsReview() throws Exception
     {
-        Engine engine = productionEngine();
+        Model engine = productionEngine();
         long now = T0;
         engine.startCustom("Trading", now);
         engine.setBaseline(new Snapshot(inventory(COINS, 100_000L)));
@@ -138,7 +138,7 @@ public class GpManagerPluginGeEvidenceTest
                 @Override public int stabilizationTicks() { return 0; }
                 @Override public boolean keepTransferAuditRows() { return true; }
             };
-            Engine engine = new Engine(deltas ->
+            Model engine = new Model(deltas ->
             {
                 List<Flow> flows = new ArrayList<>();
                 deltas.forEach((id, quantity) -> flows.add(new Flow(id, "Law rune", quantity,
@@ -176,7 +176,7 @@ public class GpManagerPluginGeEvidenceTest
     @Test
     public void cancelledWithdrawXPromptDoesNotHideTheNextHarvest() throws Exception
     {
-        Engine engine = productionEngine();
+        Model engine = productionEngine();
         engine.startCustom("Gathering", T0);
         engine.setBaseline(FixtureReads.empty());
         GpManagerPlugin plugin = plugin(engine, bankVisibleClient());
@@ -196,7 +196,7 @@ public class GpManagerPluginGeEvidenceTest
     @Test
     public void geSellOfferClickOwnsTheRuneLossAsNeutralCustody() throws Exception
     {
-        Engine engine = productionEngine();
+        Model engine = productionEngine();
         long now = T0;
         engine.startCustom("Trading", now);
         engine.setBaseline(new Snapshot(inventory(COINS, 100_000L, NATURE_RUNE, 5L)));
@@ -220,7 +220,7 @@ public class GpManagerPluginGeEvidenceTest
     @Test
     public void sequentialGeSellOfferClicksAllSettleAsNeutralCustody() throws Exception
     {
-        Engine engine = productionEngine();
+        Model engine = productionEngine();
         long now = T0;
         engine.startCustom("Trading", now);
         Map<Integer, Long> inventory = inventory(COINS, 100_000L);
@@ -264,14 +264,14 @@ public class GpManagerPluginGeEvidenceTest
             engine.consumptionArms.contains(536));
     }
 
-    private static Engine productionEngine()
+    private static Model productionEngine()
     {
         Settings config = new Settings()
         {
             @Override public int stabilizationTicks() { return 2; }
             @Override public boolean keepTransferAuditRows() { return true; }
         };
-        return new Engine(deltas ->
+        return new Model(deltas ->
         {
             java.util.List<Flow> flows = new java.util.ArrayList<>();
             for (java.util.Map.Entry<Integer, Long> delta : deltas.entrySet())
@@ -283,7 +283,7 @@ public class GpManagerPluginGeEvidenceTest
         }, new TransactionClassifier(), config);
     }
 
-    private static GpManagerPlugin gePlugin(Engine engine) throws Exception
+    private static GpManagerPlugin gePlugin(Model engine) throws Exception
     {
         GpManagerPlugin plugin = plugin(engine, geVisibleClient());
         set(plugin, "activity", new ActivityDetector(new Settings() {}, engine));
@@ -291,7 +291,7 @@ public class GpManagerPluginGeEvidenceTest
         return plugin;
     }
 
-    private static Transaction settleProduction(Engine engine, Map<Integer, Long> next, long now)
+    private static Transaction settleProduction(Model engine, Map<Integer, Long> next, long now)
     {
         engine.markDirty();
         Snapshot snapshot = new Snapshot(next);
@@ -370,7 +370,7 @@ public class GpManagerPluginGeEvidenceTest
         return "Item " + id;
     }
 
-    private static GpManagerPlugin plugin(Engine engine, Client client) throws Exception
+    private static GpManagerPlugin plugin(Model engine, Client client) throws Exception
     {
         Settings config = new Settings() {};
         GpManagerPlugin plugin = new GpManagerPluginProbe();
@@ -464,7 +464,7 @@ public class GpManagerPluginGeEvidenceTest
             });
     }
 
-    static final class RecordingEngine extends Engine
+    static final class RecordingEngine extends Model
     {
         final List<String> marketArms = new ArrayList<>();
         final List<String> transferArms = new ArrayList<>();

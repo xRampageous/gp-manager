@@ -29,36 +29,36 @@ public class LedgerOverviewModesTest
 
     static
     {
-        JsonCodec.bind(new com.google.gson.Gson());
+        Json.bind(new com.google.gson.Gson());
     }
 
     @Test
     public void openingDetailReplacesTheOverviewAndBackRestoresIt() throws Exception
     {
-        Engine engine = session();
+        Model engine = session();
         for (int i = 0; i < 5; i++)
         {
             engine.session().addTransaction(gain(T0 + 1_000L + i * 1_000L, "Item " + i,
                 2_000 + i, 1L, 100, 100L), 2_000, false);
         }
         LedgerHarness harness = new LedgerHarness(engine, T0 + 50_000L, entry());
-        LedgerPage page = onEdt(() -> harness.attach(new LedgerPage(harness, id -> null)));
+        BookPage page = edt(() -> harness.attach(new BookPage(harness, id -> null)));
 
-        List<String> overview = onEdt(() -> labels(page.body()));
+        List<String> overview = edt(() -> labels(page.body()));
         assertTrue(overview.stream().anyMatch(label -> label.startsWith("GAINS \u00b7")));
         assertTrue(overview.stream().anyMatch(label -> label.startsWith("LOSSES \u00b7")));
         assertTrue(overview.stream().anyMatch(label -> label.startsWith("TRADE \u00b7")));
-        assertFalse(onEdt(() -> detailOpen(page)));
+        assertFalse(edt(() -> detailOpen(page)));
 
         String groupId = harness.data().income.groups.get(0).id;
         String groupName = harness.data().income.groups.get(0).name;
-        onEdt(() ->
+        edt(() ->
         {
             harness.auz(groupId);
             return null;
         });
-        assertTrue(onEdt(() -> detailOpen(page)));
-        List<String> detail = onEdt(() -> labels(page.body()));
+        assertTrue(edt(() -> detailOpen(page)));
+        List<String> detail = edt(() -> labels(page.body()));
         assertFalse("overview tables are gone while a detail is open", detail.stream()
             .anyMatch(label -> label.startsWith("GAINS \u00b7") || label.startsWith("LOSSES \u00b7")
                 || label.startsWith("TRADE \u00b7")));
@@ -66,9 +66,9 @@ public class LedgerOverviewModesTest
             detail.stream().anyMatch(label -> label.contains(groupName)));
 
         assertTrue("the detail offers a clear Back affordance",
-            onEdt(() -> clickButton(page.body(), "\u2039 Ledger")));
-        assertFalse("Back returns to the overview", onEdt(() -> detailOpen(page)));
-        List<String> restored = onEdt(() -> labels(page.body()));
+            edt(() -> clickButton(page.body(), "\u2039 Ledger")));
+        assertFalse("Back returns to the overview", edt(() -> detailOpen(page)));
+        List<String> restored = edt(() -> labels(page.body()));
         assertTrue(restored.stream().anyMatch(label -> label.startsWith("GAINS \u00b7")));
         assertTrue(restored.stream().anyMatch(label -> label.startsWith("LOSSES \u00b7")));
     }
@@ -76,47 +76,47 @@ public class LedgerOverviewModesTest
     @Test
     public void overviewOpensOnlyTheFocusedTableAndKeepsManualFolds() throws Exception
     {
-        Engine engine = session();
+        Model engine = session();
         engine.session().addTransaction(gain(T0 + 1_000L, "Item", 2_000, 1L, 100, 100L), 2_000, false);
         LedgerHarness harness = new LedgerHarness(engine, T0 + 50_000L, entry());
-        LedgerPage page = onEdt(() -> harness.attach(new LedgerPage(harness, id -> null)));
-        assertFalse("unfocused overview opens GAINS", onEdt(() -> page.income.isFolded()));
-        assertTrue("unfocused overview folds LOSSES", onEdt(() -> page.cost.isFolded()));
-        assertTrue("unfocused overview folds TRADE", onEdt(() -> page.market.isFolded()));
+        BookPage page = edt(() -> harness.attach(new BookPage(harness, id -> null)));
+        assertFalse("unfocused overview opens GAINS", edt(() -> page.income.isFolded()));
+        assertTrue("unfocused overview folds LOSSES", edt(() -> page.cost.isFolded()));
+        assertTrue("unfocused overview folds TRADE", edt(() -> page.market.isFolded()));
 
-        onEdt(() ->
+        edt(() ->
         {
-            harness.entry = entry().live(Meaning.Table.COSTS_LOSS);
+            harness.entry = entry().live(View.Table.COSTS_LOSS);
             page.apply(harness.data());
             return null;
         });
-        assertTrue("a focus change folds GAINS", onEdt(() -> page.income.isFolded()));
-        assertFalse("the focused LOSSES table opens", onEdt(() -> page.cost.isFolded()));
+        assertTrue("a focus change folds GAINS", edt(() -> page.income.isFolded()));
+        assertFalse("the focused LOSSES table opens", edt(() -> page.cost.isFolded()));
 
-        onEdt(() ->
+        edt(() ->
         {
             LedgerPageProbe.toggleTable(page, LedgerPageProbe.FinancialTable.COSTS);
             page.apply(harness.data());
             return null;
         });
-        assertTrue("a manual fold survives a same-focus refresh", onEdt(() -> page.cost.isFolded()));
+        assertTrue("a manual fold survives a same-focus refresh", edt(() -> page.cost.isFolded()));
     }
 
     @Test
     public void aRefreshKeepsTheOpenSearchFieldAttached() throws Exception
     {
-        Engine engine = session();
+        Model engine = session();
         engine.session().addTransaction(gain(T0 + 1_000L, "Item", 2_000, 1L, 100, 100L), 2_000, false);
         LedgerHarness harness = new LedgerHarness(engine, T0 + 50_000L, entry());
-        LedgerPage page = onEdt(() -> harness.attach(new LedgerPage(harness, id -> null)));
-        onEdt(() ->
+        BookPage page = edt(() -> harness.attach(new BookPage(harness, id -> null)));
+        edt(() ->
         {
             page.toggleSearch();
             return null;
         });
 
         List<Component> detached = new ArrayList<>();
-        onEdt(() ->
+        edt(() ->
         {
             page.body().addContainerListener(new java.awt.event.ContainerAdapter()
             {
@@ -132,7 +132,7 @@ public class LedgerOverviewModesTest
         assertFalse("a typed character must not detach the search field (focus would drop)",
             detached.contains(page.search));
 
-        onEdt(() ->
+        edt(() ->
         {
             page.toggleSearch();
             return null;
@@ -144,7 +144,7 @@ public class LedgerOverviewModesTest
     @Test
     public void backRestoresThePriorPageAndCostsFilter() throws Exception
     {
-        Engine engine = session();
+        Model engine = session();
         for (int i = 0; i < 15; i++)
         {
             engine.session().addTransaction(food(T0 + 1_000L + i * 1_000L, "Food " + i,
@@ -152,54 +152,54 @@ public class LedgerOverviewModesTest
         }
         engine.session().addTransaction(gain(T0 + 90_000L, "Bones", 536, 1L, 3_200, 3_200L), 2_000, false);
         LedgerHarness harness = new LedgerHarness(engine, T0 + 100_000L, entry());
-        LedgerPage page = onEdt(() -> harness.attach(new LedgerPage(harness, id -> null)));
+        BookPage page = edt(() -> harness.attach(new BookPage(harness, id -> null)));
 
         // LOSSES starts folded in the unfocused overview; open it to page it.
-        onEdt(() ->
+        edt(() ->
         {
             LedgerPageProbe.toggleTable(page, LedgerPageProbe.FinancialTable.COSTS);
             return null;
         });
-        assertTrue(onEdt(() -> clickButton(TableRows.tables(page.body(), "LOSSES").get(0), "\u203a")));
-        assertEquals("2/3", onEdt(() -> LedgerPageProbe.overviewPageLabel(page, LedgerPageProbe.FinancialTable.COSTS)));
-        List<String> paged = onEdt(() -> LedgerPageProbe.overviewRows(page, LedgerPageProbe.FinancialTable.COSTS));
+        assertTrue(edt(() -> clickButton(TableRows.tables(page.body(), "LOSSES").get(0), "\u203a")));
+        assertEquals("2/3", edt(() -> LedgerPageProbe.overviewPageLabel(page, LedgerPageProbe.FinancialTable.COSTS)));
+        List<String> paged = edt(() -> LedgerPageProbe.overviewRows(page, LedgerPageProbe.FinancialTable.COSTS));
         assertEquals("the page holds five rows", 5, paged.size());
         String firstRowOfPage = harness.data().cost.groups.get(5).name;
         assertEquals("the page starts where the pager says", firstRowOfPage, paged.get(0));
 
         String groupId = harness.data().income.groups.get(0).id;
-        onEdt(() ->
+        edt(() ->
         {
             harness.auz(groupId);
             return null;
         });
-        assertTrue(onEdt(() -> detailOpen(page)));
-        assertTrue(onEdt(() -> clickButton(page.body(), "\u2039 Ledger")));
+        assertTrue(edt(() -> detailOpen(page)));
+        assertTrue(edt(() -> clickButton(page.body(), "\u2039 Ledger")));
         assertEquals("Back restores the exact prior table page", "2/3",
-            onEdt(() -> LedgerPageProbe.overviewPageLabel(page, LedgerPageProbe.FinancialTable.COSTS)));
+            edt(() -> LedgerPageProbe.overviewPageLabel(page, LedgerPageProbe.FinancialTable.COSTS)));
         assertEquals("Back restores the exact prior page rows", firstRowOfPage,
-            onEdt(() -> LedgerPageProbe.overviewRows(page, LedgerPageProbe.FinancialTable.COSTS)).get(0));
+            edt(() -> LedgerPageProbe.overviewRows(page, LedgerPageProbe.FinancialTable.COSTS)).get(0));
 
-        onEdt(() ->
+        edt(() ->
         {
-            harness.costViewChanged(Ledger.Cost.LOSS);
+            harness.costViewChanged(Book.Cost.LOSS);
             return null;
         });
-        assertEquals(Ledger.Cost.LOSS, onEdt(() -> LedgerPageProbe.data(page).entry.view));
-        onEdt(() ->
+        assertEquals(Book.Cost.LOSS, edt(() -> LedgerPageProbe.data(page).entry.view));
+        edt(() ->
         {
             harness.auz(groupId);
             return null;
         });
-        assertTrue(onEdt(() -> clickButton(page.body(), "\u2039 Ledger")));
-        assertEquals("Back restores the exact prior subfilter", Ledger.Cost.LOSS,
-            onEdt(() -> LedgerPageProbe.data(page).entry.view));
+        assertTrue(edt(() -> clickButton(page.body(), "\u2039 Ledger")));
+        assertEquals("Back restores the exact prior subfilter", Book.Cost.LOSS,
+            edt(() -> LedgerPageProbe.data(page).entry.view));
     }
 
     @Test
     public void overviewAndDrillTablesPageFiveRows() throws Exception
     {
-        Engine engine = session();
+        Model engine = session();
         for (int i = 0; i < 6; i++)
         {
             engine.session().addTransaction(gain(T0 + 1_000L + i * 1_000L, "Item " + i,
@@ -212,16 +212,16 @@ public class LedgerOverviewModesTest
             engine.session().addTransaction(iceBurst(T0 + 30_000L + i * 1_000L), 2_000, false);
         }
         LedgerHarness harness = new LedgerHarness(engine, T0 + 90_000L, entry());
-        LedgerPage page = onEdt(() -> harness.attach(new LedgerPage(harness, id -> null)));
+        BookPage page = edt(() -> harness.attach(new BookPage(harness, id -> null)));
 
         assertEquals("overview Gains pages at five rows", 5,
-            onEdt(() -> LedgerPageProbe.overviewRows(page, LedgerPageProbe.FinancialTable.GAINS)).size());
-        assertEquals("1/2", onEdt(() -> LedgerPageProbe.overviewPageLabel(page, LedgerPageProbe.FinancialTable.GAINS)));
+            edt(() -> LedgerPageProbe.overviewRows(page, LedgerPageProbe.FinancialTable.GAINS)).size());
+        assertEquals("1/2", edt(() -> LedgerPageProbe.overviewPageLabel(page, LedgerPageProbe.FinancialTable.GAINS)));
         assertEquals("overview Costs pages at five rows", 5,
-            onEdt(() -> LedgerPageProbe.overviewRows(page, LedgerPageProbe.FinancialTable.COSTS)).size());
+            edt(() -> LedgerPageProbe.overviewRows(page, LedgerPageProbe.FinancialTable.COSTS)).size());
 
         String groupId = null;
-        for (Meaning.Group group : harness.data().cost.groups)
+        for (View.Group group : harness.data().cost.groups)
         {
             if ("Ice Burst".equals(group.name))
             {
@@ -230,15 +230,15 @@ public class LedgerOverviewModesTest
         }
         assertNotNull(groupId);
         String open = groupId;
-        onEdt(() ->
+        edt(() ->
         {
             harness.auz(open);
             return null;
         });
         assertEquals("every receipt stays reachable", 12,
-            onEdt(() -> LedgerPageProbe.receiptCardTransactionIds(page)).size());
+            edt(() -> LedgerPageProbe.receiptCardTransactionIds(page)).size());
         assertEquals("the receipt list pages at five rows", 5,
-            (int) onEdt(() -> TableRows.names(TableRows.tables(page.body(), "ENTRIES").get(0)).size()));
+            (int) edt(() -> TableRows.names(TableRows.tables(page.body(), "ENTRIES").get(0)).size()));
     }
 
     @Test
@@ -251,11 +251,11 @@ public class LedgerOverviewModesTest
         }
         assertEquals("four market groups exist", 4, market.engine.marketRows().size());
         LedgerHarness harness = new LedgerHarness(market.engine, market.now + 1_000L, entry());
-        LedgerPage page = onEdt(() -> harness.attach(new LedgerPage(harness, id -> null)));
+        BookPage page = edt(() -> harness.attach(new BookPage(harness, id -> null)));
         assertTrue("nothing is settled until the coins are collected",
-            onEdt(() -> LedgerPageProbe.overviewRows(page, LedgerPageProbe.FinancialTable.MARKET)).isEmpty());
+            edt(() -> LedgerPageProbe.overviewRows(page, LedgerPageProbe.FinancialTable.MARKET)).isEmpty());
         assertEquals("every open sale waits in Pending", 4,
-            (int) onEdt(() -> TableRows.of(page.body(), "PENDING").size()));
+            (int) edt(() -> TableRows.of(page.body(), "PENDING").size()));
     }
 
     @Test
@@ -264,8 +264,8 @@ public class LedgerOverviewModesTest
         MarketFixture market = new MarketFixture();
         market.sell(0, MARKET_ITEMS[0], 10);
         LedgerHarness harness = new LedgerHarness(market.engine, market.now + 1_000L, entry());
-        LedgerPage page = onEdt(() -> harness.attach(new LedgerPage(harness, id -> null)));
-        String title = onEdt(() -> TableRows.tables(page.body(), "TRADE").get(0).title.getText());
+        BookPage page = edt(() -> harness.attach(new BookPage(harness, id -> null)));
+        String title = edt(() -> TableRows.tables(page.body(), "TRADE").get(0).title.getText());
         assertEquals("an uncollected sale never marks Trade: " + title, "TRADE · 0", title);
     }
 
@@ -276,8 +276,8 @@ public class LedgerOverviewModesTest
         market.sell(0, MARKET_ITEMS[0], 10);
         market.listAndCancel(1, MARKET_ITEMS[1], 10);
         LedgerHarness harness = new LedgerHarness(market.engine, market.now + 1_000L, entry());
-        LedgerPage page = onEdt(() -> harness.attach(new LedgerPage(harness, id -> null)));
-        List<String> pending = onEdt(() -> TableRows.of(page.body(), "PENDING"));
+        BookPage page = edt(() -> harness.attach(new BookPage(harness, id -> null)));
+        List<String> pending = edt(() -> TableRows.of(page.body(), "PENDING"));
         assertEquals("only the uncollected sale waits; the canceled offer moved no money: " + pending,
             1, pending.size());
     }
@@ -285,21 +285,21 @@ public class LedgerOverviewModesTest
     @Test
     public void emptyMarketKeepsItsHeader() throws Exception
     {
-        Engine engine = session();
+        Model engine = session();
         engine.session().addTransaction(gain(T0 + 1_000L, "Bones", 536, 1L, 3_200, 3_200L), 2_000, false);
         LedgerHarness harness = new LedgerHarness(engine, T0 + 50_000L, entry());
-        LedgerPage page = onEdt(() -> harness.attach(new LedgerPage(harness, id -> null)));
+        BookPage page = edt(() -> harness.attach(new BookPage(harness, id -> null)));
 
-        List<String> labels = onEdt(() -> labels(page.body()));
+        List<String> labels = edt(() -> labels(page.body()));
         assertTrue("an empty table keeps its header",
             labels.stream().anyMatch(label -> label.startsWith("TRADE \u00b7 0")));
-        assertTrue(onEdt(() -> LedgerPageProbe.overviewRows(page, LedgerPageProbe.FinancialTable.MARKET)).isEmpty());
+        assertTrue(edt(() -> LedgerPageProbe.overviewRows(page, LedgerPageProbe.FinancialTable.MARKET)).isEmpty());
     }
 
     @Test
     public void aShopExchangeSettlesIntoMarketNotPending() throws Exception
     {
-        Engine engine = session();
+        Model engine = session();
         Transaction trade = new Transaction(T0 + 1_000L, Kind.TRADE, Context.MARKET,
             "buy 5 death rune", "Market", true, Arrays.asList(
                 new Flow(6529, "Tokkul", -1_942L, 10, -19_420L),
@@ -307,18 +307,18 @@ public class LedgerOverviewModesTest
             Confidence.CONFIRMED, "Trade inventory movement observed.", null);
         engine.session().addTransaction(trade, 2_000, false);
         LedgerHarness harness = new LedgerHarness(engine, T0 + 50_000L, entry());
-        LedgerPage page = onEdt(() -> harness.attach(new LedgerPage(harness, id -> null)));
+        BookPage page = edt(() -> harness.attach(new BookPage(harness, id -> null)));
 
         assertEquals("the shop spend is a settled MARKET row", 1,
-            (int) onEdt(() -> LedgerPageProbe.overviewRows(page, LedgerPageProbe.FinancialTable.MARKET)).size());
+            (int) edt(() -> LedgerPageProbe.overviewRows(page, LedgerPageProbe.FinancialTable.MARKET)).size());
         assertTrue("a shop exchange never waits in Pending",
-            onEdt(() -> TableRows.of(page.body(), "PENDING").isEmpty()));
+            edt(() -> TableRows.of(page.body(), "PENDING").isEmpty()));
     }
 
     @Test
     public void theRecentTokkulRowOpensBothShopEntries() throws Exception
     {
-        Engine engine = session();
+        Model engine = session();
         engine.session().addTransaction(
             shopTrade(T0 + 1_000L, "buy 5 death rune", 560, 5L, 1_942L), 2_000, false);
         engine.session().addTransaction(
@@ -331,14 +331,14 @@ public class LedgerOverviewModesTest
         assertEquals("both shop spends coalesce into one Recent row", 2, row.entries);
 
         LedgerHarness harness = new LedgerHarness(engine, T0 + 50_000L, LivePage.entryFor(row));
-        LedgerPage page = onEdt(() -> harness.attach(new LedgerPage(harness, id -> null)));
-        Ledger data = harness.data();
+        BookPage page = edt(() -> harness.attach(new BookPage(harness, id -> null)));
+        Book data = harness.data();
         assertNotNull("the Recent row opens its group", data.detail);
         assertEquals("the click lands on the tokkul side, not one rune",
             "Tokkul", data.detail.group.name);
         assertEquals("the drill shows both entries", 2, data.detail.entries.size());
         List<String> entries =
-            onEdt(() -> TableRows.names(TableRows.tables(page.body(), "ENTRIES").get(0)));
+            edt(() -> TableRows.names(TableRows.tables(page.body(), "ENTRIES").get(0)));
         assertTrue("entry rows name the bought runes: " + entries,
             entries.contains("Death rune ×5") && entries.contains("Chaos rune ×50"));
     }
@@ -355,25 +355,25 @@ public class LedgerOverviewModesTest
     @Test
     public void reviewAndCorrectedFollowCounts() throws Exception
     {
-        Engine quiet = session();
+        Model quiet = session();
         quiet.session().addTransaction(gain(T0 + 1_000L, "Bones", 536, 1L, 3_200, 3_200L), 2_000, false);
         LedgerHarness quietHarness = new LedgerHarness(quiet, T0 + 50_000L, entry());
-        LedgerPage quietPage = onEdt(() ->
-            quietHarness.attach(new LedgerPage(quietHarness, id -> null)));
+        BookPage quietPage = edt(() ->
+            quietHarness.attach(new BookPage(quietHarness, id -> null)));
 
-        List<String> quietLabels = onEdt(() -> labels(quietPage.body()));
+        List<String> quietLabels = edt(() -> labels(quietPage.body()));
         assertFalse("zero Review hides its table", quietLabels.stream().anyMatch(label -> label.contains("REVIEW")));
         assertFalse("Corrected is closed by default",
             quietLabels.stream().anyMatch(label -> label.startsWith("CORRECTED")));
-        onEdt(() ->
+        edt(() ->
         {
             LedgerPageProbe.toggleCorrected(quietPage);
             return null;
         });
         assertTrue("Corrected history stays reachable through the menu",
-            onEdt(() -> labels(quietPage.body())).contains("Nothing corrected in this scope"));
+            edt(() -> labels(quietPage.body())).contains("Nothing corrected in this scope"));
 
-        Engine engine = session();
+        Model engine = session();
         Transaction uncertain = new Transaction(T0 + 1_000L, Kind.UNCERTAIN,
             Context.GENERIC, "", "Vorkath", true,
             java.util.Collections.singletonList(new Flow(777, "Unknown rune", -1L, 0, 0L)),
@@ -383,31 +383,31 @@ public class LedgerOverviewModesTest
         corrected.applyCorrection(Correction.IGNORE, "excluded");
         engine.session().addTransaction(corrected, 2_000, false);
         LedgerHarness harness = new LedgerHarness(engine, T0 + 50_000L, entry());
-        LedgerPage page = onEdt(() -> harness.attach(new LedgerPage(harness, id -> null)));
+        BookPage page = edt(() -> harness.attach(new BookPage(harness, id -> null)));
         assertTrue("a nonzero Review count shows its table",
-            onEdt(() -> labels(page.body())).stream().anyMatch(label -> label.startsWith("(!) REVIEW \u00b7 1")));
-        onEdt(() ->
+            edt(() -> labels(page.body())).stream().anyMatch(label -> label.startsWith("(!) REVIEW \u00b7 1")));
+        edt(() ->
         {
             LedgerPageProbe.toggleCorrected(page);
             return null;
         });
         assertTrue("a nonzero Corrected count is shown",
-            onEdt(() -> labels(page.body())).stream().anyMatch(label -> label.startsWith("CORRECTED \u00b7 1")));
+            edt(() -> labels(page.body())).stream().anyMatch(label -> label.startsWith("CORRECTED \u00b7 1")));
     }
 
     @Test
     public void scopeNetStaysCanonicalNotAVisiblePageSum() throws Exception
     {
-        Engine engine = session();
+        Model engine = session();
         for (int i = 0; i < 7; i++)
         {
             engine.session().addTransaction(gain(T0 + 1_000L + i * 1_000L, "Item " + i,
                 2_000 + i, 1L, 100, 100L), 2_000, false);
         }
         LedgerHarness harness = new LedgerHarness(engine, T0 + 50_000L, entry());
-        LedgerPage page = onEdt(() -> harness.attach(new LedgerPage(harness, id -> null)));
-        Ledger data = harness.data();
-        assertEquals(5, onEdt(() -> LedgerPageProbe.overviewRows(page, LedgerPageProbe.FinancialTable.GAINS)).size());
+        BookPage page = edt(() -> harness.attach(new BookPage(harness, id -> null)));
+        Book data = harness.data();
+        assertEquals(5, edt(() -> LedgerPageProbe.overviewRows(page, LedgerPageProbe.FinancialTable.GAINS)).size());
         // The canonical scope Net survives the removed bar line: the tables page, the Net does not.
         assertEquals("the scope Net is canonical, not the visible page sum", 700L, data.net);
     }
@@ -415,52 +415,52 @@ public class LedgerOverviewModesTest
     @Test
     public void profileFenceClearsOverviewAndDetailState() throws Exception
     {
-        Engine engine = session();
+        Model engine = session();
         engine.session().addTransaction(gain(T0 + 1_000L, "Bones", 536, 1L, 3_200, 3_200L), 2_000, false);
         LedgerHarness harness = new LedgerHarness(engine, T0 + 50_000L, entry());
-        LedgerPage page = onEdt(() -> harness.attach(new LedgerPage(harness, id -> null)));
-        onEdt(() ->
+        BookPage page = edt(() -> harness.attach(new BookPage(harness, id -> null)));
+        edt(() ->
         {
             LedgerPageProbe.toggleCorrected(page);
             harness.auz(harness.data().income.groups.get(0).id);
             return null;
         });
-        assertTrue(onEdt(() -> detailOpen(page)));
-        assertEquals("a one-entry group opens on its entry", "EXACT", onEdt(() -> LedgerPageProbe.drill(page)));
+        assertTrue(edt(() -> detailOpen(page)));
+        assertEquals("a one-entry group opens on its entry", "EXACT", edt(() -> LedgerPageProbe.drill(page)));
 
-        onEdt(() ->
+        edt(() ->
         {
             page.resetOwner();
             return null;
         });
-        assertEquals("the fence clears the open detail", "OVERVIEW", onEdt(() -> LedgerPageProbe.drill(page)));
-        onEdt(() ->
+        assertEquals("the fence clears the open detail", "OVERVIEW", edt(() -> LedgerPageProbe.drill(page)));
+        edt(() ->
         {
             harness.select(null, null, null);
             return null;
         });
-        assertFalse("the next owner starts on the overview", onEdt(() -> detailOpen(page)));
-        List<String> labels = onEdt(() -> labels(page.body()));
+        assertFalse("the next owner starts on the overview", edt(() -> detailOpen(page)));
+        List<String> labels = edt(() -> labels(page.body()));
         assertTrue(labels.stream().anyMatch(label -> label.startsWith("GAINS \u00b7")));
         assertFalse("the fence closes Corrected", labels.stream().anyMatch(label -> label.startsWith("CORRECTED")));
     }
 
-    private static boolean detailOpen(LedgerPage page)
+    private static boolean detailOpen(BookPage page)
     {
         return LedgerPageProbe.data(page) != null && LedgerPageProbe.data(page).detail != null;
     }
 
-    private static Engine session()
+    private static Model session()
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
         return engine;
     }
 
-    private static Ledger.Entry entry()
+    private static Book.Entry entry()
     {
-        return new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null,
-            Ledger.Cost.SUPPLIES, "", null, null, null, null);
+        return new Book.Entry(Book.Scope.CURRENT_GRIND, null, null,
+            Book.Cost.SUPPLIES, "", null, null, null, null);
     }
 
     private static Transaction gain(long at, String name, int itemId, long quantity,
@@ -497,7 +497,7 @@ public class LedgerOverviewModesTest
     /** Engine-level GE custody fixture that produces one realized market settlement per item. */
     private static final class MarketFixture
     {
-        final Engine engine;
+        final Model engine;
         final Slots ledger = new Slots();
         final Map<Integer, Long> inventory = new HashMap<>();
         long now = T0;
@@ -509,7 +509,7 @@ public class LedgerOverviewModesTest
                 @Override public int stabilizationTicks() { return 0; }
                 @Override public boolean keepTransferAuditRows() { return true; }
             };
-            engine = new Engine(deltas ->
+            engine = new Model(deltas ->
             {
                 List<Flow> flows = new ArrayList<>();
                 for (Map.Entry<Integer, Long> delta : deltas.entrySet())
@@ -592,30 +592,30 @@ public class LedgerOverviewModesTest
     }
 
     /** Host-faithful actions: selection/pages/filters re-capture and re-apply the page. */
-    private static final class LedgerHarness implements LedgerPage.Actions
+    private static final class LedgerHarness implements BookPage.Actions
     {
-        private final Engine engine;
+        private final Model engine;
         private final long now;
-        private Ledger.Entry entry;
-        private LedgerPage page;
+        private Book.Entry entry;
+        private BookPage page;
 
-        LedgerHarness(Engine engine, long now, Ledger.Entry entry)
+        LedgerHarness(Model engine, long now, Book.Entry entry)
         {
             this.engine = engine;
             this.now = now;
             this.entry = entry;
         }
 
-        LedgerPage attach(LedgerPage created)
+        BookPage attach(BookPage created)
         {
             page = created;
             created.apply(data());
             return created;
         }
 
-        Ledger data()
+        Book data()
         {
-            return Ledger.capture(engine, now, entry);
+            return Book.capture(engine, now, entry);
         }
 
         void auz(String groupId)
@@ -631,7 +631,7 @@ public class LedgerOverviewModesTest
         }
 
         @Override
-        public void costViewChanged(Ledger.Cost view)
+        public void costViewChanged(Book.Cost view)
         {
             entry = entry.withCostView(view);
             page.apply(data());
@@ -648,19 +648,19 @@ public class LedgerOverviewModesTest
         @Override public void openScopeMenu(JComponent anchor) { }
 
         @Override
-        public Ledger.Preview preview(String id, Correction fix)
+        public Book.Preview preview(String id, Correction fix)
         {
             return null;
         }
 
         @Override
-        public LedgerPage.CorrectionOutcome correct(String id, Correction fix,
+        public BookPage.CorrectionOutcome correct(String id, Correction fix,
             long previewRevision)
         {
-            return LedgerPage.CorrectionOutcome.REFUSED;
+            return BookPage.CorrectionOutcome.REFUSED;
         }
 
-        @Override public void split(String id, java.util.function.BiConsumer<long[], Ledger.Preview> previewed) { }
+        @Override public void split(String id, java.util.function.BiConsumer<long[], Book.Preview> previewed) { }
 
         @Override public void undoEdit() { }
 
@@ -728,7 +728,7 @@ public class LedgerOverviewModesTest
         }
     }
 
-    private static <T> T onEdt(java.util.concurrent.Callable<T> callable) throws Exception
+    private static <T> T edt(java.util.concurrent.Callable<T> callable) throws Exception
     {
         if (SwingUtilities.isEventDispatchThread())
         {

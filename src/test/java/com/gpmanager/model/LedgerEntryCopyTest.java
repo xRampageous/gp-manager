@@ -9,24 +9,24 @@ import static org.junit.Assert.assertSame;
 /** The with-* copiers keep their documented field matrix and .live(table) asymmetry. */
 public class LedgerEntryCopyTest
 {
-    private static Ledger.Entry base(Meaning.Table table)
+    private static Book.Entry base(View.Table table)
     {
-        return new Ledger.Entry(Ledger.Scope.HISTORY, "session", "history",
-            Ledger.Cost.CHARGES, "query", "receipt", "contribution", "group",
-            Ledger.Audit.REVIEW).live(table);
+        return new Book.Entry(Book.Scope.HISTORY, "session", "history",
+            Book.Cost.CHARGES, "query", "receipt", "contribution", "group",
+            Book.Audit.REVIEW).live(table);
     }
 
     @Test
     public void costViewAndScopeKeepTheirOwnShapesWithoutLiveTable()
     {
-        Meaning.Table table = Meaning.Table.GAINS;
-        Ledger.Entry base = base(table);
+        View.Table table = View.Table.GAINS;
+        Book.Entry base = base(table);
 
-        Ledger.Entry view = base.withCostView(Ledger.Cost.SUPPLIES);
-        assertSame(Ledger.Scope.HISTORY, view.scope);
+        Book.Entry view = base.withCostView(Book.Cost.SUPPLIES);
+        assertSame(Book.Scope.HISTORY, view.scope);
         assertEquals("session", view.session);
         assertEquals("history", view.historyName);
-        assertEquals(Ledger.Cost.SUPPLIES, view.view);
+        assertEquals(Book.Cost.SUPPLIES, view.view);
         assertEquals("query", view.search);
         assertNull(view.transaction);
         assertNull(view.highlightId);
@@ -34,11 +34,11 @@ public class LedgerEntryCopyTest
         assertNull(view.focusAudit);
         assertNull(view.table);
 
-        Ledger.Entry scope = base.withScope(Ledger.Scope.CURRENT_GRIND, "next", "next name");
-        assertSame(Ledger.Scope.CURRENT_GRIND, scope.scope);
+        Book.Entry scope = base.withScope(Book.Scope.CURRENT_GRIND, "next", "next name");
+        assertSame(Book.Scope.CURRENT_GRIND, scope.scope);
         assertEquals("next", scope.session);
         assertEquals("next name", scope.historyName);
-        assertEquals(Ledger.Cost.CHARGES, scope.view);
+        assertEquals(Book.Cost.CHARGES, scope.view);
         assertEquals("query", scope.search);
         assertNull(scope.transaction);
         assertNull(scope.focusAudit);
@@ -48,28 +48,28 @@ public class LedgerEntryCopyTest
     @Test
     public void searchSelectionAndAuditKeepLiveTableAndTheirOwnResetRules()
     {
-        Meaning.Table table = Meaning.Table.GAINS;
-        Ledger.Entry base = base(table);
+        View.Table table = View.Table.GAINS;
+        Book.Entry base = base(table);
 
-        Ledger.Entry search = base.withSearch("next");
+        Book.Entry search = base.withSearch("next");
         assertEquals("next", search.search);
-        assertEquals(Ledger.Cost.CHARGES, search.view);
+        assertEquals(Book.Cost.CHARGES, search.view);
         assertNull(search.transaction);
         assertNull(search.focusAudit);
         assertSame(table, search.table);
 
-        Ledger.Entry selection = base.withSelection("next receipt", "next contribution", "next group");
+        Book.Entry selection = base.withSelection("next receipt", "next contribution", "next group");
         assertEquals("next receipt", selection.transaction);
         assertEquals("next contribution", selection.highlightId);
         assertEquals("next group", selection.group);
         assertNull("an audit focus is never inherited", selection.focusAudit);
         assertSame(table, selection.table);
 
-        Ledger.Entry audit = base.withAudit(Ledger.Audit.CORRECTED);
+        Book.Entry audit = base.withAudit(Book.Audit.CORRECTED);
         assertEquals("receipt", audit.transaction);
         assertEquals("contribution", audit.highlightId);
         assertEquals("group", audit.group);
-        assertEquals(Ledger.Audit.CORRECTED, audit.focusAudit);
+        assertEquals(Book.Audit.CORRECTED, audit.focusAudit);
         assertSame(table, audit.table);
     }
 }

@@ -30,7 +30,7 @@ public class RevenantChargeTest
     {
         Client client = (Client) Proxy.newProxyInstance(Client.class.getClassLoader(), new Class<?>[]{Client.class},
             (proxy, method, args) -> "getTickCount".equals(method.getName()) ? 10 : null);
-        Engine engine = HudBuilderTest.engine();
+        Model engine = HudBuilderTest.engine();
         ChargeIntake intake = new ChargeIntake(client, null, HudBuilderTest.config(true), engine, null);
         intake.startCheck(Charges.Charge.WEBWEAVER, "worn:webweaver", 10, 2);
         assertTrue(intake.observeCheck("Your bow has 198 charges left powering it.", 1_000L));

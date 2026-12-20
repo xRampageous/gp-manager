@@ -23,14 +23,14 @@ public class ProductionRecipeTest
         return new Transaction(T0 + 600, Kind.PROCESSING, Context.PRODUCTION,
             skill, skill, true, List.of(flows), Confidence.CONFIRMED, "captured recipe", null);
     }
-    static Engine engine()
+    static Model engine()
     {
-        JsonCodec.bind(new Gson());
-        Engine engine = TargetFreshStartTest.engine();
+        Json.bind(new Gson());
+        Model engine = TargetFreshStartTest.engine();
         engine.ensureSession(T0);
         return engine;
     }
-    static Live.Recent merged(Engine engine, Transaction transaction, int item, String name, long count)
+    static Live.Recent merged(Model engine, Transaction transaction, int item, String name, long count)
     {
         engine.session().addTransaction(transaction, 2_000, false);
         long revision = engine.revision();
@@ -134,7 +134,7 @@ public class ProductionRecipeTest
     {
         for (Flow extra : new Flow[] {leg(560,"Death rune",1),leg(385,"Shark",-1),leg(946,"Knife",-1)})
         {
-            Engine e=engine();
+            Model e=engine();
             Transaction row=receipt("Fletching",leg(52,"Arrow shaft",-150),leg(314,"Feather",-150),leg(53,"Headless arrow",150),extra);
             e.session().addTransaction(row,2_000,false);
             assertTrue(Live.capture(e,T0+3000,LiveContext.NONE).recent.size()>1);
@@ -142,7 +142,7 @@ public class ProductionRecipeTest
         for (Transaction row : List.of(receipt("Fletching",leg(52,"Arrow shaft",-150),leg(314,"Feather",-149),leg(53,"Headless arrow",150)),
             receipt("Herblore",leg(99,"Ranarr potion (unf)",-14),leg(231,"Snape grass",-14),leg(139,"Prayer potion(3)",13),leg(2434,"Prayer potion(4)",1))))
         {
-            Engine e=engine();e.session().addTransaction(row,2000,false);
+            Model e=engine();e.session().addTransaction(row,2000,false);
             assertTrue(Live.capture(e,T0+3000,LiveContext.NONE).recent.size()>1);
         }
     }
@@ -158,15 +158,15 @@ public class ProductionRecipeTest
             if(boundary.equals("transfer")) row=new Transaction(T0+600,Kind.TRANSFER,Context.TRANSFER,"","",false,row.flows(),Confidence.CONFIRMED,"",null);
             if(boundary.equals("corrected")) row.applyCorrection(Correction.COST,"fixture");
             if(boundary.equals("split")) row.stampSplit("Split keep 1/2");
-            Engine e=engine(); e.session().addTransaction(row,2000,false);
-            List<Meaning.Group> groups=SemanticProbe.capture(List.of(row),List.of(),"",null).groups;
+            Model e=engine(); e.session().addTransaction(row,2000,false);
+            List<View.Group> groups=SemanticProbe.capture(List.of(row),List.of(),"",null).groups;
             assertTrue(boundary,groups.stream().noneMatch(g->g.entries.size()>1));
         }
     }
 
     @Test public void repeatedGroupingFoldsGrossBucketsThroughSaturation()
     {
-        Engine e=engine();
+        Model e=engine();
         long big=4_000_000_000_000_000_000L;
         for(int i=0;i<3;i++)
         {
@@ -184,25 +184,25 @@ public class ProductionRecipeTest
 
     @Test public void groupedRemovalUndoAndReloadKeepEveryCapturedPrice()
     {
-        Engine e=engine();
+        Model e=engine();
         for(int i=0;i<2;i++) e.session().addTransaction(receipt("Fletching",leg(52,"Arrow shaft",-150),
             leg(314,"Feather",-150),leg(53,"Headless arrow",150)),2000,false);
         Live live=Live.capture(e,T0+3000,LiveContext.NONE);
         assertEquals(1,live.recent.size());
         List<String> ids=new ArrayList<>(live.recent.get(0).receipts);
-        String original=JsonCodec.gson().toJson(e.session().transactions());
+        String original=Json.gson().toJson(e.session().transactions());
         assertTrue(e.correctEntries(ids,Correction.IGNORE));
         assertEquals(0,e.metrics(T0+3000).net);
-        Engine restored=engine();restored.restore(Copy.copy(e.savedState()),T0+3000);
+        Model restored=engine();restored.restore(Copy.copy(e.savedState()),T0+3000);
         assertTrue(restored.undoEdit());
         assertEquals(live.net,restored.metrics(T0+3001).net);
-        assertEquals(original,JsonCodec.gson().toJson(restored.session().transactions()));
+        assertEquals(original,Json.gson().toJson(restored.session().transactions()));
         assertEquals(1,Live.capture(restored,T0+3001,LiveContext.NONE).recent.size());
     }
 
     @Test public void alternativeInputsMergeByOutputWithoutLosingGrossBuckets()
     {
-        Engine e=engine();
+        Model e=engine();
         e.session().addTransaction(receipt("Fletching",leg(1511,"Logs",-2),leg(52,"Arrow shaft",30)),2000,false);
         e.session().addTransaction(receipt("Fletching",leg(1521,"Oak logs",-1),leg(52,"Arrow shaft",30)),2000,false);
         Live live=Live.capture(e,T0+3000,LiveContext.NONE);

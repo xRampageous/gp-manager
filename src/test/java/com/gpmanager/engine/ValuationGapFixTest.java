@@ -170,10 +170,10 @@ public class ValuationGapFixTest {
     @Test public void aKnownZeroProxyPickupRetainsItsItemReceipt() {
         var service = service(Map.of(ItemID.SPIRIT_FLAKES,
                 definition(ItemID.SPIRIT_FLAKES, "Spirit flakes", 1, false)), Map.of(ItemID.SOAKED_PAGE, 239L));
-        var engine = new Engine(service, new TransactionClassifier(), new Settings() {
+        var engine = new Model(service, new TransactionClassifier(), new Settings() {
             @Override public int stabilizationTicks() { return 0; }
         });
-        JsonCodec.bind(new com.google.gson.Gson());
+        Json.bind(new com.google.gson.Gson());
         engine.startCustom("Zero proxy", NOW);
         engine.setBaseline(new Snapshot(Map.of()));
         var next = new Snapshot(Map.of(ItemID.SPIRIT_FLAKES, 2L));
@@ -182,7 +182,7 @@ public class ValuationGapFixTest {
         assertEquals(1, engine.session().transactions().size());
         var row = engine.session().transactions().get(0);
         assertEquals(2, row.quantity(ItemID.SPIRIT_FLAKES, true));
-        assertFalse(ReviewRules.needsReview(row));
+        assertFalse(ReviewRules.inspect(row));
         assertEquals(0, engine.metrics(NOW + 4000).net);
     }
 
@@ -200,10 +200,10 @@ public class ValuationGapFixTest {
     @Test public void openingSpoilsCountsOnlyItsActualContents() {
         int id = ItemID.SOUL_WARS_SPOILS;
         var service = service(Map.of(id, definition(id, "Spoils of War", 0, false)), Map.of());
-        var engine = new Engine(service, new TransactionClassifier(), new Settings() {
+        var engine = new Model(service, new TransactionClassifier(), new Settings() {
             @Override public int stabilizationTicks() { return 0; }
         });
-        JsonCodec.bind(new com.google.gson.Gson());
+        Json.bind(new com.google.gson.Gson());
         engine.startCustom("Soul Wars", NOW);
         engine.setBaseline(new Snapshot(Map.of(id, 1L)));
         var next = new Snapshot(Map.of(ItemID.COINS, 1250L));
@@ -211,7 +211,7 @@ public class ValuationGapFixTest {
         engine.processIfDirty(next, NOW + 3600, null);
         var rows = engine.session().transactions();
         assertEquals(1, rows.size());
-        assertFalse(ReviewRules.needsReview(rows.get(0)));
+        assertFalse(ReviewRules.inspect(rows.get(0)));
         assertEquals(1250, engine.metrics(NOW + 4000).net);
     }
 }

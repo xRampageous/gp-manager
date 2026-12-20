@@ -36,9 +36,9 @@ public class VyreWellFillTest
         }
     };
 
-    private static Engine engine()
+    private static Model engine()
     {
-        Engine engine = new Engine(deltas ->
+        Model engine = new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             deltas.forEach((id, quantity) ->
@@ -49,7 +49,7 @@ public class VyreWellFillTest
         return engine;
     }
 
-    private static void fill(Engine engine) throws Exception
+    private static void fill(Model engine) throws Exception
     {
         GpManagerPlugin plugin = new GpManagerPluginProbe();
         set(plugin, "config", CONFIG);
@@ -60,7 +60,7 @@ public class VyreWellFillTest
         plugin.onChatMessage(message);
     }
 
-    private static Transaction deposit(Engine engine)
+    private static Transaction deposit(Model engine)
     {
         engine.setBaseline(new Snapshot(new HashMap<>(Map.of(VIAL, 10L, RUNE, 2_000L))));
         engine.markDirty();
@@ -73,7 +73,7 @@ public class VyreWellFillTest
     @Test
     public void theFillLineKeepsTheDepositNeutral() throws Exception
     {
-        Engine engine = engine();
+        Model engine = engine();
         fill(engine);
         Transaction row = deposit(engine);
         assertNotNull(row);
@@ -85,7 +85,7 @@ public class VyreWellFillTest
     @Test
     public void withoutTheLineTheDepositBooks() throws Exception
     {
-        Engine engine = engine();
+        Model engine = engine();
         Transaction row = deposit(engine);
         assertNotNull(row);
         assertEquals(-(10L * 100L + 2_000L * 100L), engine.metrics(T0 + 10_000L).net);
@@ -97,7 +97,7 @@ public class VyreWellFillTest
         for (ChatMessageType type : new ChatMessageType[] {
             ChatMessageType.PUBLICCHAT, ChatMessageType.CLAN_CHAT, ChatMessageType.PRIVATECHAT})
         {
-            Engine engine = engine();
+            Model engine = engine();
             GpManagerPlugin plugin = new GpManagerPluginProbe();
             set(plugin, "config", CONFIG);
             set(plugin, "engine", engine);
@@ -114,7 +114,7 @@ public class VyreWellFillTest
     @Test
     public void theEmptyOptionKeepsTheReturnNeutral() throws Exception
     {
-        Engine engine = engine();
+        Model engine = engine();
         empty(engine);
         Transaction row = refund(engine);
         assertNotNull(row);
@@ -126,13 +126,13 @@ public class VyreWellFillTest
     @Test
     public void withoutTheEmptyClickTheReturnBooks() throws Exception
     {
-        Engine engine = engine();
+        Model engine = engine();
         Transaction row = refund(engine);
         assertNotNull(row);
         assertEquals(10L * 100L + 2_000L * 100L, engine.metrics(T0 + 10_000L).net);
     }
 
-    private static void empty(Engine engine) throws Exception
+    private static void empty(Model engine) throws Exception
     {
         GpManagerPlugin plugin = new GpManagerPluginProbe();
         set(plugin, "config", CONFIG);
@@ -142,7 +142,7 @@ public class VyreWellFillTest
         plugin.onMenuOptionClicked(wellClick("Empty"));
     }
 
-    private static Transaction refund(Engine engine)
+    private static Transaction refund(Model engine)
     {
         engine.setBaseline(new Snapshot(new HashMap<>()));
         engine.markDirty();

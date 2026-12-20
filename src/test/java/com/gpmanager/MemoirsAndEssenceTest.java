@@ -47,7 +47,7 @@ public class MemoirsAndEssenceTest
     public void activatingABloodEssenceIsUsedNotReview()
     {
         assertTrue(Signals.isSpend("activate"));
-        Engine engine = HudBuilderTest.engine();
+        Model engine = HudBuilderTest.engine();
         engine.ensureSession(T0);
         engine.setBaseline(new Snapshot(new HashMap<>(Map.of(ItemID.BLOOD_ESSENCE_INACTIVE, 2L))));
         engine.noteConsume(ItemID.BLOOD_ESSENCE_INACTIVE, 6, false, null, null);
@@ -62,9 +62,9 @@ public class MemoirsAndEssenceTest
         assertEquals(1, engine.session().transactions().size());
     }
 
-    private static Engine memorial(boolean inspected)
+    private static Model memorial(boolean inspected)
     {
-        Engine engine = HudBuilderTest.engine();
+        Model engine = HudBuilderTest.engine();
         engine.ensureSession(T0);
         engine.setBaseline(new Snapshot(new HashMap<>(RUNES)));
         if (inspected)

@@ -80,12 +80,12 @@ public class ChargeLoadArmingTest
         return new MenuOptionClicked(entry);
     }
 
-    private static Engine engine()
+    private static Model engine()
     {
-        return new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), new Settings() {});
+        return new Model(deltas -> Collections.emptyList(), new TransactionClassifier(), new Settings() {});
     }
 
-    private static ChargeIntake intake(Client client, Engine engine)
+    private static ChargeIntake intake(Client client, Model engine)
     {
         return new ChargeIntake(client, null, new Settings() {}, engine, null)
         {
@@ -103,7 +103,7 @@ public class ChargeLoadArmingTest
     @Test
     public void scalesUsedOnTheBlowpipeArmTheLoad()
     {
-        Engine engine = engine();
+        Model engine = engine();
         Widget blowpipe = item(ItemID.TOXIC_BLOWPIPE_LOADED, BLOWPIPE_SLOT);
         Widget scales = item(ItemID.SNAKEBOSS_SCALE, SCALES_SLOT);
         intake(selecting(scales), engine).armLoad(
@@ -117,7 +117,7 @@ public class ChargeLoadArmingTest
     @Test
     public void theBlowpipeUsedOnScalesArmsTheSameLoad()
     {
-        Engine engine = engine();
+        Model engine = engine();
         Widget blowpipe = item(ItemID.TOXIC_BLOWPIPE_LOADED, BLOWPIPE_SLOT);
         Widget scales = item(ItemID.SNAKEBOSS_SCALE, SCALES_SLOT);
         intake(selecting(blowpipe), engine).armLoad(
@@ -131,7 +131,7 @@ public class ChargeLoadArmingTest
     @Test
     public void anUnrelatedItemOrPlainClickArmsNothing()
     {
-        Engine engine = engine();
+        Model engine = engine();
         Widget blowpipe = item(ItemID.TOXIC_BLOWPIPE_LOADED, BLOWPIPE_SLOT);
         intake(selecting(item(ItemID.BIG_BONES, 2)), engine).armLoad(
             click(MenuAction.WIDGET_TARGET_ON_WIDGET, "Use", blowpipe), "");
@@ -144,7 +144,7 @@ public class ChargeLoadArmingTest
     @Test
     public void anyOtherActionEndsTheUnchargeWatchButAnsweringThePromptKeepsIt()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.ensureSession(1_000L);
         ChargeIntake intake = intake(selecting(null), engine);
         Widget trident = item(ItemID.TOTS_CHARGED, 0);
@@ -161,7 +161,7 @@ public class ChargeLoadArmingTest
     {
         // The live menu carries the noted id (owner recording 2026-10-12); the intake
         // canonicalises it before validation, so the load arms as the ring of recoil.
-        Engine engine = engine();
+        Model engine = engine();
         Widget ring = item(ItemID.ZENYTE_RING_ENCHANTED_RECOIL, 0);
         ChargeIntake intake = new ChargeIntake(selecting(item(2551, 2)), canonicalising(),
             new Settings() {}, engine, null)
@@ -180,9 +180,9 @@ public class ChargeLoadArmingTest
     }
 
     /** A lookup that canonicalises the noted recoil the way RuneLite's ItemManager does. */
-    private static ItemLookup canonicalising()
+    private static Lookup canonicalising()
     {
-        return new ItemLookup(null)
+        return new Lookup(null)
         {
             @Override
             int canon(int id)

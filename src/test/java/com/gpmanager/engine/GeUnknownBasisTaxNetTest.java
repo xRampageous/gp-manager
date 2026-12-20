@@ -38,7 +38,7 @@ public class GeUnknownBasisTaxNetTest
 
     static
     {
-        JsonCodec.bind(new com.google.gson.Gson());
+        Json.bind(new com.google.gson.Gson());
     }
 
     // ── the fixtures ───────────────────────────────────────────────────────────────────────────
@@ -50,14 +50,14 @@ public class GeUnknownBasisTaxNetTest
         market.prices.put(VIAL, 8_536L);
         market.sellUnknown(0, VIAL, 4L, 8_536, 33_804, 33_128);
 
-        MarketRows.Row row = market.row(VIAL);
+        Quotes.Line row = market.row(VIAL);
         assertEquals(4L, row.done);
         assertEquals("Received is the actual after-tax cash", 33_128L, row.cashGp);
         assertEquals(33_804L, MarketFacts.realizedGrossGp(MarketFacts.record(market.engine, row)));
         assertEquals(-676L, row.adjustGp);
         assertEquals(676L, row.taxGp);
         assertEquals(8_282L, row.eachGp);
-        assertEquals(MarketRows.Coverage.FULLY_UNKNOWN, row.coverage);
+        assertEquals(Quotes.Coverage.FULLY_UNKNOWN, row.coverage);
         assertEquals("coverage is genuinely unknown", 0L, MarketFacts.trackedQtyConsumed(MarketFacts.record(market.engine, row)));
         assertTrue("the booked state is KNOWN_COST_ONLY", row.costOnly);
         assertTrue(row.resultKnown);
@@ -87,8 +87,8 @@ public class GeUnknownBasisTaxNetTest
         market.prices.put(CHICKEN, 66L);
         market.sellUnknown(0, CHICKEN, 5L, 69, 315, 315);
 
-        MarketRows.Row row = market.row(CHICKEN);
-        assertEquals(MarketRows.Coverage.FULLY_UNKNOWN, row.coverage);
+        Quotes.Line row = market.row(CHICKEN);
+        assertEquals(Quotes.Coverage.FULLY_UNKNOWN, row.coverage);
         assertEquals("an exempt item never proves a tax", 0L, row.taxGp);
         assertFalse(row.costOnly);
         assertEquals(0L, row.gain);
@@ -104,8 +104,8 @@ public class GeUnknownBasisTaxNetTest
         gain(market.engine, RUNE, 13L, 5_000L, market.now - 60_000L);
         market.sellUnknown(0, RUNE, 13L, 420, 5_460, 5_356);
 
-        MarketRows.Row row = market.row(RUNE);
-        assertEquals(MarketRows.Coverage.FULLY_KNOWN, row.coverage);
+        Quotes.Line row = market.row(RUNE);
+        assertEquals(Quotes.Coverage.FULLY_KNOWN, row.coverage);
         assertEquals(104L, row.taxGp);
         assertEquals(5_000L, row.basisUsed);
         assertEquals("Result = after-tax Received - proven basis", 356L, row.gain);
@@ -184,7 +184,7 @@ public class GeUnknownBasisTaxNetTest
         market.prices.put(AMETHYST_ARROW, 137L);
         market.sellUnknown(0, AMETHYST_ARROW, 110L, 137, 15_070, 14_850);
 
-        MarketRows.Row row = market.row(AMETHYST_ARROW);
+        Quotes.Line row = market.row(AMETHYST_ARROW);
         assertEquals(220L, row.taxGp);
         assertEquals(135L, row.eachGp);
         assertTrue(row.costOnly);
@@ -244,7 +244,7 @@ public class GeUnknownBasisTaxNetTest
                 "test " + fix));
             assertEquals("the correction REPLACES the automatic tax (never stacks)",
                 expectedAfter, market.net());
-            MarketRows.Row corrected = market.row(VIAL);
+            Quotes.Line corrected = market.row(VIAL);
             assertNotEquals(Correction.AUTO,
                 market.engine.transactionById(corrected.deal).fix());
             assertFalse("a corrected sale is no longer KNOWN_COST_ONLY",
@@ -255,7 +255,7 @@ public class GeUnknownBasisTaxNetTest
 
             assertTrue(market.engine.undoEdit());
             assertEquals("Undo restores exactly -accepted tax", -676L, market.net());
-            MarketRows.Row undone = market.row(VIAL);
+            Quotes.Line undone = market.row(VIAL);
             assertTrue("the automatic booked state returns", undone.costOnly);
             assertEquals(-676L, undone.gain);
             assertEquals(Correction.AUTO, market.transaction(deal).fix());
@@ -287,7 +287,7 @@ public class GeUnknownBasisTaxNetTest
         // gross execution, so nothing is proven.
         market.sellUnknown(0, RUNE, 26L, 210, 5_460, 5_460);
 
-        MarketRows.Row row = market.row(RUNE);
+        Quotes.Line row = market.row(RUNE);
         assertEquals(0L, row.taxGp);
         assertFalse(row.costOnly);
         assertEquals(0L, row.gain);
@@ -302,7 +302,7 @@ public class GeUnknownBasisTaxNetTest
         // The per-item rule says 200, but the observed gap is 300.
         market.sellUnknown(0, RUNE, 100L, 100, 10_000, 9_700, true);
 
-        MarketRows.Row row = market.row(RUNE);
+        Quotes.Line row = market.row(RUNE);
         assertEquals("the rule mismatch is not accepted", 0L, row.taxGp);
         assertFalse(row.costOnly);
         assertNotEquals(-300L, market.net());
@@ -319,7 +319,7 @@ public class GeUnknownBasisTaxNetTest
         market.prices.put(RUNE, 333L);
         market.sellUnknown(0, RUNE, 3L, 333, 1_000, 990);
 
-        MarketRows.Row row = market.row(RUNE);
+        Quotes.Line row = market.row(RUNE);
         assertEquals("a gross not divisible by the quantity proves no unit price", 0L,
             row.taxGp);
         assertFalse(row.costOnly);
@@ -369,8 +369,8 @@ public class GeUnknownBasisTaxNetTest
         gain(market.engine, RUNE, 4L, 380L, market.now - 60_000L);
         market.sellUnknown(0, RUNE, 10L, 100, 1_000, 1_000);
 
-        MarketRows.Row row = market.row(RUNE);
-        assertEquals(MarketRows.Coverage.PARTIALLY_KNOWN, row.coverage);
+        Quotes.Line row = market.row(RUNE);
+        assertEquals(Quotes.Coverage.PARTIALLY_KNOWN, row.coverage);
         assertEquals(4L, MarketFacts.trackedQtyConsumed(MarketFacts.record(market.engine, row)));
         assertEquals(6L, MarketFacts.unknownQtyRealized(MarketFacts.record(market.engine, row)));
         assertEquals(380L, row.basisUsed);
@@ -411,7 +411,7 @@ public class GeUnknownBasisTaxNetTest
 
         assertEquals("no second booking after reload", transactions,
             restored.engine.session().transactions().size());
-        MarketRows.Row row = restored.row(VIAL);
+        Quotes.Line row = restored.row(VIAL);
         assertEquals(deal, row.deal);
         assertTrue(row.costOnly);
         assertEquals("Result stays unknown", -676L, row.gain);
@@ -448,7 +448,7 @@ public class GeUnknownBasisTaxNetTest
         }
     }
 
-    private static void gain(Engine engine, int item, long quantity, long value, long at)
+    private static void gain(Model engine, int item, long quantity, long value, long at)
     {
         engine.session().addTransaction(new Transaction(at,
             Kind.GAIN, Context.GENERIC, "", "Loot", true,
@@ -473,7 +473,7 @@ public class GeUnknownBasisTaxNetTest
     /** A real engine with per-item frozen references and offline GE offer observations. */
     private static final class Market
     {
-        final Engine engine;
+        final Model engine;
         final Slots ledger = new Slots();
         final Map<Integer, Long> prices = new HashMap<>();
         final Map<Integer, Long> inventory = new HashMap<>();
@@ -481,7 +481,7 @@ public class GeUnknownBasisTaxNetTest
 
         Market()
         {
-            engine = new Engine(deltas ->
+            engine = new Model(deltas ->
             {
                 List<Flow> flows = new ArrayList<>();
                 for (Map.Entry<Integer, Long> delta : deltas.entrySet())
@@ -507,21 +507,21 @@ public class GeUnknownBasisTaxNetTest
         }
 
         /** Place a SELL offer for pre-existing (unknown-coverage) stock and collect its cash. */
-        void sellUnknown(int slot, int item, long qty, long listedPrice, long gross, long received)
+        void sellUnknown(int slot, int item, long qty, long listed, long gross, long received)
         {
-            sellUnknown(slot, item, qty, listedPrice, gross, received, false);
+            sellUnknown(slot, item, qty, listed, gross, received, false);
         }
 
         /** {@code collect}: the coins arrive after a Collect click, as they do in the game. */
-        void sellUnknown(int slot, int item, long qty, long listedPrice, long gross, long received,
+        void sellUnknown(int slot, int item, long qty, long listed, long gross, long received,
             boolean collect)
         {
             inventory.put(item, qty);
             engine.setBaseline(new Snapshot(inventory));
-            offer(slot, SELLING, item, (int) qty, 0, (int) listedPrice, 0);
+            offer(slot, SELLING, item, (int) qty, 0, (int) listed, 0);
             inventory.put(item, 0L);
             settle();
-            offer(slot, SOLD, item, (int) qty, (int) qty, (int) listedPrice, (int) gross);
+            offer(slot, SOLD, item, (int) qty, (int) qty, (int) listed, (int) gross);
             if (collect) engine.noteGeCollect(now);
             inventory.put(COINS, inventory.getOrDefault(COINS, 0L) + received);
             settle();
@@ -552,9 +552,9 @@ public class GeUnknownBasisTaxNetTest
             }
         }
 
-        MarketRows.Row row(int itemId)
+        Quotes.Line row(int itemId)
         {
-            for (MarketRows.Row row : engine.marketRows())
+            for (Quotes.Line row : engine.marketRows())
             {
                 if (row.itemId == itemId)
                 {

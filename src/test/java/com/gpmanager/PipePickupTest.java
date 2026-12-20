@@ -24,7 +24,7 @@ public class PipePickupTest
     /** A Checked pipe, twelve shots on the ground, and a Take on eight of them. */
     private static ReviewFixesTest.Plugin firedThenTake(long packAfterPickup, int[] tick)
     {
-        Engine engine = ReviewFixesTest.engine();
+        Model engine = ReviewFixesTest.engine();
         engine.observeCheck(Charges.parse("Darts: Iron dart x 100. Scales: 100 (1.0%)."), PIPE,
             ReviewFixesTest.T0);
         for (int shot = 0; shot < 12; shot++)

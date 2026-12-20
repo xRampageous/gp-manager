@@ -16,7 +16,7 @@ public class ReviewSortOrderTest
     @Test
     public void reviewRowsSortByFirstItemCaseInsensitiveAndStayNewestFirstWithinAName() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         engine.startCustom("Review sort", T0);
         Transaction zebra = uncertain("Zebra", null, T0 - 4_000L);
         Transaction olderApple = uncertain("apple", "Aaa", T0 - 3_000L);
@@ -25,19 +25,19 @@ public class ReviewSortOrderTest
         for (Transaction transaction : Arrays.asList(zebra, olderApple, banana, newerApple))
             engine.session().addTransaction(transaction, 2_000, false);
 
-        Ledger data = Ledger.capture(engine, T0 + 10_000L,
-            new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null,
-                Ledger.Cost.ALL, "", null, null, null, null));
-        LedgerPage page = onEdt(() ->
+        Book data = Book.capture(engine, T0 + 10_000L,
+            new Book.Entry(Book.Scope.CURRENT_GRIND, null, null,
+                Book.Cost.ALL, "", null, null, null, null));
+        BookPage page = edt(() ->
         {
-            LedgerPage created = new LedgerPage(new NoopActions(), id -> null);
+            BookPage created = new BookPage(new NoopActions(), id -> null);
             created.apply(data);
             return created;
         });
 
         assertEquals("case-insensitive by first item; equal names keep newest first",
             Arrays.asList(newerApple.id(), olderApple.id(), banana.id(), zebra.id()),
-            onEdt(() -> TableRows.keys(page.body(), "(!) REVIEW")));
+            edt(() -> TableRows.keys(page.body(), "(!) REVIEW")));
         assertEquals("the engine's newest-first review order is untouched",
             Arrays.asList(newerApple.id(), banana.id(), olderApple.id(), zebra.id()),
             engine.getReviewRows().stream().map(row -> row.transaction).collect(Collectors.toList()));
@@ -54,7 +54,7 @@ public class ReviewSortOrderTest
             Confidence.UNCERTAIN, "why", null);
     }
 
-    private static <T> T onEdt(Callable<T> callable) throws Exception
+    private static <T> T edt(Callable<T> callable) throws Exception
     {
         if (javax.swing.SwingUtilities.isEventDispatchThread()) return callable.call();
         AtomicReference<T> value = new AtomicReference<>();
@@ -68,15 +68,15 @@ public class ReviewSortOrderTest
         return value.get();
     }
 
-    private static final class NoopActions implements LedgerPage.Actions
+    private static final class NoopActions implements BookPage.Actions
     {
         @Override public void openScopeMenu(javax.swing.JComponent anchor) { }
-        @Override public void costViewChanged(Ledger.Cost view) { }
+        @Override public void costViewChanged(Book.Cost view) { }
         @Override public void searchChanged(String text) { }
-        @Override public Ledger.Preview preview(String id, Correction fix) { return null; }
-        @Override public LedgerPage.CorrectionOutcome correct(String id, Correction fix, long previewRevision)
-        { return LedgerPage.CorrectionOutcome.REFUSED; }
-        @Override public void split(String id, java.util.function.BiConsumer<long[], Ledger.Preview> previewed) { }
+        @Override public Book.Preview preview(String id, Correction fix) { return null; }
+        @Override public BookPage.CorrectionOutcome correct(String id, Correction fix, long previewRevision)
+        { return BookPage.CorrectionOutcome.REFUSED; }
+        @Override public void split(String id, java.util.function.BiConsumer<long[], Book.Preview> previewed) { }
         @Override public void undoEdit() { }
         @Override public void refresh() { }
     }

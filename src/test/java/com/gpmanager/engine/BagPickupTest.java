@@ -37,9 +37,9 @@ public class BagPickupTest
         return flows;
     };
 
-    private Engine started(long bones)
+    private Model started(long bones)
     {
-        Engine engine = new Engine(valuator, new TransactionClassifier(), CONFIG);
+        Model engine = new Model(valuator, new TransactionClassifier(), CONFIG);
         engine.ensureSession(1_000L);
         engine.setBaseline(new Snapshot(Collections.singletonMap(BONES, bones)));
         return engine;
@@ -48,7 +48,7 @@ public class BagPickupTest
     @Test
     public void aBaggedPickupIsAGainThoughTheInventoryNeverChanges()
     {
-        Engine engine = started(0L);
+        Model engine = started(0L);
         engine.bagged(BONES, 3L);
         Transaction pickup = settle(engine, FixtureReads.empty(), 1_600L);
         assertEquals(Kind.GAIN, pickup.type());
@@ -61,7 +61,7 @@ public class BagPickupTest
     @Test
     public void yourLootStaysYoursForTheMinuteItIsPrivate()
     {
-        Engine engine = started(0L);
+        Model engine = started(0L);
         engine.markLoot(Collections.singletonMap(BONES, 3L), 50, "Loot from Guard", "Guard");
         for (int tick = 0; tick < 60; tick++)
         {
@@ -78,7 +78,7 @@ public class BagPickupTest
     @Test
     public void nothingIsBookedBeforeTrackingHasABaseline()
     {
-        Engine engine = new Engine(valuator, new TransactionClassifier(), CONFIG);
+        Model engine = new Model(valuator, new TransactionClassifier(), CONFIG);
         engine.bagged(BONES, 1L);
         assertNull(engine.baseline);
     }
@@ -100,7 +100,7 @@ public class BagPickupTest
         assertFalse(GameData.pattern("bag").matcher("you light the logs.").matches());
     }
 
-    private static Transaction settle(Engine engine, Snapshot snapshot, long firstTick)
+    private static Transaction settle(Model engine, Snapshot snapshot, long firstTick)
     {
         assertNull(engine.processIfDirty(snapshot, firstTick, null));
         assertNull(engine.processIfDirty(snapshot, firstTick + 600L, null));

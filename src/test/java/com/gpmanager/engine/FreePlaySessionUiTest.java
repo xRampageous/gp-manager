@@ -11,7 +11,7 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
-import static com.gpmanager.MilestoneTest.onEdt;
+import static com.gpmanager.MilestoneTest.edt;
 import static org.junit.Assert.*;
 
 /** Free play's session row, header state and End's saved copy (owner design A). */
@@ -22,8 +22,8 @@ public class FreePlaySessionUiTest {
     @After public void tearDown() { Safe.clock = clock; }
 
     @Test public void sessionRowIsOnlyShownWithAnOpenWindow() throws Exception {
-        onEdt(() -> {
-            Engine engine = TargetFreshStartTest.engine();
+        edt(() -> {
+            Model engine = TargetFreshStartTest.engine();
             Sidebar panel = RateRestartTest.panel(engine);
             show(panel);
             assertNull("no window, no session row", end(panel));
@@ -32,15 +32,15 @@ public class FreePlaySessionUiTest {
             assertTrue("the row names Session", labels(free(panel)).contains("Session"));
             end(panel).doClick(); show(panel);
             assertNull("End closes the session row", end(panel));
-            assertNull(engine.session().sessionStartAt);
+            assertNull(engine.session().startAt);
             assertTrue("an empty window saves nothing", engine.saved.isEmpty());
             return null;
         });
     }
 
     @Test public void sessionRowShowsTheWindowClockAndNet() throws Exception {
-        onEdt(() -> {
-            Engine engine = TargetFreshStartTest.engine();
+        edt(() -> {
+            Model engine = TargetFreshStartTest.engine();
             TargetFreshStartTest.coins(engine, 5L, 1_000L);
             engine.newLive(MINUTE);
             TargetFreshStartTest.coins(engine, MINUTE + 5L, 500L);
@@ -55,8 +55,8 @@ public class FreePlaySessionUiTest {
     }
 
     @Test public void headerStaysCurrentThroughPauseResumeAndGrindCycles() throws Exception {
-        onEdt(() -> {
-            Engine engine = TargetFreshStartTest.engine();
+        edt(() -> {
+            Model engine = TargetFreshStartTest.engine();
             engine.newLive(MINUTE);
             Safe.clock = () -> 2L * MINUTE;
             Sidebar panel = RateRestartTest.panel(engine);
@@ -78,8 +78,8 @@ public class FreePlaySessionUiTest {
     }
 
     @Test public void endingFromTheRowSavesOneCopyAndFoldsTheWholeRun() throws Exception {
-        onEdt(() -> {
-            Engine engine = SavedSessionTest.window();
+        edt(() -> {
+            Model engine = SavedSessionTest.window();
             Sidebar panel = SavedSessionTest.panel(engine);
             show(panel);
             end(panel).doClick(); show(panel);
@@ -88,17 +88,17 @@ public class FreePlaySessionUiTest {
             Session copy = engine.saved.get(0).session;
             assertEquals(500L, copy.metrics(2L * MINUTE).net);
             assertEquals(MINUTE, copy.startedAt);
-            assertNull("End folds the boundary", engine.session().sessionStartAt);
+            assertNull("End folds the boundary", engine.session().startAt);
             assertEquals("the live run is whole", 1_500L, TargetFreshStartTest.live(engine, 2L * MINUTE).net);
             assertEquals("All Time counts once", 1_500L, Runs.allTime(engine, 2L * MINUTE).net);
             assertTrue(engine.history().isEmpty());
             assertNull("the row is gone after End", end(panel));
             FixtureReads.LedgerView ledger = FixtureReads.ledger(engine, 2L * MINUTE,
-                new Ledger.Entry(Ledger.Scope.HISTORY, id, copy.name()));
+                new Book.Entry(Book.Scope.HISTORY, id, copy.name()));
             assertTrue(ledger.readonly);
             assertEquals(500L, ledger.net);
             assertTrue(ledger.balanced);
-            Table.Row row = SidebarPanelProbe.previousRow(panel, id);
+            Table.Line row = SidebarPanelProbe.previousRow(panel, id);
             assertNotNull("the copy is in PREVIOUS", row);
             assertEquals("Saved", row.qty);
             return null;
@@ -106,39 +106,39 @@ public class FreePlaySessionUiTest {
     }
 
     @Test public void repeatedEndUnderATargetSavesOneCopy() throws Exception {
-        onEdt(() -> {
-            Engine engine = TargetFreshStartTest.engine();
+        edt(() -> {
+            Model engine = TargetFreshStartTest.engine();
             TargetFreshStartTest.coins(engine, 5L, 1_000L);
             engine.setTargets(5_000_000L, null, MINUTE);
             TargetFreshStartTest.coins(engine, MINUTE + 5L, 500L);
             Sidebar panel = RateRestartTest.panel(engine);
-            new GrindsController(panel).endFreePlay();
+            new Plans(panel).endFreePlay();
             assertEquals("first End saves the window", 1, engine.saved.size());
-            assertNull("End closes the target window", engine.session().sessionStartAt);
+            assertNull("End closes the target window", engine.session().startAt);
             // Owner 2026-12-11 supersedes the 2026-12-02 design: End also ends the goal.
-            assertNull("End ends the Net goal", engine.session().targetGp());
-            assertNull("End ends the Active goal", engine.session().timeTargetMillis());
+            assertNull("End ends the Net goal", engine.session().goal());
+            assertNull("End ends the Active goal", engine.session().timeGoal());
             assertNull("no goal card after End", TargetFreshStartTest.live(engine, 2L * MINUTE).goal);
-            new GrindsController(panel).endFreePlay();
+            new Plans(panel).endFreePlay();
             assertEquals("a repeated End must not save the window again", 1, engine.saved.size());
-            assertNull(engine.session().sessionStartAt);
-            assertNull("a repeated End leaves the goal ended", engine.session().targetGp());
+            assertNull(engine.session().startAt);
+            assertNull("a repeated End leaves the goal ended", engine.session().goal());
             return null;
         });
     }
 
     @Test public void endingATargetWindowAllowsAStartGrind() throws Exception {
-        onEdt(() -> {
-            Engine engine = TargetFreshStartTest.engine();
+        edt(() -> {
+            Model engine = TargetFreshStartTest.engine();
             TargetFreshStartTest.coins(engine, 5L, 1_000L);
             engine.setTargets(5_000_000L, null, MINUTE);
             TargetFreshStartTest.coins(engine, MINUTE + 5L, 500L);
             Sidebar panel = RateRestartTest.panel(engine);
-            new GrindsController(panel).endFreePlay();
-            assertNull(engine.session().sessionStartAt);
+            new Plans(panel).endFreePlay();
+            assertNull(engine.session().startAt);
             assertNull("End ends the goal", TargetFreshStartTest.live(engine, 2L * MINUTE).goal);
-            assertNull(engine.session().targetGp());
-            assertTrue("after End, a Grind can start", engine.startGrind("Vorkath", null, null, null, 2L * MINUTE));
+            assertNull(engine.session().goal());
+            assertTrue("after End, a Grind can start", engine.launch("Vorkath", null, null, null, 2L * MINUTE));
             assertTrue(engine.customActive());
             return null;
         });
@@ -150,51 +150,51 @@ public class FreePlaySessionUiTest {
      * goal; the Start still goes through with no block.
      */
     @Test public void endingATargetWindowStartsAGrindThroughTheUiWithItsGoalEnded() throws Exception {
-        onEdt(() -> {
-            Engine engine = TargetFreshStartTest.engine();
+        edt(() -> {
+            Model engine = TargetFreshStartTest.engine();
             TargetFreshStartTest.coins(engine, 5L, 1_000L);
             engine.setTargets(5_000_000L, 2L * 3_600_000L, MINUTE);
             TargetFreshStartTest.coins(engine, MINUTE + 5L, 500L);
             Sidebar panel = RateRestartTest.panel(engine);
-            GrindsController grinds = new GrindsController(panel);
+            Plans grinds = new Plans(panel);
             grinds.endFreePlay();
-            assertNull("End closes the window", engine.session().sessionStartAt);
+            assertNull("End closes the window", engine.session().startAt);
             assertNull("End ends the goal", TargetFreshStartTest.live(engine, 2L * MINUTE).goal);
-            assertNull("the Free play Net goal is ended", engine.session().targetGp());
-            assertNull("the Free play Active goal is ended", engine.session().timeTargetMillis());
-            grinds.startGrind("Vorkath", null, null, null);
+            assertNull("the Free play Net goal is ended", engine.session().goal());
+            assertNull("the Free play Active goal is ended", engine.session().timeGoal());
+            grinds.launch("Vorkath", null, null, null);
             String notice = ShellProbe.noticeText(panel.shell);
             assertTrue("the Start went through: " + notice, notice.contains("Vorkath started"));
             assertFalse("no block notice: " + notice, notice.contains("Free play session first"));
             assertTrue(engine.customActive());
             assertEquals("Vorkath", engine.session().name());
-            assertNull("starting a Grind does not resurrect the ended goal", engine.freePlay().targetGp());
-            assertNull(engine.freePlay().timeTargetMillis());
+            assertNull("starting a Grind does not resurrect the ended goal", engine.freePlay().goal());
+            assertNull(engine.freePlay().timeGoal());
             return null;
         });
     }
 
     /** Owner live 2026-12-11: ending a session under both targets ends the goal too. */
     @Test public void endingASessionWithBothTargetsEndsTheGoalAndShowsSetGoal() throws Exception {
-        onEdt(() -> {
-            Engine engine = TargetFreshStartTest.engine();
+        edt(() -> {
+            Model engine = TargetFreshStartTest.engine();
             TargetFreshStartTest.coins(engine, 5L, 1_000L);
             engine.setTargets(5_000_000L, 2L * 3_600_000L, MINUTE);
             TargetFreshStartTest.coins(engine, MINUTE + 5L, 500L);
             Safe.clock = () -> 2L * MINUTE;
             Sidebar panel = RateRestartTest.panel(engine);
-            new GrindsController(panel).endFreePlay();
-            assertNull("End closes the window", engine.session().sessionStartAt);
-            assertNull("the Net goal ends", engine.session().targetGp());
-            assertNull("the Active goal ends", engine.session().timeTargetMillis());
+            new Plans(panel).endFreePlay();
+            assertNull("End closes the window", engine.session().startAt);
+            assertNull("the Net goal ends", engine.session().goal());
+            assertNull("the Active goal ends", engine.session().timeGoal());
             assertNull("no goal card", TargetFreshStartTest.live(engine, 2L * MINUTE).goal);
             assertEquals("the whole run is unchanged by End", 1_500L,
                 TargetFreshStartTest.live(engine, 2L * MINUTE).net);
             assertEquals("the window copy is saved", 1, engine.saved.size());
             Session copy = engine.saved.get(0).session;
             assertEquals(500L, copy.metrics(2L * MINUTE).net);
-            assertNull("the copy records no Net aim", copy.targetGp());
-            assertNull("the copy records no Active aim", copy.timeTargetMillis());
+            assertNull("the copy records no Net aim", copy.goal());
+            assertNull("the copy records no Active aim", copy.timeGoal());
             SidebarPanelProbe.refresh(panel);
             LivePage page = SidebarPanelProbe.livePage(panel);
             AbstractButton setGoal = DirectHeaderControlsTest.find(page.body(), "Set goal");
@@ -205,13 +205,13 @@ public class FreePlaySessionUiTest {
     }
 
     @Test public void aTargetSetAfterEndStartsAgainAtZero() throws Exception {
-        onEdt(() -> {
-            Engine engine = TargetFreshStartTest.engine();
+        edt(() -> {
+            Model engine = TargetFreshStartTest.engine();
             TargetFreshStartTest.coins(engine, 5L, 1_000L);
             engine.setTargets(5_000_000L, null, MINUTE);
             TargetFreshStartTest.coins(engine, MINUTE + 5L, 500L);
             Sidebar panel = RateRestartTest.panel(engine);
-            new GrindsController(panel).endFreePlay();
+            new Plans(panel).endFreePlay();
             engine.setTargets(5_000_000L, null, 2L * MINUTE);
             Live fresh = TargetFreshStartTest.live(engine, 2L * MINUTE);
             assertNotNull("the new goal shows", fresh.goal);
@@ -225,51 +225,51 @@ public class FreePlaySessionUiTest {
 
     /** The hero End is a different path: it must not end the finished Grind's recorded targets. */
     @Test public void heroEndKeepsTheFinishedGrindsTargetsAndLeavesFreePlayClean() throws Exception {
-        onEdt(() -> {
-            Engine engine = TargetFreshStartTest.engine();
+        edt(() -> {
+            Model engine = TargetFreshStartTest.engine();
             TargetFreshStartTest.coins(engine, 5L, 1_000L);
-            assertTrue(engine.startGrind("Vorkath", null, 5_000_000L, 2L * 3_600_000L, MINUTE));
+            assertTrue(engine.launch("Vorkath", null, 5_000_000L, 2L * 3_600_000L, MINUTE));
             TargetFreshStartTest.coins(engine, MINUTE + 5L, 500L);
             Safe.clock = () -> 2L * MINUTE;
             Sidebar panel = RateRestartTest.panel(engine);
-            new GrindsController(panel).endGrind();
+            new Plans(panel).endGrind();
             assertFalse("hero End closes the custom", engine.customActive());
             assertNull("clean Free play shows no goal", TargetFreshStartTest.live(engine, 2L * MINUTE).goal);
             assertEquals(1_000L, TargetFreshStartTest.live(engine, 2L * MINUTE).net);
             Session finished = engine.history().get(0);
-            assertEquals("the finished run keeps its Net target", Long.valueOf(5_000_000L), finished.targetGp());
+            assertEquals("the finished run keeps its Net target", Long.valueOf(5_000_000L), finished.goal());
             assertEquals("the finished run keeps its Active target", Long.valueOf(2L * 3_600_000L),
-                finished.timeTargetMillis());
+                finished.timeGoal());
             var plan = engine.grindNamed("Vorkath");
             assertNotNull("the saved Grind definition survives", plan);
-            assertEquals(Long.valueOf(5_000_000L), plan.targetGp());
-            assertEquals(Long.valueOf(2L * 3_600_000L), plan.timeTargetMillis());
+            assertEquals(Long.valueOf(5_000_000L), plan.goal());
+            assertEquals(Long.valueOf(2L * 3_600_000L), plan.timeGoal());
             return null;
         });
     }
 
     @Test public void theLiveTotalIsNoLongerASaveClick() throws Exception {
-        onEdt(() -> {
-            Engine engine = SavedSessionTest.window();
+        edt(() -> {
+            Model engine = SavedSessionTest.window();
             Sidebar panel = SavedSessionTest.panel(engine);
             DirectHeaderControlsTest.click(panel.live.total);
             assertNotEquals("Save session?", ShellProbe.sheetTitle(panel.shell));
             assertTrue(engine.saved.isEmpty());
-            assertEquals(Long.valueOf(MINUTE), engine.session().sessionStartAt);
+            assertEquals(Long.valueOf(MINUTE), engine.session().startAt);
             assertFalse(panel.live.total.getToolTipText().toLowerCase().contains("click"));
             return null;
         });
     }
 
     @Test public void endingAnEmptyWindowSavesNothing() throws Exception {
-        onEdt(() -> {
-            Engine engine = TargetFreshStartTest.engine();
+        edt(() -> {
+            Model engine = TargetFreshStartTest.engine();
             TargetFreshStartTest.coins(engine, 5L, 1_000L);
             engine.newLive(MINUTE);
             Sidebar panel = SavedSessionTest.panel(engine);
-            new GrindsController(panel).endFreePlay();
+            new Plans(panel).endFreePlay();
             assertTrue("an empty window has no copy", engine.saved.isEmpty());
-            assertNull(engine.session().sessionStartAt);
+            assertNull(engine.session().startAt);
             assertEquals(1_000L, TargetFreshStartTest.live(engine, 2L * MINUTE).net);
             assertTrue(engine.history().isEmpty());
             return null;
@@ -277,11 +277,11 @@ public class FreePlaySessionUiTest {
     }
 
     @Test public void aGrindNeverOffersTheFreePlayEnd() throws Exception {
-        onEdt(() -> {
-            Engine engine = TargetFreshStartTest.engine();
+        edt(() -> {
+            Model engine = TargetFreshStartTest.engine();
             engine.startCustom("Vorkath", 0L);
             Sidebar panel = RateRestartTest.panel(engine);
-            new GrindsController(panel).newSession();
+            new Plans(panel).newSession();
             assertEquals("Grind", ShellProbe.sheetTitle(panel.shell));
             List<String> buttons = ShellProbe.sheetButtonTexts(panel.shell);
             assertFalse(buttons.contains("New session"));
@@ -294,7 +294,7 @@ public class FreePlaySessionUiTest {
     }
 
     @Test public void liveHeroReadsLiveNormallyAndCurrentDuringASession() {
-        Engine engine = TargetFreshStartTest.engine();
+        Model engine = TargetFreshStartTest.engine();
         Live whole = TargetFreshStartTest.live(engine, 20L);
         assertEquals("", LivePage.wordOf(whole));
         engine.newLive(20L);

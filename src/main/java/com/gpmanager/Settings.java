@@ -92,7 +92,7 @@ public interface Settings extends Config {
     }
 
     @AllArgsConstructor
-    enum Tray {
+    enum Panel {
         AUTO_FOLD("Auto-fold"), ALWAYS_OPEN("Always open");
         final String label;
 
@@ -153,8 +153,8 @@ public interface Settings extends Config {
     }
 
     @ConfigItem(keyName = "hudTray", name = "Item tray", position = 3, section = hudLiveSection, description = "")
-    default Tray hudTray() {
-        return Tray.AUTO_FOLD;
+    default Panel hudTray() {
+        return Panel.AUTO_FOLD;
     }
 
     @ConfigItem(keyName = "hudCompactItems", name = "Hide item names", position = 5, section = hudLiveSection,

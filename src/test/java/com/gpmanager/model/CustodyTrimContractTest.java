@@ -14,7 +14,7 @@ public class CustodyTrimContractTest {
     @Test public void aNullSinkOwnerStillCannotBorrowAnotherReviewsFence() {
         var basis = new Holding();
         basis.epoch = NOW;
-        basis.fenceRealized(ITEM, NOW + 1, "its-review");
+        basis.fenced(ITEM, NOW + 1, "its-review");
         var gson = new com.google.gson.Gson();
         String before = gson.toJson(basis.stock);
         assertFalse(basis.canIntroduceSink(Map.of(), Map.of(ITEM, 1L), NOW + 1, null));
@@ -24,16 +24,16 @@ public class CustodyTrimContractTest {
         assertEquals(before, gson.toJson(basis.stock));
     }
 
-    private static Offer record(Offer.Side side) {
-        var row = new Offer("audit-offer", 0, side, ITEM, "Iron dagger", 2, 150, NOW, "origin");
-        row.state = side == Offer.Side.SELL ? "SOLD" : "BOUGHT";
+    private static Order record(Order.Side side) {
+        var row = new Order("audit-offer", 0, side, ITEM, "Iron dagger", 2, 150, NOW, "origin");
+        row.state = side == Order.Side.SELL ? "SOLD" : "BOUGHT";
         row.filled = row.done = row.collectedQty = row.captured = 2;
         row.reserve = row.spent = 300;
         return row;
     }
 
     @Test public void sellRetirementRequiresNoPendingFillOrHeldItemsAndATerminalState() {
-        var row = record(Offer.Side.SELL);
+        var row = record(Order.Side.SELL);
         assertTrue(row.reconciled());
         row.done = 1;
         assertFalse(row.reconciled());
@@ -50,7 +50,7 @@ public class CustodyTrimContractTest {
     }
 
     @Test public void buyRetirementRequiresCollectedItemsAndReturnedChange() {
-        var row = record(Offer.Side.BUY);
+        var row = record(Order.Side.BUY);
         assertTrue(row.reconciled());
         row.collectedQty = 1;
         assertFalse(row.reconciled());

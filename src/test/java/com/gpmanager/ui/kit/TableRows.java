@@ -14,9 +14,9 @@ public final class TableRows
     }
 
     /** A plain row: key, name, quantity, value and tone (moved out of the plugin, 1.5.2 trim). */
-    public static Table.Row row(String key, String name, String qty, String value, Kit.Tone tone)
+    public static Table.Line row(String key, String name, String qty, String value, Kit.Tone tone)
     {
-        return new Table.Row(key, null, name, qty, value, tone, "", "", false, null, java.util.Collections.emptyList());
+        return new Table.Line(key, null, name, qty, value, tone, "", "", false, null, java.util.Collections.emptyList());
     }
 
     /** Rows of every table under {@code root} whose title starts with {@code title}, as "name|qty|value|exact|tip". */
@@ -25,7 +25,7 @@ public final class TableRows
         List<String> texts = new ArrayList<>();
         for (Table table : tables(root, title))
         {
-            for (Table.Row row : rows(table))
+            for (Table.Line row : rows(table))
             {
                 texts.add(row.name + "|" + row.qty + "|" + row.value + "|" + row.exact + "|" + row.tip);
             }
@@ -39,7 +39,7 @@ public final class TableRows
         List<String> keys = new ArrayList<>();
         for (Table table : tables(root, title))
         {
-            for (Table.Row row : rows(table))
+            for (Table.Line row : rows(table))
             {
                 keys.add(row.key);
             }
@@ -52,7 +52,7 @@ public final class TableRows
     {
         for (Table table : tables(root, title))
         {
-            for (Table.Row row : rows(table))
+            for (Table.Line row : rows(table))
             {
                 if (row.key.equals(key) && row.open != null)
                 {
@@ -65,11 +65,11 @@ public final class TableRows
     }
 
     /** The first matching row under a table title prefix, or null. */
-    public static Table.Row row(Component root, String title, String key)
+    public static Table.Line row(Component root, String title, String key)
     {
         for (Table table : tables(root, title))
         {
-            for (Table.Row row : rows(table))
+            for (Table.Line row : rows(table))
             {
                 if (row.key.equals(key))
                 {
@@ -117,9 +117,9 @@ public final class TableRows
     }
 
     @SuppressWarnings("unchecked")
-    private static List<Table.Row> rows(Table table)
+    private static List<Table.Line> rows(Table table)
     {
-        return (List<Table.Row>) field(table, "rows");
+        return (List<Table.Line>) field(table, "rows");
     }
 
     private static void collect(Component component, String title, List<Table> found)
@@ -153,9 +153,9 @@ public final class TableRows
     /** Names of the rows on the page shown now. */
     public static List<String> names(Table table) {
         @SuppressWarnings("unchecked")
-        List<Table.Row> drawn = (List<Table.Row>) field(table, "drawn");
+        List<Table.Line> drawn = (List<Table.Line>) field(table, "drawn");
         List<String> names = new ArrayList<>();
-        for (Table.Row row : drawn == null ? java.util.Collections.<Table.Row>emptyList() : drawn) {
+        for (Table.Line row : drawn == null ? java.util.Collections.<Table.Line>emptyList() : drawn) {
             names.add(row.name);
         }
         return names;

@@ -4,11 +4,11 @@ import java.awt.*;
 import javax.swing.*;
 import org.junit.Test;
 import static org.junit.Assert.*;
-import static com.gpmanager.MilestoneTest.onEdt;
+import static com.gpmanager.MilestoneTest.edt;
 
 public class ActivityHeaderLayoutTest {
     @Test public void longActivitiesStayReadableAndCenteredBesideTheStatusPill() throws Exception {
-        onEdt(() -> {
+        edt(() -> {
             for (int width : new int[]{225,300}) {
                 for (String title : new String[]{"Wilderness Agility Course", "Hallowed Sepulchre",
                         "Tombs of Amascut", "Chambers of Xeric: Challenge Mode",

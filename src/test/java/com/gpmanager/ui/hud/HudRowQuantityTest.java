@@ -12,7 +12,7 @@ import static org.junit.Assert.assertEquals;
 /** Owner 2026-11-27: a loot row prints its quantity once, never beside both name and value. */
 public class HudRowQuantityTest
 {
-    static Frame.Row row(boolean hideNames, int id, String name, long quantity, int unit)
+    static Frame.Line row(boolean hideNames, int id, String name, long quantity, int unit)
     {
         Settings config = new Settings()
         {
@@ -29,27 +29,27 @@ public class HudRowQuantityTest
 
     @Test public void aNamedRowKeepsItsQuantityOnlyBesideTheName()
     {
-        Frame.Row one = row(false, 1201, "Steel platebody", 1L, 960);
+        Frame.Line one = row(false, 1201, "Steel platebody", 1L, 960);
         assertEquals("Steel platebody ×1", one.name);
         assertEquals("960", one.value);
-        Frame.Row three = row(false, 389, "Blighted manta ray", 3L, 78);
+        Frame.Line three = row(false, 389, "Blighted manta ray", 3L, 78);
         assertEquals("Blighted manta ray ×3", three.name);
         assertEquals("234", three.value);
     }
 
     @Test public void aNamelessRowKeepsItsQuantityBesideTheValue()
     {
-        Frame.Row one = row(true, 1201, "Steel platebody", 1L, 960);
+        Frame.Line one = row(true, 1201, "Steel platebody", 1L, 960);
         assertEquals("", one.name);
         assertEquals("960 ×1", one.value);
-        Frame.Row three = row(true, 389, "Blighted manta ray", 3L, 78);
+        Frame.Line three = row(true, 389, "Blighted manta ray", 3L, 78);
         assertEquals("", three.name);
         assertEquals("234 ×3", three.value);
     }
 
     @Test public void aCoinRowKeepsTheOnlyQuantityItShowsBesideTheValue()
     {
-        Frame.Row coins = row(false, 995, "Coins", 30L, 1);
+        Frame.Line coins = row(false, 995, "Coins", 30L, 1);
         assertEquals("Coins", coins.name);
         assertEquals("30 ×30", coins.value);
     }

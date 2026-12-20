@@ -51,7 +51,7 @@ public class GpManagerEngineTest
     public void excludesTransfersThenTracksConsumptionAndLoot()
     {
         long now = 1_000_000L;
-        Engine engine = engine();
+        Model engine = engine();
 
         engine.ensureSession(now);
         engine.setBaseline(snapshot(995, 1_000L));
@@ -102,7 +102,7 @@ public class GpManagerEngineTest
     @Test
     public void openingInventoryIsPrimedAndNeverCountedAsProfit()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long now = 10_000L;
         engine.ensureSession(now);
         engine.beginPriming();
@@ -128,7 +128,7 @@ public class GpManagerEngineTest
             @Override public int stabilizationTicks() { return 1; }
         };
         Prices service = ModelProbe.valuation(config, id -> null, id -> 75);
-        Engine engine = new Engine(service, new TransactionClassifier(), config);
+        Model engine = new Model(service, new TransactionClassifier(), config);
         long settleAt = 20_600L;
         engine.ensureSession(20_000L);
         engine.setBaseline(FixtureReads.empty());
@@ -146,7 +146,7 @@ public class GpManagerEngineTest
     @Test
     public void stabilizationCancelsTemporaryEquipmentRemoval()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long now = 20_000L;
         engine.ensureSession(now);
         engine.setBaseline(snapshot(1265, 1L));
@@ -180,7 +180,7 @@ public class GpManagerEngineTest
     @Test
     public void bankRemoveAndRestorePairProducesNoTransaction()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long now = 30_000L;
         engine.ensureSession(now);
         engine.setBaseline(snapshot(2309, 1L));
@@ -202,7 +202,7 @@ public class GpManagerEngineTest
     @Test
     public void bankTransferWinsOverAnArmedChargeLoadIntent()
     {
-        Engine engine = new Engine(
+        Model engine = new Model(
             deltas -> {
                 List<Flow> flows = new ArrayList<>();
                 for (Map.Entry<Integer, Long> entry : deltas.entrySet())
@@ -237,7 +237,7 @@ public class GpManagerEngineTest
     @Test
     public void chargeLoadWithoutExactQuantityMovesLossIntoUncountedReviewRow()
     {
-        Engine engine = new Engine(
+        Model engine = new Model(
             deltas -> {
                 List<Flow> flows = new ArrayList<>();
                 for (Map.Entry<Integer, Long> entry : deltas.entrySet())
@@ -278,7 +278,7 @@ public class GpManagerEngineTest
     @Test
     public void expectedLootMustMatchAPositiveFlow()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long now = 40_000L;
         engine.ensureSession(now);
         engine.setBaseline(snapshot(995, 100L));
@@ -295,7 +295,7 @@ public class GpManagerEngineTest
     @Test
     public void expectedLootQuantityMustMatchThePositiveFlow()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long now = 45_000L;
         engine.ensureSession(now);
         engine.setBaseline(FixtureReads.empty());
@@ -318,7 +318,7 @@ public class GpManagerEngineTest
         };
         FlowValuator unpricedValuator = deltas -> Collections.singletonList(
             new Flow(1942, "Potato", deltas.get(1942), 0, 0, Quote.UNPRICED));
-        Engine engine = new Engine(
+        Model engine = new Model(
             unpricedValuator, new TransactionClassifier(), config);
         long now = 48_000L;
         engine.ensureSession(now);
@@ -336,7 +336,7 @@ public class GpManagerEngineTest
     @Test
     public void excludesLoggedOutTimeWithoutOverridingManualPause()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.ensureSession(1_000L);
 
         engine.pauseForLifecycle(2_000L);
@@ -352,7 +352,7 @@ public class GpManagerEngineTest
     @Test
     public void lifecycleResumeCheckDoesNotEraseRunningBaseline()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long now = 12_000L;
         engine.ensureSession(now);
         engine.setBaseline(FixtureReads.empty());
@@ -369,7 +369,7 @@ public class GpManagerEngineTest
     @Test
     public void idlePauseSurvivesLifecycleUntilMeaningfulActivity()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.ensureSession(1_000L);
 
         engine.session().pause(2_000L, Pause.IDLE);
@@ -390,7 +390,7 @@ public class GpManagerEngineTest
     @Test
     public void delayedPartialNpcLootRemainsClassified()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long now = 50_000L;
         engine.ensureSession(now);
         engine.setBaseline(FixtureReads.empty());
@@ -409,7 +409,7 @@ public class GpManagerEngineTest
         engine.markDirty();
         Transaction bones = settle(engine, snapshot(526, 1L), now + 7_000L);
         assertEquals(Kind.LOOT, bones.type());
-        assertEquals("Goblin", bones.activityName());
+        assertEquals("Goblin", bones.activity());
 
         Map<Integer, Long> allLoot = new HashMap<>();
         allLoot.put(526, 1L);
@@ -417,20 +417,20 @@ public class GpManagerEngineTest
         engine.markDirty();
         Transaction runes = settle(engine, new Snapshot(allLoot), now + 10_000L);
         assertEquals(Kind.LOOT, runes.type());
-        assertEquals("Goblin", runes.activityName());
+        assertEquals("Goblin", runes.activity());
 
     }
 
-    private Engine engine()
+    private Model engine()
     {
-        return new Engine(
+        return new Model(
             valuator,
             new TransactionClassifier(),
             CONFIG);
     }
 
     private static Transaction settle(
-        Engine engine,
+        Model engine,
         Snapshot snapshot,
         long firstTick)
     {
@@ -454,7 +454,7 @@ public class GpManagerEngineTest
     @Test
     public void playerLootCreatesConfirmedPkEncounter()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long now = 70_000L;
         engine.ensureSession(now);
         engine.setBaseline(FixtureReads.empty());
@@ -468,7 +468,7 @@ public class GpManagerEngineTest
 
         assertEquals(Kind.PK_LOOT, loot.type());
         assertEquals(Confidence.CONFIRMED, loot.confidence());
-        assertFalse(loot.encounterId().isEmpty());
+        assertFalse(loot.encounter().isEmpty());
         assertEquals(1, engine.session().pk().kills);
         assertEquals(31L, engine.bestKill());
     }
@@ -476,7 +476,7 @@ public class GpManagerEngineTest
     @Test
     public void pkKillAndDeathEncountersRecordFactsButNeverALocation()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long now = 72_000L;
         engine.ensureSession(now);
         engine.markPkLoot(Collections.emptyMap(), 10, now + 1L);
@@ -493,7 +493,7 @@ public class GpManagerEngineTest
     @Test
     public void genericMixedChangeIsUncertainAndExcludedByDefault()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long now = 80_000L;
         engine.ensureSession(now);
         engine.setBaseline(snapshot(995, 100L));
@@ -514,7 +514,7 @@ public class GpManagerEngineTest
     @Test
     public void confirmedPkDeathCreatesLossEncounter()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long now = 90_000L;
         engine.ensureSession(now);
         engine.setBaseline(snapshot(1265, 1L));
@@ -527,14 +527,14 @@ public class GpManagerEngineTest
         assertEquals(Confidence.CONFIRMED, loss.confidence());
         assertEquals(-100L, loss.net());
         assertEquals(1, engine.session().pk().deaths);
-        assertFalse(loss.encounterId().isEmpty());
+        assertFalse(loss.encounter().isEmpty());
     }
 
     /** Guice calls every @Inject method when it builds the engine; only setters may carry it. */
     @Test
     public void onlySettersAreInjected()
     {
-        for (java.lang.reflect.Method method : Engine.class.getDeclaredMethods())
+        for (java.lang.reflect.Method method : Model.class.getDeclaredMethods())
         {
             if (method.isAnnotationPresent(javax.inject.Inject.class))
             {

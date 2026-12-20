@@ -18,7 +18,7 @@ public class FreePlaySessionBoundaryTest {
     @After public void tearDown() { Safe.clock = clock; }
 
     @Test public void newSessionShowsAWindowAtZeroWhileTheRunKeepsEverything() {
-        Engine engine = TargetFreshStartTest.engine();
+        Model engine = TargetFreshStartTest.engine();
         coins(engine, 5L, 1_000L);
         engine.newLive(HOUR);
         Live fresh = live(engine, HOUR);
@@ -37,8 +37,8 @@ public class FreePlaySessionBoundaryTest {
     }
 
     @Test public void endSessionFoldsTheWindowIntoTheWholeRunWithoutHistory() throws Exception {
-        MilestoneTest.onEdt(() -> {
-            Engine engine = TargetFreshStartTest.engine();
+        MilestoneTest.edt(() -> {
+            Model engine = TargetFreshStartTest.engine();
             coins(engine, 5L, 1_000L);
             String id = engine.session().id();
             int history = engine.history().size();
@@ -46,11 +46,11 @@ public class FreePlaySessionBoundaryTest {
             coins(engine, HOUR + 5L, 500L);
             Safe.clock = () -> 2L * HOUR;
             Sidebar panel = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
-            new GrindsController(panel).endFreePlay();
+            new Plans(panel).endFreePlay();
 
             assertEquals("End does not start a new run", id, engine.session().id());
             assertEquals("End adds no history row", history, engine.history().size());
-            assertNull("the session boundary folds away", engine.session().sessionStartAt);
+            assertNull("the session boundary folds away", engine.session().startAt);
             Live whole = live(engine, 2L * HOUR);
             assertEquals("End saves the window first", 1, engine.saved.size());
             assertEquals("the whole base and session are live", 1_500L, whole.net);
@@ -62,7 +62,7 @@ public class FreePlaySessionBoundaryTest {
     }
 
     @Test public void aGrindStaysSeparateAndNeverAddsToFreePlay() {
-        Engine engine = TargetFreshStartTest.engine();
+        Model engine = TargetFreshStartTest.engine();
         coins(engine, 5L, 1_000L);
         engine.startCustom("Vorkath", HOUR);
         coins(engine, HOUR + 5L, 500L);

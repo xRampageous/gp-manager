@@ -10,7 +10,7 @@ public class CorrectionPreviewSaturationTest {
     private static final long NOW = ReviewFixesTest.T0 + 1000;
     private static final long FOUR_E18 = 4_000_000_000_000_000_000L;
 
-    private static Transaction book(Engine engine, int item, long quantity, long value, boolean review) {
+    private static Transaction book(Model engine, int item, long quantity, long value, boolean review) {
         var row = Tx.of(NOW, review ? Kind.UNCERTAIN
                         : quantity < 0 ? Kind.CONSUMPTION : Kind.GAIN,
                 Context.GENERIC, "", !review, List.of(new Flow(item, "Item " + item, quantity, 100, value)));
@@ -19,18 +19,18 @@ public class CorrectionPreviewSaturationTest {
         return row;
     }
 
-    private static <T> T readOnly(Engine engine, Supplier<T> request) {
-        String before = JsonCodec.gson().toJson(engine.session());
+    private static <T> T readOnly(Model engine, Supplier<T> request) {
+        String before = Json.gson().toJson(engine.session());
         long revision = engine.revision();
         T preview = request.get();
         assertEquals("preview must not change saved receipts, history or Undo", before,
-                JsonCodec.gson().toJson(engine.session()));
+                Json.gson().toJson(engine.session()));
         assertEquals("preview must not advance the revision", revision, engine.revision());
         return preview;
     }
 
-    private static void remove(Engine engine, Transaction target, long after, long change) {
-        var preview = readOnly(engine, () -> Ledger.preview(engine, target.id(), Correction.IGNORE, NOW));
+    private static void remove(Model engine, Transaction target, long after, long change) {
+        var preview = readOnly(engine, () -> Book.preview(engine, target.id(), Correction.IGNORE, NOW));
         assertNotNull(preview);
         assertEquals(after, preview.afterNet);
         assertEquals(change, preview.change);
@@ -78,7 +78,7 @@ public class CorrectionPreviewSaturationTest {
         book(engine, 536, 1, Long.MAX_VALUE - 100, false);
         if (compacted) engine.session().compactBefore(NOW + 1, null);
         var target = book(engine, 537, 3, 300, false);
-        var preview = readOnly(engine, () -> Ledger.splitPreview(engine, target.id(), 537, 1, NOW));
+        var preview = readOnly(engine, () -> Book.splitPreview(engine, target.id(), 537, 1, NOW));
         assertEquals(Long.MAX_VALUE, preview.afterNet);
         assertEquals("reducing one receipt need not reduce saturated Net", 0, preview.change);
         assertTrue(engine.splitItem(target.id(), 537, 1, "Saturation regression"));
@@ -117,17 +117,17 @@ public class CorrectionPreviewSaturationTest {
     @Test public void decideAllIncludesCompactedContributions() { decide(true, false); }
 
     @Test public void aPreviewChangeAcrossTheSignedRangeSaturatesInsteadOfWrapping() {
-        assertEquals(Long.MAX_VALUE, new Ledger.Preview(-Long.MAX_VALUE, Long.MAX_VALUE, 0).change);
-        assertEquals(Long.MIN_VALUE, new Ledger.Preview(Long.MAX_VALUE, -Long.MAX_VALUE, 0).change);
+        assertEquals(Long.MAX_VALUE, new Book.Preview(-Long.MAX_VALUE, Long.MAX_VALUE, 0).change);
+        assertEquals(Long.MIN_VALUE, new Book.Preview(Long.MAX_VALUE, -Long.MAX_VALUE, 0).change);
     }
 
     @Test public void missingRowsAndEmptyDecisionScopesKeepNetAndRevision() {
         var engine = ReviewFixesTest.engine();
         book(engine, 536, 1, 300, false);
-        var missing = readOnly(engine, () -> Ledger.preview(engine, "missing", Correction.IGNORE, NOW));
+        var missing = readOnly(engine, () -> Book.preview(engine, "missing", Correction.IGNORE, NOW));
         assertEquals(300, missing.afterNet);
         assertEquals(0, missing.change);
-        var split = readOnly(engine, () -> Ledger.splitPreview(engine, "missing", 536, 1, NOW));
+        var split = readOnly(engine, () -> Book.splitPreview(engine, "missing", 536, 1, NOW));
         assertEquals(300, split.afterNet);
         var empty = readOnly(engine, () -> engine.previewDecision(Decision.GAIN, row -> false, NOW));
         assertEquals(0, empty.rowCount());

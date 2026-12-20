@@ -20,12 +20,12 @@ public class ActivityRunsGroupingTest {
 
     @Test
     public void aGrindActivityOwnsItsLiveAndFinishedRuns() {
-        Engine engine = PresentationLifecycleTest.engine();
-        engine.startGrind("Vorkath", null, null, null, NOW);
-        String plan = engine.session().grindId();
+        Model engine = PresentationLifecycleTest.engine();
+        engine.launch("Vorkath", null, null, null, NOW);
+        String plan = engine.session().grind();
         engine.session().addTransaction(booked(NOW + 1_000L, 200L), 2_000, false);
         engine.finishCustom(NOW + 2L * MINUTE);
-        engine.startGrind("Vorkath", null, null, null, NOW + 3L * MINUTE);
+        engine.launch("Vorkath", null, null, null, NOW + 3L * MINUTE);
         engine.session().addTransaction(booked(NOW + 3L * MINUTE + 1_000L, 300L), 2_000, false);
 
         Runs data = Runs.capture(engine, NOW + 5L * MINUTE);
@@ -42,10 +42,10 @@ public class ActivityRunsGroupingTest {
 
     @Test
     public void freePlayOwnsTheLiveGeneralRunAndPastFreshStarts() {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         engine.ensureSession(NOW);
         engine.session().addTransaction(booked(NOW + 1_000L, 100L), 2_000, false);
-        assertTrue(engine.startFreePlayOver(NOW + 2L * MINUTE));
+        assertTrue(engine.freshStart(NOW + 2L * MINUTE));
         engine.session().addTransaction(booked(NOW + 2L * MINUTE + 1_000L, 250L), 2_000, false);
 
         Runs data = Runs.capture(engine, NOW + 4L * MINUTE);
@@ -62,7 +62,7 @@ public class ActivityRunsGroupingTest {
 
     @Test
     public void anUnlinkedNamedRunIsOtherRunsAndNeverGuessedIntoAGrind() {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         engine.ensureSession(NOW);
         engine.startCustom("One-off", NOW + MINUTE);
         engine.session().addTransaction(booked(NOW + MINUTE + 1_000L, 700L), 2_000, false);
@@ -76,7 +76,7 @@ public class ActivityRunsGroupingTest {
         assertNull("an unlinked run never invents a Grind", SidebarPanelProbe.activity(data, "name:One-off"));
         assertTrue("no Grind definition was created", engine.plans(true).isEmpty());
 
-        Engine clean = PresentationLifecycleTest.engine();
+        Model clean = PresentationLifecycleTest.engine();
         clean.ensureSession(NOW);
         assertNull("Other runs only exists when it has rows",
             SidebarPanelProbe.activity(Runs.capture(clean, NOW + MINUTE), "other"));
@@ -84,24 +84,24 @@ public class ActivityRunsGroupingTest {
 
     @Test
     public void aDeletedGrindDefinitionMovesItsRunsToOtherRuns() {
-        Engine engine = PresentationLifecycleTest.engine();
-        engine.startGrind("Vorkath", null, null, null, NOW);
-        String plan = engine.session().grindId();
+        Model engine = PresentationLifecycleTest.engine();
+        engine.launch("Vorkath", null, null, null, NOW);
+        String plan = engine.session().grind();
         engine.finishCustom(NOW + MINUTE);
-        assertTrue(engine.deleteSavedGrind(plan));
+        assertTrue(engine.deleteGrind(plan));
 
         Runs data = Runs.capture(engine, NOW + 2L * MINUTE);
         assertNull(SidebarPanelProbe.activity(data, plan));
         assertEquals(1, SidebarPanelProbe.activity(data, "other").runs.size());
         assertEquals("the stable lineage link survives the delete", plan,
-            engine.history().get(0).grindId());
+            engine.history().get(0).grind());
     }
 
     @Test
     public void aSavedSnapshotJoinsItsActivityButNeverAddsMoney() {
-        Engine engine = PresentationLifecycleTest.engine();
-        engine.startGrind("Vorkath", null, null, null, NOW);
-        String plan = engine.session().grindId();
+        Model engine = PresentationLifecycleTest.engine();
+        engine.launch("Vorkath", null, null, null, NOW);
+        String plan = engine.session().grind();
         engine.session().addTransaction(booked(NOW + 1_000L, 500L), 2_000, false);
         String id = EngineProbe.saveLiveSession(engine, engine.session(), null, NOW + MINUTE);
 
@@ -114,12 +114,12 @@ public class ActivityRunsGroupingTest {
         assertTrue(saved.saved);
         assertFalse(saved.live);
         assertTrue("the snapshot keeps its own read-only receipts", FixtureReads.ledger(engine, NOW + 2L * MINUTE,
-            new Ledger.Entry(Ledger.Scope.HISTORY, id, "Saved")).readonly);
+            new Book.Entry(Book.Scope.HISTORY, id, "Saved")).readonly);
     }
 
     @Test
     public void aSavedFreePlayCopyJoinsFreePlayWithoutChangingItsLiveState() {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         engine.ensureSession(NOW);
         engine.session().addTransaction(booked(NOW + 1_000L, 400L), 2_000, false);
         String id = EngineProbe.saveLiveSession(engine, engine.session(), null, NOW + MINUTE);
@@ -135,7 +135,7 @@ public class ActivityRunsGroupingTest {
 
     @Test
     public void anArchivedGrindStaysDurableButTheListHasNoArchivedControls() {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         Save.Plan plan = engine.saveGrind("Old", null, null, false);
         plan.setArchived(true);
 
@@ -148,10 +148,10 @@ public class ActivityRunsGroupingTest {
 
     @Test
     public void thePausedFreePlayRunStaysCountedAndReturnsLive() {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         engine.ensureSession(NOW);
         engine.session().addTransaction(booked(NOW + 1_000L, 100L), 2_000, false);
-        assertTrue(engine.startFreePlayOver(NOW + 2L * MINUTE));
+        assertTrue(engine.freshStart(NOW + 2L * MINUTE));
         engine.session().addTransaction(booked(NOW + 2L * MINUTE + 1_000L, 250L), 2_000, false);
         engine.startCustom("Vorkath", NOW + 3L * MINUTE);
         engine.session().addTransaction(booked(NOW + 3L * MINUTE + 1_000L, 500L), 2_000, false);
@@ -175,11 +175,11 @@ public class ActivityRunsGroupingTest {
 
     @Test
     public void oneActiveRunPerActivityComesFromTheEngineGuard() {
-        Engine engine = PresentationLifecycleTest.engine();
-        assertTrue(engine.startGrind("Vorkath", null, null, null, NOW));
-        String plan = engine.session().grindId();
+        Model engine = PresentationLifecycleTest.engine();
+        assertTrue(engine.launch("Vorkath", null, null, null, NOW));
+        String plan = engine.session().grind();
         assertFalse("a second run cannot silently replace the live one",
-            engine.startGrind("Vorkath", null, null, null, NOW + MINUTE));
+            engine.launch("Vorkath", null, null, null, NOW + MINUTE));
         assertEquals(1, EngineProbe.linkedSessions(engine, plan).size());
         assertEquals(1, SidebarPanelProbe.activity(Runs.capture(engine, NOW + MINUTE), plan).runs.size());
     }

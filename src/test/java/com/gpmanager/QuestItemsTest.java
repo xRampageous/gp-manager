@@ -21,7 +21,7 @@ public class QuestItemsTest
     @Test
     public void catalogueCoversTheWholeWikiCategory()
     {
-        var ids = GameData.byId("quest_items").keySet();
+        var ids = GameData.grid("quest_items").keySet();
         assertFalse(ids.isEmpty());
         assertTrue("the generated table is not truncated", ids.size() > 2_000);
         assertTrue("A Ruff Situation", ids.contains(STUFFED_DOG));
@@ -29,11 +29,11 @@ public class QuestItemsTest
         assertTrue("a persistent quest reward is still recognised", ids.contains(DRAMEN_STAFF));
         assertFalse("ordinary currency is not a quest item", ids.contains(COINS));
         assertFalse("a normal skilling supply is not a quest item", ids.contains(ZULRAHS_SCALES));
-        assertTrue(Catalogue.isQuestItem(STUFFED_DOG));
-        assertTrue(Catalogue.isQuestItem(DRAMEN_STAFF));
-        assertFalse(Catalogue.isQuestItem(COINS));
+        assertTrue(Catalog.isQuestItem(STUFFED_DOG));
+        assertTrue(Catalog.isQuestItem(DRAMEN_STAFF));
+        assertFalse(Catalog.isQuestItem(COINS));
 
-        var junk = GameData.byId("quest_junk").keySet();
+        var junk = GameData.grid("quest_junk").keySet();
         assertTrue("Current duck is non-economic junk", junk.contains(CURRENT_DUCK));
         assertTrue("Shell collection is non-economic junk", junk.contains(34589));
         assertTrue("Death on the Isle prop sword is event junk", junk.contains(29911));
@@ -124,6 +124,6 @@ public class QuestItemsTest
             assertTrue("positive id " + id, id > 0);
             assertTrue("duplicate id " + id, seen.add(id));
         }
-        assertEquals(seen, GameData.byId("quest_items").keySet());
+        assertEquals(seen, GameData.grid("quest_items").keySet());
     }
 }

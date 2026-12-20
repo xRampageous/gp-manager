@@ -32,9 +32,9 @@ public class ShopCurrencyMatcherTest {
     private static final long NOW = 1_000_000L;
     private static final int REWARD = ItemID.LOGS;
 
-    private Engine engine(boolean known) {
-        JsonCodec.bind(new com.google.gson.Gson());
-        var engine = new Engine(deltas -> {
+    private Model engine(boolean known) {
+        Json.bind(new com.google.gson.Gson());
+        var engine = new Model(deltas -> {
             var flows = new ArrayList<Flow>();
             deltas.forEach((id, quantity) -> flows.add(new Flow(id, id == currency ? name : "Logs", quantity,
                     id == currency ? 30 : 100, quantity * (id == currency ? 30 : 100),
@@ -48,7 +48,7 @@ public class ShopCurrencyMatcherTest {
         return engine;
     }
 
-    private Transaction change(Engine engine, boolean buy) {
+    private Transaction change(Model engine, boolean buy) {
         var next = new Snapshot(Map.of(currency, buy ? 90L : 110L, REWARD, buy ? 11L : 9L));
         engine.processIfDirty(next, NOW + 3000, null);
         engine.processIfDirty(next, NOW + 3600, null);
@@ -64,7 +64,7 @@ public class ShopCurrencyMatcherTest {
         assertEquals(Kind.TRADE, row.type());
         assertEquals(Context.MARKET, row.context());
         assertTrue(row.counts());
-        assertFalse(ReviewRules.needsReview(row));
+        assertFalse(ReviewRules.inspect(row));
         assertEquals(-200, engine.metrics(NOW + 4000).net);
         assertEquals(10, row.quantity(currency, false));
     }
@@ -75,7 +75,7 @@ public class ShopCurrencyMatcherTest {
         var row = change(engine, false);
         assertEquals(Kind.TRADE, row.type());
         assertTrue(row.counts());
-        assertFalse(ReviewRules.needsReview(row));
+        assertFalse(ReviewRules.inspect(row));
         assertEquals(200, engine.metrics(NOW + 4000).net);
     }
 
@@ -90,7 +90,7 @@ public class ShopCurrencyMatcherTest {
                 .noneMatch(row -> row.flows().stream().anyMatch(flow -> flow.item == currency)));
             return;
         }
-        assertTrue(ReviewRules.needsReview(change(engine, true)));
+        assertTrue(ReviewRules.inspect(change(engine, true)));
         assertEquals(0, engine.metrics(NOW + 4000).net);
     }
 
@@ -99,7 +99,7 @@ public class ShopCurrencyMatcherTest {
         engine.markContext(Context.MARKET, 4, "buy 1 Logs");
         var row = change(engine, true);
         assertTrue(row.counts());
-        assertEquals("Exchanged", Meaning.verbOf(row));
+        assertEquals("Exchanged", View.verbOf(row));
         assertEquals(-200, engine.metrics(NOW + 4000).net);
     }
 
@@ -109,7 +109,7 @@ public class ShopCurrencyMatcherTest {
         var next = new Snapshot(Map.of(currency, 110L, REWARD, 9L, ItemID.COINS, 50L));
         engine.processIfDirty(next, NOW + 3000, null);
         engine.processIfDirty(next, NOW + 3600, null);
-        assertTrue(ReviewRules.needsReview(engine.session().transactions().get(0)));
+        assertTrue(ReviewRules.inspect(engine.session().transactions().get(0)));
         assertEquals(0, engine.metrics(NOW + 4000).net);
     }
 }

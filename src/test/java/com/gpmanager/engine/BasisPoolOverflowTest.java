@@ -20,7 +20,7 @@ public class BasisPoolOverflowTest {
         for (int index = 0; index < 3; index++)
             gain(basis, NOW + index, 1, 4 * UNIT, Quote.MANUAL_OVERRIDE);
         assertEquals(3, basis.known(ITEM).availableQty);
-        assertEquals(Long.MAX_VALUE, basis.known(ITEM).availableBasisGp);
+        assertEquals(Long.MAX_VALUE, basis.known(ITEM).basis);
     }
 
     @Test public void cancellationReturnsSaturateBothPositiveFields() {
@@ -31,7 +31,7 @@ public class BasisPoolOverflowTest {
         gain(basis, NOW + 2, 1, 4 * UNIT, Quote.MANUAL_OVERRIDE);
         basis.release(ITEM, reserved.trackedQty, reserved.basisGp);
         assertEquals(3, basis.known(ITEM).availableQty);
-        assertEquals(Long.MAX_VALUE, basis.known(ITEM).availableBasisGp);
+        assertEquals(Long.MAX_VALUE, basis.known(ITEM).basis);
         basis.release(ITEM, Long.MAX_VALUE, 0);
         assertEquals(Long.MAX_VALUE, basis.known(ITEM).availableQty);
     }
@@ -44,11 +44,11 @@ public class BasisPoolOverflowTest {
         assertFalse(basis.canApply(ITEM, 0, -201, NOW + 1));
         assertFalse(basis.canApply(ITEM, Long.MIN_VALUE, 0, NOW + 1));
         assertEquals(2, basis.known(ITEM).availableQty);
-        assertEquals(200, basis.known(ITEM).availableBasisGp);
+        assertEquals(200, basis.known(ITEM).basis);
     }
 
     @Test public void aLargeRecoveredPricePublishesItsBoundedCoverage() {
-        var engine = new Engine(changes -> {
+        var engine = new Model(changes -> {
             var flows = new ArrayList<Flow>();
             changes.forEach((id, quantity) -> flows.add(new Flow(id, "Iron dagger", quantity,
                     4 * UNIT, quantity * 4 * UNIT, Quote.MANUAL_OVERRIDE)));
@@ -63,7 +63,7 @@ public class BasisPoolOverflowTest {
         engine.recheck();
         assertEquals(Quote.MANUAL_OVERRIDE, engine.session().transactions().get(2).flows().get(0).source());
         assertEquals(3, engine.basis.known(ITEM).availableQty);
-        assertEquals(Long.MAX_VALUE, engine.basis.known(ITEM).availableBasisGp);
+        assertEquals(Long.MAX_VALUE, engine.basis.known(ITEM).basis);
     }
 
     @Test public void quantityGrowthUsesTheSameBoundedArithmetic() {
@@ -71,7 +71,7 @@ public class BasisPoolOverflowTest {
         gain(basis, NOW, Long.MAX_VALUE - 1, 2, Quote.MANUAL_OVERRIDE);
         gain(basis, NOW + 1, 3, 3, Quote.MANUAL_OVERRIDE);
         assertEquals(Long.MAX_VALUE, basis.known(ITEM).availableQty);
-        assertEquals(5, basis.known(ITEM).availableBasisGp);
+        assertEquals(5, basis.known(ITEM).basis);
     }
 
     @Test public void wholeAndPartialReservationsKeepTheirBoundedRemainderAcrossReload() {
@@ -86,7 +86,7 @@ public class BasisPoolOverflowTest {
         var remaining = restored.reserve(ITEM, 2);
         assertEquals(Long.MAX_VALUE, Safe.sum(partial.basisGp, remaining.basisGp));
         assertEquals(0, restored.known(ITEM).availableQty);
-        assertEquals(0, restored.known(ITEM).availableBasisGp);
+        assertEquals(0, restored.known(ITEM).basis);
     }
 
     @Test public void knownZeroAndOrdinaryReturnsKeepTheirCoverageAndNegativeChecks() {
@@ -98,7 +98,7 @@ public class BasisPoolOverflowTest {
         basis.release(ITEM, zero.trackedQty, zero.basisGp);
         assertEquals(1, basis.known(ITEM).availableQty);
         assertFalse(basis.canApply(ITEM, 0, -1, NOW + 1));
-        basis.fenceRealized(ITEM, NOW + 2);
+        basis.fenced(ITEM, NOW + 2);
         assertFalse(basis.canApply(ITEM, 1, 100, NOW + 1));
     }
 }

@@ -60,7 +60,7 @@ public class ReadModelTrimContractTest {
     }
 
     @Test public void marketFillStateKeepsCompletedPartialAndLargeCounts() {
-        var row = new MarketRows.Row(new Offer(), null, null);
+        var row = new Quotes.Line(new Order(), null, null);
         for (long offered : new long[]{0, 1, 1000, Long.MAX_VALUE})
             for (long filled : new long[]{0, 1, 1000, Long.MAX_VALUE})
                 for (long collected : new long[]{0, 1, 1000, Long.MAX_VALUE}) {

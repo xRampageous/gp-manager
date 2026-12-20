@@ -39,7 +39,7 @@ public class RaidInlineLootTest {
             assertNull(RaidHistoryUiTest.button(panel.raids.body, "View all receipts"));
             assertNotNull(panel.raids.ledger.data);
             assertEquals("raid:all", panel.raids.ledger.data.entry.session);
-            assertTrue(Ledger.readOnly(panel.engine, panel.raids.ledger.data.entry));
+            assertTrue(Book.readOnly(panel.engine, panel.raids.ledger.data.entry));
             assertTrue(SwingUtilities.isDescendingFrom(panel.raids.ledger.income, panel.raids.overview));
             assertTrue(panel.raids.body.getComponentZOrder(panel.raids.overview)
                     < panel.raids.body.getComponentZOrder(panel.raids.history));
@@ -102,7 +102,7 @@ public class RaidInlineLootTest {
             assertEquals(selected.key, panel.raids.ledger.data.detail.group.id);
             assertEquals("raid:all", panel.raids.entry.session);
             assertEquals(Shell.RAIDS, panel.shell.current);
-            assertTrue(Ledger.readOnly(panel.engine, panel.raids.entry));
+            assertTrue(Book.readOnly(panel.engine, panel.raids.entry));
             assertEquals(before, RaidHistoryUiTest.graph(fixture.engine));
         });
     }

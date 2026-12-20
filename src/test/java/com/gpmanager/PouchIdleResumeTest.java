@@ -72,7 +72,7 @@ public class PouchIdleResumeTest {
     }
 
     static final class Harness {
-        final Engine engine = ReviewFixesTest.engine();
+        final Model engine = ReviewFixesTest.engine();
         final GpManagerPlugin plugin = new GpManagerPluginProbe();
         final Map<Integer, Long> inventory = new HashMap<>();
         int tick, quantity;

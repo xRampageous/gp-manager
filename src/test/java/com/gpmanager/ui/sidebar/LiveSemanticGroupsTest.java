@@ -23,7 +23,7 @@ public class LiveSemanticGroupsTest
     @Test
     public void repeatedExactSpellUpdatesOneLiveRowAndBubbles()
     {
-        Engine engine = session("Vorkath");
+        Model engine = session("Vorkath");
         engine.session().addTransaction(exactCast(T0 + 1_000L, "Ice Barrage", 1, 1, 1), 2_000, false);
         engine.session().addTransaction(exactCast(T0 + 2_000L, "Ice Barrage", 1, 1, 1), 2_000, false);
         engine.session().addTransaction(exactCast(T0 + 3_000L, "Ice Barrage", 1, 1, 1), 2_000, false);
@@ -48,7 +48,7 @@ public class LiveSemanticGroupsTest
     @Test
     public void genericCastCompositionsStaySeparateAndGeneric()
     {
-        Engine engine = session("Vorkath");
+        Model engine = session("Vorkath");
         engine.session().addTransaction(genericCast(T0 + 1_000L, 1, 1, 1), 2_000, false);
         // 2/2/2 would be Ice Rush's exact cost (named since 2026-09-28); 3/3/3 is no spell's.
         engine.session().addTransaction(genericCast(T0 + 2_000L, 3, 3, 3), 2_000, false);
@@ -69,7 +69,7 @@ public class LiveSemanticGroupsTest
     @Test
     public void liveRecentStaysBoundedToOnePageOfSemanticRows()
     {
-        Engine engine = session("Vorkath");
+        Model engine = session("Vorkath");
         for (int i = 0; i < 15 + 2; i++)
         {
             engine.session().addTransaction(
@@ -85,7 +85,7 @@ public class LiveSemanticGroupsTest
     @Test
     public void unpricedFinancialRowsAreNotReviewButCanonicalReviewStillIs()
     {
-        Engine engine = session("Vorkath");
+        Model engine = session("Vorkath");
         engine.session().addTransaction(unpricedGain(T0 + 1_000L, "Unidentified mineral", 8), 2_000, false);
         engine.session().addTransaction(review(T0 + 2_000L, "Unknown rune", 777), 2_000, false);
 
@@ -94,19 +94,19 @@ public class LiveSemanticGroupsTest
         assertEquals("only the canonical review transaction needs a decision", 1, snapshot.reviews);
         assertNull("unpriced acquisitions wait outside Recent", rowNamed(snapshot.recent, "Unidentified mineral"));
         assertNull("unpriced decisions also wait outside Recent", rowNamed(snapshot.recent, "Unknown rune"));
-        var ledger = Ledger.capture(engine, T0 + 3_000L, Ledger.Entry.current());
-        var unpriced = ledger.income.groups.stream().filter(group -> group.name.equals("Unidentified mineral"))
+        var ledger = Book.capture(engine, T0 + 3_000L, Book.Entry.current());
+        var noPrice = ledger.income.groups.stream().filter(group -> group.name.equals("Unidentified mineral"))
                 .findFirst().orElseThrow();
-        assertTrue(unpriced.incomplete());
-        assertFalse("an unpriced acquisition is not a classification decision", unpriced.review);
-        assertEquals(Meaning.Table.GAINS, unpriced.table);
+        assertTrue(noPrice.partial());
+        assertFalse("an unpriced acquisition is not a classification decision", noPrice.review);
+        assertEquals(View.Table.GAINS, noPrice.table);
         assertEquals(1, ledger.review.rows.size());
     }
 
     @Test
     public void measuredResourceRowsShowInRecentAndStayInTheLedgerChargesChip()
     {
-        Engine engine = session("Vorkath");
+        Model engine = session("Vorkath");
         engine.session().addTransaction(gain(T0 + 500L, "Older gain", 999, 1L, 50, 50L), 2_000, false);
         engine.session().addTransaction(blowpipeSpend(T0 + 1_000L), 2_000, false);
         engine.session().addTransaction(blowpipeSpend(T0 + 2_000L), 2_000, false);
@@ -117,23 +117,23 @@ public class LiveSemanticGroupsTest
         // holds it.
         Live.Recent scales = rowNamed(snapshot.recent, "Zulrah's scales");
         assertNotNull("the scales charge row is listed now", scales);
-        assertEquals(Ledger.Cost.CHARGES, scales.cost);
+        assertEquals(Book.Cost.CHARGES, scales.cost);
         assertNotNull("owner 1.1: darts are Supplies like arrows", rowNamed(snapshot.recent, "Dragon dart"));
         assertEquals("the darts, the scales and the gain are in Recent", 3, snapshot.recent.size());
         assertNotNull(rowNamed(snapshot.recent, "Older gain"));
 
-        Ledger ledger = Ledger.capture(engine, T0 + 3_000L,
-            new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null,
-                Ledger.Cost.CHARGES, "", null, null, null, null));
+        Book ledger = Book.capture(engine, T0 + 3_000L,
+            new Book.Entry(Book.Scope.CURRENT_GRIND, null, null,
+                Book.Cost.CHARGES, "", null, null, null, null));
         assertEquals("only the scales live in Charges",
-            1, ledger.costCounts[Ledger.Cost.CHARGES.ordinal()]);
-        assertEquals("the darts are Supplies", 1, ledger.costCounts[Ledger.Cost.SUPPLIES.ordinal()]);
+            1, ledger.costCounts[Book.Cost.CHARGES.ordinal()]);
+        assertEquals("the darts are Supplies", 1, ledger.costCounts[Book.Cost.SUPPLIES.ordinal()]);
     }
 
     @Test
     public void exactSpellRowCarriesStableDeepLinkIdentity()
     {
-        Engine engine = session("Vorkath");
+        Model engine = session("Vorkath");
         Transaction newest = exactCast(T0 + 2_000L, "Ice Barrage", 1, 1, 1);
         engine.session().addTransaction(exactCast(T0 + 1_000L, "Ice Barrage", 1, 1, 1), 2_000, false);
         engine.session().addTransaction(newest, 2_000, false);
@@ -143,19 +143,19 @@ public class LiveSemanticGroupsTest
 
         assertEquals("the representative receipt is the newest one", newest.id(), row.receiptId);
         assertNotNull(row.id);
-        Ledger.Entry entry = LivePage.entryFor(row);
+        Book.Entry entry = LivePage.entryFor(row);
         assertEquals("deep links never smuggle a search string", "", entry.search);
         assertEquals(newest.id(), entry.transaction);
-        Ledger linked = Ledger.capture(engine, T0 + 3_000L, entry);
+        Book linked = Book.capture(engine, T0 + 3_000L, entry);
         assertNotNull("the stable identity resolves to its group detail", linked.detail);
         assertTrue(linked.detail.group.containsTransaction(newest.id()));
     }
 
     // ── fixtures ───────────────────────────────────────────────────────────────────────────────
 
-    private static Engine session(String name)
+    private static Model session(String name)
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         engine.startCustom(name, T0);
         return engine;
     }

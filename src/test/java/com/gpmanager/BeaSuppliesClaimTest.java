@@ -25,7 +25,7 @@ public class BeaSuppliesClaimTest
     };
 
     private final Map<Integer, Long> inventory = new HashMap<>();
-    private final Engine engine = new Engine(ModelProbe.valuation(CONFIG, BeaSuppliesClaimTest::composition,
+    private final Model engine = new Model(ModelProbe.valuation(CONFIG, BeaSuppliesClaimTest::composition,
         id -> id == COINS ? 1 : id == HEADLESS_ARROW ? 4 : 0), new TransactionClassifier(), CONFIG);
     private long now = START;
 
@@ -78,7 +78,7 @@ public class BeaSuppliesClaimTest
         int count = 0;
         for (Transaction transaction : engine.session().transactions())
         {
-            if (ReviewRules.needsReview(transaction))
+            if (ReviewRules.inspect(transaction))
             {
                 count++;
             }

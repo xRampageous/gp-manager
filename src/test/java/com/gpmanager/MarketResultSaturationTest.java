@@ -15,9 +15,9 @@ public class MarketResultSaturationTest {
             parts.put(row.id(), row);
         }
         var ids = new ArrayList<>(parts.keySet());
-        var offer = new Offer(); offer.side = Offer.Side.SELL;
+        var offer = new Order(); offer.side = Order.Side.SELL;
         offer.deal = ids.get(0); offer.earlier = " " + ids.get(1) + " " + ids.get(2);
-        var result = new MarketRows.Row(offer, parts::get, null);
+        var result = new Quotes.Line(offer, parts::get, null);
         assertEquals(Long.MAX_VALUE, result.gain);
         assertTrue(result.resultKnown);
     }
@@ -34,20 +34,20 @@ public class MarketResultSaturationTest {
         var parts = new LinkedHashMap<String, Transaction>();
         rows.forEach(row -> parts.put(row.id(), row));
         for (int first : List.of(0, 1)) {
-            var offer = new Offer(); offer.side = Offer.Side.SELL;
+            var offer = new Order(); offer.side = Order.Side.SELL;
             offer.deal = rows.get(first).id();
             offer.earlier = " " + rows.get(1 - first).id();
-            var result = new MarketRows.Row(offer, parts::get, null);
+            var result = new Quotes.Line(offer, parts::get, null);
             assertEquals(Long.MAX_VALUE - 8000000000000000000L, result.gain);
             assertTrue(result.resultKnown);
         }
     }
 
     @Test public void missingOrCompactedReceiptsKeepTheCapturedFallback() {
-        var receipt = part(300, 100); var offer = new Offer(); offer.side = Offer.Side.SELL;
+        var receipt = part(300, 100); var offer = new Order(); offer.side = Order.Side.SELL;
         offer.deal = receipt.id(); offer.earlier = " missing";
         offer.gain = 127;
-        var result = new MarketRows.Row(offer, id -> id.equals(receipt.id()) ? receipt : null, null);
+        var result = new Quotes.Line(offer, id -> id.equals(receipt.id()) ? receipt : null, null);
         assertEquals(127, result.gain);
         assertFalse(result.resultKnown);
     }

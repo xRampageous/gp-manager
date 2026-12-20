@@ -48,14 +48,14 @@ public class ClosedRateReadinessTest
         session.compactBefore(NOW - 30_000L, null);
         Metrics metrics = fixture.engine.summary().metrics(session, NOW);
         assertTrue("compaction never hides the live rate: it is Net over active time",
-            RateReadiness.isEstablished(metrics.elapsed));
+            Rate.isEstablished(metrics.elapsed));
         assertEquals(2_000_000L, metrics.rate);
     }
 
     @Test
     public void theClosedFloorIsSixtySecondsAndZeroIsHonest()
     {
-        Engine under = engine();
+        Model under = engine();
         under.startCustom("Vorkath", NOW - 59_000L);
         book(under.session(), NOW - 58_000L, 60_000L);
         String underId = under.session().id();
@@ -63,7 +63,7 @@ public class ClosedRateReadinessTest
         assertNull("under a minute has no rate",
             under.summary().run(under, under.saved(underId), NOW).rate);
 
-        Engine exact = engine();
+        Model exact = engine();
         exact.startCustom("Vorkath", NOW - 60_000L);
         book(exact.session(), NOW - 59_000L, 60_000L);
         String exactId = exact.session().id();
@@ -72,7 +72,7 @@ public class ClosedRateReadinessTest
         assertNotNull("exactly a minute qualifies", closed.rate);
         assertEquals(3_600_000L, closed.rate.longValue());
 
-        Engine zero = engine();
+        Model zero = engine();
         zero.startCustom("Vorkath", NOW - 120_000L);
         String zeroId = zero.session().id();
         zero.finishCustom(NOW);
@@ -88,9 +88,9 @@ public class ClosedRateReadinessTest
             Confidence.CONFIRMED, "fixture", null), 2_000, false);
     }
 
-    private static Engine engine()
+    private static Model engine()
     {
-        return new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(),
+        return new Model(deltas -> Collections.emptyList(), new TransactionClassifier(),
             new Settings()
             {
             });
@@ -98,6 +98,6 @@ public class ClosedRateReadinessTest
 
     private static final class Fixture
     {
-        final Engine engine = engine();
+        final Model engine = engine();
     }
 }

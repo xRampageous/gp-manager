@@ -48,7 +48,7 @@ public class HudBatchPresentationTest
     {
         Fixture fixture = new Fixture(true);
         fixture.book(41, NOW, 1201, "Rune kiteshield", 1, 31_799);
-        Frame.Row row = fixture.frame(NOW + 20).rows.get(0);
+        Frame.Line row = fixture.frame(NOW + 20).rows.get(0);
         assertNotNull(row.icon);
         assertEquals("", row.name);
         assertEquals("31,799 ×1", row.value);
@@ -117,7 +117,7 @@ public class HudBatchPresentationTest
         assertEquals(Long.MAX_VALUE, fixture.builder.tray.lastDelta());
         fixture.plugin.transactionBooked(receipt(NOW + 1, Kind.LOOT,
             new Flow(100, "Huge stack", 1, 1, 1, Quote.FACE_VALUE)), NOW + 1);
-        Tray.Entry entry = fixture.builder.tray.entries().stream().filter(item -> item.item == 100).findFirst().orElseThrow();
+        Panel.Entry entry = fixture.builder.tray.entries().stream().filter(item -> item.item == 100).findFirst().orElseThrow();
         assertEquals(Long.MAX_VALUE, entry.quantity);
         assertEquals(Long.MAX_VALUE, entry.value);
     }
@@ -139,7 +139,7 @@ public class HudBatchPresentationTest
         fixture.plugin.transactionBooked(new Transaction(NOW, Kind.CONSUMPTION, Context.GENERIC,
             "Dropped", "General", true, java.util.List.of(flow(1201, "Rune kiteshield", -2, 31_799)),
             Confidence.CONFIRMED, "fixture", null), NOW);
-        Frame.Row row = fixture.frame(NOW + 1).rows.get(0);
+        Frame.Line row = fixture.frame(NOW + 1).rows.get(0);
         assertEquals("−63,598 ×2", row.value);
         assertEquals(Kit.Tone.LOSS.color, row.color);
     }

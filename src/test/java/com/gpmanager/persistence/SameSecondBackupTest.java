@@ -12,13 +12,13 @@ public class SameSecondBackupTest
 {
     static
     {
-        JsonCodec.bind(new com.google.gson.Gson());
+        Json.bind(new com.google.gson.Gson());
     }
 
     @Test
     public void aSameSecondCopyIsTheNewestKept() throws Exception
     {
-        Repository repository = new Repository(JsonCodec.gson(),
+        Repository repository = new Repository(Json.gson(),
             FilepathTestSupport.root(Files.createTempDirectory("gp-same-second")), false);
         Persistence persistence = new Persistence(null, null, repository, new PersistenceWriter(repository, null),
             PresentationLifecycleTest.engine());

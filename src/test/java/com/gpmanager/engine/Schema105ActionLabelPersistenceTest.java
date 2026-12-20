@@ -30,7 +30,7 @@ public class Schema105ActionLabelPersistenceTest
 
     static
     {
-        JsonCodec.bind(new com.google.gson.Gson());
+        Json.bind(new com.google.gson.Gson());
     }
 
     @Rule
@@ -87,7 +87,7 @@ public class Schema105ActionLabelPersistenceTest
     @Test
     public void labelMutationsNeverDriftFinancialFingerprint()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.startCustom("Vorkath", T0);
         Transaction transaction = cast(null, T0 + 100L);
         engine.session().addTransaction(transaction, 100, false);
@@ -112,7 +112,7 @@ public class Schema105ActionLabelPersistenceTest
     @Test
     public void ownerFenceKeepsBookedLabelsAndClearsOnlyPendingEvidence()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.startCustom("Vorkath", T0);
         Transaction cast = cast("Ice Burst", T0 + 100L);
         engine.session().addTransaction(cast, 100, false);
@@ -146,7 +146,7 @@ public class Schema105ActionLabelPersistenceTest
     public void exactSpellGroupsSurviveRestartAndMergeLaterCasts()
     {
         long now = System.currentTimeMillis();
-        Engine source = engine();
+        Model source = engine();
         source.startCustom("Vorkath", now);
         source.session().addTransaction(cast("Ice Burst", now + 1_000L), 100, false);
         source.session().addTransaction(cast("Ice Burst", now + 2_000L), 100, false);
@@ -159,31 +159,31 @@ public class Schema105ActionLabelPersistenceTest
         assertEquals("detach keeps the bounded label", "Ice Burst",
             FixtureReads.currentSession(detached).transactions().get(0).actionLabel().value);
 
-        Engine restored = engine();
+        Model restored = engine();
         restored.restore(detached, now + 5_000L);
         Session session = restored.session();
         List<Transaction> restoredTransactions = session.transactions();
         assertEquals("Ice Burst", restoredTransactions.get(0).actionLabel().value);
 
-        Meaning.Result before = SemanticProbe.capture(
+        View.Result before = SemanticProbe.capture(
             restoredTransactions, null, session.id(), null);
-        Meaning.Group burst = groupNamed(before.groups, "Ice Burst");
+        View.Group burst = groupNamed(before.groups, "Ice Burst");
         assertNotNull(burst);
         assertEquals(2, burst.count);
         String stableGroupId = burst.id;
         assertTrue("search terms survive restore", burst.terms.contains("Ice Burst"));
 
         session.addTransaction(cast("Ice Burst", now + 6_000L), 100, false);
-        Meaning.Result after = SemanticProbe.capture(
+        View.Result after = SemanticProbe.capture(
             session.transactions(), null, session.id(), null);
-        Meaning.Group merged = groupNamed(after.groups, "Ice Burst");
+        View.Group merged = groupNamed(after.groups, "Ice Burst");
         assertNotNull(merged);
         assertEquals("a later exact cast merges into the restored group", 3, merged.count);
         assertEquals("semantic identity stays stable for search and deep links",
             stableGroupId, merged.id);
         assertNotNull("Smoke Barrage stays separate",
             groupNamed(after.groups, "Smoke Barrage"));
-        Meaning.Group generic = groupNamed(after.groups, "Cast");
+        View.Group generic = groupNamed(after.groups, "Cast");
         assertNotNull("the old generic Cast stays generic", generic);
         assertNotEquals(merged.id, generic.id);
     }
@@ -217,7 +217,7 @@ public class Schema105ActionLabelPersistenceTest
     public void compactionDoesNotArchiveOrInferActionNames()
     {
         long old = T0 - 400L * 24L * 60L * 60L * 1_000L;
-        Engine engine = engine();
+        Model engine = engine();
         engine.startCustom("Old Grind", old);
         engine.session().addTransaction(cast("Ice Burst", old + 1_000L), 100, false);
         String sessionId = engine.session().id();
@@ -238,9 +238,9 @@ public class Schema105ActionLabelPersistenceTest
 
     // ── fixtures ───────────────────────────────────────────────────────────────────────────────
 
-    private static Engine engine()
+    private static Model engine()
     {
-        return new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(),
+        return new Model(deltas -> Collections.emptyList(), new TransactionClassifier(),
             new Settings()
             {
                 @Override
@@ -340,10 +340,10 @@ public class Schema105ActionLabelPersistenceTest
         return out.toString();
     }
 
-    private static Meaning.Group groupNamed(
-        List<Meaning.Group> groups, String name)
+    private static View.Group groupNamed(
+        List<View.Group> groups, String name)
     {
-        for (Meaning.Group group : groups)
+        for (View.Group group : groups)
         {
             if (name.equals(group.name))
             {

@@ -8,17 +8,17 @@ import static org.junit.Assert.*;
 /** Wiki: a Wilderness PvM death sends known bag contents, including supplies, to the grave. */
 public class PvmBagRecoveryTest {
     static final Map<Integer,Long> BAG=Map.of(1079,2L,995,693L,24595,2L);
-    static Engine engine() {
+    static Model engine() {
         var e=PvpGravestoneTest.engine();e.setBaseline(FixtureReads.empty());return e;
     }
-    static void mark(Engine e,Map<Integer,Long> held,Map<Integer,Long> bag,long owner) {
-        try { Engine.class.getDeclaredMethod("markPvmDeath",int.class,Map.class,Map.class,long.class)
+    static void mark(Model e,Map<Integer,Long> held,Map<Integer,Long> bag,long owner) {
+        try { Model.class.getDeclaredMethod("markPvmDeath",int.class,Map.class,Map.class,long.class)
                 .invoke(e,20,held,bag,owner); }
         catch(ReflectiveOperationException ex) { throw new AssertionError("Missing owner-fenced PvM bag custody",ex); }
     }
-    static void mark(Engine e,Map<Integer,Long> held,Map<Integer,Long> bag) { mark(e,held,bag,e.events.owner); }
+    static void mark(Model e,Map<Integer,Long> held,Map<Integer,Long> bag) { mark(e,held,bag,e.events.owner); }
     @Test public void closedBankPollingCannotEraseRespawnAndGroundSupplyOwnership() {
-        var e=new Engine(PvpGravestoneTest.engine().valuation,new TransactionClassifier(),new Settings(){
+        var e=new Model(PvpGravestoneTest.engine().valuation,new TransactionClassifier(),new Settings(){
             @Override public int stabilizationTicks(){return 0;}
         });e.ensureSession(1000);
         var held=Map.of(7946,27L,8013,9L);
@@ -85,9 +85,9 @@ public class PvmBagRecoveryTest {
         assertEquals(-6,e.metrics(4000).net);
         assertFalse(e.death.items.containsKey(11941));
         assertEquals(697,FixtureReads.deathStatus(e).items);
-        assertTrue(Ledger.capture(e,4000,LiveCategoryLayoutTest.category(DeathViewTest.death()))
+        assertTrue(Book.capture(e,4000,LiveCategoryLayoutTest.category(DeathViewTest.death()))
                 .cost.groups.isEmpty());
-        var view=Ledger.capture(e,4000,Ledger.Entry.current().withCostView(Ledger.Cost.LOSS));
+        var view=Book.capture(e,4000,Book.Entry.current().withCostView(Book.Cost.LOSS));
         assertEquals(-6,view.cost.total);
         assertEquals("Death: PvE",view.cost.groups.get(0).name);
         PvpGravestoneTest.settle(e,BAG,5000);

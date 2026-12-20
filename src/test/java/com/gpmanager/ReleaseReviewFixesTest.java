@@ -30,7 +30,7 @@ public class ReleaseReviewFixesTest {
         engine.session().addTransaction(row, 2000, false);
         engine.recheck();
         assertEquals(Correction.AUTO, row.fix());
-        assertTrue(ReviewRules.needsReview(row));
+        assertTrue(ReviewRules.inspect(row));
     }
 
     @Test public void hardcoreDeletedGearMustNotNeutralizeLaterReplacementLoot() {
@@ -45,7 +45,7 @@ public class ReleaseReviewFixesTest {
         fixture.engine.markPvmDeath(8, java.util.Map.of(whip, 1L), java.util.Map.of(), fixture.engine.events.owner);
         fixture.become(java.util.Map.of());
         assertEquals("the deleted whip was booked as a loss", -72_000L, fixture.live().net);
-        var saved = JsonCodec.gson().fromJson(JsonCodec.gson().toJson(fixture.engine.savedState()), Save.class);
+        var saved = Json.gson().fromJson(Json.gson().toJson(fixture.engine.savedState()), Save.class);
         fixture.engine.restore(saved, fixture.at + 600);
         // A reload pauses for recovery until login resumes tracking, as the live client does.
         fixture.engine.resume(fixture.at + 600, Pause.IDLE, Pause.RECOVERY);
@@ -76,7 +76,7 @@ public class ReleaseReviewFixesTest {
                 CrystalRevertMigrationTest.SEED, CrystalRevertMigrationTest.DRAGON);
         engine.session().addTransaction(row, 2000, false);
         engine.recheck();
-        var saved = JsonCodec.gson().fromJson(JsonCodec.gson().toJson(engine.savedState()), Save.class);
+        var saved = Json.gson().fromJson(Json.gson().toJson(engine.savedState()), Save.class);
         var restored = CrystalRevertMigrationTest.engine();
         restored.restore(saved, ProductionRecipeTest.T0 + 2000);
         restored.recheck();

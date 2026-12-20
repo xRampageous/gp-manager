@@ -16,18 +16,18 @@ public class RecentExcludeTest {
     private static final long NOW = 1_700_000_000_000L;
 
     private static final class Fixture {
-        final Engine engine = PresentationLifecycleTest.engine();
+        final Model engine = PresentationLifecycleTest.engine();
         final AtomicInteger saves = new AtomicInteger();
         final Sidebar panel;
 
         Fixture() throws Exception {
-            JsonCodec.bind(new com.google.gson.Gson());
+            Json.bind(new com.google.gson.Gson());
             engine.startCustom("Recent exclusion", NOW);
             var storage = new Persistence(null, null, null, null, engine) {
                 @Override boolean scheduleSave() { saves.incrementAndGet(); return true; }
                 @Override Status saveStatus() { return Status.neverSaved(); }
             };
-            panel = onEdt(() -> new Sidebar(engine, new Settings() {}, null, null, storage));
+            panel = edt(() -> new Sidebar(engine, new Settings() {}, null, null, storage));
         }
 
         Transaction book(long at, Flow... flows) {
@@ -38,7 +38,7 @@ public class RecentExcludeTest {
         }
 
         Table.Menu exclude(int item) throws Exception {
-            return onEdt(() -> {
+            return edt(() -> {
                 var snapshot = Live.capture(engine, NOW + 10_000, LiveContext.NONE);
                 var recent = snapshot.recent.stream().filter(row -> row.item == item).findFirst().orElseThrow();
                 return panel.live.rowOf(recent).menu.stream()
@@ -48,12 +48,12 @@ public class RecentExcludeTest {
         }
 
         void open(Table.Menu menu) throws Exception {
-            onEdt(() -> { menu.action.run(); panel.refreshNow(); return null; });
+            edt(() -> { menu.action.run(); panel.refreshNow(); return null; });
         }
 
         /** The whole-row question's own button. */
         void removeAll() throws Exception {
-            onEdt(() -> {
+            edt(() -> {
                 var button = button(panel.shell.sheet, "Remove");
                 assertNotNull("Missing Remove control", button);
                 button.doClick();
@@ -63,7 +63,7 @@ public class RecentExcludeTest {
         }
 
         void removeOne() throws Exception {
-            onEdt(() -> {
+            edt(() -> {
                 var button = button(panel.shell.sheet, "Remove");
                 assertNotNull("Missing Remove control", button);
                 button.doClick();
@@ -73,7 +73,7 @@ public class RecentExcludeTest {
         }
 
         void cancel() throws Exception {
-            onEdt(() -> {
+            edt(() -> {
                 var button = button(panel.shell.sheet, "Cancel");
                 assertNotNull("Missing Cancel control", button);
                 button.doClick();
@@ -88,9 +88,9 @@ public class RecentExcludeTest {
         var menu = f.exclude(10499);
         assertEquals("Remove entry…", menu.label);
         f.open(menu);
-        assertTrue("the question opens on Live", onEdt(() -> f.panel.shell.sheet.isVisible()));
-        assertEquals(Shell.LIVE, onEdt(() -> f.panel.shell.current));
-        String question = onEdt(() -> text(f.panel.shell.sheet));
+        assertTrue("the question opens on Live", edt(() -> f.panel.shell.sheet.isVisible()));
+        assertEquals(Shell.LIVE, edt(() -> f.panel.shell.current));
+        String question = edt(() -> text(f.panel.shell.sheet));
         assertTrue(question, question.contains("Remove Ava's accumulator") && question.contains("−600"));
         assertEquals("opening the preview cannot change money", 600, f.engine.metrics(NOW + 2_000).net);
         assertEquals(0, f.saves.get());
@@ -105,8 +105,8 @@ public class RecentExcludeTest {
         assertEquals("the normal mutation path saves the decision", 1, f.saves.get());
         assertEquals(600, row.flows().get(0).unitPrice);
         assertEquals(600, row.flows().get(0).value);
-        onEdt(() -> {
-            f.panel.openEntry(com.gpmanager.Ledger.Entry.current());
+        edt(() -> {
+            f.panel.openEntry(com.gpmanager.Book.Entry.current());
             f.panel.refreshNow();
             assertTrue("removed bookings leave the ordinary table", f.panel.ledger.data.income.groups.isEmpty());
             LedgerPageProbe.toggleCorrected(f.panel.ledger);
@@ -117,7 +117,7 @@ public class RecentExcludeTest {
             assertEquals(row.id(), f.panel.ledger.data.detail.exact.transaction);
             return null;
         });
-        onEdt(() -> { f.panel.ledger.actions.undoEdit(); return null; });
+        edt(() -> { f.panel.ledger.actions.undoEdit(); return null; });
         assertEquals(600, f.engine.metrics(NOW + 2_000).net);
         assertEquals(2, f.saves.get());
     }
@@ -132,7 +132,7 @@ public class RecentExcludeTest {
         f.open(menu);
         assertTrue("asking first changes nothing", first.counts() && latest.counts());
         assertEquals(0, f.saves.get());
-        String question = onEdt(() -> text(f.panel.shell.sheet));
+        String question = edt(() -> text(f.panel.shell.sheet));
         assertTrue(question, question.contains("Remove all 2 entries") && question.contains("−300"));
         f.removeAll();
         assertFalse(first.counts());
@@ -154,8 +154,8 @@ public class RecentExcludeTest {
         assertTrue("a booking after the question makes it stale", first.counts() && latest.counts());
         assertEquals(1_200, f.engine.metrics(NOW + 3_000).net);
         var menu = f.exclude(536);
-        onEdt(() -> { f.panel.suspend(); f.panel.resume(); menu.action.run(); return null; });
-        assertFalse("a stale menu asks nothing", onEdt(() -> f.panel.shell.sheet.isVisible()));
+        edt(() -> { f.panel.suspend(); f.panel.resume(); menu.action.run(); return null; });
+        assertFalse("a stale menu asks nothing", edt(() -> f.panel.shell.sheet.isVisible()));
         assertTrue(first.counts() && latest.counts());
     }
 
@@ -165,7 +165,7 @@ public class RecentExcludeTest {
             f.book(NOW + i * 600L, new Flow(536, "Dragon bones", 2_000_000_000L, 2_000_000_000L, 4_000_000_000_000_000_000L));
         assertEquals(Long.MAX_VALUE, f.engine.metrics(NOW + 3_000).net);
         f.open(f.exclude(536));
-        String question = onEdt(() -> text(f.panel.shell.sheet));
+        String question = edt(() -> text(f.panel.shell.sheet));
         assertTrue("removing only gains can never preview a rise: " + question,
                 question.contains(Fmt.signed(-Long.MAX_VALUE)));
         f.removeAll();
@@ -183,7 +183,7 @@ public class RecentExcludeTest {
         f.engine.session().addTransaction(cost, 2_000, false);
         long before = f.engine.metrics(NOW + 3_000).net;
         f.open(f.exclude(536));
-        String question = onEdt(() -> text(f.panel.shell.sheet));
+        String question = edt(() -> text(f.panel.shell.sheet));
         f.removeAll();
         long after = f.engine.metrics(NOW + 3_000).net;
         assertFalse(cheap.counts() || dear.counts());
@@ -214,8 +214,8 @@ public class RecentExcludeTest {
         var first = f.book(NOW + 1_000, new Flow(536, "Dragon bones", 1, 100, 100));
         var latest = f.book(NOW + 2_000, new Flow(536, "Dragon bones", 2, 100, 200));
         f.open(f.exclude(536));
-        onEdt(() -> { button(f.panel.shell.sheet, "Cancel").doClick(); return null; });
-        assertFalse(onEdt(() -> f.panel.shell.sheet.isVisible()));
+        edt(() -> { button(f.panel.shell.sheet, "Cancel").doClick(); return null; });
+        assertFalse(edt(() -> f.panel.shell.sheet.isVisible()));
         assertTrue(first.counts() && latest.counts());
         assertEquals(0, f.saves.get());
         assertFalse("nothing to undo", f.engine.undoEdit());
@@ -230,7 +230,7 @@ public class RecentExcludeTest {
             var queued = new ArrayList<Runnable>();
             f.panel.mutationOwner = queued::add;
             f.removeAll();
-            onEdt(() -> {
+            edt(() -> {
                 if (ownerSwitch) { f.panel.suspend(); f.panel.resume(); }
                 else {
                     f.engine.finishCustom(NOW + 3_000);
@@ -264,7 +264,7 @@ public class RecentExcludeTest {
         var row = f.book(NOW + 1_000, new Flow(10499, "Ava's accumulator", 1, 600, 600),
                 new Flow(19564, "Royal seed pod", 1, 12, 12));
         f.open(f.exclude(10499));
-        String question = onEdt(() -> text(f.panel.shell.sheet));
+        String question = edt(() -> text(f.panel.shell.sheet));
         assertTrue("the preview must show the complete booking's impact: " + question,
                 question.contains("−612"));
         f.removeOne();
@@ -278,7 +278,7 @@ public class RecentExcludeTest {
             var f = new Fixture();
             var original = f.book(NOW + 1_000, new Flow(536, "Dragon bones", 1, 100, 100));
             var menu = f.exclude(536);
-            onEdt(() -> {
+            edt(() -> {
                 if (ownerSwitch) { f.panel.suspend(); f.panel.resume(); }
                 else {
                     f.engine.finishCustom(NOW + 2_000);
@@ -312,7 +312,7 @@ public class RecentExcludeTest {
         f.panel.mutationOwner = queued::add;
         f.removeOne();
         assertTrue(row.counts());
-        onEdt(() -> { f.panel.suspend(); f.panel.resume(); return null; });
+        edt(() -> { f.panel.suspend(); f.panel.resume(); return null; });
         queued.forEach(Runnable::run);
         assertTrue(row.counts());
         assertEquals(0, f.saves.get());
@@ -326,7 +326,7 @@ public class RecentExcludeTest {
                 Context.GENERIC, "", true,
                 List.of(new Flow(536, "Dragon bones", -4, 100, -400, Quote.GRAND_EXCHANGE))),
                 2_000, false);
-        var menu = onEdt(() -> {
+        var menu = edt(() -> {
             var recent = Live.capture(f.engine, NOW + 3_000, LiveContext.NONE).recent.stream()
                     .filter(row -> row.receiptId.equals(gain.id())).findFirst().orElseThrow();
             return f.panel.live.rowOf(recent).menu.stream().filter(item -> item.label.startsWith("Remove"))
@@ -335,7 +335,7 @@ public class RecentExcludeTest {
         var gson = new com.google.gson.Gson();
         String stock = gson.toJson(f.engine.basis.stock), flows = gson.toJson(gain.flows());
         f.open(menu);
-        assertNotNull(onEdt(() -> button(f.panel.shell.sheet, "Remove")));
+        assertNotNull(edt(() -> button(f.panel.shell.sheet, "Remove")));
         assertTrue(gain.counts());
         assertEquals(600, f.engine.metrics(NOW + 4_000).net);
         f.removeOne();
@@ -359,14 +359,14 @@ public class RecentExcludeTest {
                 2_000, false);
         var gson = new com.google.gson.Gson();
         String before = gson.toJson(gain), stock = gson.toJson(f.engine.basis.stock);
-        var menu = onEdt(() -> {
+        var menu = edt(() -> {
             var recent = Live.capture(f.engine, NOW, LiveContext.NONE).recent.stream()
                     .filter(row -> row.receiptId.equals(gain.id())).findFirst().orElseThrow();
             return f.panel.live.rowOf(recent).menu.stream().filter(item -> item.label.startsWith("Remove"))
                     .findFirst().orElseThrow();
         });
         f.open(menu);
-        assertNotNull(onEdt(() -> button(f.panel.shell.sheet, "Remove")));
+        assertNotNull(edt(() -> button(f.panel.shell.sheet, "Remove")));
         assertEquals(before, gson.toJson(gain));
         assertEquals(0, f.saves.get());
         assertEquals(0, f.engine.metrics(NOW).net);
@@ -399,7 +399,7 @@ public class RecentExcludeTest {
         var f = new Fixture();
         f.book(NOW + 1_000, new Flow(10499, "Ava's accumulator", 1, 600, 600));
         f.open(f.exclude(10499));
-        onEdt(() -> {
+        edt(() -> {
             var directory = java.nio.file.Path.of("build", "recent-exclude-20261029", "previews");
             java.nio.file.Files.createDirectories(directory);
             for (int width : new int[] {213, 225, 300}) {
@@ -423,7 +423,7 @@ public class RecentExcludeTest {
     @Test public void openOffersKeepTheirActionAndReviewRowsUseTheSharedShortcut() throws Exception {
         var f = new Fixture();
         f.book(NOW + 1_000, new Flow(536, "Dragon bones", 1, 100, 100));
-        onEdt(() -> {
+        edt(() -> {
             var row = Live.capture(f.engine, NOW + 2_000, LiveContext.NONE).recent.get(0);
             row.open = true;
             assertFalse(f.panel.live.rowOf(row).menu.stream().anyMatch(menu -> menu.label.startsWith("Remove")));
@@ -460,7 +460,7 @@ public class RecentExcludeTest {
     }
 
     @SuppressWarnings("unchecked")
-    private static <T> T onEdt(Callable<T> work) throws Exception {
+    private static <T> T edt(Callable<T> work) throws Exception {
         Object[] value = new Object[1];
         Exception[] failure = new Exception[1];
         SwingUtilities.invokeAndWait(() -> {

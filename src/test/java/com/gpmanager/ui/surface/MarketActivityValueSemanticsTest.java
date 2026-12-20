@@ -27,7 +27,7 @@ public class MarketActivityValueSemanticsTest
 
     static
     {
-        JsonCodec.bind(new com.google.gson.Gson());
+        Json.bind(new com.google.gson.Gson());
     }
 
     @Test
@@ -45,7 +45,7 @@ public class MarketActivityValueSemanticsTest
         assertEquals(-1_200L, row.marketResult);
         assertEquals(Fmt.signed(-1_200L), LivePage.valueText(row));
         assertEquals(Kit.Tone.MARKET, LivePage.toneOf(row));
-        Table.Row drawn = new LivePage(new LiveNoop(), id -> null).rowOf(row);
+        Table.Line drawn = new LivePage(new LiveNoop(), id -> null).rowOf(row);
         assertEquals(Fmt.signed(-1_200L), drawn.value);
         assertEquals(Fmt.gp(-1_200L), drawn.exact);
         assertFalse(drawn.tip.contains("primary value is the observed settlement"));
@@ -209,7 +209,7 @@ public class MarketActivityValueSemanticsTest
         market.sell(0, DEATH, 200L, 180);
         Live snapshot = Live.capture(market.engine, market.now + 1_000L, null);
 
-        LivePage page = onEdt(() ->
+        LivePage page = edt(() ->
         {
             LivePage created = new LivePage(new LiveNoop(), id -> null);
             created.apply(snapshot);
@@ -226,10 +226,10 @@ public class MarketActivityValueSemanticsTest
         market.gain(DEATH, 200L, 37_200L, market.now - 60_000L);
         market.sell(0, DEATH, 200L, 180);
 
-        Ledger data = Ledger.capture(market.engine, market.now + 1_000L,
-            Ledger.Entry.current());
-        Meaning.Group group = null;
-        for (Meaning.Group candidate : data.market.groups)
+        Book data = Book.capture(market.engine, market.now + 1_000L,
+            Book.Entry.current());
+        View.Group group = null;
+        for (View.Group candidate : data.market.groups)
         {
             if (candidate.market)
             {
@@ -239,9 +239,9 @@ public class MarketActivityValueSemanticsTest
         assertNotNull(group);
         assertNotNull("the raw settlement evidence resolves", data.marketRow(group.marketId));
 
-        LedgerPage page = onEdt(() ->
+        BookPage page = edt(() ->
         {
-            LedgerPage created = new LedgerPage(new LedgerNoop(), id -> null);
+            BookPage created = new BookPage(new LedgerNoop(), id -> null);
             created.apply(data);
             return created;
         });
@@ -257,7 +257,7 @@ public class MarketActivityValueSemanticsTest
         Live.Recent row = marketRow(Live.capture(market.engine,market.now+1_000,null));
         assertEquals(12_200_000,row.value);
         assertEquals(-1_649_471,row.marketResult);
-        Table.Row drawn = onEdt(()->new LivePage(new LiveNoop(),id->null).rowOf(row));
+        Table.Line drawn = edt(()->new LivePage(new LiveNoop(),id->null).rowOf(row));
         assertEquals(Fmt.signed(-1_649_471),drawn.value);
         assertEquals(Fmt.gp(-1_649_471),drawn.exact);
         assertEquals(Kit.Tone.MARKET,drawn.tone);
@@ -277,9 +277,9 @@ public class MarketActivityValueSemanticsTest
         return null;
     }
 
-    private static Engine engine(Map<Integer, Integer> quote)
+    private static Model engine(Map<Integer, Integer> quote)
     {
-        return new Engine(deltas ->
+        return new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             for (Map.Entry<Integer, Long> delta : deltas.entrySet())
@@ -304,7 +304,7 @@ public class MarketActivityValueSemanticsTest
 
     private static final class Market
     {
-        final Engine engine;
+        final Model engine;
         final Slots ledger = new Slots();
         final Map<Integer, Long> inventory = new HashMap<>();
         long now = T0;
@@ -401,7 +401,7 @@ public class MarketActivityValueSemanticsTest
     }
 
     /** Swing pages must be built and applied on the EDT to stay isolated from other tests. */
-    private static <T> T onEdt(java.util.concurrent.Callable<T> callable) throws Exception
+    private static <T> T edt(java.util.concurrent.Callable<T> callable) throws Exception
     {
         if (javax.swing.SwingUtilities.isEventDispatchThread())
         {
@@ -426,20 +426,20 @@ public class MarketActivityValueSemanticsTest
     private static final class LiveNoop implements LivePage.Actions
     {
         @Override public void togglePause() { }
-        @Override public void openLedger(Ledger.Entry entry) { }
+        @Override public void open(Book.Entry entry) { }
     }
 
-    private static final class LedgerNoop implements LedgerPage.Actions
+    private static final class LedgerNoop implements BookPage.Actions
     {
         @Override public void openScopeMenu(javax.swing.JComponent anchor) { }
-        @Override public void costViewChanged(Ledger.Cost view) { }
+        @Override public void costViewChanged(Book.Cost view) { }
         @Override public void searchChanged(String text) { }
-        @Override public Ledger.Preview preview(String id,
+        @Override public Book.Preview preview(String id,
             Correction fix) { return null; }
-        @Override public LedgerPage.CorrectionOutcome correct(String id,
+        @Override public BookPage.CorrectionOutcome correct(String id,
             Correction fix, long previewRevision)
-        { return LedgerPage.CorrectionOutcome.REFUSED; }
-        @Override public void split(String id, java.util.function.BiConsumer<long[], Ledger.Preview> previewed) { }
+        { return BookPage.CorrectionOutcome.REFUSED; }
+        @Override public void split(String id, java.util.function.BiConsumer<long[], Book.Preview> previewed) { }
         @Override public void undoEdit() { }
         @Override public void refresh() { }
     }

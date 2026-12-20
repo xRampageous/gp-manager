@@ -31,7 +31,7 @@ public class EthereumChargeTest
 {
     static
     {
-        JsonCodec.bind(new com.google.gson.Gson());
+        Json.bind(new com.google.gson.Gson());
     }
 
     private static final String BRACELET = "149:0:9764864:21816:ETHEREUM";
@@ -58,7 +58,7 @@ public class EthereumChargeTest
     @Test
     public void committedEtherLoadsBookTheirEtherAsSupplies()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long start = 100_000L;
         engine.ensureSession(start);
         engine.setBaseline(snapshot(ItemID.WILD_CAVE_SHARD, 30L));
@@ -79,7 +79,7 @@ public class EthereumChargeTest
     @Test
     public void anUnchargeBooksNothing()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long start = 120_000L;
         engine.ensureSession(start);
         engine.setBaseline(snapshot(ItemID.WILD_CAVE_BRACELET_CHARGED, 1L));
@@ -99,7 +99,7 @@ public class EthereumChargeTest
     @Test
     public void theBankConfigureChargesRouteNeverPhantomBooks()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long start = 140_000L;
         engine.ensureSession(start);
         engine.setBaseline(snapshot(ItemID.WILD_CAVE_SHARD, 30L));
@@ -123,7 +123,7 @@ public class EthereumChargeTest
     {
         // The observed cast: the charged bracelet leaves and the coins arrive under consume
         // intent (the ConsumptionBurialEngineTest alchemy pattern).
-        Engine engine = engine();
+        Model engine = engine();
         long start = 160_000L;
         engine.ensureSession(start);
         engine.setBaseline(snapshot(ItemID.WILD_CAVE_BRACELET_CHARGED, 1L));
@@ -144,7 +144,7 @@ public class EthereumChargeTest
     @Test
     public void theChargeToAlchFlowNetsTheGuideMargin()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long start = 200_000L;
         engine.ensureSession(start);
 
@@ -173,7 +173,7 @@ public class EthereumChargeTest
     @Test
     public void aDeathWipeAddsNoEtherDoubleCount()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long start = 240_000L;
         engine.ensureSession(start);
         Snapshot carried = snapshot(ItemID.WILD_CAVE_BRACELET_CHARGED, 1L);
@@ -213,9 +213,9 @@ public class EthereumChargeTest
             });
     }
 
-    private static Engine engine()
+    private static Model engine()
     {
-        return new Engine(EthereumChargeTest::flows, new TransactionClassifier(), CONFIG);
+        return new Model(EthereumChargeTest::flows, new TransactionClassifier(), CONFIG);
     }
 
     private static List<Flow> flows(Map<Integer, Long> deltas)
@@ -257,7 +257,7 @@ public class EthereumChargeTest
     }
 
 
-    private static Transaction settle(Engine engine, Snapshot next, long firstTick)
+    private static Transaction settle(Model engine, Snapshot next, long firstTick)
     {
         assertNull(engine.processIfDirty(next, firstTick, null));
         assertNull(engine.processIfDirty(next, firstTick + 600L, null));

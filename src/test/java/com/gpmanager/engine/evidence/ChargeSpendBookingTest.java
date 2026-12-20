@@ -99,7 +99,7 @@ public class ChargeSpendBookingTest
     @Test
     public void engineAddsMeasuredChargeSpendAsCountedLedgerConsumption()
     {
-        Engine engine = new Engine(
+        Model engine = new Model(
             deltas -> Collections.emptyList(), new TransactionClassifier(), new Settings() {});
         engine.ensureSession(1_000L);
         ChargeReads tracker = new ChargeReads();

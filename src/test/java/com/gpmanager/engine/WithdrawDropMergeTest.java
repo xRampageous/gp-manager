@@ -61,14 +61,14 @@ public class WithdrawDropMergeTest
         }
     }
 
-    private Engine engine(boolean audit)
+    private Model engine(boolean audit)
     {
         Settings config = new Settings()
         {
             @Override public int stabilizationTicks() { return 0; }
             @Override public boolean keepTransferAuditRows() { return audit; }
         };
-        Engine engine = new Engine(deltas ->
+        Model engine = new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             deltas.forEach((id, quantity) -> flows.add(new Flow(id, name(id), quantity, UNIT,
@@ -89,13 +89,13 @@ public class WithdrawDropMergeTest
         return new Snapshot(items);
     }
 
-    private void tick(Engine engine, Snapshot inventory)
+    private void tick(Model engine, Snapshot inventory)
     {
         engine.processIfDirty(inventory, now += 600, null);
     }
 
     /** The plugin's BANK callback: the bank's own counts. */
-    private void bank(Engine engine, long logs, long bolts, long air)
+    private void bank(Model engine, long logs, long bolts, long air)
     {
         Map<Integer, Long> counts = new HashMap<>();
         if (logs > 0) counts.put(LOGS, logs);
@@ -104,9 +104,9 @@ public class WithdrawDropMergeTest
         engine.bankContents(counts, now, ignored -> {});
     }
 
-    private Engine withdrawThenDrop(boolean audit, long dropLogs, long dropBolts, long dropAir)
+    private Model withdrawThenDrop(boolean audit, long dropLogs, long dropBolts, long dropAir)
     {
-        Engine engine = engine(audit);
+        Model engine = engine(audit);
         engine.bankOpened(CORRELATION_TICKS);
         bank(engine, 10, 7, 5);
         engine.markContext(Context.TRANSFER, CORRELATION_TICKS, "Bank transfer");
@@ -127,25 +127,25 @@ public class WithdrawDropMergeTest
         return engine;
     }
 
-    private void pickUpAll(Engine engine)
+    private void pickUpAll(Model engine)
     {
         engine.markDirty();
         tick(engine, held(10, 7, 5));
         tick(engine, held(10, 7, 5));
     }
 
-    private static long count(Engine engine, String note)
+    private static long count(Model engine, String note)
     {
         return engine.session().transactions().stream().filter(t -> note.equals(t.note())).count();
     }
 
-    private static Transaction only(Engine engine, String note)
+    private static Transaction only(Model engine, String note)
     {
         return engine.session().transactions().stream().filter(t -> note.equals(t.note()))
             .findFirst().orElse(null);
     }
 
-    private static List<Transaction> transfers(Engine engine)
+    private static List<Transaction> transfers(Model engine)
     {
         List<Transaction> rows = new ArrayList<>();
         for (Transaction row : engine.session().transactions())
@@ -153,22 +153,22 @@ public class WithdrawDropMergeTest
         return rows;
     }
 
-    private void assertMoney(Engine engine, long net, long income, long cost)
+    private void assertMoney(Model engine, long net, long income, long cost)
     {
         assertEquals("net", net, engine.metrics(now).net);
         assertEquals("income", income, engine.metrics(now).income);
         assertEquals("cost", cost, engine.metrics(now).cost);
     }
 
-    private void assertKnown(Engine engine, int item, long quantity, long basis)
+    private void assertKnown(Model engine, int item, long quantity, long basis)
     {
         assertEquals("known quantity", quantity, EngineProbe.availableQty(engine, item));
-        assertEquals("known basis", basis, EngineProbe.availableBasisGp(engine, item));
+        assertEquals("known basis", basis, EngineProbe.basis(engine, item));
     }
 
     @Test public void aPartiallyDroppedWithdrawalKeepsItsOwnDropAndPickup()
     {
-        Engine engine = withdrawThenDrop(false, 6, 7, 0);
+        Model engine = withdrawThenDrop(false, 6, 7, 0);
 
         assertEquals("the drop is its own Dropped row", 1, count(engine, "Dropped"));
         assertEquals(-PARTIAL_DROP, only(engine, "Dropped").net());
@@ -187,7 +187,7 @@ public class WithdrawDropMergeTest
 
     @Test public void aPartiallyDroppedWithdrawalKeepsItsTransferAudit()
     {
-        Engine engine = withdrawThenDrop(true, 6, 7, 0);
+        Model engine = withdrawThenDrop(true, 6, 7, 0);
 
         assertEquals("the withdrawal is one neutral transfer", 1, transfers(engine).size());
         Transaction withdrawal = transfers(engine).get(0);
@@ -214,7 +214,7 @@ public class WithdrawDropMergeTest
 
     @Test public void thePickupOfAMergedWithdrawalIsNotCountedIncome()
     {
-        Engine engine = withdrawThenDrop(false, 6, 7, 0);
+        Model engine = withdrawThenDrop(false, 6, 7, 0);
 
         pickUpAll(engine);
         assertMoney(engine, 0, 0, 0);
@@ -225,7 +225,7 @@ public class WithdrawDropMergeTest
 
     @Test public void theFullPickupOfAMergedWithdrawalIsNotCountedIncome()
     {
-        Engine engine = withdrawThenDrop(false, 10, 7, 5);
+        Model engine = withdrawThenDrop(false, 10, 7, 5);
 
         pickUpAll(engine);
         assertMoney(engine, 0, 0, 0);
@@ -237,7 +237,7 @@ public class WithdrawDropMergeTest
 
     @Test public void aFullyDroppedWithdrawalNeverBecomesCountedIncome()
     {
-        Engine engine = withdrawThenDrop(false, 10, 7, 5);
+        Model engine = withdrawThenDrop(false, 10, 7, 5);
 
         assertEquals("the drop is its own Dropped row", 1, count(engine, "Dropped"));
         assertEquals(-FULL_DROP, only(engine, "Dropped").net());
@@ -253,7 +253,7 @@ public class WithdrawDropMergeTest
 
     @Test public void aFullyDroppedWithdrawalKeepsItsTransferAudit()
     {
-        Engine engine = withdrawThenDrop(true, 10, 7, 5);
+        Model engine = withdrawThenDrop(true, 10, 7, 5);
 
         assertEquals("the withdrawal is one neutral transfer even at Net 0", 1, transfers(engine).size());
         Transaction withdrawal = transfers(engine).get(0);

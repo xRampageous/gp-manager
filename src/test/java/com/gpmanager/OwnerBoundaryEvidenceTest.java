@@ -25,7 +25,7 @@ public class OwnerBoundaryEvidenceTest
     {
         GpManagerPlugin plugin = new GpManagerPlugin();
         plugin.config = new Settings() {};
-        plugin.engine = new Engine(d -> Collections.emptyList(), new TransactionClassifier(), plugin.config);
+        plugin.engine = new Model(d -> Collections.emptyList(), new TransactionClassifier(), plugin.config);
         plugin.charges = new ChargeIntake(null, null, plugin.config, plugin.engine, null);
         plugin.offers = new Slots();
         plugin.idle = new CharacterIdleTracker(null, new CharacterIdleModel());
@@ -63,7 +63,7 @@ public class OwnerBoundaryEvidenceTest
         plugin.engine.claims.setLootChestVisible(true);
         plugin.engine.claims.observeKeyContents(KEY, Map.of(FANG, 1L));
         assertNotNull(plugin.engine.claims.open);
-        assertNotNull(plugin.engine.claims.keysAtDeath);
+        assertNotNull(plugin.engine.claims.heldKeys);
         assertTrue(plugin.engine.claims.visible);
     }
 
@@ -76,7 +76,7 @@ public class OwnerBoundaryEvidenceTest
         plugin.beginOwnerSwitch();
 
         assertNull("a chest click never crosses owners", plugin.engine.claims.open);
-        assertNull("a death-key snapshot never crosses owners", plugin.engine.claims.keysAtDeath);
+        assertNull("a death-key snapshot never crosses owners", plugin.engine.claims.heldKeys);
         assertFalse("a visible loot chest never crosses owners", plugin.engine.claims.visible);
         assertTrue(plugin.engine.claims.contents.isEmpty());
     }
@@ -90,7 +90,7 @@ public class OwnerBoundaryEvidenceTest
         plugin.onGameStateChanged(state(GameState.HOPPING));
 
         assertNull("a chest click never crosses a hop", plugin.engine.claims.open);
-        assertNull("a death-key snapshot never crosses a hop", plugin.engine.claims.keysAtDeath);
+        assertNull("a death-key snapshot never crosses a hop", plugin.engine.claims.heldKeys);
         assertFalse(plugin.engine.claims.visible);
         assertTrue(plugin.engine.claims.contents.isEmpty());
     }

@@ -25,9 +25,9 @@ public class MinigameSuppliesTest
         CUBE = ItemID.MAGICTRAINING_ENCHAN_CUBE, BONES = ItemID.MAGICTRAINING_BONES1,
         MAGIC_LOGS = ItemID.MAGIC_LOGS;
 
-    private static Engine settle(Map<Integer, Long> before, Map<Integer, Long> after)
+    private static Model settle(Map<Integer, Long> before, Map<Integer, Long> after)
     {
-        Engine engine = new Engine(deltas ->
+        Model engine = new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             deltas.forEach((id, quantity) -> flows.add(new Flow(id, "Item " + id, quantity, 100, quantity * 100)));
@@ -47,7 +47,7 @@ public class MinigameSuppliesTest
 
     private static void booksNothing(Map<Integer, Long> before, Map<Integer, Long> after)
     {
-        Engine engine = settle(before, after);
+        Model engine = settle(before, after);
         assertTrue(engine.session().transactions().toString(), engine.session().transactions().isEmpty());
         assertEquals(0L, engine.metrics(1_010_000L).net);
     }
@@ -81,7 +81,7 @@ public class MinigameSuppliesTest
     @Test
     public void realLootBesideMinigameSuppliesStillBooks()
     {
-        Engine engine = settle(Map.of(KINDLING, 4L), Map.of(MAGIC_LOGS, 20L));
+        Model engine = settle(Map.of(KINDLING, 4L), Map.of(MAGIC_LOGS, 20L));
         List<Transaction> rows = engine.session().transactions();
         assertEquals(rows.toString(), 1, rows.size());
         assertEquals("only the magic logs count", 2_000L, engine.metrics(1_010_000L).net);

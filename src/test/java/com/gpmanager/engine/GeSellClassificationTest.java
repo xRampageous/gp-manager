@@ -30,13 +30,13 @@ public class GeSellClassificationTest
 
     static
     {
-        JsonCodec.bind(new com.google.gson.Gson());
+        Json.bind(new com.google.gson.Gson());
     }
 
     @Test
     public void everySequentialRuneSaleSettlesAsNeutralCustodyNotCast()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long now = T0;
         engine.startCustom("Trading", now);
         Map<Integer, Long> inventory = inventory(ItemID.COINS, 100_000L);
@@ -74,7 +74,7 @@ public class GeSellClassificationTest
     @Test
     public void coalescedRuneLossesSettleOnceAsNeutralCustody()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long now = T0;
         engine.startCustom("Trading", now);
         Map<Integer, Long> inventory = inventory(ItemID.COINS, 100_000L, ItemID.NATURERUNE, 5L, ItemID.FIRERUNE, 5L);
@@ -98,7 +98,7 @@ public class GeSellClassificationTest
     @Test
     public void offerEvidenceDuringTheDirtyWindowOwnsTheLossAsCustody()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long now = T0;
         engine.startCustom("Trading", now);
         Map<Integer, Long> inventory = inventory(ItemID.COINS, 100_000L, ItemID.NATURERUNE, 5L);
@@ -126,7 +126,7 @@ public class GeSellClassificationTest
     @Test
     public void claimedSellPlacementCannotOwnALaterUnrelatedLoss()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long now = T0;
         engine.startCustom("Trading", now);
         Map<Integer, Long> inventory = inventory(ItemID.COINS, 100_000L, ItemID.NATURERUNE, 5L);
@@ -152,7 +152,7 @@ public class GeSellClassificationTest
     @Test
     public void stalePlacementEvidenceNeverStealsAnExplicitCast()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long now = T0;
         engine.startCustom("Trading", now);
         Map<Integer, Long> inventory = inventory(ItemID.COINS, 100_000L, ItemID.NATURERUNE, 5L);
@@ -166,13 +166,13 @@ public class GeSellClassificationTest
         Transaction cast = settleStable(engine, inventory, now);
         assertNotNull(cast);
         assertEquals(Kind.CONSUMPTION, cast.type());
-        assertEquals("Cast", Meaning.verbOf(cast));
+        assertEquals("Cast", View.verbOf(cast));
     }
 
     @Test
     public void soldRunePlacementIsNeutralCustodyAndCastCostIsSupplies()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long now = T0;
         engine.startCustom("Trading", now);
         Map<Integer, Long> inventory = inventory(ItemID.COINS, 100_000L, ItemID.NATURERUNE, 5L);
@@ -199,7 +199,7 @@ public class GeSellClassificationTest
     @Test
     public void lateOfferEvidenceNeverRewritesABookedSettle()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long now = T0;
         engine.startCustom("Trading", now);
         Map<Integer, Long> inventory = inventory(ItemID.COINS, 100_000L, ItemID.NATURERUNE, 5L);
@@ -224,13 +224,13 @@ public class GeSellClassificationTest
         Transaction cast = settleStable(engine, inventory, now + 10_000L);
         assertNotNull(cast);
         assertEquals(Kind.CONSUMPTION, cast.type());
-        assertEquals("Cast", Meaning.verbOf(cast));
+        assertEquals("Cast", View.verbOf(cast));
     }
 
     @Test
     public void exactSpellNameAttachesOnlyToItsMatchedConsumptionIntent()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long now = T0;
         engine.startCustom("Vorkath", now);
         Map<Integer, Long> inventory = inventory(ItemID.COINS, 100_000L, ItemID.NATURERUNE, 5L);
@@ -256,7 +256,7 @@ public class GeSellClassificationTest
     @Test
     public void unresolvedCastClickCannotRewriteAnArmedSupplyVerb()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long now = T0;
         engine.startCustom("Vorkath", now);
         int dragonBones = 536;
@@ -272,7 +272,7 @@ public class GeSellClassificationTest
         Transaction buried = settleStable(engine, inventory, now);
         assertNotNull(buried);
         assertEquals("a later unresolved Cast click cannot rewrite the buried verb",
-            "Buried", Meaning.verbOf(buried));
+            "Buried", View.verbOf(buried));
         assertEquals("buried bones stay a supply cost, not a loss",
             CostKind.SUPPLIES, CostKind.of(buried, buried.flows().get(0)));
         assertNull("a Cast click that did not cast cannot name the spell",
@@ -282,7 +282,7 @@ public class GeSellClassificationTest
     @Test
     public void hardTransferEvidenceWinsOverStaleSellPlacement()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long now = T0;
         engine.startCustom("Trading", now);
         Map<Integer, Long> inventory = inventory(ItemID.COINS, 100_000L, ItemID.NATURERUNE, 5L);
@@ -301,7 +301,7 @@ public class GeSellClassificationTest
     // ---- helpers ----------------------------------------------------------------------------
 
     private static void noteGe(
-        Engine engine,
+        Model engine,
         Slots ledger,
         int slot,
         GrandExchangeOfferState state,
@@ -322,7 +322,7 @@ public class GeSellClassificationTest
     }
 
     /** Production stabilization: a dirty change commits only after the configured quiet ticks. */
-    private static Transaction settleStable(Engine engine, Map<Integer, Long> next, long now)
+    private static Transaction settleStable(Model engine, Map<Integer, Long> next, long now)
     {
         engine.markDirty();
         Snapshot snapshot = new Snapshot(next);
@@ -386,14 +386,14 @@ public class GeSellClassificationTest
         return id == ItemID.COINS ? 1 : 200;
     }
 
-    private static Engine engine()
+    private static Model engine()
     {
         Settings config = new Settings()
         {
             @Override public int stabilizationTicks() { return 2; }
             @Override public boolean keepTransferAuditRows() { return true; }
         };
-        return new Engine(deltas ->
+        return new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             for (Map.Entry<Integer, Long> delta : deltas.entrySet())

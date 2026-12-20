@@ -10,7 +10,7 @@ import static org.junit.Assert.*;
 public class WindowProjectionCacheTest {
     static final long START=60_000, NOW=120_000;
     LongSupplier clock;
-    @Before public void setUp(){clock=Safe.clock;Safe.clock=()->NOW;JsonCodec.bind(new Gson());}
+    @Before public void setUp(){clock=Safe.clock;Safe.clock=()->NOW;Json.bind(new Gson());}
     @After public void tearDown(){Safe.clock=clock;}
 
     static class CountedSession extends Session {
@@ -18,18 +18,18 @@ public class WindowProjectionCacheTest {
         CountedSession(){super("Overall",0,Mode.GENERAL);}
         @Override Metrics metrics(List<Transaction> rows,long elapsed){windowFolds++;return super.metrics(rows,elapsed);}
     }
-    static Engine engine(){
-        var e=new Engine(d->List.of(),new TransactionClassifier(),new Settings(){});
+    static Model engine(){
+        var e=new Model(d->List.of(),new TransactionClassifier(),new Settings(){});
         var run=new CountedSession();e.general=e.current=run;e.wire(run);return e;
     }
-    static Transaction gain(Engine e,long at,int id,long amount){
+    static Transaction gain(Model e,long at,int id,long amount){
         var row=new Transaction(at,Kind.GAIN,Context.GENERIC,"","Test",true,
             List.of(new Flow(id,"Item "+id,1,(int)amount,amount,Quote.GRAND_EXCHANGE)),Confidence.CONFIRMED,"",null);
         e.session().addTransaction(row,10000,false);return row;
     }
-    static Engine window(){var e=engine();gain(e,5,2000,1000);e.newLive(START);gain(e,START+5,2001,500);return e;}
-    static Live live(Engine e,long at){return Live.capture(e,at,null);}
-    static CountedSession run(Engine e){return (CountedSession)e.session();}
+    static Model window(){var e=engine();gain(e,5,2000,1000);e.newLive(START);gain(e,START+5,2001,500);return e;}
+    static Live live(Model e,long at){return Live.capture(e,at,null);}
+    static CountedSession run(Model e){return (CountedSession)e.session();}
 
     @Test public void unchangedTicksReuseMoneyWhileTheClockAndRateAdvance(){
         var e=window();var first=live(e,NOW);assertEquals(500,first.net);assertEquals(30_000,first.rate);
@@ -41,12 +41,12 @@ public class WindowProjectionCacheTest {
     @Test public void freshRecentDoesNotBuildTheWholeRunsSemanticProjection(){
         var e=window();live(e,NOW);
         assertTrue("only the requested window needs projecting",e.summary().scopes.isEmpty());
-        var all=Ledger.capture(e,NOW,Ledger.Entry.current());assertEquals(1500,all.net);
+        var all=Book.capture(e,NOW,Book.Entry.current());assertEquals(1500,all.net);
         assertFalse("Ledger still builds its whole-run scope",e.summary().scopes.isEmpty());
     }
     @Test public void visibilityChangesReuseMoneyAndKeepTheirOwnRecentResult(){
         var e=window();var hidden=new boolean[]{false};
-        var f=new RecentFilter(){
+        var f=new Filter(){
             public boolean isFlowIncluded(Flow flow){return !hidden[0];}
             public String version(){return Boolean.toString(hidden[0]);}
         };
@@ -61,11 +61,11 @@ public class WindowProjectionCacheTest {
         assertTrue(FixtureReads.correct(e, added.id(),Correction.IGNORE,"Test"));
         var corrected=live(e,NOW+800);assertEquals(500,corrected.net);
         assertEquals(3,run(e).windowFolds);
-        assertEquals(500,Ledger.capture(e,NOW+800,Ledger.Entry.current().live(Meaning.Table.GAINS)).net);
+        assertEquals(500,Book.capture(e,NOW+800,Book.Entry.current().live(View.Table.GAINS)).net);
     }
     @Test public void aChangedBoundaryIsDetectedEvenWithoutARevisionChange(){
         var e=window();gain(e,START+10,2002,200);live(e,NOW);long revision=e.revision();
-        run(e).sessionStartAt=START+8;run(e).sessionStartMillis=START+8;
+        run(e).startAt=START+8;run(e).sessionStartMillis=START+8;
         var next=live(e,NOW+600);assertEquals(200,next.net);assertEquals(1,next.recent.size());
         assertEquals(revision,e.revision());assertEquals(2,run(e).windowFolds);
     }
@@ -89,15 +89,15 @@ public class WindowProjectionCacheTest {
         assertEquals(NOW+600,whole.elapsed);
     }
     @Test public void oldOpenOffersStayFirstWhileOldSalesCancelledAndForeignRowsStayOut(){
-        var markets=new ArrayList<MarketRows.Row>();
-        var e=new Engine(d->List.of(),new TransactionClassifier(),new Settings(){}){
-            @Override synchronized List<MarketRows.Row> marketRows(){return markets;}
+        var markets=new ArrayList<Quotes.Line>();
+        var e=new Model(d->List.of(),new TransactionClassifier(),new Settings(){}){
+            @Override synchronized List<Quotes.Line> marketRows(){return markets;}
         };
         e.ensureSession(0);var old=gain(e,5,2000,1000);e.newLive(START);var current=gain(e,START+5,2001,500);
         String[] names={"Pending old","Partial old","Old sale","Fresh sale","Cancelled","Foreign"};
-        MarketRows.Lifecycle[] states={MarketRows.Lifecycle.PENDING,MarketRows.Lifecycle.PARTIALLY_REALIZED,
-            MarketRows.Lifecycle.REALIZED,MarketRows.Lifecycle.REALIZED,MarketRows.Lifecycle.CANCELLED_RETURNED,
-            MarketRows.Lifecycle.PENDING};
+        Quotes.Lifecycle[] states={Quotes.Lifecycle.PENDING,Quotes.Lifecycle.PARTIALLY_REALIZED,
+            Quotes.Lifecycle.REALIZED,Quotes.Lifecycle.REALIZED,Quotes.Lifecycle.CANCELLED_RETURNED,
+            Quotes.Lifecycle.PENDING};
         for(int i=0;i<names.length;i++){
             var row=LiveCategoryLayoutTest.marketRow(e);row.presentationId=names[i];row.itemName=names[i];
             row.timestampEpochMillis=i+10;row.lifecycle=states[i];

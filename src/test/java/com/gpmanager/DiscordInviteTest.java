@@ -96,7 +96,7 @@ public class DiscordInviteTest
     public void theInviteAddsNoDurableStateOrSchemaBump()
     {
         assertEquals("schema 110 is unchanged", 110, Save.CURRENT_SCHEMA_VERSION);
-        assertEquals("formatVersion 1 is unchanged", 1, Save.CURRENT_FORMAT_VERSION);
+        assertEquals("formatVersion 1 is unchanged", 1, Save.FORMAT);
         for (Field field : Save.class.getDeclaredFields())
         {
             String name = field.getName().toLowerCase(Locale.ROOT);
@@ -141,7 +141,7 @@ public class DiscordInviteTest
         Fixture fixture = fixture(false);
         try
         {
-            SwingTestSupport.onEdt(() ->
+            SwingTestSupport.edt(() ->
             {
                 boolean seam = bindMarkSeen(fixture);
                 fixture.panel.addNotify();
@@ -174,7 +174,7 @@ public class DiscordInviteTest
         Fixture fixture = fixture(true);
         try
         {
-            SwingTestSupport.onEdt(() ->
+            SwingTestSupport.edt(() ->
             {
                 boolean seam = bindMarkSeen(fixture);
                 assertTrue("fixture flag is stored", inviteSeen(fixture.config));
@@ -199,7 +199,7 @@ public class DiscordInviteTest
         Fixture fixture = fixture(false);
         try
         {
-            SwingTestSupport.onEdt(() ->
+            SwingTestSupport.edt(() ->
             {
                 assertFalse("construction alone does not show the invite",
                     fixture.panel.shell.sheet.isVisible());
@@ -220,7 +220,7 @@ public class DiscordInviteTest
         Fixture fixture = fixture(false);
         try
         {
-            SwingTestSupport.onEdt(() ->
+            SwingTestSupport.edt(() ->
             {
                 boolean seam = bindMarkSeen(fixture);
                 fixture.panel.shell.notifySticky("Data not saved", "test detail", null, null);
@@ -249,7 +249,7 @@ public class DiscordInviteTest
         Fixture fixture = fixture(false);
         try
         {
-            SwingTestSupport.onEdt(() ->
+            SwingTestSupport.edt(() ->
             {
                 boolean seam = bindMarkSeen(fixture);
                 fixture.panel.addNotify();
@@ -279,7 +279,7 @@ public class DiscordInviteTest
         Fixture fixture = fixture(false);
         try
         {
-            SwingTestSupport.onEdt(() ->
+            SwingTestSupport.edt(() ->
             {
                 boolean seam = bindMarkSeen(fixture);
                 fixture.panel.addNotify();
@@ -306,7 +306,7 @@ public class DiscordInviteTest
         Fixture fixture = fixture(false);
         try
         {
-            SwingTestSupport.onEdt(() ->
+            SwingTestSupport.edt(() ->
             {
                 boolean seam = bindMarkSeen(fixture);
                 fixture.panel.addNotify();
@@ -336,7 +336,7 @@ public class DiscordInviteTest
         Fixture fixture = fixture(false);
         try
         {
-            SwingTestSupport.onEdt(() ->
+            SwingTestSupport.edt(() ->
             {
                 boolean seam = bindMarkSeen(fixture);
                 fixture.panel.addNotify();
@@ -374,7 +374,7 @@ public class DiscordInviteTest
         Fixture fixture = fixture(false);
         try
         {
-            SwingTestSupport.onEdt(() ->
+            SwingTestSupport.edt(() ->
             {
                 boolean seam = bindMarkSeen(fixture);
                 fixture.panel.addNotify();
@@ -413,7 +413,7 @@ public class DiscordInviteTest
         String original = GameData.msg("discord");
         try
         {
-            SwingTestSupport.onEdt(() ->
+            SwingTestSupport.edt(() ->
             {
                 boolean seam = bindMarkSeen(fixture);
                 GameData.TEXT.put("discord", "ftp://example.invalid");
@@ -470,7 +470,7 @@ public class DiscordInviteTest
             Fixture fixture = fixture(false);
             try
             {
-                SwingTestSupport.onEdt(() ->
+                SwingTestSupport.edt(() ->
                 {
                     fixture.panel.addNotify();
                     assertTrue("the invite must show before measuring it",
@@ -532,7 +532,7 @@ public class DiscordInviteTest
 
     private static Fixture fixture(boolean seen) throws Exception
     {
-        return SwingTestSupport.onEdt(() ->
+        return SwingTestSupport.edt(() ->
         {
             ConfigManager manager = IsolatedConfigManager.create(null);
             if (seen)
@@ -540,7 +540,7 @@ public class DiscordInviteTest
                 manager.setConfiguration(GROUP, KEY, "true");
             }
             Settings config = manager.getConfig(Settings.class);
-            Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), config);
+            Model engine = new Model(deltas -> Collections.emptyList(), new TransactionClassifier(), config);
             Sidebar panel = new Sidebar(engine, config, null, null, null);
             return new Fixture(manager, config, panel);
         });
@@ -599,7 +599,7 @@ public class DiscordInviteTest
 
     private static void dispose(Sidebar panel) throws Exception
     {
-        SwingTestSupport.onEdt(() ->
+        SwingTestSupport.edt(() ->
         {
             panel.shell.timer.stop();
             panel.shell.clearSticky();

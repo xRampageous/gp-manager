@@ -18,7 +18,7 @@ public class LedgerResizeScrollTest
     public void aResizedPageLaysOutAgainWithoutAClick() throws Exception
     {
         assumeFalse("needs a display", GraphicsEnvironment.isHeadless());
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now);
         for (int i = 0; i < 30; i++)

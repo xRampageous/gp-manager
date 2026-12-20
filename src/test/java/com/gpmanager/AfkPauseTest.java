@@ -15,12 +15,12 @@ public class AfkPauseTest
     @Test
     public void afkPausePausesFromNowAndPlayLiftsIt()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.pauseIdle(T0 + 120_000L);
         Session session = engine.session();
         assertTrue(session.paused);
         assertEquals(Pause.IDLE, session.pauseReason());
-        assertEquals("the timeout window still counts as active", T0 + 120_000L, session.pausedAtEpochMillis);
+        assertEquals("the timeout window still counts as active", T0 + 120_000L, session.pausedAt);
         assertTrue(engine.isIdlePaused());
         assertTrue("movement or play resumes it", engine.resume(T0 + 180_000L, Pause.IDLE));
         assertFalse(session.paused);
@@ -31,11 +31,11 @@ public class AfkPauseTest
     {
         for (Pause held : new Pause[] {Pause.MANUAL, Pause.WORLD, Pause.LIFECYCLE})
         {
-            Engine engine = engine();
+            Model engine = engine();
             engine.session().pause(T0 + 1_000L, held);
             engine.pauseIdle(T0 + 2_000L);
             assertEquals(held, engine.session().pauseReason());
-            assertEquals(T0 + 1_000L, engine.session().pausedAtEpochMillis);
+            assertEquals(T0 + 1_000L, engine.session().pausedAt);
         }
     }
 
@@ -55,7 +55,7 @@ public class AfkPauseTest
     @Test
     public void theStatusDotResumeRestartsTheAfkClock()
     {
-        Engine engine = engine();
+        Model engine = engine();
         ReviewFixesTest.Plugin p = plugin(engine, new int[] {11});
         p.inactive = 99;
         p.idleTick(100);

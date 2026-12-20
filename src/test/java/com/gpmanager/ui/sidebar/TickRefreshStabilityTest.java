@@ -8,7 +8,7 @@ import javax.swing.JComponent;
 import javax.swing.SwingUtilities;
 import org.junit.Test;
 
-import static com.gpmanager.SwingTestSupport.onEdt;
+import static com.gpmanager.SwingTestSupport.edt;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertSame;
@@ -23,24 +23,24 @@ public class TickRefreshStabilityTest
     @Test
     public void liveRowsSurviveTicksAndRebuildOnlyWhenTheDataChanges() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now);
         engine.session().addTransaction(gain(now + 1_000L, "Dragon bones", 536, 3_200L), 2_000, false);
-        Sidebar panel = onEdt(() ->
+        Sidebar panel = edt(() ->
         {
             Sidebar created = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             SidebarPanelProbe.refresh(created);
             return created;
         });
-        List<Component> before = onEdt(() -> children(SidebarPanelProbe.livePage(panel).body()));
+        List<Component> before = edt(() -> children(SidebarPanelProbe.livePage(panel).body()));
 
         for (int tick = 0; tick < 3; tick++)
         {
             panel.tick();
             flushEdt();
         }
-        List<Component> afterTicks = onEdt(() -> children(SidebarPanelProbe.livePage(panel).body()));
+        List<Component> afterTicks = edt(() -> children(SidebarPanelProbe.livePage(panel).body()));
         assertEquals(before.size(), afterTicks.size());
         for (int index = 0; index < before.size(); index++)
         {
@@ -50,38 +50,38 @@ public class TickRefreshStabilityTest
         engine.session().addTransaction(gain(now + 2_000L, "Rune platebody", 1127, 38_000L), 2_000, false);
         panel.tick();
         flushEdt();
-        List<Component> afterBooking = onEdt(() -> children(SidebarPanelProbe.livePage(panel).body()));
+        List<Component> afterBooking = edt(() -> children(SidebarPanelProbe.livePage(panel).body()));
         assertNotEquals("a new booking rebuilds the recent rows", before, afterBooking);
     }
 
     @Test
     public void openLedgerIsNotRebuiltByTicksButIsByANewBooking() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now);
         engine.session().addTransaction(gain(now + 1_000L, "Dragon bones", 536, 3_200L), 2_000, false);
-        Sidebar panel = onEdt(() ->
+        Sidebar panel = edt(() ->
         {
             Sidebar created = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             SidebarPanelProbe.refresh(created);
-            SidebarPanelProbe.openLedger(created, Ledger.Entry.current());
+            SidebarPanelProbe.open(created, Book.Entry.current());
             return created;
         });
         flushEdt();
-        List<Component> before = onEdt(() -> children(SidebarPanelProbe.ledgerPage(panel).body()));
+        List<Component> before = edt(() -> children(SidebarPanelProbe.ledgerPage(panel).body()));
 
         panel.tick();
         flushEdt();
         panel.tick();
         flushEdt();
-        List<Component> afterTicks = onEdt(() -> children(SidebarPanelProbe.ledgerPage(panel).body()));
+        List<Component> afterTicks = edt(() -> children(SidebarPanelProbe.ledgerPage(panel).body()));
         assertEquals("ticks never rebuild the open Ledger", before, afterTicks);
 
         engine.session().addTransaction(gain(now + 2_000L, "Rune platebody", 1127, 38_000L), 2_000, false);
         panel.tick();
         flushEdt();
-        List<Component> afterBooking = onEdt(() -> children(SidebarPanelProbe.ledgerPage(panel).body()));
+        List<Component> afterBooking = edt(() -> children(SidebarPanelProbe.ledgerPage(panel).body()));
         assertNotEquals("a new booking re-reads the Ledger", before, afterBooking);
     }
 

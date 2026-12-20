@@ -6,13 +6,13 @@ import static org.junit.Assert.*;
 
 public class DeathBagDetailTest {
     @Test public void aSingleIncompleteBagStillShowsItsContentsAndBackNavigation() throws Exception {
-        SwingTestSupport.onEdt(() -> {
+        SwingTestSupport.edt(() -> {
             var bag=DeathRowGroupingTest.loss("death:unknown",true,
                     new Flow(999999,"Unknown",-1,0,0,Quote.UNPRICED));
             var engine=ReviewFixesTest.engine(); engine.session().addTransaction(bag,2000,false);
             var group=DeathRowGroupingTest.capture(bag).groups.get(0);
-            var data=Ledger.capture(engine,10000,Ledger.Entry.current(null,null).withSelection(null,null,group.id));
-            var page=new LedgerPage(ReviewFixesTest.proxy(LedgerPage.Actions.class,Map.of()),id->null);
+            var data=Book.capture(engine,10000,Book.Entry.current(null,null).withSelection(null,null,group.id));
+            var page=new BookPage(ReviewFixesTest.proxy(BookPage.Actions.class,Map.of()),id->null);
             page.apply(data);
             assertTrue(Arrays.asList(page.detail.getComponents()).contains(page.detailItems));
             var row=page.items(group).get(0);
@@ -31,17 +31,17 @@ public class DeathBagDetailTest {
         });
     }
     @Test public void oneNestedBagOpensExactContentsAndSurvivesRefresh() throws Exception {
-        SwingTestSupport.onEdt(() -> {
+        SwingTestSupport.edt(() -> {
             var bag = DeathRowGroupingTest.bag("death:1");
             var gear = DeathRowGroupingTest.gear("death:1");
             var engine = ReviewFixesTest.engine();
             engine.session().addTransaction(bag, 2000, false);
             engine.session().addTransaction(gear, 2000, false);
             var group = DeathRowGroupingTest.capture(bag, gear).groups.get(0);
-            var data = Ledger.capture(engine, 10000,
-                    Ledger.Entry.current(null, null).withSelection(null, null, group.id));
+            var data = Book.capture(engine, 10000,
+                    Book.Entry.current(null, null).withSelection(null, null, group.id));
             assertNotNull(data.detail);
-            var page = new LedgerPage(ReviewFixesTest.proxy(LedgerPage.Actions.class, Map.of()), id -> null);
+            var page = new BookPage(ReviewFixesTest.proxy(BookPage.Actions.class, Map.of()), id -> null);
             page.apply(data);
             var outer = page.items(group);
             assertEquals(2, outer.size());

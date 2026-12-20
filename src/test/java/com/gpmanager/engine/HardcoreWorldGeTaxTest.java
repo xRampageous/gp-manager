@@ -33,7 +33,7 @@ public class HardcoreWorldGeTaxTest
 
     static
     {
-        JsonCodec.bind(new com.google.gson.Gson());
+        Json.bind(new com.google.gson.Gson());
     }
 
     // ── acquisition + settlement ──────────────────────────────────────────────────────────────
@@ -277,7 +277,7 @@ public class HardcoreWorldGeTaxTest
         h.gain(RUNE, 1L, 100_000L);
         h.sell(0, RUNE, 1L, 160_000, 160_000L);
         Save state = h.engine.savedState();
-        assertEquals(Prices.Economy.HARDCORE, state.geCustody().get(0).economy);
+        assertEquals(Prices.Economy.HARDCORE, state.custody().get(0).economy);
 
         H restored = H.restored(state, h.now + 10_000L, Map.of(COINS, 1_000_000L));
         restored.seed(0, SOLD, RUNE, 1, 1, 160_000, 160_000);
@@ -294,7 +294,7 @@ public class HardcoreWorldGeTaxTest
         H legacy = new H(Prices.Economy.HARDCORE);
         legacy.legacySell(0, RUNE, 1L, 160_000, 160_000L);
         Save state = legacy.engine.savedState();
-        assertNull(state.geCustody().get(0).economy);
+        assertNull(state.custody().get(0).economy);
 
         H unmatched = H.restored(state, legacy.now + 10_000L, Map.of(COINS, 1_000_000L));
         unmatched.seed(0, SOLD, RUNE, 1, 1, 160_000, 160_000, Prices.Economy.UNKNOWN);
@@ -318,7 +318,7 @@ public class HardcoreWorldGeTaxTest
         h.legacyFill(0, RUNE, 10L, 4L, 10_000, 40_000L);
         h.collect(39_200L);
         Transaction first = h.settlement(0);
-        String firstJson = JsonCodec.gson().toJson(first);
+        String firstJson = Json.gson().toJson(first);
         assertEquals(800L, h.record(0).tax);
 
         H restored = H.restored(h.engine.savedState(), h.now + 10_000L, Map.of(COINS, 1_000_000L));
@@ -327,7 +327,7 @@ public class HardcoreWorldGeTaxTest
         restored.collect(60_000L);
 
         assertEquals("the already-booked portion is untouched", firstJson,
-            JsonCodec.gson().toJson(restored.transaction(first.id())));
+            Json.gson().toJson(restored.transaction(first.id())));
         assertEquals(60_000L, restored.flowValue(restored.settlement(0), COINS));
         assertEquals("only the remaining execution is tax-free",
             800L, restored.record(0).tax);
@@ -370,14 +370,14 @@ public class HardcoreWorldGeTaxTest
         H h = new H(Prices.Economy.HARDCORE);
         h.sell(0, RUNE, 1L, 1_000, 1_000L);
         h.collect(1_000L);
-        assertEquals(Offer.Stage.CLOSED, h.record(0).stage);
+        assertEquals(Order.Stage.CLOSED, h.record(0).stage);
         h.clear(0);
         h.settle();
 
         h.economy = Prices.Economy.NORMAL;
         h.sell(0, RUNE, 1L, 1_000, 1_000L);
         h.collect(980L);
-        Offer reused = h.record(0);
+        Order reused = h.record(0);
         assertEquals(Prices.Economy.NORMAL, reused.economy);
         assertEquals(20L, reused.tax);
     }
@@ -391,20 +391,20 @@ public class HardcoreWorldGeTaxTest
         assertEquals(110, state.schemaVersion);
 
         Save copy = Copy.copy(state);
-        assertEquals(Prices.Economy.HARDCORE, copy.geCustody().get(0).economy);
+        assertEquals(Prices.Economy.HARDCORE, copy.custody().get(0).economy);
         Custody adopted = new Custody();
         adopted.adoptFrom(h.engine.exchange);
         assertEquals(Prices.Economy.HARDCORE, adopted.records().get(0).economy);
 
-        String json = JsonCodec.gson().toJson(state.geCustody().get(0));
+        String json = Json.gson().toJson(state.custody().get(0));
         assertTrue(json.contains("\"economy\":\"HARDCORE\""));
         assertEquals(Prices.Economy.HARDCORE,
-            JsonCodec.gson().fromJson(json, Offer.class).economy);
-        Offer unknown = JsonCodec.gson().fromJson(json.replace("HARDCORE", "UNKNOWN"), Offer.class);
+            Json.gson().fromJson(json, Order.class).economy);
+        Order unknown = Json.gson().fromJson(json.replace("HARDCORE", "UNKNOWN"), Order.class);
         unknown.sanitize();
         assertNull(unknown.economy);
-        Offer absent = JsonCodec.gson().fromJson(
-            json.replaceAll("\"economy\":\"HARDCORE\",?", ""), Offer.class);
+        Order absent = Json.gson().fromJson(
+            json.replaceAll("\"economy\":\"HARDCORE\",?", ""), Order.class);
         absent.sanitize();
         assertNull("a missing field is legacy, not inferred normal", absent.economy);
     }
@@ -459,7 +459,7 @@ public class HardcoreWorldGeTaxTest
         H h = new H(Prices.Economy.HARDCORE);
         h.legacySell(0, RUNE, 1L, 1_000, 1_000L);
         h.legacyClear(0);
-        Offer pending = h.record(0);
+        Order pending = h.record(0);
         assertNull(pending.economy);
         assertTrue(pending.cleared && pending.isTerminal());
 
@@ -481,7 +481,7 @@ public class HardcoreWorldGeTaxTest
 
         Live live = Live.capture(h.engine, h.now, LiveContext.NONE);
         assertEquals(160_000L, live.net);
-        assertEquals(160_000L, Ledger.capture(h.engine, h.now, Ledger.Entry.current()).net);
+        assertEquals(160_000L, Book.capture(h.engine, h.now, Book.Entry.current()).net);
         assertEquals(60_000L, h.row(0).gain);
         assertTrue("the settlement appears once in Recent",
             live.recent.stream().anyMatch(row -> row.net() == 60_000L));
@@ -494,7 +494,7 @@ public class HardcoreWorldGeTaxTest
 
     private static final class H
     {
-        final Engine engine;
+        final Model engine;
         final Slots slots = new Slots();
         final Map<Integer, Long> inventory = new HashMap<>();
         Prices.Economy economy;
@@ -508,7 +508,7 @@ public class HardcoreWorldGeTaxTest
         H(Prices.Economy economy, boolean start)
         {
             this.economy = economy;
-            engine = new Engine(deltas ->
+            engine = new Model(deltas ->
             {
                 List<Flow> flows = new ArrayList<>();
                 deltas.forEach((id, quantity) -> flows.add(new Flow(id,
@@ -698,7 +698,7 @@ public class HardcoreWorldGeTaxTest
         {
             int count = 0;
             for (Transaction transaction : engine.session().transactions())
-                if (ReviewRules.needsReview(transaction))
+                if (ReviewRules.inspect(transaction))
                     count++;
             return count;
         }
@@ -706,7 +706,7 @@ public class HardcoreWorldGeTaxTest
         int settlements()
         {
             java.util.Set<String> ids = new java.util.HashSet<>();
-            for (Offer record : engine.exchange.records())
+            for (Order record : engine.exchange.records())
                 ids.addAll(java.util.Arrays.asList((record.deal + record.earlier)
                     .split(" ")));
             int count = 0;
@@ -716,22 +716,22 @@ public class HardcoreWorldGeTaxTest
             return count;
         }
 
-        Offer record(int slot)
+        Order record(int slot)
         {
-            Offer found = null;
-            for (Offer candidate : engine.exchange.records())
+            Order found = null;
+            for (Order candidate : engine.exchange.records())
                 if (candidate.slot == slot && (found == null
-                    || candidate.placedAt >= found.placedAt))
+                    || candidate.placed >= found.placed))
                     found = candidate;
             if (found == null)
                 throw new AssertionError("no offer in slot " + slot);
             return found;
         }
 
-        MarketRows.Row row(int slot)
+        Quotes.Line row(int slot)
         {
-            MarketRows.Row found = null;
-            for (MarketRows.Row candidate : engine.marketRows())
+            Quotes.Line found = null;
+            for (Quotes.Line candidate : engine.marketRows())
                 if (candidate.itemId == RUNE && (found == null
                     || candidate.timestampEpochMillis >= found.timestampEpochMillis))
                     found = candidate;

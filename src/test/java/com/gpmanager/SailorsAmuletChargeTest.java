@@ -78,7 +78,7 @@ public class SailorsAmuletChargeTest
     @Test
     public void theCheckMeasuresTeleportsAsLawTenthsAndWater()
     {
-        Engine engine = engine();
+        Model engine = engine();
         ChargeOutcomeTest.none(observe(engine, "The amulet has 100 charges.", 1_000L));
         Delta delta = observe(engine, "The amulet has 90 charges.", 2_000L);
         assertNotNull(delta);
@@ -181,7 +181,7 @@ public class SailorsAmuletChargeTest
     @Test
     public void aLoadNeverReadsAsSpendAtTheNextCheck()
     {
-        Engine engine = new Engine(SailorsAmuletChargeTest::flows, new TransactionClassifier(), SETTLE_CONFIG);
+        Model engine = new Model(SailorsAmuletChargeTest::flows, new TransactionClassifier(), SETTLE_CONFIG);
         long start = 10_000L;
         engine.ensureSession(start);
         engine.setBaseline(new Snapshot(mapOf(LAW, 500L, WATER, 500L)));
@@ -257,7 +257,7 @@ public class SailorsAmuletChargeTest
     @Test
     public void chargingTheAmuletLoadsItsRunesNeutrally()
     {
-        Engine engine = new Engine(SailorsAmuletChargeTest::flows, new TransactionClassifier(), SETTLE_CONFIG);
+        Model engine = new Model(SailorsAmuletChargeTest::flows, new TransactionClassifier(), SETTLE_CONFIG);
         long start = 10_000L;
         engine.ensureSession(start);
         engine.setBaseline(snapshot(LAW, 500L));
@@ -284,7 +284,7 @@ public class SailorsAmuletChargeTest
         assertEquals(0L, engine.metrics(start + 2_400L).net);
     }
 
-    private static Delta observe(Engine engine, String chat, long now)
+    private static Delta observe(Model engine, String chat, long now)
     {
         Charges read = Charges.parse(chat);
         assertNotNull(chat, read);
@@ -307,9 +307,9 @@ public class SailorsAmuletChargeTest
         return 0L;
     }
 
-    private static Engine engine()
+    private static Model engine()
     {
-        return new Engine(SailorsAmuletChargeTest::flows, new TransactionClassifier(), CONFIG);
+        return new Model(SailorsAmuletChargeTest::flows, new TransactionClassifier(), CONFIG);
     }
 
     private static List<Flow> flows(Map<Integer, Long> deltas)
@@ -328,7 +328,7 @@ public class SailorsAmuletChargeTest
     }
 
 
-    private static Transaction settle(Engine engine, Snapshot next, long firstTick)
+    private static Transaction settle(Model engine, Snapshot next, long firstTick)
     {
         assertNull(engine.processIfDirty(next, firstTick, null));
         assertNull(engine.processIfDirty(next, firstTick + 600L, null));
@@ -337,23 +337,23 @@ public class SailorsAmuletChargeTest
 
     private static final class Harness
     {
-        final Engine engine;
+        final Model engine;
         final ChargeIntake intake;
 
         Harness(ItemContainer worn, ItemContainer inventory)
         {
             Prices valuation = ModelProbe.valuation(CONFIG, SailorsAmuletChargeTest::compositionOf,
                 id -> id == LAW ? 100 : id == WATER ? 4 : 0);
-            engine = new Engine(SailorsAmuletChargeTest::flows, new TransactionClassifier(), CONFIG);
+            engine = new Model(SailorsAmuletChargeTest::flows, new TransactionClassifier(), CONFIG);
             engine.startCustom("Sailors", T0);
             engine.setBaseline(new Snapshot(new HashMap<>()));
             intake = new ChargeIntake(client(worn, inventory), lookup(), CONFIG, engine, valuation);
         }
     }
 
-    private static ItemLookup lookup()
+    private static Lookup lookup()
     {
-        return new ItemLookup(null)
+        return new Lookup(null)
         {
             @Override
             ItemComposition composition(int id)

@@ -25,7 +25,7 @@ public class ChargeCheckToCheckContractTest
     @Test
     public void blowpipeChecksBookOnlyTheMeasuredSameTargetDecrease()
     {
-        Engine engine = engine();
+        Model engine = engine();
         ChargeOutcomeTest.none("first read seeds, never books",
             observe(engine, "Darts: Adamant dart x 1000. Scales: 100 (1.0%).", WEAPON_A, 1_000L));
         assertTrue(engine.session().transactions().isEmpty());
@@ -45,7 +45,7 @@ public class ChargeCheckToCheckContractTest
         for (String[] trident : new String[][] {
             {"Trident of the seas", "seas"}, {"Trident of the swamp", "swamp"}, {"Trident of the swamp (e)", "swamp (e)"}})
         {
-            Engine engine = engine();
+            Model engine = engine();
             ChargeOutcomeTest.none(observe(engine, "Your " + trident[0] + " has 2,000 charges.", WEAPON_A, 1_000L));
             Delta delta = observe(engine, "Your " + trident[0] + " has 1,990 charges.", WEAPON_A, 2_000L);
             assertNotNull(trident[1], delta);
@@ -57,7 +57,7 @@ public class ChargeCheckToCheckContractTest
         Charges seasE = Charges.parse("Your Trident of the seas (e) has 2,000 charges.");
         assertNotNull(seasE);
         assertTrue(seasE.supported);
-        Engine engine = engine();
+        Model engine = engine();
         ChargeOutcomeTest.none(engine.observeCheck(seasE, WEAPON_A, 1_000L));
         Delta delta = engine.observeCheck(
             Charges.parse("Your Trident of the seas (e) has 1,990 charges."), WEAPON_A, 2_000L);
@@ -79,7 +79,7 @@ public class ChargeCheckToCheckContractTest
     {
         for (String weapon : new String[] {"Trident of the swamp", "<col=ff9040>Trident of the swamp</col>", "Unknown staff"})
         {
-            Engine engine = engine();
+            Model engine = engine();
             ChargeOutcomeTest.none(observe(engine, "Your Trident of the swamp has 2,000 charges.", WEAPON_A, 1_000L));
             net.runelite.api.events.ChatMessage line = new net.runelite.api.events.ChatMessage();
             line.setType(net.runelite.api.ChatMessageType.GAMEMESSAGE);
@@ -94,7 +94,7 @@ public class ChargeCheckToCheckContractTest
     @Test
     public void aDifferentTargetSeedsInsteadOfComparing()
     {
-        Engine engine = engine();
+        Model engine = engine();
         ChargeOutcomeTest.none(observe(engine, "Your Trident of the swamp has 2,000 charges.", WEAPON_A, 1_000L));
         ChargeOutcomeTest.none("a second same-variant weapon is a fresh baseline, not consumption",
             observe(engine, "Your Trident of the swamp has 1,500 charges.", WEAPON_B, 2_000L));
@@ -106,7 +106,7 @@ public class ChargeCheckToCheckContractTest
     @Test
     public void restartUnloadAndLoadIncreasesNeverBookConsumption()
     {
-        Engine engine = engine();
+        Model engine = engine();
         ChargeOutcomeTest.none(observe(engine, "Your Trident of the seas has 2,000 charges.", WEAPON_A, 1_000L));
         engine.resetChecks(null);
         ChargeOutcomeTest.none("restart/unload/uncharge clears the transient baseline; the next read seeds",
@@ -120,7 +120,7 @@ public class ChargeCheckToCheckContractTest
     @Test
     public void missingPriceFailsClosedForTheWholeRead()
     {
-        Engine engine = engine();
+        Model engine = engine();
         ChargeOutcomeTest.none(observe(engine, "Your Trident of the swamp has 100 charges.", WEAPON_A, 1_000L));
         Delta delta = observe(engine, "Your Trident of the swamp has 90 charges.", WEAPON_A, 2_000L);
         assertNotNull(delta);
@@ -141,7 +141,7 @@ public class ChargeCheckToCheckContractTest
     @Test
     public void runeFedStaffChecksMeasureTheirRecipes()
     {
-        Engine engine = engine();
+        Model engine = engine();
         ChargeOutcomeTest.none(observe(engine, "Your Tumeken's shadow has 2,000 charges remaining.", "149:5:0:27275:S", 1_000L));
         Delta shadow = observe(engine,
             "Your Tumeken's shadow has 1,990 charges remaining.", "149:5:0:27275:S", 2_000L);
@@ -186,7 +186,7 @@ public class ChargeCheckToCheckContractTest
     @Test
     public void pendantOfAtesChecksMeasureOneTearPerCharge()
     {
-        Engine engine = engine();
+        Model engine = engine();
         ChargeOutcomeTest.none(observe(engine, "The pendant has 250 charges.", "149:5:0:30786:P", 1_000L));
         Delta delta = observe(engine, "The pendant has 240 charges.", "149:5:0:30786:P", 2_000L);
         assertNotNull(delta);
@@ -204,7 +204,7 @@ public class ChargeCheckToCheckContractTest
     @Test
     public void tomeAndCrystalChecksMeasurePagesAndShards()
     {
-        Engine engine = engine();
+        Model engine = engine();
         ChargeOutcomeTest.none(observe(engine, "Your tome has been charged with Burnt Pages. It currently holds 1,000 charges.",
             "149:5:0:3006:T", 1_000L));
         Delta tome = observe(engine,
@@ -230,7 +230,7 @@ public class ChargeCheckToCheckContractTest
     @Test
     public void scytheChecksMeasureBloodRunes()
     {
-        Engine engine = engine();
+        Model engine = engine();
         String target = "149:0:0:" + ItemID.SCYTHE_OF_VITUR + ":SCYTHE";
         ChargeOutcomeTest.none(observe(engine, "Your Scythe of Vitur has 1,322 charges remaining.", target, 1_000L));
         Delta delta = observe(engine, "Your Scythe of Vitur has 1,315 charges remaining.", target, 2_000L);
@@ -241,7 +241,7 @@ public class ChargeCheckToCheckContractTest
     @Test
     public void saeldorChecksMeasureShardsLikeItsCrystalFamily()
     {
-        Engine engine = engine();
+        Model engine = engine();
         String target = "149:5:0:" + ItemID.BLADE_OF_SAELDOR + ":S";
         ChargeOutcomeTest.none(observe(engine,
             "Your Blade of Saeldor has 1,000 charges remaining.", target, 1_000L));
@@ -274,7 +274,7 @@ public class ChargeCheckToCheckContractTest
             {"Crystal shield", "149:5:0:23991:CS", "CRYSTAL_SHIELD"}};
         for (String[] piece : pieces)
         {
-            Engine engine = engine();
+            Model engine = engine();
             String lower = piece[0].toLowerCase(java.util.Locale.ROOT);
             Charges read = Charges.parse("Your " + lower + " has 1,000 charges remaining.");
             assertNotNull(piece[0], read);
@@ -298,7 +298,7 @@ public class ChargeCheckToCheckContractTest
     @Test
     public void atesChecksMeasureTearsOnePerCharge()
     {
-        Engine engine = engine();
+        Model engine = engine();
         ChargeOutcomeTest.none(observe(engine, "The pendant has 10 charges.", "149:5:0:29893:A", 1_000L));
         Delta delta = observe(engine, "The pendant has 7 charges.", "149:5:0:29893:A", 2_000L);
         assertNotNull(delta);
@@ -308,7 +308,7 @@ public class ChargeCheckToCheckContractTest
     @Test
     public void eyeChecksMeasureDemonTearsOnePerCharge()
     {
-        Engine engine = engine();
+        Model engine = engine();
         String target = "149:0:0:" + ItemID.EYE_OF_AYAK + ":EYE_OF_AYAK";
         ChargeOutcomeTest.none(observe(engine,
             "The Eye of Ayak has been charged with demon tears. It currently has 1,996 charges.",
@@ -324,7 +324,7 @@ public class ChargeCheckToCheckContractTest
     @Test
     public void eyeRuneChecksMeasureDeathAndChaosRunes()
     {
-        Engine engine = engine();
+        Model engine = engine();
         String target = "149:3:0:" + ItemID.EYE_OF_AYAK + ":EYE_OF_AYAK";
         ChargeOutcomeTest.none(observe(engine,
             "The Eye of Ayak has been charged with runes. It currently has 100 charges.", target, 1_000L));
@@ -338,7 +338,7 @@ public class ChargeCheckToCheckContractTest
     @Test
     public void bloodFuryHitsAreMeasuredByItsLineCount()
     {
-        Engine engine = engine();
+        Model engine = engine();
         String target = "149:2:0:" + ItemID.BLOOD_AMULET + ":BLOOD_FURY";
         ChargeOutcomeTest.none(observe(engine, "Your Amulet of blood fury will work for 6,627 more hits.",
             target, 1_000L));
@@ -350,7 +350,7 @@ public class ChargeCheckToCheckContractTest
         assertEquals(10_000, Charges.Charge.BLOOD_FURY.units);
     }
 
-    private static Delta observe(Engine engine, String chat, String target, long now)
+    private static Delta observe(Model engine, String chat, String target, long now)
     {
         Charges read = Charges.parse(chat);
         assertNotNull(chat, read);
@@ -359,7 +359,7 @@ public class ChargeCheckToCheckContractTest
     }
 
     /** Prices every measured component the way the intake does (coins at face value). */
-    private static Transaction book(Engine engine, Delta delta, String label, long now)
+    private static Transaction book(Model engine, Delta delta, String label, long now)
     {
         List<Flow> losses = new ArrayList<>();
         for (Delta.ComponentDelta component : delta.getComponentDeltas())
@@ -375,9 +375,9 @@ public class ChargeCheckToCheckContractTest
         return result;
     }
 
-    private static Engine engine()
+    private static Model engine()
     {
-        Engine engine = new Engine(
+        Model engine = new Model(
             deltas -> Collections.<Flow>emptyList(), new TransactionClassifier(), new Settings() { });
         engine.ensureSession(500L);
         return engine;

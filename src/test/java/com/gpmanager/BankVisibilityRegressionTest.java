@@ -19,7 +19,7 @@ public class BankVisibilityRegressionTest
             Settings config = new Settings() {
                 public int stabilizationTicks() { return 0; }
             };
-            Engine engine = new Engine(deltas -> {
+            Model engine = new Model(deltas -> {
                 java.util.List<Flow> flows = new java.util.ArrayList<>();
                 deltas.forEach((id, qty) -> flows.add(new Flow(id, "Item " + id, qty, 50, qty * 50)));
                 return flows;

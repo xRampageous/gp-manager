@@ -78,11 +78,11 @@ public class AscensionAmmunitionTest
 
         for (int bolt : BOLTS)
         {
-            assertTrue(name(bolt) + " is ammunition", Verbs.isAmmo(name(bolt)));
+            assertTrue(name(bolt) + " is ammunition", Words.isAmmo(name(bolt)));
             assertNull(name(bolt) + " is not a charge counter", Charges.supported(bolt));
         }
         assertFalse("the crossbow is the weapon, not its ammunition",
-            Verbs.isAmmo(name(ItemID.ASCENSION_CROSSBOWS)));
+            Words.isAmmo(name(ItemID.ASCENSION_CROSSBOWS)));
         assertNull("the crossbow has no charge row to book",
             Charges.supported(ItemID.ASCENSION_CROSSBOWS));
     }
@@ -137,7 +137,7 @@ public class AscensionAmmunitionTest
         assertTrue("only ammunition may be named Fired", rows.stream()
             .filter(row -> row.action() == Verb.FIRE)
             .flatMap(row -> row.flows().stream())
-            .allMatch(flow -> Verbs.isAmmo(flow.name)));
+            .allMatch(flow -> Words.isAmmo(flow.name)));
         assertEquals("the shark keeps its own consumption row", 1L, rows.stream()
             .filter(row -> row.action() != Verb.FIRE)
             .mapToLong(row -> row.quantity(ItemID.SHARK, false)).sum());
@@ -252,7 +252,7 @@ public class AscensionAmmunitionTest
      */
     private static final class Harness
     {
-        final Engine engine = engine();
+        final Model engine = engine();
         final Map<Integer, Long> inventory = new LinkedHashMap<>();
         long now = T0;
 
@@ -291,7 +291,7 @@ public class AscensionAmmunitionTest
     {
         final Map<Integer, Long> inventory = new LinkedHashMap<>();
         final Map<Integer, Item> worn = new LinkedHashMap<>();
-        final Engine engine = engine();
+        final Model engine = engine();
         final Snapshots factory;
         final int ammoId;
         int ammo;
@@ -308,7 +308,7 @@ public class AscensionAmmunitionTest
             this.ammoId = ammoId;
             this.ammo = ammo;
             this.inventory.putAll(inventory);
-            JsonCodec.bind(new Gson());
+            Json.bind(new Gson());
             Client client = (Client) Proxy.newProxyInstance(Client.class.getClassLoader(),
                 new Class<?>[]{Client.class}, (proxy, method, args) -> {
                     switch (method.getName())
@@ -379,10 +379,10 @@ public class AscensionAmmunitionTest
         }
     }
 
-    private static Engine engine()
+    private static Model engine()
     {
-        JsonCodec.bind(new Gson());
-        Engine engine = new Engine(AscensionAmmunitionTest::flows,
+        Json.bind(new Gson());
+        Model engine = new Model(AscensionAmmunitionTest::flows,
             new TransactionClassifier(), CONFIG);
         engine.ensureSession(T0);
         return engine;

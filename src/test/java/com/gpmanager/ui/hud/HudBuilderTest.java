@@ -39,9 +39,9 @@ public class HudBuilderTest
         };
     }
 
-    static Engine engine()
+    static Model engine()
     {
-        return new Engine(deltas ->
+        return new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             deltas.forEach((id, quantity) -> flows.add(new Flow(id, "Item " + id, quantity, 50, quantity * 50)));
@@ -51,7 +51,7 @@ public class HudBuilderTest
 
     static Live grind(long net, Long target)
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.startCustom("Vorkath", NOW);
         engine.session().id = "hud-test-grind";
         engine.session().addTransaction(receipt(NOW + 1_000L, Kind.LOOT,
@@ -78,7 +78,7 @@ public class HudBuilderTest
     @Test
     public void hideWhenNotTrackingHidesAPausedGrindAndUnbookedFreePlay()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.startCustom("Vorkath", NOW);
         engine.togglePause(NOW + 1_000L);
         assertTrue(engine.session().paused);
@@ -87,7 +87,7 @@ public class HudBuilderTest
         assertTrue("the option off keeps it", new Builder(config(false), null)
             .update(Live.capture(engine, NOW + 2_000L, null), f -> true, NOW + 2_000L).visible);
 
-        Engine free = engine();
+        Model free = engine();
         free.ensureSession(NOW);
         Builder builder = new Builder(config(true), null);
         builder.tray.observed(11286, "Draconic visage", 1L, 2_500_000L, NOW);
@@ -112,7 +112,7 @@ public class HudBuilderTest
         assertEquals(Frame.Gem.LIVE, s.gem);
 
         // A reached aim reads zero with a full bar and the done signal (owner live 2026-10-14).
-        Engine done = engine();
+        Model done = engine();
         done.startCustom("Vorkath", NOW);
         done.session().addTransaction(receipt(NOW + 1_000L, Kind.LOOT,
             flow(536, "Dragon bones", 1L, 300_000)), 2_000, false);
@@ -129,7 +129,7 @@ public class HudBuilderTest
     @Test
     public void aTimeTargetCountsDownAndWarnsInItsFinalSeconds()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.startCustom("Vorkath", NOW - 60_000L);
         engine.session().setTimeTarget(2L * 60_000L, NOW);
         engine.session().activeTimeTargetSetMillis = 0L;
@@ -159,7 +159,7 @@ public class HudBuilderTest
 
         // Both targets: the Net label stays until the final seconds, then the countdown replaces
         // it (owner live 2026-10-13).
-        Engine both = engine();
+        Model both = engine();
         both.startCustom("Vorkath", NOW - 61_000L);
         both.session().setNetTarget(200_000L, 0, 0);
         both.session().setTimeTarget(60_000L, NOW);
@@ -225,7 +225,7 @@ public class HudBuilderTest
     @Test
     public void aLosingNetIsRedAndTheGaugeNeverGoesNegative()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.startCustom("Zulrah", NOW);
         engine.session().addTransaction(receipt(NOW + 1_000L, Kind.CONSUMPTION,
             flow(385, "Shark", -10L, 900)), 2_000, false);
@@ -367,7 +367,7 @@ public class HudBuilderTest
     public void freePlayHasNoTitleOutsideAKillStreak()
     {
         Builder builder = new Builder(config(false), null);
-        Engine engine = engine();
+        Model engine = engine();
         engine.ensureSession(NOW);
         builder.interaction("Goblin", true);
         assertEquals("", builder.update(Live.capture(engine, NOW, null), f -> true, NOW).title);

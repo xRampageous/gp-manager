@@ -60,7 +60,7 @@ public class DwarfCannonTest
     @Test
     public void onlyTheFiredBallsCount()
     {
-        Engine engine = new Engine(valuator, new TransactionClassifier(), CONFIG);
+        Model engine = new Model(valuator, new TransactionClassifier(), CONFIG);
         engine.ensureSession(1_000L);
         engine.setBaseline(snapshot(true, 100L));
 
@@ -87,7 +87,7 @@ public class DwarfCannonTest
     {
         // The live shape: the load settled with no drop intent attached, so it booked as a plain
         // consumption; it is still the cannon's balls (owner 1.3.4).
-        Engine engine = new Engine(valuator, new TransactionClassifier(), CONFIG);
+        Model engine = new Model(valuator, new TransactionClassifier(), CONFIG);
         engine.ensureSession(1_000L);
         engine.setBaseline(snapshot(true, 100L));
 
@@ -100,7 +100,7 @@ public class DwarfCannonTest
     @Test
     public void graniteCannonballsAreSupplies()
     {
-        Engine engine = new Engine(valuator, new TransactionClassifier(), CONFIG);
+        Model engine = new Model(valuator, new TransactionClassifier(), CONFIG);
         engine.ensureSession(1_000L);
         engine.setBaseline(held(ItemID.GRANITE_CANNONBALL, 30L));
 
@@ -112,7 +112,7 @@ public class DwarfCannonTest
     @Test
     public void aChangeMixingBallsWithAnotherGainIsNotStamped()
     {
-        Engine engine = new Engine(valuator, new TransactionClassifier(), CONFIG);
+        Model engine = new Model(valuator, new TransactionClassifier(), CONFIG);
         engine.ensureSession(1_000L);
         engine.setBaseline(held(ItemID.MCANNONBALL, 100L, ItemID.COINS, 10L));
 
@@ -129,7 +129,7 @@ public class DwarfCannonTest
         // The live shape (owner 2026-10-13): Set-up auto-loads the balls it finds with the parts
         // and using a ball on the cannon loads too. Both must book on ground, so an Empty return
         // shrinks them instead of booking a gain, and only what never comes back books.
-        Engine engine = new Engine(valuator, new TransactionClassifier(), CONFIG);
+        Model engine = new Model(valuator, new TransactionClassifier(), CONFIG);
         engine.ensureSession(1_000L);
         engine.setBaseline(FixtureReads.empty());
         settle(engine, held(ItemID.MCANNONBALL, 90L), 2_000L);
@@ -171,7 +171,7 @@ public class DwarfCannonTest
         // The live shape (owner 2026-10-13, second session): the last part settles about 15
         // ticks after the click together with the auto-load, right at the old 15-tick custody
         // edge. The furnace must stay neutral and the 45 balls must still be a load.
-        Engine engine = new Engine(valuator, new TransactionClassifier(), CONFIG);
+        Model engine = new Model(valuator, new TransactionClassifier(), CONFIG);
         engine.ensureSession(1_000L);
         engine.setBaseline(snapshot(true, 90L));
 
@@ -195,7 +195,7 @@ public class DwarfCannonTest
         // The login priming clears the click intent; the parts custody must carry the load
         // evidence through it (owner live 2026-10-13, second session: the first set-up's
         // auto-load booked a full loss because the prime wiped its intent).
-        Engine engine = new Engine(valuator, new TransactionClassifier(), CONFIG);
+        Model engine = new Model(valuator, new TransactionClassifier(), CONFIG);
         engine.ensureSession(1_000L);
         engine.setBaseline(snapshot(true, 90L));
 
@@ -222,7 +222,7 @@ public class DwarfCannonTest
         // Sailing's plain tiers, chainshot and incendiary are the same cannon economy: the balls
         // leaving the pack for a ship cannon read as Supplies like the dwarf load (owner 1.3.4
         // ship sweep).
-        Engine engine = new Engine(valuator, new TransactionClassifier(), CONFIG);
+        Model engine = new Model(valuator, new TransactionClassifier(), CONFIG);
         engine.ensureSession(1_000L);
         engine.setBaseline(held(ItemID.BRONZE_CANNONBALL, 40L, ItemID.DRAGON_CHAINSHOT_CANNONBALL, 5L));
 
@@ -236,7 +236,7 @@ public class DwarfCannonTest
     @Test
     public void aCannonAlreadyDeployedBeforeTrackingReturnsUnspentBallsNeutrally()
     {
-        Engine engine = new Engine(valuator, new TransactionClassifier(), CONFIG);
+        Model engine = new Model(valuator, new TransactionClassifier(), CONFIG);
         engine.ensureSession(1_000L);
         engine.setBaseline(snapshot(false, 0));
         engine.syncCannon(4, 30, false);
@@ -248,7 +248,7 @@ public class DwarfCannonTest
     @Test
     public void resetAfterALoadStillShrinksTheOriginalCannonSupply()
     {
-        Engine engine = new Engine(valuator, new TransactionClassifier(), CONFIG);
+        Model engine = new Model(valuator, new TransactionClassifier(), CONFIG);
         engine.ensureSession(1_000L);
         engine.setBaseline(snapshot(false, 90));
         engine.loadCannon(6);
@@ -286,7 +286,7 @@ public class DwarfCannonTest
         return new Snapshot(held);
     }
 
-    private static Transaction settle(Engine engine, Snapshot snapshot, long firstTick)
+    private static Transaction settle(Model engine, Snapshot snapshot, long firstTick)
     {
         Transaction row = null;
         for (long t = firstTick; row == null && t < firstTick + 6_000L; t += 600L) row = engine.processIfDirty(snapshot, t, null);
@@ -294,7 +294,7 @@ public class DwarfCannonTest
         return row;
     }
 
-    private static void wait(Engine engine, Snapshot snapshot, long ticks, long firstTick)
+    private static void wait(Model engine, Snapshot snapshot, long ticks, long firstTick)
     {
         long now = firstTick;
         for (long tick = 0; tick < ticks; tick++) engine.processIfDirty(snapshot, now += 600L, null);

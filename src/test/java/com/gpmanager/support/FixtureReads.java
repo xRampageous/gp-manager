@@ -6,9 +6,9 @@ import java.util.List;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import lombok.AllArgsConstructor;
-import static com.gpmanager.Meaning.*;
-import static com.gpmanager.Meaning.Table.*;
-import static com.gpmanager.Meaning.Coverage.*;
+import static com.gpmanager.View.*;
+import static com.gpmanager.View.Table.*;
+import static com.gpmanager.View.Coverage.*;
 import static com.gpmanager.FlowFilters.*;
 import net.runelite.client.ui.NavigationButton;
 
@@ -25,7 +25,7 @@ public final class FixtureReads {
     }
 
     /** Engine convenience for the same test seam. */
-    public static boolean correct(Engine engine, String id, Correction decision, String reason) {
+    public static boolean correct(Model engine, String id, Correction decision, String reason) {
         return engine != null && correct(engine.session(), id, decision, reason);
     }
 
@@ -60,18 +60,18 @@ public final class FixtureReads {
         return state.customSession != null ? state.customSession : state.generalSession;
     }
 
-    public static DeathReclaimStatus deathStatus(Engine engine) {
+    public static DeathReclaimStatus deathStatus(Model engine) {
         synchronized (engine) {
             return new DeathReclaimStatus(engine.death.isAwaiting(), engine.death.armed(),
                     engine.death.outstanding(), engine.death.age);
         }
     }
 
-    public static int compactOlderThan(Engine engine, int days, long now) {
+    public static int compactOlderThan(Model engine, int days, long now) {
         synchronized (engine) { return engine.archive.compactOlderThan(days, now); }
     }
 
-    public static boolean automaticMarketQuotesAvailable(Engine engine) {
+    public static boolean automaticMarketQuotesAvailable(Model engine) {
         if (!(engine.valuation instanceof Prices)) return true;
         var valuation = (Prices) engine.valuation;
         return valuation.getEconomyState() == Prices.Economy.NORMAL || valuation.hardcore();
@@ -81,10 +81,10 @@ public final class FixtureReads {
         return inbox.peek(kind, entry -> entry.item == item) != null;
     }
 
-    public static boolean isBound() { return JsonCodec.gson != null; }
+    public static boolean isBound() { return Json.gson != null; }
 
-    public static List<Chests.Entry> entries() {
-        return Collections.unmodifiableList(Chests.ENTRIES);
+    public static List<Chest.Entry> entries() {
+        return Collections.unmodifiableList(Chest.ENTRIES);
     }
 
     public static KeyValue clear(KeyValue table) {
@@ -140,7 +140,7 @@ public final class FixtureReads {
         if (groups == null) return new Summary(0, 0, 0, 0, 0, true);
         for (Group group : groups) {
             if (group.review || group.neutral || group.table == AUDIT) continue;
-            if (group.table == Meaning.Table.MARKET) {
+            if (group.table == View.Table.MARKET) {
                 if (group.coverage != COMPLETE) {
                     // Pending/unrealised Market is context, not a counted financial entry.
                     complete = false; continue;
@@ -163,11 +163,11 @@ public final class FixtureReads {
     }
 
     /** Verification-only reconciliation over the real captured production groups. */
-    public static class LedgerView extends Ledger {
+    public static class LedgerView extends Book {
         Summary total;
         boolean balanced;
 
-        LedgerView(Ledger data, Summary total) {
+        LedgerView(Book data, Summary total) {
             super(data.entry, data.scopeName, data.readonly, data.compacted, data.detailed,
                     data.net, data.at, data.income, data.cost, data.market, data.review,
                     data.corrected, data.detail, data.marketRows, data.costCounts, data.pendingItems);
@@ -176,29 +176,29 @@ public final class FixtureReads {
     }
 
     /** Keep historical reconciliation assertions without calculating unused totals in the plugin. */
-    public static LedgerView ledger(Engine engine, long now, Ledger.Entry entry) {
+    public static LedgerView ledger(Model engine, long now, Book.Entry entry) {
         synchronized (engine) {
-            var data = Ledger.capture(engine, now, entry); var query = data.entry;
-            var sessions = Ledger.sessionsFor(engine, query, now);
-            var saved = query.scope == Ledger.Scope.HISTORY ? engine.savedSession(query.session) : null;
+            var data = Book.capture(engine, now, entry); var query = data.entry;
+            var sessions = Book.sessionsFor(engine, query, now);
+            var saved = query.scope == Book.Scope.HISTORY ? engine.savedSession(query.session) : null;
             var summary = saved == null ? engine.summary() : saved.view(); var scope = summary.scope(sessions);
             var transactions = scope.transactions; var result = scope.groups;
-            if (query.scope == Ledger.Scope.CURRENT_GRIND && query.table != null
+            if (query.scope == Book.Scope.CURRENT_GRIND && query.table != null
                     && query.table != KILL && query.table != DEATH && engine.session() != null) {
                 var active = engine.session();
-                if (active.sessionStartAt != null) {
-                    transactions = active.since(active.sessionStartAt);
-                    var markets = MarketRows.window(active, summary.market, transactions);
-                    result = Meaning.capture(transactions, markets, scope.ids, null);
+                if (active.startAt != null) {
+                    transactions = active.since(active.startAt);
+                    var markets = Quotes.window(active, summary.market, transactions);
+                    result = View.capture(transactions, markets, scope.ids, null);
                 }
             }
-            if (query.table == KILL) result = Ledger.kills(transactions);
+            if (query.table == KILL) result = Book.kills(transactions);
             return new LedgerView(data, summarize(matching(result.groups, group -> group.matchesText(query.search))));
         }
     }
 
     /** Unique retained receipt identities behind the actual table rows. */
-    public static int receiptCount(Collection<Meaning.Group> groups) {
+    public static int receiptCount(Collection<View.Group> groups) {
         var ids = new LinkedHashSet<String>();
         for (var group : groups) ids.addAll(group.ids);
         return ids.size();

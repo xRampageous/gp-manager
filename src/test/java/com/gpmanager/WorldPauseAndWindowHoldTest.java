@@ -23,7 +23,7 @@ public class WorldPauseAndWindowHoldTest
     @Test
     public void aSeparateEconomyWorldPausesAndLeavingResumes()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.pauseForWorld(T0 + 1_000L);
         assertTrue("a separate-economy world pauses the session", engine.session().paused);
         assertEquals(Pause.WORLD, engine.session().pauseReason());
@@ -37,7 +37,7 @@ public class WorldPauseAndWindowHoldTest
     @Test
     public void anIdlePauseCarriedOntoTheWorldStaysPaused()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.session().pause(T0 + 1_000L, Pause.IDLE);
         engine.pauseForWorld(T0 + 2_000L);
         assertFalse("gameplay there never lifts the idle pause",
@@ -48,7 +48,7 @@ public class WorldPauseAndWindowHoldTest
     @Test
     public void aWorldPauseNeverTouchesAManualOne()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.session().pause(T0 + 1_000L, Pause.MANUAL);
         engine.pauseForWorld(T0 + 2_000L);
         assertEquals("the manual pause stands", Pause.MANUAL, engine.session().pauseReason());
@@ -58,7 +58,7 @@ public class WorldPauseAndWindowHoldTest
     @Test
     public void theTickPausesOnLeaguesBeforeAnythingIsRead()
     {
-        Engine engine = engine();
+        Model engine = engine();
         ReviewFixesTest.Plugin p = plugin(engine, new int[] {11});
         p.client = clientOn(WorldType.SEASONAL);
         assertTrue("a Leagues world is a separate economy", p.onUnsupportedWorld());
@@ -75,7 +75,7 @@ public class WorldPauseAndWindowHoldTest
     {
         // Owner 2026-11-07: a Hardcore Worlds character never plays main worlds, so it tracks there
         // with its own economy's prices; Deadman keeps the world pause.
-        Engine engine = engine();
+        Model engine = engine();
         ReviewFixesTest.Plugin p = plugin(engine, new int[] {11});
         p.client = clientOn(WorldType.HARDCORE_MAIN);
         assertFalse("a Hardcore world tracks: no world pause", p.onUnsupportedWorld());

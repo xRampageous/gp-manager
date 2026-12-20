@@ -18,7 +18,7 @@ public class RunsTodayScopeTest
     @Test
     public void runsTodayIncludesTheCurrentRunAndTodayStartedRunsOnly() throws Exception
     {
-        Engine engine = engine("UTC");
+        Model engine = engine("UTC");
         ZoneId zone = ZoneId.of("UTC");
         long midnight = LocalDate.of(2026, 3, 7).atStartOfDay(zone).toInstant().toEpochMilli();
         long now = midnight + 12L * 3_600_000L;
@@ -36,8 +36,8 @@ public class RunsTodayScopeTest
         engine.startCustom("Live", midnight - 120_000L);
         book(engine, midnight - 119_000L, 3_000L);
 
-        Ledger.Entry entry = Ledger.Entry.current().withScope(Ledger.Scope.TODAY, null, null);
-        List<Session> sessions = Ledger.sessionsFor(engine, entry, now);
+        Book.Entry entry = Book.Entry.current().withScope(Book.Scope.TODAY, null, null);
+        List<Session> sessions = Book.sessionsFor(engine, entry, now);
         assertEquals("whole runs, not calendar slices", 2, sessions.size());
         assertEquals("the current run is included in full even though it started yesterday",
             engine.session().id(), sessions.get(0).id());
@@ -45,7 +45,7 @@ public class RunsTodayScopeTest
         assertTrue("the overnight run is out", sessions.stream()
             .noneMatch(session -> overnightId.equals(session.id())));
 
-        Ledger data = Ledger.capture(engine, now, entry);
+        Book data = Book.capture(engine, now, entry);
         assertEquals("only whole-run totals: the overnight run's money stays out", 5_000L, data.net);
     }
 
@@ -54,7 +54,7 @@ public class RunsTodayScopeTest
     {
         for (String zoneId : new String[] {"UTC", "America/New_York"})
         {
-            Engine engine = engine(zoneId);
+            Model engine = engine(zoneId);
             ZoneId zone = ZoneId.of(zoneId);
             long midnight = LocalDate.of(2026, 3, 8).atStartOfDay(zone).toInstant().toEpochMilli();
             long now = midnight + 12L * 3_600_000L;
@@ -65,8 +65,8 @@ public class RunsTodayScopeTest
 
             engine.startCustom("AtMidnight", midnight);
 
-            Ledger.Entry entry = Ledger.Entry.current().withScope(Ledger.Scope.TODAY, null, null);
-            List<Session> sessions = Ledger.sessionsFor(engine, entry, now);
+            Book.Entry entry = Book.Entry.current().withScope(Book.Scope.TODAY, null, null);
+            List<Session> sessions = Book.sessionsFor(engine, entry, now);
             assertEquals("only the run started at midnight is today", 1, sessions.size());
             assertEquals(engine.session().id(), sessions.get(0).id());
             assertTrue(sessions.stream().noneMatch(session -> beforeId.equals(session.id())));
@@ -76,15 +76,15 @@ public class RunsTodayScopeTest
     @Test
     public void theScopeSaysRunsTodayAndDisclosesItsMembership() throws Exception
     {
-        Engine engine = engine("UTC");
+        Model engine = engine("UTC");
         long now = System.currentTimeMillis();
         engine.startCustom("Live", now);
 
-        Sidebar panel = onEdt(() -> new Sidebar(engine, new Settings() {}, null, null, null));
-        onEdt(() ->
+        Sidebar panel = edt(() -> new Sidebar(engine, new Settings() {}, null, null, null));
+        edt(() ->
         {
-            panel.ledger.apply(Ledger.capture(engine, now,
-                Ledger.Entry.current().withScope(Ledger.Scope.TODAY, null, null)));
+            panel.ledger.apply(Book.capture(engine, now,
+                Book.Entry.current().withScope(Book.Scope.TODAY, null, null)));
             return null;
         });
 
@@ -113,7 +113,7 @@ public class RunsTodayScopeTest
         return false;
     }
 
-    private static Transaction book(Engine engine, long at, long value)
+    private static Transaction book(Model engine, long at, long value)
     {
         Transaction receipt = new Transaction(at, Kind.LOOT, Context.LOOT, "", "Vorkath", true,
             Collections.singletonList(new Flow(536, "Dragon bones", 1L, (int) value, value)),
@@ -122,16 +122,16 @@ public class RunsTodayScopeTest
         return receipt;
     }
 
-    private static Engine engine(String zoneId)
+    private static Model engine(String zoneId)
     {
-        Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(),
+        Model engine = new Model(deltas -> Collections.emptyList(), new TransactionClassifier(),
             new Settings() {});
         engine.zone = zoneId;
         return engine;
     }
 
     @SuppressWarnings("unchecked")
-    private static <T> T onEdt(java.util.concurrent.Callable<T> callable) throws Exception
+    private static <T> T edt(java.util.concurrent.Callable<T> callable) throws Exception
     {
         Object[] result = new Object[1];
         SwingUtilities.invokeAndWait(() ->

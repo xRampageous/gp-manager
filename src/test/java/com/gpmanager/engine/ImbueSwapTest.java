@@ -75,7 +75,7 @@ public class ImbueSwapTest
     public void aPointsImbueDropsThePairButKeepsARealCost()
     {
         // The NMZ/Soul Wars imbues consume no items; a rune lost in the same settle still books.
-        Engine engine = settle(mapOf(ItemID.RING_OF_WEALTH, 1L, ItemID.NATURERUNE, 1L),
+        Model engine = settle(mapOf(ItemID.RING_OF_WEALTH, 1L, ItemID.NATURERUNE, 1L),
             mapOf(ItemID.RING_OF_WEALTH_I, 1L));
         for (Transaction row : engine.session().transactions())
         {
@@ -91,7 +91,7 @@ public class ImbueSwapTest
     @Test
     public void theDamnedDegradeBooksNothing()
     {
-        Engine engine = settle(mapOf(DAMNED, 1L), mapOf(DAMNED_DUST, 1L));
+        Model engine = settle(mapOf(DAMNED, 1L), mapOf(DAMNED_DUST, 1L));
         assertTrue(engine.session().transactions().toString(),
             engine.session().transactions().isEmpty());
         assertEquals(0L, engine.metrics(1_010_000L).net);
@@ -106,7 +106,7 @@ public class ImbueSwapTest
         // book rather than vanish.
         assertSwapped(ItemID.SAILORS_AMULET_EMPTY, ItemID.SAILORS_AMULET);
 
-        Engine engine = settle(
+        Model engine = settle(
             mapOf(ItemID.SAILORS_AMULET_EMPTY, 1L, ItemID.LAWRUNE, 1L, ItemID.WATERRUNE, 10L),
             mapOf(ItemID.SAILORS_AMULET, 1L));
         for (Transaction row : engine.session().transactions())
@@ -208,9 +208,9 @@ public class ImbueSwapTest
         return new Flow(itemId, "Item " + itemId, quantity, 100, quantity * 100);
     }
 
-    private static Engine settle(Map<Integer, Long> before, Map<Integer, Long> after)
+    private static Model settle(Map<Integer, Long> before, Map<Integer, Long> after)
     {
-        Engine engine = new Engine(deltas ->
+        Model engine = new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             deltas.forEach((id, quantity) ->

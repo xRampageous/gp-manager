@@ -8,7 +8,7 @@ import com.gpmanager.Charges.Charge;
 import static com.gpmanager.Signals.rule;
 import static com.gpmanager.GameData.msg;
 import static com.gpmanager.Phrases.lower;
-import static com.gpmanager.FlowFilters.firstMatch;
+import static com.gpmanager.FlowFilters.hit;
 
 /** The optional possessive sharing must retain every supported and malformed Check surface. */
 public class ChargeSurfaceTrimTest {
@@ -50,7 +50,7 @@ public class ChargeSurfaceTrimTest {
                 return variant;
         }
         // A Check that names no weapon ("Your bow has…"): the first row sharing that wording.
-        return firstMatch(List.of(Charge.values()), variant -> variant.check != null && variant.check.matcher(lower).matches());
+        return hit(List.of(Charge.values()), variant -> variant.check != null && variant.check.matcher(lower).matches());
     }
 
 }

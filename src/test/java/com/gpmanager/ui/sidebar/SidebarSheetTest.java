@@ -2,7 +2,7 @@ package com.gpmanager;
 
 import org.junit.Test;
 
-import static com.gpmanager.SwingTestSupport.onEdt;
+import static com.gpmanager.SwingTestSupport.edt;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
@@ -15,11 +15,11 @@ public class SidebarSheetTest
     @Test
     public void startGrindSavesNewNamesAndStartsKnownOnes() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
-        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
+        Model engine = PresentationLifecycleTest.engine();
+        Sidebar panel = edt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
         Shell shell = panel.shell;
-        GrindsController grinds = new GrindsController(panel);
-        onEdt(() ->
+        Plans grinds = new Plans(panel);
+        edt(() ->
         {
             grinds.newGrind();
             ShellProbe.typeSheet(shell, "   ");
@@ -29,7 +29,7 @@ public class SidebarSheetTest
         assertTrue("a blank name starts nothing", engine.plans(true).isEmpty());
         assertFalse(engine.customActive());
 
-        onEdt(() ->
+        edt(() ->
         {
             grinds.newGrind();
             ShellProbe.typeSheet(shell, "  Vorkath ");
@@ -40,27 +40,27 @@ public class SidebarSheetTest
         assertEquals(1, engine.plans(true).size());
         Save.Plan saved = engine.plans(true).get(0);
         assertEquals("the name is trimmed", "Vorkath", saved.name());
-        assertEquals("the run is that Grind", saved.id(), engine.session().grindId());
-        assertEquals("starting shows it on Live", Shell.LIVE, onEdt(() -> shell.current));
+        assertEquals("the run is that Grind", saved.id(), engine.session().grind());
+        assertEquals("starting shows it on Live", Shell.LIVE, edt(() -> shell.current));
         engine.finishCustom(System.currentTimeMillis());
 
         // What Free play is doing now is offered first.
         engine.setActivity("Vorkath");
-        onEdt(() ->
+        edt(() ->
         {
             grinds.newGrind();
             return null;
         });
         assertEquals("Start Grind", ShellProbe.sheetTitle(shell));
-        onEdt(() ->
+        edt(() ->
         {
             ShellProbe.pressSheet(shell, "Vorkath \u00b7 now");
             return null;
         });
         assertTrue(engine.customActive());
-        assertEquals(saved.id(), engine.session().grindId());
+        assertEquals(saved.id(), engine.session().grind());
 
-        onEdt(() ->
+        edt(() ->
         {
             grinds.newGrind();
             ShellProbe.typeSheet(shell, "Zulrah");
@@ -68,7 +68,7 @@ public class SidebarSheetTest
             return null;
         });
         assertEquals("a running Grind asks before switching", "Switch Grind", ShellProbe.sheetTitle(shell));
-        onEdt(() ->
+        edt(() ->
         {
             ShellProbe.pressSheet(shell, "Switch");
             return null;
@@ -80,19 +80,19 @@ public class SidebarSheetTest
     @Test
     public void confirmRunsOnlyOnItsButton() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", System.currentTimeMillis());
-        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
+        Sidebar panel = edt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
         Shell shell = panel.shell;
         boolean[] ran = {false};
-        onEdt(() ->
+        edt(() ->
         {
             shell.confirm("Delete run", "This cannot be undone.", "Delete", () -> ran[0] = true);
             ShellProbe.pressSheet(shell, "Cancel");
             return null;
         });
         assertFalse("Cancel changes nothing", ran[0]);
-        onEdt(() ->
+        edt(() ->
         {
             shell.confirm("Delete run", "This cannot be undone.", "Delete", () -> ran[0] = true);
             ShellProbe.pressSheet(shell, "Delete");
@@ -106,12 +106,12 @@ public class SidebarSheetTest
     @Test
     public void liveRenameIsSaved() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", System.currentTimeMillis());
-        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
+        Sidebar panel = edt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
         Shell shell = panel.shell;
         long before = engine.revision();
-        onEdt(() ->
+        edt(() ->
         {
             panel.new LiveActions().renameGrind();
             ShellProbe.typeSheet(shell, "Zulrah");
@@ -126,13 +126,13 @@ public class SidebarSheetTest
     @Test
     public void grindsEndGrindEndsAtOnce() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", System.currentTimeMillis());
-        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
+        Sidebar panel = edt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
         Shell shell = panel.shell;
-        onEdt(() ->
+        edt(() ->
         {
-            new GrindsController(panel).endGrind();
+            new Plans(panel).endGrind();
             return null;
         });
         assertFalse("End ends it", engine.customActive());
@@ -144,7 +144,7 @@ public class SidebarSheetTest
     public void aLongKeyValueKeepsItsKey() throws Exception
     {
         String value = "Ended before target \u00b7 +4.98M remaining";
-        KeyValue kv = onEdt(() ->
+        KeyValue kv = edt(() ->
         {
             KeyValue created = new KeyValue(null).put("Target", value, null);
             created.setSize(200, 40);
@@ -164,15 +164,15 @@ public class SidebarSheetTest
     @Test
     public void ledgerMenuUndoesAndRestoresTheLastChange() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now);
         engine.session().addTransaction(new Transaction(now + 1_000L, Kind.LOOT,
             Context.LOOT, "", "Vorkath", true, java.util.Collections.singletonList(
                 new Flow(536, "Dragon bones", 1L, 2_000, 2_000L)), Confidence.CONFIRMED, "fixture", null), 2_000, false);
-        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
-        LedgerPage.Actions ledger = SidebarPanelProbe.ledgerPage(panel).actions;
-        onEdt(() ->
+        Sidebar panel = edt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
+        BookPage.Actions ledger = SidebarPanelProbe.ledgerPage(panel).actions;
+        edt(() ->
         {
             // F01: the menu pins its target when it opens; pin here to exercise the action path.
             ledger.pinMenuTarget();
@@ -180,7 +180,7 @@ public class SidebarSheetTest
             return null;
         });
         assertEquals("undone", 0L, engine.session().metrics(now + 5_000L).net);
-        onEdt(() ->
+        edt(() ->
         {
             ledger.pinMenuTarget();
             ledger.restoreUndo();
@@ -192,12 +192,12 @@ public class SidebarSheetTest
     @Test
     public void malformedTargetsReopenTheFormAndChangeNothing() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", System.currentTimeMillis());
-        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
+        Sidebar panel = edt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
         Shell shell = panel.shell;
-        GrindsController grinds = new GrindsController(panel);
-        onEdt(() ->
+        Plans grinds = new Plans(panel);
+        edt(() ->
         {
             grinds.openTargets();
             ShellProbe.typeSheet(shell, "lots");
@@ -206,48 +206,48 @@ public class SidebarSheetTest
         });
         assertEquals("the form stays open to fix", "Set a Target", ShellProbe.sheetTitle(shell));
         assertTrue(ShellProbe.noticeText(shell).startsWith("Targets not saved"));
-        assertNull("nothing is cleared or guessed", engine.session().targetGp());
-        onEdt(() ->
+        assertNull("nothing is cleared or guessed", engine.session().goal());
+        edt(() ->
         {
             ShellProbe.typeSheet(shell, "5m");
             ShellProbe.pressSheet(shell, "Save");
             return null;
         });
-        assertEquals(Long.valueOf(5_000_000L), engine.session().targetGp());
+        assertEquals(Long.valueOf(5_000_000L), engine.session().goal());
     }
 
     /** The time field is pre-filled in a form its own parser reads back unchanged. */
     @Test
     public void unchangedTargetsSaveAsShown() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", System.currentTimeMillis());
-        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
+        Sidebar panel = edt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
         Shell shell = panel.shell;
-        GrindsController grinds = new GrindsController(panel);
+        Plans grinds = new Plans(panel);
         for (long target : new long[]{30L * 60_000L, 90L * 60_000L, 26L * 3_600_000L + 30L * 60_000L})
         {
             engine.session().setTimeTarget(target, System.currentTimeMillis());
-            onEdt(() ->
+            edt(() ->
             {
                 grinds.openTargets();
                 ShellProbe.pressSheet(shell, "Save");
                 return null;
             });
             assertEquals("Save without changes closes the form", "", ShellProbe.sheetTitle(shell));
-            assertEquals(Long.valueOf(target), engine.session().timeTargetMillis());
+            assertEquals(Long.valueOf(target), engine.session().timeGoal());
         }
     }
 
     @Test
     public void switchingPagesClosesTheSheet() throws Exception
     {
-        Sidebar panel = onEdt(() -> new Sidebar(PresentationLifecycleTest.engine(),
+        Sidebar panel = edt(() -> new Sidebar(PresentationLifecycleTest.engine(),
             PresentationLifecycleTest.config(), null, null, null));
         Shell shell = panel.shell;
-        onEdt(() ->
+        edt(() ->
         {
-            new GrindsController(panel).newGrind();
+            new Plans(panel).newGrind();
             shell.show(Shell.LEDGER);
             return null;
         });

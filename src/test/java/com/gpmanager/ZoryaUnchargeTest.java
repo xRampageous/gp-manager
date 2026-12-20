@@ -387,8 +387,8 @@ public class ZoryaUnchargeTest
     {
         final Map<Integer, ItemContainer> containers = new HashMap<>();
         final Map<Integer, Integer> varbits = new HashMap<>();
-        final Engine engine = engine();
-        final ItemLookup lookup = new ItemLookup(null)
+        final Model engine = engine();
+        final Lookup lookup = new Lookup(null)
         {
             @Override ItemComposition composition(int id)
             {
@@ -578,10 +578,10 @@ public class ZoryaUnchargeTest
         }
     }
 
-    private static Engine engine()
+    private static Model engine()
     {
-        JsonCodec.bind(new Gson());
-        Engine engine = new Engine(deltas ->
+        Json.bind(new Gson());
+        Model engine = new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             deltas.forEach((id, quantity) -> flows.add(new Flow(id, name(id), quantity, unit(id),

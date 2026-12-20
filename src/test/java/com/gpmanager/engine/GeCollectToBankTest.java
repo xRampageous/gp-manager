@@ -32,12 +32,12 @@ public class GeCollectToBankTest
 
     static
     {
-        JsonCodec.bind(new com.google.gson.Gson());
+        Json.bind(new com.google.gson.Gson());
     }
 
     private final Map<Integer, Long> inventory = new HashMap<>(Map.of(COINS, 1_000_000L, RUNE, 100L));
     private final Slots ledger = new Slots();
-    private final Engine engine = engine(inventory);
+    private final Model engine = engine(inventory);
 
     @Test
     public void aBuyCollectedToTheBankIsAPurchase()
@@ -135,7 +135,7 @@ public class GeCollectToBankTest
         int count = 0;
         for (Transaction transaction : engine.session().transactions())
         {
-            if (ReviewRules.needsReview(transaction)) count++;
+            if (ReviewRules.inspect(transaction)) count++;
         }
         return count;
     }
@@ -175,9 +175,9 @@ public class GeCollectToBankTest
         engine.processIfDirty(snapshot, at + 1L, null);
     }
 
-    private static Engine engine(Map<Integer, Long> inventory)
+    private static Model engine(Map<Integer, Long> inventory)
     {
-        Engine engine = new Engine(deltas ->
+        Model engine = new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             for (Map.Entry<Integer, Long> delta : deltas.entrySet())

@@ -20,7 +20,7 @@ public class QuickSaveTest
         for (Gson gson : new Gson[] {new Gson(), new GsonBuilder().serializeNulls().create(),
             new GsonBuilder().disableHtmlEscaping().create(), new GsonBuilder().setPrettyPrinting().create()})
         {
-            Engine engine = engine();
+            Model engine = engine();
             Persistence coordinator = coordinator(gson, engine);
             assertEquals(plain(gson, engine), strip(PersistenceProbe.snapshotJson(coordinator, null, false)));
             assertEquals(plain(gson, engine), strip(PersistenceProbe.snapshotJson(coordinator, null, true)));
@@ -31,7 +31,7 @@ public class QuickSaveTest
     public void emptyHistoryAndNoSessionsStillMatch() throws Exception
     {
         Gson gson = new Gson();
-        Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), new Settings() {});
+        Model engine = new Model(deltas -> Collections.emptyList(), new TransactionClassifier(), new Settings() {});
         Persistence coordinator = coordinator(gson, engine);
         assertEquals(plain(gson, engine), strip(PersistenceProbe.snapshotJson(coordinator, null, true)));
     }
@@ -40,7 +40,7 @@ public class QuickSaveTest
     public void quickSaveFollowsChangesThatStampTheSession() throws Exception
     {
         Gson gson = new Gson();
-        Engine engine = engine();
+        Model engine = engine();
         Persistence coordinator = coordinator(gson, engine);
         PersistenceProbe.snapshotJson(coordinator, null, false);
         Session closed = engine.history.get(1);
@@ -62,7 +62,7 @@ public class QuickSaveTest
     public void everyQuickAndFullSaveCapturesClosedHistoryAfresh() throws Exception
     {
         Gson gson = new Gson();
-        Engine engine = engine();
+        Model engine = engine();
         Persistence coordinator = coordinator(gson, engine);
         coordinator.currentIntent();
         for (int quick = 1; quick <= 12; quick++)
@@ -77,7 +77,7 @@ public class QuickSaveTest
         assertEquals(plain(gson, engine), strip(gson.toJson(coordinator.currentIntent().state)));
     }
 
-    private static String plain(Gson gson, Engine engine)
+    private static String plain(Gson gson, Model engine)
     {
         return strip(gson.toJson(engine.savedState()));
     }
@@ -88,9 +88,9 @@ public class QuickSaveTest
         return json.replaceFirst("\"savedAtEpochMillis\": ?\\d+,\\s*\"revision\": ?\\d+,", "");
     }
 
-    private static Engine engine()
+    private static Model engine()
     {
-        Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), new Settings() {});
+        Model engine = new Model(deltas -> Collections.emptyList(), new TransactionClassifier(), new Settings() {});
         for (int grind = 0; grind < 5; grind++)
         {
             Session done = new Session("Grind <" + grind + "> & 'co'", T0 - (5 - grind) * 3_600_000L, Mode.GENERAL);
@@ -107,7 +107,7 @@ public class QuickSaveTest
         return engine;
     }
 
-    private static Persistence coordinator(Gson gson, Engine engine) throws Exception
+    private static Persistence coordinator(Gson gson, Model engine) throws Exception
     {
         Repository repository = new Repository(gson,
             FilepathTestSupport.root(Files.createTempDirectory("gp-quick")), false);

@@ -33,10 +33,10 @@ public class BondPouchTest
         return new ItemContainerChanged(InventoryID.BONDS_POUCH, contents);
     }
 
-    private static Engine engine()
+    private static Model engine()
     {
-        JsonCodec.bind(new com.google.gson.Gson());
-        Engine engine = new Engine(deltas ->
+        Json.bind(new com.google.gson.Gson());
+        Model engine = new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             deltas.forEach((id, quantity) -> flows.add(new Flow(id, "Old school bond", quantity, 1_200_000,
@@ -54,7 +54,7 @@ public class BondPouchTest
         return engine;
     }
 
-    private static GpManagerPluginProbe plugin(Engine engine)
+    private static GpManagerPluginProbe plugin(Model engine)
     {
         GpManagerPluginProbe plugin = new GpManagerPluginProbe();
         plugin.engine = engine;
@@ -69,7 +69,7 @@ public class BondPouchTest
         return plugin;
     }
 
-    private static Transaction settle(Engine engine, long at, Map<Integer, Long> inventory)
+    private static Transaction settle(Model engine, long at, Map<Integer, Long> inventory)
     {
         engine.markDirty();
         return engine.processIfDirty(new Snapshot(inventory), at, null);
@@ -78,7 +78,7 @@ public class BondPouchTest
     @Test
     public void depositingABondIsNeutral()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.setBaseline(new Snapshot(Map.of(BOND, 1L)));
         GpManagerPluginProbe plugin = plugin(engine);
 
@@ -87,14 +87,14 @@ public class BondPouchTest
         Transaction row = settle(engine, T0 + 600, Map.of());
 
         assertEquals(0L, engine.metrics(T0 + 601).net);
-        assertTrue(row == null || !ReviewRules.needsReview(row));
-        assertTrue(engine.session().transactions().stream().noneMatch(ReviewRules::needsReview));
+        assertTrue(row == null || !ReviewRules.inspect(row));
+        assertTrue(engine.session().transactions().stream().noneMatch(ReviewRules::inspect));
     }
 
     @Test
     public void withdrawingABondIsNeutral()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.setBaseline(new Snapshot(Map.of()));
         GpManagerPluginProbe plugin = plugin(engine);
 
@@ -103,7 +103,7 @@ public class BondPouchTest
         Transaction row = settle(engine, T0 + 600, Map.of(BOND, 1L));
 
         assertEquals(0L, engine.metrics(T0 + 601).net);
-        assertTrue(row == null || !ReviewRules.needsReview(row));
-        assertFalse(engine.session().transactions().stream().anyMatch(ReviewRules::needsReview));
+        assertTrue(row == null || !ReviewRules.inspect(row));
+        assertFalse(engine.session().transactions().stream().anyMatch(ReviewRules::inspect));
     }
 }

@@ -7,16 +7,16 @@ import static org.junit.Assert.*;
 public class DelayedPriceReviewTest {
  static final long START=1700000000000L,AT=START+60000;
  java.util.function.LongSupplier old;
- @Before public void setup(){old=Safe.clock;Safe.clock=()->START;JsonCodec.bind(new com.google.gson.Gson());}
+ @Before public void setup(){old=Safe.clock;Safe.clock=()->START;Json.bind(new com.google.gson.Gson());}
  @After public void restore(){Safe.clock=old;}
  void retry(DelayedPriceFixture h){Safe.clock=()->AT;for(var session:h.engine.sessions())for(var row:session.transactions())h.engine.recoverDose(session,row,AT);}
  String snapshot(Transaction row){return new com.google.gson.Gson().toJson(row);}
- void unchanged(DelayedPriceFixture h,Transaction row,String before){assertEquals(before,snapshot(row));assertTrue(ReviewRules.needsReview(row));assertEquals(0,h.engine.metrics(AT).net);}
+ void unchanged(DelayedPriceFixture h,Transaction row,String before){assertEquals(before,snapshot(row));assertTrue(ReviewRules.inspect(row));assertEquals(0,h.engine.metrics(AT).net);}
 
  @Test public void allMissingPricesRecoverAtomicallyAndOnlyOnce(){
   var h=new DelayedPriceFixture();var row=h.sip();String id=row.id();long time=row.timestamp;
   h.ready();retry(h);
-  assertFalse(ReviewRules.needsReview(row));assertEquals(-1000,h.engine.metrics(AT).net);
+  assertFalse(ReviewRules.inspect(row));assertEquals(-1000,h.engine.metrics(AT).net);
   assertEquals(id,row.id());assertEquals(time,row.timestamp);assertEquals(Verb.DRINK,row.action());assertEquals(Correction.AUTO,row.fix());
   assertEquals(1,h.engine.session().transactions().size());
   assertTrue(row.flows().stream().allMatch(f->f.pricedAt()==AT));
@@ -24,11 +24,11 @@ public class DelayedPriceReviewTest {
  }
  @Test public void partialArrivalDoesNotChangeTheCapturedPair(){
   var h=new DelayedPriceFixture();var row=h.sip();String before=snapshot(row);h.prices.put(2434,3600);retry(h);unchanged(h,row,before);
-  h.ready();retry(h);assertFalse(ReviewRules.needsReview(row));assertEquals(-1000,h.engine.metrics(AT).net);
+  h.ready();retry(h);assertFalse(ReviewRules.inspect(row));assertEquals(-1000,h.engine.metrics(AT).net);
  }
  @Test public void matchingKnownQuotesStayFrozen(){
   var h=new DelayedPriceFixture();h.prices.putAll(Map.of(2434,3600,139,2600));var row=h.sip();String flows=new com.google.gson.Gson().toJson(row.flows());
-  h.ready();retry(h);assertFalse(ReviewRules.needsReview(row));assertEquals(-1000,h.engine.metrics(AT).net);assertEquals(flows,new com.google.gson.Gson().toJson(row.flows()));
+  h.ready();retry(h);assertFalse(ReviewRules.inspect(row));assertEquals(-1000,h.engine.metrics(AT).net);assertEquals(flows,new com.google.gson.Gson().toJson(row.flows()));
  }
  @Test public void mismatchingKnownQuotesStayReview(){
   var h=new DelayedPriceFixture();h.prices.putAll(Map.of(2434,3600,139,2700));var row=h.sip();String before=snapshot(row);h.ready();retry(h);unchanged(h,row,before);
@@ -51,33 +51,33 @@ public class DelayedPriceReviewTest {
  @Test public void aReservationOnEitherLegBlocksTheTransition(){
   for(int item:new int[]{2434,139}){
    var h=new DelayedPriceFixture();var row=h.sip();h.engine.basis.reservationLookup=id->id==item?START+5000:0L;String before=snapshot(row),stock=new com.google.gson.Gson().toJson(h.engine.basis.stock);h.ready();retry(h);unchanged(h,row,before);assertEquals(stock,new com.google.gson.Gson().toJson(h.engine.basis.stock));
-   h.engine.basis.reservationLookup=id->0L;retry(h);assertFalse(ReviewRules.needsReview(row));
+   h.engine.basis.reservationLookup=id->0L;retry(h);assertFalse(ReviewRules.inspect(row));
   }
  }
  @Test public void realizedOrUsedUnitsStayFenced(){
   for(int item:new int[]{2434,139})for(boolean used:new boolean[]{false,true}){
-   var h=new DelayedPriceFixture();var row=h.sip();if(used)h.engine.basis.deplete(item,1,START+5000);else h.engine.basis.fenceRealized(item,START+5000);
+   var h=new DelayedPriceFixture();var row=h.sip();if(used)h.engine.basis.deplete(item,1,START+5000);else h.engine.basis.fenced(item,START+5000);
    String before=snapshot(row),stock=new com.google.gson.Gson().toJson(h.engine.basis.stock);h.ready();retry(h);unchanged(h,row,before);assertEquals(stock,new com.google.gson.Gson().toJson(h.engine.basis.stock));
   }
  }
  @Test public void preEpochRowsAndLaterInputStockStayFenced(){
   for(boolean epoch:new boolean[]{false,true}){
    var h=new DelayedPriceFixture();var row=h.sip();if(epoch)h.engine.basis.epoch=START+5000;else{
-    var pool=h.engine.basis.pool(2434);pool.availableQty=1;pool.availableBasisGp=3600;pool.acquiredAt=START+5000;
+    var pool=h.engine.basis.pool(2434);pool.availableQty=1;pool.basis=3600;pool.acquiredAt=START+5000;
    }
    String before=snapshot(row),stock=new com.google.gson.Gson().toJson(h.engine.basis.stock);h.ready();retry(h);unchanged(h,row,before);assertEquals(stock,new com.google.gson.Gson().toJson(h.engine.basis.stock));
   }
  }
  @Test public void olderInputCoverageIsConsumedAndRemainderAppearsOnce(){
-  var h=new DelayedPriceFixture();var row=h.sip();var pool=h.engine.basis.pool(2434);pool.availableQty=1;pool.availableBasisGp=3600;pool.acquiredAt=START;
-  h.ready();retry(h);assertFalse(ReviewRules.needsReview(row));assertEquals(0,EngineProbe.availableQty(h.engine,2434));assertEquals(1,EngineProbe.availableQty(h.engine,139));assertEquals(3000,EngineProbe.availableBasisGp(h.engine,139));
+  var h=new DelayedPriceFixture();var row=h.sip();var pool=h.engine.basis.pool(2434);pool.availableQty=1;pool.basis=3600;pool.acquiredAt=START;
+  h.ready();retry(h);assertFalse(ReviewRules.inspect(row));assertEquals(0,EngineProbe.availableQty(h.engine,2434));assertEquals(1,EngineProbe.availableQty(h.engine,139));assertEquals(3000,EngineProbe.basis(h.engine,139));
   retry(h);assertEquals(1,EngineProbe.availableQty(h.engine,139));
  }
  @Test public void closedFactsAndSavedCopiesKeepTheirScopes(){
-  var h=new DelayedPriceFixture();h.engine.startCustom("Potion run",START);var row=h.sip();var run=h.engine.session();String saved=EngineProbe.saveLiveSession(h.engine, run,run.sessionStartAt,START+5000);assertNotNull(saved);
+  var h=new DelayedPriceFixture();h.engine.startCustom("Potion run",START);var row=h.sip();var run=h.engine.session();String saved=EngineProbe.saveLiveSession(h.engine, run,run.startAt,START+5000);assertNotNull(saved);
   h.engine.finishCustom(START+6000);var closed=h.engine.history().get(0);assertEquals(0,Money.of(h.engine).metrics(closed,AT).net);
   h.ready();retry(h);assertEquals(-1000,closed.metrics(AT).net);assertEquals(-1000,Money.of(h.engine).metrics(closed,AT).net);
-  assertTrue(ReviewRules.needsReview(h.engine.savedSession(saved).session.transactions().get(0)));
+  assertTrue(ReviewRules.inspect(h.engine.savedSession(saved).session.transactions().get(0)));
  }
  @Test public void malformedOverflowingAndAmbiguousPairsStayUntouched(){
   for(int state=0;state<3;state++){
@@ -88,8 +88,8 @@ public class DelayedPriceReviewTest {
   }
  }
  @Test public void reloadKeepsTheRecoveredFinancialAndBasisState(){
-  var h=new DelayedPriceFixture();var row=h.sip();h.ready();retry(h);assertFalse(ReviewRules.needsReview(row));
+  var h=new DelayedPriceFixture();var row=h.sip();h.ready();retry(h);assertFalse(ReviewRules.inspect(row));
   var restored=new DelayedPriceFixture();restored.ready();restored.engine.restore(h.engine.savedState(),AT+1000);var copy=restored.engine.session().transactions().get(0);
-  assertFalse(ReviewRules.needsReview(copy));assertEquals(-1000,restored.engine.metrics(AT+2000).net);assertEquals(1,EngineProbe.availableQty(restored.engine,139));
+  assertFalse(ReviewRules.inspect(copy));assertEquals(-1000,restored.engine.metrics(AT+2000).net);assertEquals(1,EngineProbe.availableQty(restored.engine,139));
  }
 }

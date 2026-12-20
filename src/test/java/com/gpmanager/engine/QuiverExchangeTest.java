@@ -25,7 +25,7 @@ public class QuiverExchangeTest
     private static final Map<Integer, Integer> PRICES = Map.of(QUIVER, 48_000, LOCKED, 48_000, SPLINTERS, 333);
 
     private final Map<Integer, Long> inventory = new HashMap<>(Map.of(QUIVER, 1L, LOCKED, 1L));
-    private final Engine engine = new Engine(deltas ->
+    private final Model engine = new Model(deltas ->
     {
         List<Flow> flows = new ArrayList<>();
         deltas.forEach((id, quantity) -> flows.add(new Flow(id, NAMES.get(id), quantity, PRICES.get(id),
@@ -74,7 +74,7 @@ public class QuiverExchangeTest
         assertSame(Kind.TRADE, swap.type());
         assertEquals("Exchanged", swap.note());
         assertTrue(swap.counts());
-        assertFalse("not Review", ReviewRules.needsReview(swap));
+        assertFalse("not Review", ReviewRules.inspect(swap));
         assertEquals("the splinters less the quiver's booked value", 4_000L * 333 - 48_000,
             engine.metrics(now + 1_000L).net);
     }
@@ -84,7 +84,7 @@ public class QuiverExchangeTest
     {
         start();
         assertTrue("without a conversation it stays Review",
-            ReviewRules.needsReview(change(QUIVER, -1L, SPLINTERS, 4_000L)));
+            ReviewRules.inspect(change(QUIVER, -1L, SPLINTERS, 4_000L)));
         talking();
         Transaction locked = change(LOCKED, -1L, SPLINTERS, 4_000L);
         assertNotEquals("only the listed quiver", "Exchanged", locked == null ? null : locked.note());

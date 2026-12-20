@@ -7,7 +7,7 @@ import static org.junit.Assert.*;
 
 /** Retained typed raid receipts remain useful even when the old attempt summary is absent. */
 public class StoredRaidVisibilityTest {
-    static Engine restored(boolean compacted) {
+    static Model restored(boolean compacted) {
         var engine = ReviewFixesTest.engine();
         var fee = engine.bookDeathFee(500000, null, ReviewFixesTest.T0 + 100);
         fee.flows().get(0).raid = "2:" + UUID.randomUUID();
@@ -17,7 +17,7 @@ public class StoredRaidVisibilityTest {
             var session = saved.customSession == null ? saved.generalSession : saved.customSession;
             session.transactions.clear();
             session.retainedCosts = 500000;
-            session.compactedRaids = new HashMap<>(Map.of("2", new long[] {0, 500000}));
+            session.raids = new HashMap<>(Map.of("2", new long[] {0, 500000}));
         }
         var restored = ReviewFixesTest.engine();
         restored.restore(saved, ReviewFixesTest.T0 + 200);

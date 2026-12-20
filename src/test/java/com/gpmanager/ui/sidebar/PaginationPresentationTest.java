@@ -14,7 +14,7 @@ public class PaginationPresentationTest
     @Test
     public void ledgerTablesRetainAndDeepLinkPastTheOldTwoHundredRowCap() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now);
         Transaction oldest = null;
@@ -27,21 +27,21 @@ public class PaginationPresentationTest
         assertNotNull(oldest);
         final String oldId = oldest.id();
 
-        Ledger first = Ledger.capture(engine, now + 1_000L,
-            Ledger.Entry.current());
+        Book first = Book.capture(engine, now + 1_000L,
+            Book.Entry.current());
         assertEquals(225, first.income.groups.size());
         assertEquals("every retained row reaches the page table, which pages it", 225, first.income.groups.size());
         assertEquals(22_500L, first.income.total);
 
-        Ledger searched = Ledger.capture(engine, now + 1_000L,
-            new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null,
-                Ledger.Cost.SUPPLIES, "Item 222", null, null, null, null));
+        Book searched = Book.capture(engine, now + 1_000L,
+            new Book.Entry(Book.Scope.CURRENT_GRIND, null, null,
+                Book.Cost.SUPPLIES, "Item 222", null, null, null, null));
         assertEquals("search sees the full retained set before page slicing", 1, searched.income.groups.size());
         assertEquals("Item 222", searched.income.groups.get(0).name);
 
-        Ledger deepLink = Ledger.capture(engine, now + 1_000L,
-            new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null,
-                Ledger.Cost.SUPPLIES, "", oldId, null, null, null));
+        Book deepLink = Book.capture(engine, now + 1_000L,
+            new Book.Entry(Book.Scope.CURRENT_GRIND, null, null,
+                Book.Cost.SUPPLIES, "", oldId, null, null, null));
         assertNotNull("the deep link opens the owning group detail", deepLink.detail);
         assertTrue(deepLink.detail.group.containsTransaction(oldId));
     }
@@ -49,7 +49,7 @@ public class PaginationPresentationTest
     @Test
     public void grindSectionsCarryFullHistoryAndSavedSetAndUseThePassedProfileZone() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         for (int i = 0; i < 31; i++)
         {

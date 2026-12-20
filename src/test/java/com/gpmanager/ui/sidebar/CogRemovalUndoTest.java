@@ -6,7 +6,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import javax.swing.JMenuItem;
 import org.junit.Test;
 
-import static com.gpmanager.MilestoneTest.onEdt;
+import static com.gpmanager.MilestoneTest.edt;
 import static org.junit.Assert.*;
 
 /** The global cog uses the existing correction stack, with captured owner and run fences. */
@@ -14,18 +14,18 @@ public class CogRemovalUndoTest {
     static final long NOW = 1_700_000_000_000L;
 
     static class Fixture {
-        final Engine engine = PresentationLifecycleTest.engine();
+        final Model engine = PresentationLifecycleTest.engine();
         final AtomicInteger saves = new AtomicInteger();
         final Sidebar panel;
 
         Fixture() throws Exception {
-            JsonCodec.bind(new com.google.gson.Gson());
+            Json.bind(new com.google.gson.Gson());
             engine.startCustom("Current run", NOW);
             var storage = new Persistence(null, null, null, null, engine) {
                 @Override boolean scheduleSave() { saves.incrementAndGet(); return true; }
                 @Override Status saveStatus() { return Status.neverSaved(); }
             };
-            panel = onEdt(() -> new Sidebar(engine, new Settings() {}, null, null, storage));
+            panel = edt(() -> new Sidebar(engine, new Settings() {}, null, null, storage));
         }
 
         Transaction book(int item, long value, long at) {
@@ -37,11 +37,11 @@ public class CogRemovalUndoTest {
 
         void click(String label) throws Exception {
             var item = action(label);
-            onEdt(() -> { item.doClick(); return null; });
+            edt(() -> { item.doClick(); return null; });
         }
 
         JMenuItem action(String label) throws Exception {
-            return onEdt(() -> {
+            return edt(() -> {
                 for (var component : SidebarPanelProbe.dataMenu(panel).getComponents())
                     if (component instanceof JMenuItem && label.equals(((JMenuItem) component).getText()))
                         return (JMenuItem) component;
@@ -62,7 +62,7 @@ public class CogRemovalUndoTest {
         assertTrue(FixtureReads.correct(fixture.engine, row.id(), Correction.IGNORE, "Removed by player"));
         var action = fixture.action("Undo last removal");
         assertTrue(action.isEnabled());
-        onEdt(() -> { action.doClick(); return null; });
+        edt(() -> { action.doClick(); return null; });
         assertEquals(Correction.AUTO, row.fix());
         assertEquals(18_635, row.flows().get(0).unitPrice);
         assertEquals(18_635, fixture.engine.metrics(NOW + 10).net);
@@ -96,7 +96,7 @@ public class CogRemovalUndoTest {
         var stale = fixture.action("Undo last removal");
         var second = fixture.book(10499, 600, NOW + 2);
         assertTrue(FixtureReads.correct(fixture.engine, second.id(), Correction.IGNORE, "second"));
-        onEdt(() -> { stale.doClick(); return null; });
+        edt(() -> { stale.doClick(); return null; });
         assertEquals(Correction.IGNORE, first.fix());
         assertEquals(Correction.IGNORE, second.fix());
         fixture.click("Undo last removal");
@@ -127,16 +127,16 @@ public class CogRemovalUndoTest {
             var queue = new ArrayList<Runnable>();
             if (scenario == 1) {
                 fixture.panel.mutationOwner = queue::add;
-                onEdt(() -> { action.doClick(); return null; });
+                edt(() -> { action.doClick(); return null; });
             }
             if (scenario < 2)
-                onEdt(() -> { fixture.panel.suspend(); fixture.panel.resume(); return null; });
+                edt(() -> { fixture.panel.suspend(); fixture.panel.resume(); return null; });
             else {
                 fixture.engine.finishCustom(NOW + 2);
                 fixture.engine.startCustom("Another run", NOW + 3);
             }
             if (scenario == 1) queue.forEach(Runnable::run);
-            else onEdt(() -> { action.doClick(); return null; });
+            else edt(() -> { action.doClick(); return null; });
             assertEquals(Correction.IGNORE, row.fix());
             assertEquals(0, fixture.engine.metrics(NOW + 10).net);
         }
@@ -146,12 +146,12 @@ public class CogRemovalUndoTest {
         var fixture = new Fixture();
         var row = fixture.book(1275, 18_635, NOW + 1);
         assertTrue(FixtureReads.correct(fixture.engine, row.id(), Correction.IGNORE, "removed"));
-        fixture.engine.basis.fenceRealized(1275, NOW + 2);
+        fixture.engine.basis.fenced(1275, NOW + 2);
         fixture.click("Undo last removal");
         assertEquals(Correction.IGNORE, row.fix());
         assertEquals(0, fixture.engine.metrics(NOW + 10).net);
         assertEquals(0, EngineProbe.knownCoverageQty(fixture.engine, 1275));
-        assertTrue(onEdt(() -> ShellProbe.noticeText(fixture.panel.shell))
+        assertTrue(edt(() -> ShellProbe.noticeText(fixture.panel.shell))
                 .contains(GameData.msg("blocked")));
     }
 
@@ -162,7 +162,7 @@ public class CogRemovalUndoTest {
         String history = fixture.engine.session().id();
         fixture.engine.finishCustom(NOW + 2);
         fixture.engine.startCustom("New run", NOW + 3);
-        fixture.panel.scope = new Ledger.Entry(Ledger.Scope.HISTORY, history, "Old run");
+        fixture.panel.scope = new Book.Entry(Book.Scope.HISTORY, history, "Old run");
         assertFalse(fixture.action("Undo last removal").isEnabled());
         var current = fixture.book(10499, 600, NOW + 4);
         assertTrue(FixtureReads.correct(fixture.engine, current.id(), Correction.IGNORE, "current"));

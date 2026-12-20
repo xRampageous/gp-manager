@@ -46,15 +46,15 @@ public class ContainerExtrasTest
 
     private static Snapshot capture(Map<Integer, Item[]> containers, int sanctifierCharges)
     {
-        Map<Integer, ItemContainer> byId = new HashMap<>();
-        containers.forEach((id, items) -> byId.put(id, (ItemContainer) Proxy.newProxyInstance(
+        Map<Integer, ItemContainer> grid = new HashMap<>();
+        containers.forEach((id, items) -> grid.put(id, (ItemContainer) Proxy.newProxyInstance(
             ItemContainer.class.getClassLoader(), new Class<?>[]{ItemContainer.class},
             (proxy, method, args) -> "getItems".equals(method.getName()) ? items : null)));
         Client client = (Client) Proxy.newProxyInstance(Client.class.getClassLoader(), new Class<?>[]{Client.class},
             (proxy, method, args) -> {
                 if ("getItemContainer".equals(method.getName()))
                 {
-                    return byId.get((int) args[0]);
+                    return grid.get((int) args[0]);
                 }
                 if ("getVarbitValue".equals(method.getName()))
                 {

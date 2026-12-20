@@ -65,7 +65,7 @@ public class BondLifecycleAccountingTest {
     @Test public void combinedPurchaseConversionControlStillReconciles() {
         var f=BondSettlementTest.buy(); f.accept(); f.converted(442877);
         assertEquals(-357123,f.f.live().net);
-        assertEquals(1_200_000,f.f.engine.basis.known(BondConversionTest.NEW).availableBasisGp);
+        assertEquals(1_200_000,f.f.engine.basis.known(BondConversionTest.NEW).basis);
         assertFalse(f.reviewed());
     }
 }

@@ -37,7 +37,7 @@ public class RewardChestBankAllTest
     @Test
     public void bankAllBooksWhatLeavesTheChestOnceAndIgnoresOtherContainers()
     {
-        Engine engine = ReviewFixesTest.engine();
+        Model engine = ReviewFixesTest.engine();
         int[] tick = {100};
         Item[][] chest = {{new Item(ItemID.TWISTED_BOW, 1), new Item(ItemID.DRAGON_ARROW, 50), null}};
         ItemContainer rewards = (ItemContainer) Proxy.newProxyInstance(ItemContainer.class.getClassLoader(),
@@ -83,7 +83,7 @@ public class RewardChestBankAllTest
         assertEquals("another container is not the chest", 30L, received(engine, ItemID.DRAGON_ARROW));
     }
 
-    static long received(Engine engine, int item) {
+    static long received(Model engine, int item) {
         return engine.session().transactions().stream().flatMap(row -> row.flows().stream())
             .filter(flow -> flow.item == item).mapToLong(flow -> flow.quantity).sum();
     }

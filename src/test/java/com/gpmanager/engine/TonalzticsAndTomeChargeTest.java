@@ -29,7 +29,7 @@ public class TonalzticsAndTomeChargeTest
 {
     static
     {
-        JsonCodec.bind(new com.google.gson.Gson());
+        Json.bind(new com.google.gson.Gson());
     }
 
     private static final String RALOS = "149:0:9764864:28922:TONALZTICS";
@@ -42,7 +42,7 @@ public class TonalzticsAndTomeChargeTest
     @Test
     public void tonalzticsChecksMeasureSunfireSplinters()
     {
-        Engine engine = engine();
+        Model engine = engine();
         ChargeOutcomeTest.none(observe(engine, "Your Tonalztics of Ralos has 1,000 charges.", RALOS, 1_000L));
         Delta delta = observe(engine, "Your Tonalztics of Ralos has 998 charges.", RALOS, 2_000L);
         assertNotNull(delta);
@@ -53,7 +53,7 @@ public class TonalzticsAndTomeChargeTest
     @Test
     public void theChargeOptionArmsAndBooksTheTonalzticsLoadNeutral()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long start = 10_000L;
         engine.ensureSession(start);
         engine.setBaseline(snapshot(ItemID.SUNFIRESPLINTER, 500L));
@@ -81,7 +81,7 @@ public class TonalzticsAndTomeChargeTest
     @Test
     public void waterTomeChecksMeasureSoakedPages()
     {
-        Engine engine = engine();
+        Model engine = engine();
         ChargeOutcomeTest.none(observe(engine,
             "Your tome has been charged with Soaked Pages. It currently holds 1,000 charges.",
             "149:5:0:25574:TW", 1_000L));
@@ -96,7 +96,7 @@ public class TonalzticsAndTomeChargeTest
     @Test
     public void earthTomeChecksMeasureSoiledPages()
     {
-        Engine engine = engine();
+        Model engine = engine();
         ChargeOutcomeTest.none(observe(engine,
             "Your tome has been charged with Soiled Pages. It currently holds 1,000 charges.",
             "149:5:0:30064:TE", 1_000L));
@@ -110,7 +110,7 @@ public class TonalzticsAndTomeChargeTest
     @Test
     public void aBareTomeCheckMeasuresTheClickedTomesOwnPages()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long start = 20_000L;
         engine.ensureSession(start);
 
@@ -127,7 +127,7 @@ public class TonalzticsAndTomeChargeTest
         assertEquals(-40L, quantityDelta(delta, ItemID.SOAKED_PAGE));
     }
 
-    private static Delta observe(Engine engine, String chat, String target, long now)
+    private static Delta observe(Model engine, String chat, String target, long now)
     {
         Charges read = Charges.parse(chat);
         assertNotNull(chat, read);
@@ -143,9 +143,9 @@ public class TonalzticsAndTomeChargeTest
         return 0L;
     }
 
-    private static Engine engine()
+    private static Model engine()
     {
-        return new Engine(TonalzticsAndTomeChargeTest::flows, new TransactionClassifier(), CONFIG);
+        return new Model(TonalzticsAndTomeChargeTest::flows, new TransactionClassifier(), CONFIG);
     }
 
     private static List<Flow> flows(Map<Integer, Long> deltas)
@@ -169,7 +169,7 @@ public class TonalzticsAndTomeChargeTest
     }
 
 
-    private static Transaction settle(Engine engine, Snapshot next, long firstTick)
+    private static Transaction settle(Model engine, Snapshot next, long firstTick)
     {
         assertNull(engine.processIfDirty(next, firstTick, null));
         assertNull(engine.processIfDirty(next, firstTick + 600L, null));

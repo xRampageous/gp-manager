@@ -110,7 +110,7 @@ public class PvpRiskTest
     @Test
     public void riskLivesOnLiveAndHudPlusStaysClean() throws Exception
     {
-        Engine engine = HudBuilderTest.engine();
+        Model engine = HudBuilderTest.engine();
         engine.startCustom("Revenants", HudBuilderTest.NOW);
         Live s = Live.capture(engine, HudBuilderTest.NOW, new LiveContext(false, null, 0L,
             new Risk(true, true, false, 12_400_000L), "", false, "", false));

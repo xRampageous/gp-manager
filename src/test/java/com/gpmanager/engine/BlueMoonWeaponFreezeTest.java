@@ -148,7 +148,7 @@ public class BlueMoonWeaponFreezeTest
     {
         Harness game = new Harness();
         game.weapon = new Item(ItemID.DRAGON_DART, 500);
-        Engine engine = new Engine(deltas -> {
+        Model engine = new Model(deltas -> {
             List<Flow> flows = new ArrayList<>();
             deltas.forEach((id, quantity) -> flows.add(new Flow(id, "Dragon dart", quantity, 1_000, quantity * 1_000)));
             return flows;
@@ -228,7 +228,7 @@ public class BlueMoonWeaponFreezeTest
         game.frozen = 1;
         assertEquals(1L, game.carried(ItemID.ABYSSAL_WHIP));
         game.frozen = 0;
-        Engine other = ReviewFixesTest.engine();
+        Model other = ReviewFixesTest.engine();
         GpManagerPlugin plugin = switcher(game, other);
         game.hash = -1L;
         plugin.beginOwnerSwitch();
@@ -345,7 +345,7 @@ public class BlueMoonWeaponFreezeTest
     }
 
     /** The real owner-switch hook, with persistence fencing stubbed to avoid disk access. */
-    private static GpManagerPlugin switcher(Harness game, Engine engine)
+    private static GpManagerPlugin switcher(Harness game, Model engine)
     {
         GpManagerPlugin plugin = new GpManagerPlugin();
         plugin.containers = game.factory;

@@ -19,7 +19,7 @@ public class WriterLineageAndIdentityTest
 {
     static
     {
-        JsonCodec.bind(new com.google.gson.Gson());
+        Json.bind(new com.google.gson.Gson());
     }
 
     @Rule
@@ -156,7 +156,7 @@ public class WriterLineageAndIdentityTest
                 return false;
             }
         };
-        Engine engine = new Engine(
+        Model engine = new Model(
             deltas -> Collections.emptyList(),
             new TransactionClassifier(),
             new Settings() {});
@@ -184,7 +184,7 @@ public class WriterLineageAndIdentityTest
     {
         Path root = temporary.newFolder().toPath();
         java.util.List<Boolean> copiedLocked = new java.util.concurrent.CopyOnWriteArrayList<>();
-        Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), new Settings() {})
+        Model engine = new Model(deltas -> Collections.emptyList(), new TransactionClassifier(), new Settings() {})
         {
             @Override Save savedState()
             {
@@ -257,7 +257,7 @@ public class WriterLineageAndIdentityTest
         Path root = temporary.newFolder().toPath();
         Repository repository = new Repository(new Gson(), FilepathTestSupport.root(root), true);
         PersistenceWriter writer = new PersistenceWriter(repository);
-        Engine engine = new Engine(
+        Model engine = new Model(
             deltas -> Collections.emptyList(),
             new TransactionClassifier(),
             new Settings() {});
@@ -285,7 +285,7 @@ public class WriterLineageAndIdentityTest
         Path root = temporary.newFolder().toPath();
         Repository repository = new Repository(new Gson(), FilepathTestSupport.root(root), true);
         PersistenceWriter writer = new PersistenceWriter(repository);
-        Engine engine = new Engine(
+        Model engine = new Model(
             deltas -> Collections.emptyList(),
             new TransactionClassifier(),
             new Settings() {});

@@ -70,7 +70,7 @@ public class ReviewFollowupTest {
     }
 
     @Test public void anIdentityBoundaryMustClearPendingBagEvidenceImmediately() {
-        Engine e = ReviewFixesTest.engine();
+        Model e = ReviewFixesTest.engine();
         ReviewFixesTest.Plugin p = ReviewFixesTest.plugin(e, new int[] {11});
         p.offers = new Slots();
         p.targets = new Interactions(p.client, e, ReviewFixesTest.CONFIG);
@@ -89,8 +89,8 @@ public class ReviewFollowupTest {
     }
 
     @Test public void resetAndItsSafetyCopyMustStayWithTheAccountThatWasConfirmed() throws Exception {
-        JsonCodec.bind(new Gson());
-        Engine e = ReviewFixesTest.engine();
+        Json.bind(new Gson());
+        Model e = ReviewFixesTest.engine();
         Repository repository = new Repository(new Gson(), FilepathTestSupport.root(temporary.newFolder().toPath()), false);
         PersistenceWriter writer = new PersistenceWriter(repository);
         Identity alice = new Identity("rsprofile.alice", -1);
@@ -118,7 +118,7 @@ public class ReviewFollowupTest {
             e.ensureSession(System.currentTimeMillis());
             SwingUtilities.invokeAndWait(() -> {
                 Sidebar p = new Sidebar(e, ReviewFixesTest.CONFIG, null, repository, c);
-                new GrindsController(p).factoryReset();
+                new Plans(p).factoryReset();
                 ShellProbe.pressSheet(p.shell, "Back up & delete");
                 try {
                     assertTrue("Alice's backup completed", backupFinished.await(5, TimeUnit.SECONDS));
@@ -136,7 +136,7 @@ public class ReviewFollowupTest {
                 }
             });
             PersistenceProbe.drain(c, 2);
-            assertEquals("the safety backup was Alice's", alice.rsProfileKey, backedUpOwner.get());
+            assertEquals("the safety backup was Alice's", alice.profileKey, backedUpOwner.get());
             assertEquals("Alice's confirmation must not erase Bob; reset target was " + resetOwner.get(),
                 200L, e.metrics(System.currentTimeMillis()).net);
         } finally {

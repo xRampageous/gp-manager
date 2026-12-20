@@ -3,7 +3,7 @@ package com.gpmanager;
 import java.util.Collections;
 import org.junit.Test;
 
-import static com.gpmanager.SwingTestSupport.onEdt;
+import static com.gpmanager.SwingTestSupport.edt;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -19,7 +19,7 @@ public class LootVisibilityPresentationTest
     @Test
     public void minimumDisplayedLootValueHidesCheapPricedGainsOnly() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now);
         engine.session().addTransaction(
@@ -44,7 +44,7 @@ public class LootVisibilityPresentationTest
     @Test
     public void minimumDisplayedLootValueKeepsCostsAndLeavesUnpricedGainsInLedger() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now);
         engine.session().addTransaction(
@@ -65,15 +65,15 @@ public class LootVisibilityPresentationTest
             }
         }
         assertNull("the unpriced gain waits outside Recent", mineral);
-        var ledger = Ledger.capture(engine, now + 3_000L, Ledger.Entry.current());
+        var ledger = Book.capture(engine, now + 3_000L, Book.Entry.current());
         assertTrue("the receipt remains available in Ledger", ledger.income.groups.stream()
-                .anyMatch(group -> group.name.equals("Unidentified mineral") && group.incomplete()));
+                .anyMatch(group -> group.name.equals("Unidentified mineral") && group.partial()));
     }
 
     @Test
     public void itemFilterHidesOnlyPresentationAndKeepsCanonicalTruth() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now);
         engine.session().addTransaction(
@@ -82,7 +82,7 @@ public class LootVisibilityPresentationTest
             transaction(now + 2_000L, "Dragon bones", 1, Kind.GAIN, 2, 3_200, 6_400L), 2_000, false);
         long net = engine.metrics(now + 3_000L).net;
 
-        Sidebar panel = onEdt(() ->
+        Sidebar panel = edt(() ->
         {
             Sidebar created = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             created.bindFilter(flow -> !"Vial".equals(flow.name));
@@ -114,22 +114,22 @@ public class LootVisibilityPresentationTest
     @Test
     public void panelReadsTheCurrentMinimumSettingOnEveryRefresh() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now);
         engine.session().addTransaction(
             transaction(now + 1_000L, "Cheap bones", 1, Kind.GAIN, 2, 100, 200L), 2_000, false);
 
-        Sidebar panel = onEdt(() -> new Sidebar(engine, minimumConfig("500"), null, null, null));
-        onEdt(() ->
+        Sidebar panel = edt(() -> new Sidebar(engine, minimumConfig("500"), null, null, null));
+        edt(() ->
         {
             SidebarPanelProbe.refresh(panel);
             return null;
         });
         assertTrue("a 500 gp minimum hides a 100 gp unit-price gain", SidebarPanelProbe.live(panel).recent.isEmpty());
 
-        Sidebar open = onEdt(() -> new Sidebar(engine, minimumConfig("0"), null, null, null));
-        onEdt(() ->
+        Sidebar open = edt(() -> new Sidebar(engine, minimumConfig("0"), null, null, null));
+        edt(() ->
         {
             SidebarPanelProbe.refresh(open);
             return null;

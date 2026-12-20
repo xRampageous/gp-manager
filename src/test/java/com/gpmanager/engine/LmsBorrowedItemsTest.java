@@ -31,11 +31,11 @@ public class LmsBorrowedItemsTest {
         expected.putAll(manifest("minigame-currencies-20261119.tsv"));
         for (var row : expected.entrySet())
             assertEquals(row.getValue(), row.getKey().intValue(), ItemID.class.getField(row.getValue()).getInt(null));
-        assertEquals(expected.keySet(), Catalogue.MINIGAME);
-        assertFalse(Catalogue.isMinigameOnly(ItemID.BR_DEADMAN_BODY));
-        assertFalse(Catalogue.isMinigameOnly(ItemID.BR_CAPE_1000));
-        assertFalse(Catalogue.isMinigameOnly(ItemID.BLIGHTED_4DOSE2RESTORE));
-        assertFalse(Catalogue.isMinigameOnly(ItemID.AGS));
+        assertEquals(expected.keySet(), Catalog.MINIGAME);
+        assertFalse(Catalog.minigameOnly(ItemID.BR_DEADMAN_BODY));
+        assertFalse(Catalog.minigameOnly(ItemID.BR_CAPE_1000));
+        assertFalse(Catalog.minigameOnly(ItemID.BLIGHTED_4DOSE2RESTORE));
+        assertFalse(Catalog.minigameOnly(ItemID.AGS));
         for (var row : GameData.rows("minigame_items")) {
             var ids=row[0].split("-"); var names=row[1].split("\\.\\.");
             assertTrue(ids.length <= 2);
@@ -87,8 +87,8 @@ public class LmsBorrowedItemsTest {
         assertTrue(engine.session().transactions().stream().filter(Transaction::counts)
                 .flatMap(row -> row.flows().stream()).allMatch(flow -> flow.item == ItemID.BLIGHTED_4DOSE2RESTORE));
     }
-    static Engine engine() {
-        var engine = new Engine(deltas -> {
+    static Model engine() {
+        var engine = new Model(deltas -> {
             var flows=new ArrayList<Flow>();
             deltas.forEach((id,qty) -> flows.add(new Flow(id,"Item "+id,qty,100,qty*100)));
             return flows;
@@ -98,7 +98,7 @@ public class LmsBorrowedItemsTest {
         });
         engine.ensureSession(1000); engine.setBaseline(FixtureReads.empty()); return engine;
     }
-    static void settle(Engine engine, Map<Integer,Long> held, long at) {
+    static void settle(Model engine, Map<Integer,Long> held, long at) {
         engine.markDirty();
         for(int i=0;i<3;i++) engine.processIfDirty(new Snapshot(held),at+i,null);
     }

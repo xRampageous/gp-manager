@@ -27,7 +27,7 @@ public class BlightedDoseTest {
             deltas.put(ids[i], -1L);
             if (i > 0) deltas.put(ids[i - 1], 1L);
             var raw = value.value(deltas, 1000);
-            var normalized = value.normalizeConsumedFlows(raw, Verb.DRINK, 1000);
+            var normalized = value.normalizeFlows(raw, Verb.DRINK, 1000);
             assertNotNull("one dose must have an authoritative price", normalized);
             var row = new Transaction(1000 + i, Kind.CONSUMPTION, Context.GENERIC,
                     "", "PKing", true, normalized, Confidence.LIKELY, "recorded sip", null);
@@ -69,7 +69,7 @@ public class BlightedDoseTest {
 
     @Test public void missingFamilyQuoteCannotTurnAlchFallbackIntoMarketAuthority() {
         var value = service(RESTORE, "Blighted super restore", 0, "");
-        assertNull(value.normalizeConsumedFlows(value.value(Map.of(24598, -1L, 24601, 1L), 1000),
+        assertNull(value.normalizeFlows(value.value(Map.of(24598, -1L, 24601, 1L), 1000),
                 Verb.DRINK, 1000));
     }
 

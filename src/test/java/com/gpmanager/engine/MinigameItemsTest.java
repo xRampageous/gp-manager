@@ -106,9 +106,9 @@ public class MinigameItemsTest
         Map.entry(DAEYALT_ESSENCE, 50), Map.entry(FREMENNIK_SAIL_FABRIC, 300),
         Map.entry(GHOSTLY_SAIL_FABRIC, 300));
 
-    private static Engine settle(Map<Integer, Long> before, Map<Integer, Long> after)
+    private static Model settle(Map<Integer, Long> before, Map<Integer, Long> after)
     {
-        Engine engine = new Engine(deltas ->
+        Model engine = new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             deltas.forEach((id, quantity) -> flows.add(new Flow(id, NAMES.get(id), quantity, PRICES.get(id),
@@ -132,12 +132,12 @@ public class MinigameItemsTest
     {
         // Grants and strips arrive as separate settles; the priced fragment would book a gain or
         // a loss without the strip.
-        Engine granted = settle(Map.of(), Map.of(FRAGMENT, 1L));
+        Model granted = settle(Map.of(), Map.of(FRAGMENT, 1L));
         assertTrue(granted.session().transactions().toString(),
             granted.session().transactions().isEmpty());
         assertEquals(0L, granted.metrics(1_010_000L).net);
 
-        Engine stripped = settle(Map.of(FRAGMENT, 1L), Map.of());
+        Model stripped = settle(Map.of(FRAGMENT, 1L), Map.of());
         assertTrue(stripped.session().transactions().toString(),
             stripped.session().transactions().isEmpty());
         assertEquals(0L, stripped.metrics(1_010_000L).net);
@@ -146,7 +146,7 @@ public class MinigameItemsTest
     @Test
     public void aLoanerGrantMixedWithRealLootBooksOnlyTheLoot()
     {
-        Engine engine = settle(Map.of(), Map.of(FRAGMENT, 1L, AGS, 1L));
+        Model engine = settle(Map.of(), Map.of(FRAGMENT, 1L, AGS, 1L));
         List<Transaction> rows = engine.session().transactions();
         assertEquals(rows.toString(), 1, rows.size());
         assertTrue(rows.get(0).counts());
@@ -156,15 +156,15 @@ public class MinigameItemsTest
     @Test
     public void payDirtAndItsHopperDepositNeverBook()
     {
-        Engine mined = settle(Map.of(), Map.of(PAYDIRT, 28L));
+        Model mined = settle(Map.of(), Map.of(PAYDIRT, 28L));
         assertTrue(mined.session().transactions().toString(), mined.session().transactions().isEmpty());
         assertEquals(0L, mined.metrics(1_010_000L).net);
 
-        Engine hopper = settle(Map.of(PAYDIRT, 28L), Map.of());
+        Model hopper = settle(Map.of(PAYDIRT, 28L), Map.of());
         assertTrue(hopper.session().transactions().toString(), hopper.session().transactions().isEmpty());
         assertEquals(0L, hopper.metrics(1_010_000L).net);
 
-        Engine cleaned = settle(Map.of(PAYDIRT, 28L), Map.of(COAL, 1L));
+        Model cleaned = settle(Map.of(PAYDIRT, 28L), Map.of(COAL, 1L));
         List<Transaction> rows = cleaned.session().transactions();
         assertEquals(rows.toString(), 1, rows.size());
         assertEquals(100L, cleaned.metrics(1_010_000L).net);
@@ -176,13 +176,13 @@ public class MinigameItemsTest
     {
         for (int item : new int[]{TICKET, DECORATIVE})
         {
-            Engine dropped = settle(Map.of(), Map.of(item, 1L));
+            Model dropped = settle(Map.of(), Map.of(item, 1L));
             assertTrue(dropped.session().transactions().toString(),
                 dropped.session().transactions().isEmpty());
             assertEquals(0L, dropped.metrics(1_010_000L).net);
         }
 
-        Engine torso = settle(Map.of(), Map.of(TORSO, 1L));
+        Model torso = settle(Map.of(), Map.of(TORSO, 1L));
         assertTrue(torso.session().transactions().stream().anyMatch(Transaction::counts));
     }
 
@@ -191,7 +191,7 @@ public class MinigameItemsTest
     {
         // -(4) + (3) in one settle: without the strip the dose-pair normalization could rewrite
         // the pair into real potion ids; stripped first, nothing books.
-        Engine engine = settle(Map.of(SIP_FULL, 1L), Map.of(SIP_LEFT, 1L));
+        Model engine = settle(Map.of(SIP_FULL, 1L), Map.of(SIP_LEFT, 1L));
         assertTrue(engine.session().transactions().toString(),
             engine.session().transactions().isEmpty());
         assertEquals(0L, engine.metrics(1_010_000L).net);
@@ -200,12 +200,12 @@ public class MinigameItemsTest
     @Test
     public void aGuardianStoneGrantAndStripBothBookNothing()
     {
-        Engine granted = settle(Map.of(), Map.of(STONE, 1L));
+        Model granted = settle(Map.of(), Map.of(STONE, 1L));
         assertTrue(granted.session().transactions().toString(),
             granted.session().transactions().isEmpty());
         assertEquals(0L, granted.metrics(1_010_000L).net);
 
-        Engine stripped = settle(Map.of(STONE, 1L), Map.of());
+        Model stripped = settle(Map.of(STONE, 1L), Map.of());
         assertTrue(stripped.session().transactions().toString(),
             stripped.session().transactions().isEmpty());
         assertEquals(0L, stripped.metrics(1_010_000L).net);
@@ -214,7 +214,7 @@ public class MinigameItemsTest
     @Test
     public void aPortalTalismanLossBooksNothing()
     {
-        Engine engine = settle(Map.of(PORTAL, 1L), Map.of());
+        Model engine = settle(Map.of(PORTAL, 1L), Map.of());
         assertTrue(engine.session().transactions().toString(),
             engine.session().transactions().isEmpty());
         assertEquals(0L, engine.metrics(1_010_000L).net);
@@ -225,7 +225,7 @@ public class MinigameItemsTest
     {
         // The live GOTR shape: the essence leaves, a guardian stone and the runes arrive; the
         // strip leaves the runes as the one counted gain.
-        Engine engine = settle(Map.of(ESSENCE, 24L), Map.of(WATER_RUNE, 106L, STONE, 24L));
+        Model engine = settle(Map.of(ESSENCE, 24L), Map.of(WATER_RUNE, 106L, STONE, 24L));
         List<Transaction> rows = engine.session().transactions();
         assertEquals(rows.toString(), 1, rows.size());
         assertTrue(rows.get(0).counts());
@@ -238,12 +238,12 @@ public class MinigameItemsTest
         // The ammo fish are minigame-only (not bankable, not tradeable, cannon ammunition);
         // the strip makes both sides invisible, like the other minigame supplies (owner
         // 2026-10-13 sweep).
-        Engine granted = settle(Map.of(), Map.of(RAW_FISH, 1L, FISH, 1L, CRYSTAL_FISH, 1L));
+        Model granted = settle(Map.of(), Map.of(RAW_FISH, 1L, FISH, 1L, CRYSTAL_FISH, 1L));
         assertTrue(granted.session().transactions().toString(),
             granted.session().transactions().isEmpty());
         assertEquals(0L, granted.metrics(1_010_000L).net);
 
-        Engine stripped = settle(Map.of(RAW_FISH, 1L, FISH, 1L, CRYSTAL_FISH, 1L), Map.of());
+        Model stripped = settle(Map.of(RAW_FISH, 1L, FISH, 1L, CRYSTAL_FISH, 1L), Map.of());
         assertTrue(stripped.session().transactions().toString(),
             stripped.session().transactions().isEmpty());
         assertEquals(0L, stripped.metrics(1_010_000L).net);
@@ -255,12 +255,12 @@ public class MinigameItemsTest
         // Mastering Mixology's internal chain — the refinery's pastes, the order potions and the
         // digweed: the herbs book their cost at the refinery and the rewards book at the shop
         // (owner 2026-10-13).
-        Engine granted = settle(Map.of(), Map.of(PASTE, 10L, BASE, 1L, DIGWEED, 1L));
+        Model granted = settle(Map.of(), Map.of(PASTE, 10L, BASE, 1L, DIGWEED, 1L));
         assertTrue(granted.session().transactions().toString(),
             granted.session().transactions().isEmpty());
         assertEquals(0L, granted.metrics(1_010_000L).net);
 
-        Engine stripped = settle(Map.of(PASTE, 10L, BASE, 1L, DIGWEED, 1L), Map.of());
+        Model stripped = settle(Map.of(PASTE, 10L, BASE, 1L, DIGWEED, 1L), Map.of());
         assertTrue(stripped.session().transactions().toString(),
             stripped.session().transactions().isEmpty());
         assertEquals(0L, stripped.metrics(1_010_000L).net);
@@ -272,12 +272,12 @@ public class MinigameItemsTest
         // Sailing's shipwreck salvage is sorted into the loot at a salvaging station: the raw
         // salvage is an intermediate like the Mixology chain, so neither side of it books
         // (owner 2026-10-13).
-        Engine granted = settle(Map.of(), Map.of(SALVAGE_SMALL, 1L, SALVAGE_MERCHANT, 1L));
+        Model granted = settle(Map.of(), Map.of(SALVAGE_SMALL, 1L, SALVAGE_MERCHANT, 1L));
         assertTrue(granted.session().transactions().toString(),
             granted.session().transactions().isEmpty());
         assertEquals(0L, granted.metrics(1_010_000L).net);
 
-        Engine stripped = settle(Map.of(SALVAGE_SMALL, 1L, SALVAGE_MERCHANT, 1L), Map.of());
+        Model stripped = settle(Map.of(SALVAGE_SMALL, 1L, SALVAGE_MERCHANT, 1L), Map.of());
         assertTrue(stripped.session().transactions().toString(),
             stripped.session().transactions().isEmpty());
         assertEquals(0L, stripped.metrics(1_010_000L).net);
@@ -288,7 +288,7 @@ public class MinigameItemsTest
     {
         // The sort shape: the raw salvage leaves, the sorted drops arrive; the strip leaves the
         // counted gain as the only flow, where an unstripped pair would fail mixed.
-        Engine engine = settle(Map.of(SALVAGE_SMALL, 4L), Map.of(WATER_RUNE, 10L));
+        Model engine = settle(Map.of(SALVAGE_SMALL, 4L), Map.of(WATER_RUNE, 10L));
         List<Transaction> rows = engine.session().transactions();
         assertEquals(rows.toString(), 1, rows.size());
         assertTrue(rows.get(0).counts());
@@ -301,12 +301,12 @@ public class MinigameItemsTest
         // Courier cargo only exists for the delivery: collected at the ledger table, carried
         // through the cargo hold and handed in - neither the grant nor the deposit is ownership
         // (owner 2026-10-13).
-        Engine granted = settle(Map.of(), Map.of(CARGO, 2L));
+        Model granted = settle(Map.of(), Map.of(CARGO, 2L));
         assertTrue(granted.session().transactions().toString(),
             granted.session().transactions().isEmpty());
         assertEquals(0L, granted.metrics(1_010_000L).net);
 
-        Engine deposited = settle(Map.of(CARGO, 2L), Map.of());
+        Model deposited = settle(Map.of(CARGO, 2L), Map.of());
         assertTrue(deposited.session().transactions().toString(),
             deposited.session().transactions().isEmpty());
         assertEquals(0L, deposited.metrics(1_010_000L).net);
@@ -317,7 +317,7 @@ public class MinigameItemsTest
     {
         // The hand-in shape is mixed (parts out, coins in); the strip leaves the coin gain as the
         // only flow, where unstripped parts would fail the settle as uncertain (owner 2026-10-13).
-        Engine engine = settle(Map.of(PART, 5L), Map.of(COINS, 25_000L));
+        Model engine = settle(Map.of(PART, 5L), Map.of(COINS, 25_000L));
         List<Transaction> rows = engine.session().transactions();
         assertEquals(rows.toString(), 1, rows.size());
         assertTrue(rows.get(0).counts());
@@ -329,7 +329,7 @@ public class MinigameItemsTest
     {
         // A sealed crate's one-shot drink is only the wrapper: sampling it keeps the real effects
         // counted - here the loot it grants - and the bottle itself never books (owner 2026-10-13).
-        Engine engine = settle(Map.of(DRINK, 1L), Map.of(WATER_RUNE, 15L));
+        Model engine = settle(Map.of(DRINK, 1L), Map.of(WATER_RUNE, 15L));
         List<Transaction> rows = engine.session().transactions();
         assertEquals(rows.toString(), 1, rows.size());
         assertTrue(rows.get(0).counts());
@@ -342,12 +342,12 @@ public class MinigameItemsTest
         // A lost schematic and its key only exist to teach a recipe: digging, unlocking or
         // reading them is never ownership; the facility's build costs still book (owner 1.3.4
         // review).
-        Engine granted = settle(Map.of(), Map.of(SCHEMATIC, 1L, SCHEMATIC_KEY, 1L));
+        Model granted = settle(Map.of(), Map.of(SCHEMATIC, 1L, SCHEMATIC_KEY, 1L));
         assertTrue(granted.session().transactions().toString(),
             granted.session().transactions().isEmpty());
         assertEquals(0L, granted.metrics(1_010_000L).net);
 
-        Engine read = settle(Map.of(SCHEMATIC, 1L, SCHEMATIC_KEY, 1L), Map.of());
+        Model read = settle(Map.of(SCHEMATIC, 1L, SCHEMATIC_KEY, 1L), Map.of());
         assertTrue(read.session().transactions().toString(),
             read.session().transactions().isEmpty());
         assertEquals(0L, read.metrics(1_010_000L).net);
@@ -359,13 +359,13 @@ public class MinigameItemsTest
         // Bottling a boat consumes the tradeable empty bottle and yields the untradeable carrier;
         // the carrier is the boat, not a purchase, so only the empty bottle's use books
         // (owner 1.3.4 review).
-        Engine bottled = settle(Map.of(BOTTLE_EMPTY, 1L), Map.of(BOTTLE_FULL, 1L));
+        Model bottled = settle(Map.of(BOTTLE_EMPTY, 1L), Map.of(BOTTLE_FULL, 1L));
         List<Transaction> rows = bottled.session().transactions();
         assertEquals(rows.toString(), 1, rows.size());
         assertTrue(rows.get(0).counts());
         assertEquals(-500L, bottled.metrics(1_010_000L).net);
 
-        Engine released = settle(Map.of(BOTTLE_FULL, 1L), Map.of());
+        Model released = settle(Map.of(BOTTLE_FULL, 1L), Map.of());
         assertTrue(released.session().transactions().toString(),
             released.session().transactions().isEmpty());
         assertEquals(0L, released.metrics(1_010_000L).net);
@@ -379,10 +379,10 @@ public class MinigameItemsTest
         // alch pricing): neither the grant nor the shop spend books; the shop reward does.
         for (int id : new int[] {STARDUST, MINERALS, NUGGET, PEARL, MARK, MARK_25})
         {
-            Engine granted = settle(Map.of(), Map.of(id, 500L));
+            Model granted = settle(Map.of(), Map.of(id, 500L));
             assertTrue("grant of " + id, granted.session().transactions().isEmpty());
             assertEquals(0L, granted.metrics(1_010_000L).net);
-            Engine spent = settle(Map.of(id, 500L), Map.of());
+            Model spent = settle(Map.of(id, 500L), Map.of());
             assertTrue("spend of " + id, spent.session().transactions().isEmpty());
             assertEquals(0L, spent.metrics(1_010_000L).net);
         }
@@ -393,7 +393,7 @@ public class MinigameItemsTest
     {
         // Buying with a stripped currency: the currency leg vanishes and the reward books as
         // its own gain.
-        Engine gloves = settle(Map.of(NUGGET, 300L), Map.of(AGS, 1L));
+        Model gloves = settle(Map.of(NUGGET, 300L), Map.of(AGS, 1L));
         List<Transaction> rows = gloves.session().transactions();
         assertEquals(rows.toString(), 1, rows.size());
         assertTrue(rows.get(0).counts());
@@ -407,10 +407,10 @@ public class MinigameItemsTest
         // essence mine) are earn-and-spend intermediates: the mace and the crafted runes book.
         for (int id : new int[] {BARRONITE_SHARD, BARRONITE_DEPOSIT, DAEYALT_SHARD, DAEYALT_ESSENCE})
         {
-            Engine granted = settle(Map.of(), Map.of(id, 100L));
+            Model granted = settle(Map.of(), Map.of(id, 100L));
             assertTrue("grant of " + id, granted.session().transactions().isEmpty());
             assertEquals(0L, granted.metrics(1_010_000L).net);
-            Engine spent = settle(Map.of(id, 100L), Map.of());
+            Model spent = settle(Map.of(id, 100L), Map.of());
             assertTrue("spend of " + id, spent.session().transactions().isEmpty());
             assertEquals(0L, spent.metrics(1_010_000L).net);
         }
@@ -419,7 +419,7 @@ public class MinigameItemsTest
     @Test
     public void aStardustGrantMixedWithRealLootBooksOnlyTheLoot()
     {
-        Engine mixed = settle(Map.of(), Map.of(STARDUST, 50L, AGS, 1L));
+        Model mixed = settle(Map.of(), Map.of(STARDUST, 50L, AGS, 1L));
         List<Transaction> rows = mixed.session().transactions();
         assertEquals(rows.toString(), 1, rows.size());
         assertTrue(rows.get(0).counts());
@@ -435,11 +435,11 @@ public class MinigameItemsTest
         // unstripped fabric would book +300 on gain and -300 on use.
         for (int id : new int[]{FREMENNIK_SAIL_FABRIC, GHOSTLY_SAIL_FABRIC})
         {
-            Engine granted = settle(Map.of(), Map.of(id, 1L));
+            Model granted = settle(Map.of(), Map.of(id, 1L));
             assertTrue("gain of " + id, granted.session().transactions().isEmpty());
             assertEquals(0L, granted.metrics(1_010_000L).net);
 
-            Engine used = settle(Map.of(id, 1L), Map.of());
+            Model used = settle(Map.of(id, 1L), Map.of());
             assertTrue("use of " + id, used.session().transactions().isEmpty());
             assertEquals(0L, used.metrics(1_010_000L).net);
         }
@@ -450,7 +450,7 @@ public class MinigameItemsTest
     {
         for (int id : new int[]{FREMENNIK_SAIL_FABRIC, GHOSTLY_SAIL_FABRIC})
         {
-            Engine mixed = settle(Map.of(), Map.of(id, 1L, AGS, 1L));
+            Model mixed = settle(Map.of(), Map.of(id, 1L, AGS, 1L));
             List<Transaction> rows = mixed.session().transactions();
             assertEquals(rows.toString(), 1, rows.size());
             assertTrue(rows.get(0).counts());

@@ -41,7 +41,7 @@ public class GeSlotReuseSettledHistoryTest
 
     static
     {
-        JsonCodec.bind(new com.google.gson.Gson());
+        Json.bind(new com.google.gson.Gson());
     }
 
     @Test
@@ -53,10 +53,10 @@ public class GeSlotReuseSettledHistoryTest
 
         fixture.placeAndSell(0, MITHRIL, MITHRIL_QTY, MITHRIL_GROSS, t + 30_000L);
 
-        MarketRows.Row retired = fixture.rowFor(shark);
+        Quotes.Line retired = fixture.rowFor(shark);
         assertNotNull("the settled sale keeps its market record after slot reuse", retired);
         assertEquals(SHARK, retired.itemId);
-        assertEquals(MarketRows.Lifecycle.REALIZED, retired.lifecycle);
+        assertEquals(Quotes.Lifecycle.REALIZED, retired.lifecycle);
         assertEquals("Received stays the observed cash", SHARK_RECEIVED, retired.cashGp);
         assertEquals("the proven tax stays visible", SHARK_TAX, retired.taxGp);
         assertEquals("the new offer is the slot's only live lifecycle", 1, fixture.openRecords(0));
@@ -73,7 +73,7 @@ public class GeSlotReuseSettledHistoryTest
             t + 30_000L);
 
         assertNotNull(fixture.rowFor(shark));
-        MarketRows.Row second = fixture.rowFor(mithril);
+        Quotes.Line second = fixture.rowFor(mithril);
         assertNotNull("the new offer in the reused slot settles through its own record", second);
         assertEquals(MITHRIL, second.itemId);
         assertEquals(MITHRIL_RECEIVED, second.cashGp);
@@ -99,7 +99,7 @@ public class GeSlotReuseSettledHistoryTest
         assertNotNull("closed history is restored, not collapsed to one record per slot",
             restored.rowFor(shark));
         assertEquals(1, restored.openRecords(0));
-        Offer live = restored.openRecord(0);
+        Order live = restored.openRecord(0);
         assertEquals(MITHRIL, live.itemId);
         assertEquals(MITHRIL_QTY, live.getCaptured());
     }
@@ -119,9 +119,9 @@ public class GeSlotReuseSettledHistoryTest
         fixture.maintenance(t + total * 20_000L);
 
         int closed = 0;
-        for (Offer record : fixture.engine.exchange.records())
+        for (Order record : fixture.engine.exchange.records())
         {
-            if (record.getStage() == Offer.Stage.CLOSED)
+            if (record.getStage() == Order.Stage.CLOSED)
             {
                 closed++;
             }
@@ -148,10 +148,10 @@ public class GeSlotReuseSettledHistoryTest
         String mithril = fixture.sellAndCollectAlone(1, MITHRIL, MITHRIL_QTY, MITHRIL_GROSS, MITHRIL_RECEIVED,
             t + 30_000L);
 
-        Engine engine = fixture.engine;
-        List<MarketRows.Row> indexed = engine.marketRows();
+        Model engine = fixture.engine;
+        List<Quotes.Line> indexed = engine.marketRows();
         assertNull("the receipt index is released after the refresh", engine.holders);
-        List<MarketRows.Row> searched = MarketRows.rows(engine.exchange.records(), engine::transactionById,
+        List<Quotes.Line> searched = Quotes.rows(engine.exchange.records(), engine::transactionById,
             engine);
         com.google.gson.Gson gson = new com.google.gson.Gson();
         assertEquals(gson.toJson(searched), gson.toJson(indexed));
@@ -173,13 +173,13 @@ public class GeSlotReuseSettledHistoryTest
 
     private static final class Fixture
     {
-        final Engine engine;
+        final Model engine;
         final Slots ledger = new Slots();
         final Map<Integer, Long> inventory = new HashMap<>();
 
         Fixture()
         {
-            engine = new Engine(deltas ->
+            engine = new Model(deltas ->
             {
                 List<Flow> flows = new ArrayList<>();
                 for (Map.Entry<Integer, Long> delta : deltas.entrySet())
@@ -229,7 +229,7 @@ public class GeSlotReuseSettledHistoryTest
             engine.noteGeCollect(collectAt);
             inventory.put(COINS, inventory.getOrDefault(COINS, 0L) + received);
             settleAt(collectAt);
-            Offer record = openOrClosedRecord(slot, item);
+            Order record = openOrClosedRecord(slot, item);
             assertNotNull("the collected offer has a record", record);
             assertFalse("the single collect settled the offer", record.getDeal().isEmpty());
             return record.getDeal();
@@ -263,9 +263,9 @@ public class GeSlotReuseSettledHistoryTest
             engine.processIfDirty(snapshot, at + 1L, null);
         }
 
-        MarketRows.Row rowFor(String deal)
+        Quotes.Line rowFor(String deal)
         {
-            for (MarketRows.Row row : engine.marketRows())
+            for (Quotes.Line row : engine.marketRows())
             {
                 if (deal.equals(row.deal))
                 {
@@ -275,10 +275,10 @@ public class GeSlotReuseSettledHistoryTest
             return null;
         }
 
-        Offer openOrClosedRecord(int slot, int item)
+        Order openOrClosedRecord(int slot, int item)
         {
-            Offer found = null;
-            for (Offer record : engine.exchange.records())
+            Order found = null;
+            for (Order record : engine.exchange.records())
             {
                 if (record.slot == slot && record.itemId == item)
                 {
@@ -288,11 +288,11 @@ public class GeSlotReuseSettledHistoryTest
             return found;
         }
 
-        Offer openRecord(int slot)
+        Order openRecord(int slot)
         {
-            for (Offer record : engine.exchange.records())
+            for (Order record : engine.exchange.records())
             {
-                if (record.slot == slot && record.getStage() != Offer.Stage.CLOSED)
+                if (record.slot == slot && record.getStage() != Order.Stage.CLOSED)
                 {
                     return record;
                 }
@@ -303,9 +303,9 @@ public class GeSlotReuseSettledHistoryTest
         int openRecords(int slot)
         {
             int open = 0;
-            for (Offer record : engine.exchange.records())
+            for (Order record : engine.exchange.records())
             {
-                if (record.slot == slot && record.getStage() != Offer.Stage.CLOSED)
+                if (record.slot == slot && record.getStage() != Order.Stage.CLOSED)
                 {
                     open++;
                 }
@@ -331,7 +331,7 @@ public class GeSlotReuseSettledHistoryTest
             int reviews = 0;
             for (Transaction transaction : engine.session().transactions())
             {
-                if (ReviewRules.needsReview(transaction))
+                if (ReviewRules.inspect(transaction))
                 {
                     reviews++;
                 }

@@ -30,7 +30,7 @@ public class GpManagerPluginAutoStartTest
         {
             @Override public int stabilizationTicks() { return 1; }
         };
-        Engine engine = new Engine(deltas -> value(deltas),
+        Model engine = new Model(deltas -> value(deltas),
             new TransactionClassifier(), config);
         ItemContainer emptyInventory = proxy(ItemContainer.class, method ->
             "getItems".equals(method) ? new Item[0] : null);
@@ -74,7 +74,7 @@ public class GpManagerPluginAutoStartTest
         GpManagerPlugin plugin = loginPlugin(on);
         set(plugin, "autoStart", true);
         init(plugin);
-        Engine engine = (Engine) get(plugin, "engine");
+        Model engine = (Model) get(plugin, "engine");
         assertNotNull("the login option starts tracking at login", engine.session());
         assertFalse("the login offer is spent", (Boolean) get(plugin, "autoStart"));
 
@@ -88,14 +88,14 @@ public class GpManagerPluginAutoStartTest
         set(silent, "autoStart", true);
         init(silent);
         assertNull("option off keeps login passive",
-            ((Engine) get(silent, "engine")).session());
+            ((Model) get(silent, "engine")).session());
 
         // A later login (offer already spent) does not start on its own either.
         GpManagerPlugin later = loginPlugin(on);
         set(later, "autoStart", false);
         init(later);
         assertNull("only the first login may start",
-            ((Engine) get(later, "engine")).session());
+            ((Model) get(later, "engine")).session());
     }
 
     /** The login option also resumes the pauses gameplay would (Idle/Recovery), never Manual. */
@@ -107,7 +107,7 @@ public class GpManagerPluginAutoStartTest
             @Override public int stabilizationTicks() { return 1; }
         };
         GpManagerPlugin idle = loginPlugin(on);
-        Engine idleEngine = (Engine) get(idle, "engine");
+        Model idleEngine = (Model) get(idle, "engine");
         idleEngine.startCustom("Vorkath", System.currentTimeMillis());
         idleEngine.session().pause(System.currentTimeMillis(), Pause.IDLE);
         set(idle, "autoStart", true);
@@ -115,7 +115,7 @@ public class GpManagerPluginAutoStartTest
         assertFalse("an Idle pause comes back at login", idleEngine.session().paused);
 
         GpManagerPlugin manual = loginPlugin(on);
-        Engine manualEngine = (Engine) get(manual, "engine");
+        Model manualEngine = (Model) get(manual, "engine");
         manualEngine.startCustom("Vorkath", System.currentTimeMillis());
         manualEngine.session().pause(System.currentTimeMillis(), Pause.MANUAL);
         set(manual, "autoStart", true);
@@ -125,7 +125,7 @@ public class GpManagerPluginAutoStartTest
 
     private static GpManagerPlugin loginPlugin(Settings config) throws Exception
     {
-        Engine engine = new Engine(deltas -> value(deltas), new TransactionClassifier(), config);
+        Model engine = new Model(deltas -> value(deltas), new TransactionClassifier(), config);
         ItemContainer emptyInventory = proxy(ItemContainer.class, method ->
             "getItems".equals(method) ? new Item[0] : null);
         Client client = proxy(Client.class, method ->

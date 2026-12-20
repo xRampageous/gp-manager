@@ -14,7 +14,7 @@ public class TabSwitchTest
     @Test
     public void aShownTabFillsAtOnceAndAnUnchangedPageKeepsItsRows() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now);
         engine.session().addTransaction(Tx.of(now, Kind.LOOT, Context.GENERIC, "", true,
@@ -29,7 +29,7 @@ public class TabSwitchTest
 
         SwingUtilities.invokeAndWait(() -> panel.shell.show(Shell.LEDGER));
         SwingUtilities.invokeAndWait(() -> { });
-        Ledger first = panel.ledger.data;
+        Book first = panel.ledger.data;
         assertNotNull("the Ledger fills when shown, without waiting for a game tick", first);
 
         SwingUtilities.invokeAndWait(() -> panel.shell.show(Shell.LIVE));

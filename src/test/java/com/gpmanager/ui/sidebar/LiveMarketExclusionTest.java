@@ -29,7 +29,7 @@ public class LiveMarketExclusionTest
 
     static
     {
-        JsonCodec.bind(new com.google.gson.Gson());
+        Json.bind(new com.google.gson.Gson());
     }
 
     // ── real canonical paths ──────────────────────────────────────────────────────────────────
@@ -94,7 +94,7 @@ public class LiveMarketExclusionTest
         assertEquals("only the proven GE tax reduces Net", -60L, snapshot.net);
         assertEquals("no zero acquisition basis was inferred",
             MarketFacts.basisValueGp(MarketFacts.record(market.engine, market.engine.marketRows().get(0))), 3_150L);
-        assertEquals(MarketRows.Coverage.FULLY_UNKNOWN,
+        assertEquals(Quotes.Coverage.FULLY_UNKNOWN,
             market.engine.marketRows().get(0).coverage);
     }
 
@@ -256,14 +256,14 @@ public class LiveMarketExclusionTest
         market.sell(0, CHAOS, 30L, 104, 3_120L, 3_060L);
 
         Live snapshot = snapshot(market);
-        Ledger allView = Ledger.capture(market.engine, market.now + 1_000L,
-            Ledger.Entry.current());
-        Ledger suppliesView = Ledger.capture(market.engine, market.now + 1_000L,
-            new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null,
-                Ledger.Cost.SUPPLIES, "", null, null, null, null));
-        Ledger lossView = Ledger.capture(market.engine, market.now + 1_000L,
-            new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null,
-                Ledger.Cost.LOSS, "", null, null, null, null));
+        Book allView = Book.capture(market.engine, market.now + 1_000L,
+            Book.Entry.current());
+        Book suppliesView = Book.capture(market.engine, market.now + 1_000L,
+            new Book.Entry(Book.Scope.CURRENT_GRIND, null, null,
+                Book.Cost.SUPPLIES, "", null, null, null, null));
+        Book lossView = Book.capture(market.engine, market.now + 1_000L,
+            new Book.Entry(Book.Scope.CURRENT_GRIND, null, null,
+                Book.Cost.LOSS, "", null, null, null, null));
 
         assertEquals("Live Gains match the Ledger Gains total",
             snapshot.income, suppliesView.income.total);
@@ -319,20 +319,20 @@ public class LiveMarketExclusionTest
     {
         @Override public void togglePause() { }
 
-        @Override public void openLedger(Ledger.Entry entry) { }
+        @Override public void open(Book.Entry entry) { }
     }
 
     private static final class Market
     {
         final int[] quote = {105};
-        final Engine engine;
+        final Model engine;
         final Slots ledger = new Slots();
         final Map<Integer, Long> inventory = new HashMap<>();
         long now = T0;
 
         Market()
         {
-            engine = new Engine(deltas ->
+            engine = new Model(deltas ->
             {
                 List<Flow> flows = new ArrayList<>();
                 for (Map.Entry<Integer, Long> delta : deltas.entrySet())

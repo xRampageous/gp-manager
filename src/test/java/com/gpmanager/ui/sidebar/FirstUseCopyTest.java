@@ -14,7 +14,7 @@ public class FirstUseCopyTest
     public void theEmptyCardNamesWhatStartsTracking() throws Exception
     {
         Sidebar automatic = panel(new Settings() {});
-        onEdt(() -> { automatic.shell.show(Shell.GRINDS); return null; });
+        edt(() -> { automatic.shell.show(Shell.GRINDS); return null; });
         refresh(automatic);
         assertEquals("Tracking starts with your first gameplay", automatic.live.recent.emptyText);
         assertNotNull("starting remains available on Grinds", DirectHeaderControlsTest.find(automatic.plans.runLists, "Start"));
@@ -27,10 +27,10 @@ public class FirstUseCopyTest
         assertEquals("Open Grinds to start tracking", manual.live.recent.emptyText);
 
         Settings namedConfig = new Settings() {};
-        Engine namedEngine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(),
+        Model namedEngine = new Model(deltas -> Collections.emptyList(), new TransactionClassifier(),
             namedConfig);
         namedEngine.startCustom("Vorkath", 1_700_000_000_000L);
-        Sidebar named = onEdt(() -> new Sidebar(namedEngine, namedConfig, null, null, null));
+        Sidebar named = edt(() -> new Sidebar(namedEngine, namedConfig, null, null, null));
         refresh(named);
         assertEquals("Nothing booked yet", named.live.recent.emptyText);
 
@@ -42,13 +42,13 @@ public class FirstUseCopyTest
 
     private static Sidebar panel(Settings config) throws Exception
     {
-        Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), config);
-        return onEdt(() -> new Sidebar(engine, config, null, null, null));
+        Model engine = new Model(deltas -> Collections.emptyList(), new TransactionClassifier(), config);
+        return edt(() -> new Sidebar(engine, config, null, null, null));
     }
 
     private static void refresh(Sidebar panel) throws Exception
     {
-        onEdt(() ->
+        edt(() ->
         {
             SidebarPanelProbe.refresh(panel);
             return null;
@@ -56,7 +56,7 @@ public class FirstUseCopyTest
     }
 
     @SuppressWarnings("unchecked")
-    private static <T> T onEdt(java.util.concurrent.Callable<T> callable) throws Exception
+    private static <T> T edt(java.util.concurrent.Callable<T> callable) throws Exception
     {
         Object[] result = new Object[1];
         SwingUtilities.invokeAndWait(() ->

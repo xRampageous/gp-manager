@@ -10,7 +10,7 @@ public class RecentVisibilityTest
     @Test
     public void hiddenGainsLeaveRecentWhileNetAndTheLedgerStayIntact()
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = 1_700_000_000_000L;
         engine.startCustom("Fishing", now);
         Transaction gain = Tx.of(now, Kind.GAIN, Context.GENERIC, "", true,
@@ -25,7 +25,7 @@ public class RecentVisibilityTest
         assertEquals(before.net, hidden.net);
         assertEquals(before.income, hidden.income);
         assertEquals(1, engine.session().transactions().size());
-        assertNotNull(Ledger.capture(engine, now + 1_200L,
+        assertNotNull(Book.capture(engine, now + 1_200L,
             LivePage.entryFor(before.recent.get(0))).detail);
     }
 
@@ -37,7 +37,7 @@ public class RecentVisibilityTest
         {
             public void togglePause() { }
             public void editTarget() { }
-            public void openLedger(Ledger.Entry entry) { }
+            public void open(Book.Entry entry) { }
         }, id -> null);
         Live.Recent gain = LiveProbe.recent(List.of(
             Tx.of(1L, Kind.GAIN, Context.GENERIC, "", true,
@@ -69,7 +69,7 @@ public class RecentVisibilityTest
         {
             public void togglePause() { }
             public void editTarget() { }
-            public void openLedger(Ledger.Entry entry) { }
+            public void open(Book.Entry entry) { }
             public Runnable exclude(String name, Set<String> receipts)
             {
                 calls.add("exclude");
@@ -77,12 +77,12 @@ public class RecentVisibilityTest
             }
         }, id -> null);
 
-        Table.Row review = page.rowOf(recent(34602, "Stuffed dog", false, false, true));
+        Table.Line review = page.rowOf(recent(34602, "Stuffed dog", false, false, true));
         assertTrue("Review rows can be removed without opening the Ledger",
             review.menu.stream().anyMatch(menu -> "Remove entry…".equals(menu.label)));
         assertEquals(1, calls.size());
 
-        Table.Row open = page.rowOf(recent(34602, "Stuffed dog", false, true, true));
+        Table.Line open = page.rowOf(recent(34602, "Stuffed dog", false, true, true));
         assertFalse("an open row is still not removable",
             open.menu.stream().anyMatch(menu -> "Remove entry…".equals(menu.label)));
     }
@@ -94,7 +94,7 @@ public class RecentVisibilityTest
     @Test
     public void aSpellSpendStaysListedWhenHiddenItemsCoversItsRunes()
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = 1_700_000_000_000L;
         engine.startCustom("Nechryael", now);
         Transaction cast = Tx.of(now, Kind.CONSUMPTION, Context.GENERIC, "", true,
@@ -108,7 +108,7 @@ public class RecentVisibilityTest
         Live.Recent spell = live.recent.get(0);
         assertEquals("Ice Burst", spell.name);
         assertEquals(-616L, live.net);
-        assertNotNull(Ledger.capture(engine, now + 1_200L, LivePage.entryFor(spell)).detail);
+        assertNotNull(Book.capture(engine, now + 1_200L, LivePage.entryFor(spell)).detail);
     }
 
     @Test
@@ -124,7 +124,7 @@ public class RecentVisibilityTest
         {
             public void togglePause() { }
             public void editTarget() { }
-            public void openLedger(Ledger.Entry entry) { }
+            public void open(Book.Entry entry) { }
         }, id -> null);
         assertFalse("no hide label survives", has(page, rows.get(0), "Hide charge from recent")
             || has(page, rows.get(0), "Hide item from recent"));
@@ -139,7 +139,7 @@ public class RecentVisibilityTest
         assertEquals("Stuffed dog · Needs review", LivePage.tipOf(row));
     }
 
-    static LiveContext context(RecentFilter filter)
+    static LiveContext context(Filter filter)
     {
         return new LiveContext(false, filter, 0L, Risk.NONE, "", false, "", false);
     }
@@ -164,7 +164,7 @@ public class RecentVisibilityTest
     static Live.Recent supply(int itemId, String name, boolean market)
     {
         return new Live.Recent(itemId, name, null, 1_000L, false, false, market ? "market" : null, 1, "r", "c",
-            "", name, 200L, false, market, true, Ledger.Cost.SUPPLIES, false, 0L, market, market ? "Sold" : "",
+            "", name, 200L, false, market, true, Book.Cost.SUPPLIES, false, 0L, market, market ? "Sold" : "",
             false, false, java.util.Set.of("r"));
     }
 
@@ -175,7 +175,7 @@ public class RecentVisibilityTest
     @Test
     public void chargeSpendsStayListedWhileHiddenItemsHidesTheGain()
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = 1_700_000_000_000L;
         engine.startCustom("Teleports", now);
         engine.session().addTransaction(Tx.of(now, Kind.CONSUMPTION, Context.GENERIC, "", true,
@@ -192,11 +192,11 @@ public class RecentVisibilityTest
         Live after = Live.capture(engine, now + 3_600L,
             hiddenContext("Burning amulet*"));
         assertEquals("only the charge spend stays listed", 1, after.recent.size());
-        assertTrue("it is the supply row", after.recent.get(0).cost == Ledger.Cost.SUPPLIES);
+        assertTrue("it is the supply row", after.recent.get(0).cost == Book.Cost.SUPPLIES);
         assertTrue("and it is still a cost", after.recent.get(0).value < 0L);
         assertEquals(before.net, after.net);
-        assertEquals(Ledger.capture(engine, now + 3_000L, Ledger.Entry.current()).cost.groups.size(),
-            Ledger.capture(engine, now + 3_600L, Ledger.Entry.current()).cost.groups.size());
+        assertEquals(Book.capture(engine, now + 3_000L, Book.Entry.current()).cost.groups.size(),
+            Book.capture(engine, now + 3_600L, Book.Entry.current()).cost.groups.size());
     }
 
     @Test
@@ -213,7 +213,7 @@ public class RecentVisibilityTest
             hiddenContext("Death rune"));
         assertEquals("a charge cast stays listed", 1, visible.size());
         assertEquals("Trident of the Seas", visible.get(0).name);
-        assertEquals(Ledger.Cost.CHARGES, visible.get(0).cost);
+        assertEquals(Book.Cost.CHARGES, visible.get(0).cost);
     }
 
     /** Owner 1.5.0: Always show beats the Hidden items list on the real Recent path. */
@@ -222,8 +222,8 @@ public class RecentVisibilityTest
     {
         Transaction bones = Tx.of(1_000L, Kind.LOOT, Context.LOOT, "Vorkath", true,
             List.of(new Flow(526, "Bones", 1L, 90, 90L)));
-        RecentFilter hidden = flow -> !ItemFilter.matches("Bones", flow.name);
-        RecentFilter always = new RecentFilter()
+        Filter hidden = flow -> !ItemFilter.matches("Bones", flow.name);
+        Filter always = new Filter()
         {
             public boolean isFlowIncluded(Flow flow) {
                 return !ItemFilter.matches("Bones", flow.name);
@@ -244,7 +244,7 @@ public class RecentVisibilityTest
     @Test
     public void aSmeltingRunsOreIsOneRowOfFailedOverAll()
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = 1_700_000_000_000L;
         engine.startCustom("Smithing", now);
         engine.session().addTransaction(Tx.of(now, Kind.PROCESSING, Context.PRODUCTION, "Smithing", true,
@@ -256,7 +256,7 @@ public class RecentVisibilityTest
         {
             public void togglePause() { }
             public void editTarget() { }
-            public void openLedger(Ledger.Entry entry) { }
+            public void open(Book.Entry entry) { }
         }, id -> null);
         var ore = new ArrayList<Live.Recent>();
         for (Live.Recent recent : live.recent) if (recent.item == 440) ore.add(recent);
@@ -267,7 +267,7 @@ public class RecentVisibilityTest
         assertTrue(LivePage.tipOf(ore.get(0)), LivePage.tipOf(ore.get(0)).contains("1 of 2 failed"));
 
         // Before any bar, failed ore stands alone and says so.
-        Engine alone = PresentationLifecycleTest.engine();
+        Model alone = PresentationLifecycleTest.engine();
         alone.startCustom("Smithing", now);
         alone.session().addTransaction(Tx.of(now, Kind.CONSUMPTION, Context.PRODUCTION, "Smelting", true,
             List.of(new Flow(440, "Iron ore", -1L, 72, -72L))), 2_000, false);
@@ -275,14 +275,14 @@ public class RecentVisibilityTest
         assertEquals("Iron ore (failed)", page.rowOf(first.recent.get(0)).name);
 
         // The Ledger shows the same single row, and its detail keeps both kinds of receipt.
-        Meaning.Result ledger = SemanticProbe.capture(engine.session().transactions(), List.of(), "", null);
-        var oreGroups = new ArrayList<Meaning.Group>();
-        for (Meaning.Group group : ledger.groups) if (group.item == 440) oreGroups.add(group);
+        View.Result ledger = SemanticProbe.capture(engine.session().transactions(), List.of(), "", null);
+        var oreGroups = new ArrayList<View.Group>();
+        for (View.Group group : ledger.groups) if (group.item == 440) oreGroups.add(group);
         assertEquals("one Ledger ore row", 1, oreGroups.size());
         assertEquals("1/2", oreGroups.get(0).failedOf());
         assertEquals(2, oreGroups.get(0).entries.size());
         Sidebar panel = new Sidebar(PresentationLifecycleTest.engine(), PresentationLifecycleTest.config(), null, null, null);
-        Table.Row row = panel.ledger.groupRow(oreGroups.get(0), Kit.Tone.SUPPLY);
+        Table.Line row = panel.ledger.groupRow(oreGroups.get(0), Kit.Tone.SUPPLY);
         assertEquals("Iron ore", row.name);
         assertEquals("1/2", row.qty);
     }

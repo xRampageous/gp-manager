@@ -26,7 +26,7 @@ public class RoutineSupplyTest
             "Rune knife", "Feather", null, ""};
         for (String name : names)
         {
-            assertEquals(String.valueOf(name), old(name), Tray.routine(name));
+            assertEquals(String.valueOf(name), old(name), Panel.routine(name));
         }
     }
 }

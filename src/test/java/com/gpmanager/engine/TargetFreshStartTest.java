@@ -16,15 +16,15 @@ public class TargetFreshStartTest
     static final long MINUTE = 60_000L;
     static final long HOUR = 60L * MINUTE;
 
-    static Engine engine()
+    static Model engine()
     {
-        Engine engine = new Engine(deltas -> java.util.Collections.emptyList(), new TransactionClassifier(),
+        Model engine = new Model(deltas -> java.util.Collections.emptyList(), new TransactionClassifier(),
             new Settings() {});
         engine.ensureSession(0L);
         return engine;
     }
 
-    static void coins(Engine engine, long at, long gp)
+    static void coins(Model engine, long at, long gp)
     {
         engine.session().addTransaction(new Transaction(at, Kind.GAIN, Context.GENERIC, "",
             "General", true, java.util.List.of(new Flow(995, "Coins", gp, 1, gp, Quote.FACE_VALUE)),
@@ -37,7 +37,7 @@ public class TargetFreshStartTest
         return live.recent.stream().filter(row -> !row.open).mapToLong(Live.Recent::net).sum();
     }
 
-    static Live live(Engine engine, long now)
+    static Live live(Model engine, long now)
     {
         return Live.capture(engine, now, null);
     }
@@ -45,7 +45,7 @@ public class TargetFreshStartTest
     @Test
     public void aTargetStartsLiveFreshAndDoneBringsTheWholeRunBack()
     {
-        Engine engine = engine();
+        Model engine = engine();
         Session run = engine.session();
         coins(engine, 5L, 1_000L);
         engine.setTargets(5_000_000L, null, HOUR);
@@ -69,10 +69,10 @@ public class TargetFreshStartTest
         assertEquals("the run keeps every booking", 2, run.transactions().size());
         assertEquals(1_500L, engine.metrics(2 * HOUR).net);
 
-        Long session = run.sessionStartAt;
+        Long session = run.startAt;
         engine.setTargets(null, null, 2 * HOUR);
         Live done = live(engine, 2 * HOUR);
-        assertEquals("Done keeps the session counting", session, run.sessionStartAt);
+        assertEquals("Done keeps the session counting", session, run.startAt);
         assertEquals(500L, done.net);
         assertEquals(500L, recentTotal(done));
         assertEquals(HOUR, done.elapsed);
@@ -82,7 +82,7 @@ public class TargetFreshStartTest
     @Test
     public void reSavingKeepsTheCountAndAChangedTargetStartsAgain()
     {
-        Engine engine = engine();
+        Model engine = engine();
         coins(engine, 5L, 1_000L);
         engine.setTargets(5_000_000L, HOUR, HOUR);
         coins(engine, HOUR + 5L, 500L);
@@ -101,7 +101,7 @@ public class TargetFreshStartTest
     @Test
     public void rowsBookedBeforeTheTargetStayOut()
     {
-        Engine engine = engine();
+        Model engine = engine();
         coins(engine, 5L, 1_000L);
         engine.setTargets(5_000_000L, null, HOUR);
         coins(engine, 10L, 700L);
@@ -113,7 +113,7 @@ public class TargetFreshStartTest
     @Test
     public void aGrindKeepsItsWholeRun()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.startCustom("Vorkath", 0L);
         coins(engine, 5L, 1_000L);
         engine.setTargets(5_000_000L, null, HOUR);
@@ -125,10 +125,10 @@ public class TargetFreshStartTest
     @Test
     public void anOlderSaveWithoutAStartReadsTheWholeRun()
     {
-        Engine engine = engine();
+        Model engine = engine();
         coins(engine, 5L, 1_000L);
         engine.setTargets(5_000_000L, null, HOUR);
-        engine.session().sessionStartAt = null;
+        engine.session().startAt = null;
         coins(engine, HOUR + 5L, 500L);
         Live live = live(engine, 2 * HOUR);
         assertEquals(1_500L, live.net);
@@ -138,7 +138,7 @@ public class TargetFreshStartTest
     @Test
     public void aTimeTargetCountsDownWithoutAProjection()
     {
-        Engine engine = engine();
+        Model engine = engine();
         coins(engine, 5L, 1_000_000L);
         engine.setTargets(null, HOUR, HOUR);
         coins(engine, HOUR + 5L * MINUTE, 100_000L);

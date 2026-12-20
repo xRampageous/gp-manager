@@ -18,7 +18,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 import static com.gpmanager.DirectHeaderControlsTest.*;
-import static com.gpmanager.MilestoneTest.onEdt;
+import static com.gpmanager.MilestoneTest.edt;
 import static org.junit.Assert.*;
 
 /** Owner-approved labels/feedback, with offline keyboard and scaled narrow-layout checks. */
@@ -28,14 +28,14 @@ public class ControlAcceptanceTest {
     @After public void tearDown() { Safe.clock = clock; }
 
     @Test public void ledgerTabOpensTheWholeRunWithoutChangingTheLiveWindow() throws Exception {
-        onEdt(() -> {
+        edt(() -> {
             Sidebar panel = SavedSessionTest.panel(SavedSessionTest.window());
             String before = new Gson().toJson(panel.engine.exportState());
             assertNull("Recent has no duplicate Ledger shortcut", find(panel.live.recent, "Ledger"));
             panel.shell.show(Shell.LEDGER);
             SidebarPanelProbe.refresh(panel);
             assertEquals(Shell.LEDGER, panel.shell.current);
-            assertEquals(Ledger.Entry.current().scope, panel.scope.scope);
+            assertEquals(Book.Entry.current().scope, panel.scope.scope);
             assertFalse("opening the Ledger starts without a search field", panel.ledger.searching);
             assertNull("the search field is not attached", panel.ledger.search.getParent());
             assertEquals(1_500L, panel.ledger.data.net);
@@ -46,7 +46,7 @@ public class ControlAcceptanceTest {
     }
 
     @Test public void iconActionsHaveReadableAccessibleNames() throws Exception {
-        onEdt(() -> {
+        edt(() -> {
             Sidebar panel = DirectHeaderControlsTest.panel();
             AbstractButton more = find(panel.ledger.bar, "···");
             assertEquals("Ledger actions", more.getAccessibleContext().getAccessibleName());
@@ -59,7 +59,7 @@ public class ControlAcceptanceTest {
     }
 
     @Test public void recentTotalStaysReadableAtNarrowWidthsAndScaledRendering() throws Exception {
-        onEdt(() -> {
+        edt(() -> {
             Sidebar panel = SavedSessionTest.panel(SavedSessionTest.window());
             panel.live.recent.setTitle("RECENT · 15").setTotal(Fmt.signed(-2_147_483_647L), Kit.Tone.LOSS);
             for (int width : new int[]{213, 225, 300}) {
@@ -90,7 +90,7 @@ public class ControlAcceptanceTest {
     }
 
     @Test public void plainRecentKeepsTheTotalWithoutHeaderButtonsOrPaging() throws Exception {
-        onEdt(() -> {
+        edt(() -> {
             Sidebar panel = SavedSessionTest.panel(SavedSessionTest.window());
             try {
                 Table recent = panel.live.recent;
@@ -112,10 +112,10 @@ public class ControlAcceptanceTest {
     }
 
     @Test public void activityRowsStayNameAndNetAtRealWidths() throws Exception {
-        onEdt(() -> {
-            Engine engine = PresentationLifecycleTest.engine();
+        edt(() -> {
+            Model engine = PresentationLifecycleTest.engine();
             long now = System.currentTimeMillis() - 2L * 3_600_000L;
-            engine.startGrind("Wilderness Agility Course veteran", null, null, null, now);
+            engine.launch("Wilderness Agility Course veteran", null, null, null, now);
             engine.session().addTransaction(ActivityRunsGroupingTest.booked(now + 1_000L, 1_234_000L), 2_000, false);
             String runId = engine.session().id();
             engine.finishCustom(now + 3_600_000L);
@@ -126,7 +126,7 @@ public class ControlAcceptanceTest {
                 Table previous = panel.plans.previous;
                 assertTrue("the previous run is listed", previous.isVisible());
                 size(previous, width - 2 * Kit.GAP);
-                Table.Row row = TableRows.row(previous, "", runId);
+                Table.Line row = TableRows.row(previous, "", runId);
                 assertNotNull(row);
                 assertTrue("name always renders: " + row.name, row.name.contains("Wilderness"));
                 assertEquals("Net always renders", Fmt.signed(1_234_000L), row.value);

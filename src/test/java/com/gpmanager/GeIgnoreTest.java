@@ -22,7 +22,7 @@ public class GeIgnoreTest
                 return "Dragon bones";
             }
         };
-        Engine engine = new Engine(deltas -> List.of(), new TransactionClassifier(), config);
+        Model engine = new Model(deltas -> List.of(), new TransactionClassifier(), config);
         engine.startCustom("Vorkath", T0);
         Transaction settlement = Tx.of(T0 + 1_000L, Kind.TRADE, Context.MARKET, "Grand Exchange", true,
             List.of(new Flow(536, "Dragon bones", 1L, 100L, 100L, Quote.GRAND_EXCHANGE),

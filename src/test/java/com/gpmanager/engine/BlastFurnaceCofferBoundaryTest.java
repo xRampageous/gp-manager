@@ -16,7 +16,7 @@ public class BlastFurnaceCofferBoundaryTest
 {
     private static final class Rig
     {
-        final Engine engine = new Engine(deltas -> Collections.emptyList(),
+        final Model engine = new Model(deltas -> Collections.emptyList(),
             new TransactionClassifier(), new Settings() {});
         int tick = 100;
         int balance = 100_000;
@@ -55,7 +55,7 @@ public class BlastFurnaceCofferBoundaryTest
         // A boundary that skipped the engine hook leaves the batch unbookable for its owner.
         old.pause(40_000L, Pause.MANUAL);
 
-        JsonCodec.bind(new Gson());
+        Json.bind(new Gson());
         rig.engine.restoreProfile("rsprofile.bob", new Save(), 41_000L);
         rig.engine.ensureSession(41_000L);
         Session next = rig.engine.session();

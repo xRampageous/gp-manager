@@ -26,7 +26,7 @@ public class PartialSaleRecentTest
 
     private final Slots ledger = new Slots();
     private final Map<Integer, Long> inventory = new HashMap<>(Map.of(COINS, 1_000_000L, ETHER, 1_927L));
-    private final Engine engine = new Engine(deltas ->
+    private final Model engine = new Model(deltas ->
     {
         List<Flow> flows = new ArrayList<>();
         deltas.forEach((id, quantity) -> flows.add(new Flow(id, id == COINS ? "Coins" : "Revenant ether", quantity,
@@ -69,8 +69,8 @@ public class PartialSaleRecentTest
 
     private void check(String step, long quantity, long received, long result)
     {
-        Map<String, MarketRows.Row> rows = new HashMap<>();
-        for (MarketRows.Row row : engine.marketRows())
+        Map<String, Quotes.Line> rows = new HashMap<>();
+        for (Quotes.Line row : engine.marketRows())
         {
             rows.put(row.presentationId, row);
             assertEquals(step + ": the Result adds every settlement", result, row.gain);

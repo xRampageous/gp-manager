@@ -5,7 +5,7 @@ import java.util.Collections;
 import javax.swing.JMenuItem;
 import org.junit.Test;
 
-import static com.gpmanager.MilestoneTest.onEdt;
+import static com.gpmanager.MilestoneTest.edt;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 
@@ -14,17 +14,17 @@ public class ReadOnlyProfileC3Test
 {
     static
     {
-        JsonCodec.bind(new Gson());
+        Json.bind(new Gson());
     }
 
     @Test
     public void aLockedProfileDisablesBackupAndSidebarMutations() throws Exception
     {
-        Engine engine = new Engine(changes -> Collections.emptyList(), new TransactionClassifier(),
+        Model engine = new Model(changes -> Collections.emptyList(), new TransactionClassifier(),
             new Settings() {});
         Save newer = new Save(null, new Session("Newer", 1_700_000_000_000L,
             Mode.GENERAL), Collections.emptyList());
-        newer.setFormatVersion(Save.CURRENT_FORMAT_VERSION + 1);
+        newer.setFormatVersion(Save.FORMAT + 1);
         engine.restore(newer, 1_700_000_000_000L);
         Persistence storage = new Persistence(null, null, null, null, engine)
         {
@@ -38,17 +38,17 @@ public class ReadOnlyProfileC3Test
                 return false;
             }
         };
-        Sidebar panel = onEdt(() -> new Sidebar(engine, new Settings() {}, null, null, storage));
+        Sidebar panel = edt(() -> new Sidebar(engine, new Settings() {}, null, null, storage));
 
         boolean[] ran = {false};
-        onEdt(() ->
+        edt(() ->
         {
-            panel.mutate(() -> ran[0] = true);
+            panel.edit(() -> ran[0] = true);
             return null;
         });
         assertFalse("a locked profile refuses every sidebar mutation", ran[0]);
 
-        JMenuItem backup = onEdt(() ->
+        JMenuItem backup = edt(() ->
         {
             for (java.awt.Component component : SidebarPanelProbe.dataMenu(panel).getComponents())
                 if (component instanceof JMenuItem && "Back up profile".equals(((JMenuItem) component).getText()))

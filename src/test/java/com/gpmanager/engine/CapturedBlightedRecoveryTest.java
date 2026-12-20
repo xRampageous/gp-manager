@@ -10,9 +10,9 @@ public class CapturedBlightedRecoveryTest {
     static final int[] IDS=BlightedDoseTest.RESTORE;
     static final long AT=1700000000000L;
     java.util.function.LongSupplier previous;
-    @Before public void clock(){previous=Safe.clock;Safe.clock=()->AT;JsonCodec.bind(new Gson());}
+    @Before public void clock(){previous=Safe.clock;Safe.clock=()->AT;Json.bind(new Gson());}
     @After public void restore(){Safe.clock=previous;}
-    static Engine engine(){var e=new Engine(BlightedDoseTest.service(IDS,"Blighted super restore",2720,""),
+    static Model engine(){var e=new Model(BlightedDoseTest.service(IDS,"Blighted super restore",2720,""),
             new TransactionClassifier(),new Settings(){});e.ensureSession(AT);return e;}
     static Transaction sip(int[] ids,String family,int dose,int unit,long at){
         var flows=new ArrayList<Flow>();flows.add(new Flow(ids[dose-1],family+"("+dose+")",-1,unit*dose,-unit*dose,Quote.GRAND_EXCHANGE,at));
@@ -22,9 +22,9 @@ public class CapturedBlightedRecoveryTest {
         row.setAction(Verb.DRINK);return row;
     }
     static String json(Object x){return new Gson().toJson(x);}
-    static String basis(Engine e){var s=new Save();e.basis.writeTo(s);return json(s.trackedBasis());}
-    static void locked(Engine e){for(int id:IDS){var p=e.basis.pool(id);p.availableQty=7;p.availableBasisGp=7000;p.acquiredAt=AT+50000;p.fencedAt=AT+60000;}}
-    static Transaction add(Engine e,int dose){var row=sip(IDS,"Blighted super restore",dose,581,AT+dose);e.session().addTransaction(row,2000,false);return row;}
+    static String basis(Model e){var s=new Save();e.basis.writeTo(s);return json(s.trackedBasis());}
+    static void locked(Model e){for(int id:IDS){var p=e.basis.pool(id);p.availableQty=7;p.basis=7000;p.acquiredAt=AT+50000;p.fencedAt=AT+60000;}}
+    static Transaction add(Model e,int dose){var row=sip(IDS,"Blighted super restore",dose,581,AT+dose);e.session().addTransaction(row,2000,false);return row;}
 
     @Test public void capturedSipsMergeWithAlreadyCountedDoseWithoutUsingTodaysPrice(){
         var e=engine();var pending=new ArrayList<Transaction>();for(int dose=4;dose>1;dose--)pending.add(add(e,dose));
@@ -42,7 +42,7 @@ public class CapturedBlightedRecoveryTest {
         for(int left=2;left>=0;left--){e.retryDose(AT+100000);assertEquals(left,e.getReviewRows().size());}
         String once=json(e.savedState());e.retryDose(AT+200000);assertEquals(once,json(e.savedState()));
         var next=engine();next.restore(Copy.copy(e.savedState()),AT+300000);
-        assertTrue(next.doseRetries.isEmpty());assertEquals(-2324,next.metrics(AT+300000).net);
+        assertTrue(next.sips.isEmpty());assertEquals(-2324,next.metrics(AT+300000).net);
         assertEquals(basis(e),basis(next));
     }
     @Test public void financialRecoveryAllowsLaterCorrectionAndUndoWithoutChangingBasis(){
@@ -91,7 +91,7 @@ public class CapturedBlightedRecoveryTest {
     @Test public void savedProvenanceMarkerIsStable(){
         assertEquals("Recovered from original blighted dose prices; later tracked item values are unchanged.",GameData.msg("captured"));
     }
-    static Engine previewEngine(){
+    static Model previewEngine(){
         var e=engine();var pending=new ArrayList<Transaction>();for(int dose=4;dose>1;dose--)pending.add(add(e,dose));add(e,1);
         var fresh=BlightedDoseTest.drinks(BlightedDoseTest.service(IDS,"Blighted super restore",2720,""),IDS);
         int index=0;for(var row:fresh){row.timestamp=AT+100+index++;e.session().addTransaction(row,2000,false);}

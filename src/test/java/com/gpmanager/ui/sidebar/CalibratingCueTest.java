@@ -12,16 +12,16 @@ public class CalibratingCueTest
 {
     private static final long NOW = 1_700_000_000_000L;
 
-    private static Engine engine()
+    private static Model engine()
     {
-        return new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(),
+        return new Model(deltas -> Collections.emptyList(), new TransactionClassifier(),
             new Settings() {});
     }
 
     @Test
     public void aResumeArmsTheCueAndItExpires()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.ensureSession(NOW);
         assertFalse("a plain start alone arms nothing", engine.calibrating(NOW + 100L));
 
@@ -34,7 +34,7 @@ public class CalibratingCueTest
     @Test
     public void autoStartAlsoArmsTheCue()
     {
-        Engine engine = engine();
+        Model engine = engine();
         assertTrue(engine.autoStart(NOW));
         assertTrue(engine.calibrating(NOW + 100L));
         assertFalse(engine.calibrating(NOW + 2_600L));
@@ -43,7 +43,7 @@ public class CalibratingCueTest
     @Test
     public void liveShowsTheWordAndTheHudItsContextLineUntilItExpires()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.startCustom("Vorkath", NOW);
         engine.session().pause(NOW + 1_000L, Pause.IDLE);
         engine.resume(NOW + 2_000L, Pause.IDLE);

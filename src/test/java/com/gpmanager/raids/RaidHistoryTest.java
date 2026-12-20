@@ -10,7 +10,7 @@ import static org.junit.Assert.*;
 
 /** Synthetic accounting boundaries, not gameplay acceptance. */
 public class RaidHistoryTest {
-    final Engine engine;
+    final Model engine;
     final GpManagerPlugin plugin=new GpManagerPlugin();
     final Map<Integer,Integer> bits=new HashMap<>(),vars=new HashMap<>();
     final Map<Integer,String> names=new HashMap<>();
@@ -24,7 +24,7 @@ public class RaidHistoryTest {
         return (T)Proxy.newProxyInstance(type.getClassLoader(),new Class<?>[]{type},handler);
     }
     public RaidHistoryTest() { this(ReviewFixesTest.engine()); }
-    RaidHistoryTest(Engine engine) {
+    RaidHistoryTest(Model engine) {
         this.engine=engine;
         Player local=proxy(Player.class,(p,m,a)->m.getName().equals("getName")?"Player":null);
         plugin.engine=engine; plugin.config=engine.config;
@@ -110,9 +110,9 @@ public class RaidHistoryTest {
     @Test public void laterUnknownDeathClearsRaidFeeOwner(){start();engine.raids.death();engine.markUnknownDeath();var fee=engine.bookDeathFee(100000,null,now());assertNull(fee.flows.get(0).raid);}
     @Test public void ledgerIgnoreChangesRaidResult(){var row=claimed();row.applyCorrection(Correction.IGNORE, "test");engine.session().dirty();assertEquals(0,net(id()));}
     @Test public void retainedCompactedReceiptsKeepTotal(){var row=claimed();engine.session().transactions.remove(row);engine.session().compactTransaction(row);engine.session().dirty();assertEquals(5000,net(id()));assertEquals(5000,engine.savedSession("raid:"+id()).view().scope(List.of(engine.saved("raid:"+id()))).net);}
-    @Test public void savedWrapperIdentitySurvivesTwoLookups(){claimed();assertSame(engine.savedSession("raid:"+id()),engine.savedSession("raid:"+id()));assertNotNull(Ledger.capture(engine,now(),Ledger.Entry.current().withScope(Ledger.Scope.HISTORY,"raid:"+id(),"Raid")));}
+    @Test public void savedWrapperIdentitySurvivesTwoLookups(){claimed();assertSame(engine.savedSession("raid:"+id()),engine.savedSession("raid:"+id()));assertNotNull(Book.capture(engine,now(),Book.Entry.current().withScope(Book.Scope.HISTORY,"raid:"+id(),"Raid")));}
     @Test public void capturedStateIsDetached(){start();var state=engine.savedState();var copy=Copy.copy(state);copy.raidHistory.runs.clear();assertEquals(1,state.raidHistory.runs.size());assertEquals(1,engine.raids.state.runs.size());}
-    @Test public void frozenWriteCopiesCompactedArrays(){var row=claimed();engine.session().compactTransaction(row);var copy=Copy.copy(engine.session());copy.compactedRaids.get(id())[0]=7;assertEquals(5000,engine.session().compactedRaids.get(id())[0]);}
+    @Test public void frozenWriteCopiesCompactedArrays(){var row=claimed();engine.session().compactTransaction(row);var copy=Copy.copy(engine.session());copy.raids.get(id())[0]=7;assertEquals(5000,engine.session().raids.get(id())[0]);}
     @Test public void oldSavesNeedNoRaidMigration(){engine.raids.restore(null);assertEquals(0,engine.raids.state.seen);}
     @Test public void tfaHistoryIsEnabled(){engine.raids.observe(new Raid.Sample(3,true,"Local",new int[]{1}),now(),tick);assertEquals(8,engine.raids.state.seen);}
     @Test public void restartRestoresPendingEpoch(){start();complete();var state=engine.raids.snapshot();engine.raids.restore(state);take();assertNotNull(nativeRaids.request);}
@@ -129,7 +129,7 @@ public class RaidHistoryTest {
     @Test public void loggedOutCannotAssignLateReceipt(){start();complete();take();inv();deplete();gameState=GameState.LOGIN_SCREEN;var row=receipt();nativeRaids.booked(row,false,0);assertNull(row.flows.get(0).raid);}
     @Test public void toaDelayedClaimSurvivesLogout(){start();complete();String old=id();engine.raids.logout(now());bits.put(14345,0);take();deplete();inv();var row=receipt();nativeRaids.booked(row,false,0);assertEquals(old,id());assertEquals(5000,net(old));}
     @Test public void nextToaAttemptForfeitsOldPendingClaim(){start();complete();String old=id();exit();tick++;bits.put(14345,1);nativeRaids.pulse(now());assertNotEquals(old,id());assertTrue(engine.raids.state.claims.isEmpty());}
-    @Test public void compactionCopyDoesNotShareArrays(){claimed();var row=engine.session().transactions.get(0);engine.session().compactTransaction(row);var map=Raid.copyMoney(engine.session().compactedRaids);map.get(id())[0]=1;assertEquals(5000,engine.session().compactedRaids.get(id())[0]);}
+    @Test public void compactionCopyDoesNotShareArrays(){claimed();var row=engine.session().transactions.get(0);engine.session().compactTransaction(row);var map=Raid.copyMoney(engine.session().raids);map.get(id())[0]=1;assertEquals(5000,engine.session().raids.get(id())[0]);}
     @Test public void missingCanonicalOwnerIsMarkedPartial(){claimed();engine.raids.state.runs.get(0).owners.add("missing-session");engine.changed();engine.raids.read(id());assertTrue(engine.raids.missing.contains(id()));}
     @Test public void moneyFoldIsRevisionCached(){claimed();var first=engine.raids.read(id());assertSame(first,engine.raids.read(id()));var fee=engine.bookDeathFee(10,null,now());assertNotNull(fee);assertNotSame(first,engine.raids.read(id()));}
     @Test public void unusedProfilesNeedNoRaidPayload(){assertNull(engine.savedState().raidHistory);assertNull(Copy.copy(engine.savedState()).raidHistory);}

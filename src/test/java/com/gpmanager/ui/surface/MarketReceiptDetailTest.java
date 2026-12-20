@@ -29,7 +29,7 @@ public class MarketReceiptDetailTest
 
     static
     {
-        JsonCodec.bind(new com.google.gson.Gson());
+        Json.bind(new com.google.gson.Gson());
     }
 
     // ── realized SELL / BUY ────────────────────────────────────────────────────────────────────
@@ -39,7 +39,7 @@ public class MarketReceiptDetailTest
     {
         Market market = new Market();
         market.sell(0, CHAOS, 30L, 104, 3_120L, 3_060L);
-        LedgerPage page = openExactReceipt(market, receipt -> receipt.item == CHAOS);
+        BookPage page = openExactReceipt(market, receipt -> receipt.item == CHAOS);
         List<String> texts = LedgerPageProbe.detailTexts(page);
 
         assertTrue(texts.contains("Chaos rune  " + Fmt.times(30L)));
@@ -80,7 +80,7 @@ public class MarketReceiptDetailTest
         Market market = new Market();
         market.quote[0] = 121;
         market.sellUnknownGross(0, CHAOS, 100L, 122, 12_200L, 12_000L);
-        LedgerPage page = openExactReceipt(market, receipt -> receipt.item == CHAOS);
+        BookPage page = openExactReceipt(market, receipt -> receipt.item == CHAOS);
         List<String> texts = LedgerPageProbe.detailTexts(page);
 
         assertTrue(texts.contains("Received") && texts.contains("12,000 gp"));
@@ -101,7 +101,7 @@ public class MarketReceiptDetailTest
     {
         Market market = new Market();
         market.buy(0, CHAOS, 30L, 102, 3_060L);
-        LedgerPage page = openExactReceipt(market, receipt -> receipt.item == CHAOS);
+        BookPage page = openExactReceipt(market, receipt -> receipt.item == CHAOS);
         List<String> texts = LedgerPageProbe.detailTexts(page);
 
         assertTrue(texts.contains("Chaos rune  " + Fmt.times(30L)));
@@ -123,7 +123,7 @@ public class MarketReceiptDetailTest
     {
         Market market = new Market();
         market.sellPartial(0, CHAOS, 200L, 30L, 104, 3_120L, 3_060L);
-        LedgerPage page = openExactReceipt(market, receipt -> receipt.item == CHAOS);
+        BookPage page = openExactReceipt(market, receipt -> receipt.item == CHAOS);
         List<String> texts = LedgerPageProbe.detailTexts(page);
 
         assertTrue(texts.contains("Filled 30 / 200"));
@@ -139,7 +139,7 @@ public class MarketReceiptDetailTest
     @Test
     public void filledMoreThanCollectedUsesCollectedScopeForEveryFinancialLine()
     {
-        MarketRows.Row row = syntheticRow(200L, 50L, 5_000L, 30L, 3_120L, 3_060L, 105L);
+        Quotes.Line row = syntheticRow(200L, 50L, 5_000L, 30L, 3_120L, 3_060L, 105L);
         List<String> lines = MarketText.humanLines(row, false);
 
         assertEquals(30L, row.done);
@@ -163,7 +163,7 @@ public class MarketReceiptDetailTest
     @Test
     public void exactDivisionRendersWithoutApproximationMarker()
     {
-        MarketRows.Row row = syntheticRow(30L, 30L, 3_120L, 30L, 3_120L, 3_060L, 105L);
+        Quotes.Line row = syntheticRow(30L, 30L, 3_120L, 30L, 3_120L, 3_060L, 105L);
         List<String> lines = MarketText.humanLines(row, false);
         assertTrue(lines.contains("Received each|" + Fmt.exact(102L) + " gp"));
         assertFalse(lines.stream().anyMatch(line -> line.startsWith("GE difference")));
@@ -172,7 +172,7 @@ public class MarketReceiptDetailTest
     @Test
     public void sapphireTaxBreakdownUsesObservedCashOnlyOnce()
     {
-        MarketRows.Row row = syntheticRow(26L, 26L, 5_460L,
+        Quotes.Line row = syntheticRow(26L, 26L, 5_460L,
             26L, 5_460L, 5_356L, 207L);
         List<String> lines = MarketText.humanLines(row, false);
 
@@ -192,7 +192,7 @@ public class MarketReceiptDetailTest
     @Test
     public void unexplainedGrossToCashGapRemainsAdjustment()
     {
-        MarketRows.Row row = syntheticRow(26L, 26L, 5_460L,
+        Quotes.Line row = syntheticRow(26L, 26L, 5_460L,
             26L, 5_460L, 5_355L, 207L);
         List<String> lines = MarketText.humanLines(row, false);
 
@@ -204,7 +204,7 @@ public class MarketReceiptDetailTest
     @Test
     public void nonEvenDivisionKeepsTheExactCollectedScopeValues()
     {
-        MarketRows.Row row = syntheticRow(30L, 30L, 3_121L, 30L, 3_121L, 3_061L, 105L);
+        Quotes.Line row = syntheticRow(30L, 30L, 3_121L, 30L, 3_121L, 3_061L, 105L);
         List<String> lines = MarketText.humanLines(row, false);
         assertTrue(lines.contains("Received|" + Fmt.exact(3_061L) + " gp"));
         assertFalse("a non-integral actual unit value is never silently rounded",
@@ -218,7 +218,7 @@ public class MarketReceiptDetailTest
     {
         Market market = new Market();
         market.sell(0, CHAOS, 30L, 104, 3_121L, 3_061L);
-        LedgerPage page = openExactReceipt(market, receipt -> receipt.item == CHAOS);
+        BookPage page = openExactReceipt(market, receipt -> receipt.item == CHAOS);
         List<String> texts = LedgerPageProbe.detailTexts(page);
 
         assertTrue(texts.contains("Received") && texts.contains(Fmt.exact(3_061L) + " gp"));
@@ -229,8 +229,8 @@ public class MarketReceiptDetailTest
     @Test
     public void basisUnavailableOmitsTheReferenceAndUnavailableResultNeverRendersFakeZero()
     {
-        Offer record = syntheticRecord(30L, 30L, 3_120L, 30L, 3_120L, 3_060L, 0L, "");
-        MarketRows.Row row = MarketFacts.row(record);
+        Order record = syntheticRecord(30L, 30L, 3_120L, 30L, 3_120L, 3_060L, 0L, "");
+        Quotes.Line row = MarketFacts.row(record);
         List<String> lines = MarketText.humanLines(row, false);
 
         assertTrue("no fabricated GE reference without a stored unit basis",
@@ -245,12 +245,12 @@ public class MarketReceiptDetailTest
     {
         Market market = new Market();
         market.sellUnknown(0, CHAOS, 15L, 12, 180L);
-        Ledger data = captureWithGroup(market, groupIdOf(market));
-        MarketRows.Row row = market.engine.marketRows().get(0);
-        assertEquals(MarketRows.Coverage.FULLY_UNKNOWN, row.coverage);
+        Book data = captureWithGroup(market, groupIdOf(market));
+        Quotes.Line row = market.engine.marketRows().get(0);
+        assertEquals(Quotes.Coverage.FULLY_UNKNOWN, row.coverage);
         assertTrue(MarketText.humanLines(row, false).contains("Received|180 gp"));
         assertTrue(MarketText.humanLines(row, false).contains("Result|\u2014"));
-        for (Meaning.Receipt receipt : data.detail.entries)
+        for (View.Receipt receipt : data.detail.entries)
         {
             if (receipt.market != null)
             {
@@ -271,7 +271,7 @@ public class MarketReceiptDetailTest
         String deal = market.engine.marketRows().get(0).deal;
         assertTrue(FixtureReads.correct(market.engine, deal, Correction.REVENUE, "owner decision"));
 
-        MarketRows.Row row = market.engine.marketRows().get(0);
+        Quotes.Line row = market.engine.marketRows().get(0);
         List<String> lines = MarketText.humanLines(row, true);
         assertTrue(row.manualResult);
         assertTrue(lines.contains("Basis|Not tracked (bank or pre-tracking)"));
@@ -282,7 +282,7 @@ public class MarketReceiptDetailTest
     @Test
     public void fullSellReconcilesExactlyOverTheCollectedQuantity()
     {
-        MarketRows.Row row = syntheticRow(30L, 30L, 3_120L, 30L, 3_120L, 3_060L, 105L);
+        Quotes.Line row = syntheticRow(30L, 30L, 3_120L, 30L, 3_120L, 3_060L, 105L);
         assertEquals("tracked basis consumed + Result == observed settlement",
             row.cashGp,
             row.basisUsed + row.gain);
@@ -299,16 +299,16 @@ public class MarketReceiptDetailTest
         String deal = market.engine.marketRows().get(0).deal;
         FixtureReads.correct(market.engine, deal, Correction.IGNORE, "test");
 
-        Ledger ordinary = Ledger.capture(market.engine, market.now + 1_000L,
-            Ledger.Entry.current());
+        Book ordinary = Book.capture(market.engine, market.now + 1_000L,
+            Book.Entry.current());
         assertTrue("a removed settlement leaves the ordinary Market table", ordinary.market.groups.isEmpty());
         assertTrue("the removed settlement remains in the explicit correction audit",
             ordinary.corrected.stream().anyMatch(receipt -> receipt.transaction.equals(deal)));
-        Ledger audit = Ledger.capture(market.engine, market.now + 1_000L,
-            Ledger.Entry.current(Ledger.Audit.CORRECTED, deal));
+        Book audit = Book.capture(market.engine, market.now + 1_000L,
+            Book.Entry.current(Book.Audit.CORRECTED, deal));
         assertNotNull(audit.detail);
-        LedgerPage page = onEdt(() -> {
-            LedgerPage result = new LedgerPage(new LedgerNoop(), id -> null);
+        BookPage page = edt(() -> {
+            BookPage result = new BookPage(new LedgerNoop(), id -> null);
             result.apply(audit);
             return result;
         });
@@ -332,7 +332,7 @@ public class MarketReceiptDetailTest
     {
         Market market = new Market();
         market.sell(0, CHAOS, 30L, 104, 3_120L, 3_060L);
-        LedgerPage page = openExactReceipt(market, receipt -> receipt.item == CHAOS);
+        BookPage page = openExactReceipt(market, receipt -> receipt.item == CHAOS);
         assertTrue(LedgerPageProbe.detailTooltips(page).contains(
             "Received is cash from selling owned items; the GE tax row and the Result affect Net."));
     }
@@ -342,7 +342,7 @@ public class MarketReceiptDetailTest
     {
         Market market = new Market();
         market.buy(0, CHAOS, 30L, 102, 3_060L);
-        LedgerPage page = openExactReceipt(market, receipt -> receipt.item == CHAOS);
+        BookPage page = openExactReceipt(market, receipt -> receipt.item == CHAOS);
         assertTrue(LedgerPageProbe.detailTooltips(page).contains(
             "Spent is cash used to acquire owned items; only Result affects Net."));
     }
@@ -352,14 +352,14 @@ public class MarketReceiptDetailTest
     {
         Market market = new Market();
         market.sellAfterDelay(0, CHAOS, 30L, 104, 3_120L, 3_060L, 60 * 60_000L);
-        Ledger data = captureWithGroup(market, groupIdOf(market));
-        MarketRows.Row row = data.marketRow(data.detail.group.marketId);
+        Book data = captureWithGroup(market, groupIdOf(market));
+        Quotes.Line row = data.marketRow(data.detail.group.marketId);
         assertNotNull(row);
         assertTrue("settlement time is retained by the read model", row.settledAt > 0L);
         assertTrue("placement and settlement are materially apart",
             row.settledAt - row.timestampEpochMillis >= 60 * 60_000L);
 
-        LedgerPage page = openExactReceipt(market, receipt -> receipt.item == CHAOS);
+        BookPage page = openExactReceipt(market, receipt -> receipt.item == CHAOS);
         String expected = "Sold \u00b7 " + Fmt.age(Math.max(0L,
             data.at - row.settledAt));
         assertTrue(LedgerPageProbe.detailTexts(page).stream().anyMatch(text -> text.contains(expected)));
@@ -375,16 +375,16 @@ public class MarketReceiptDetailTest
     {
         Market market = new Market();
         market.pendingSell(0, CHAOS, 200L, 104);
-        Ledger data = Ledger.capture(market.engine, market.now + 1_000L,
-            Ledger.Entry.current());
-        Meaning.Group group = marketGroup(data);
+        Book data = Book.capture(market.engine, market.now + 1_000L,
+            Book.Entry.current());
+        View.Group group = marketGroup(data);
         assertNotNull(group);
         assertFalse("pending stays incomplete coverage",
-            group.coverage == Meaning.Coverage.COMPLETE);
+            group.coverage == View.Coverage.COMPLETE);
 
-        Ledger grouped = captureWithGroup(market, group.id);
+        Book grouped = captureWithGroup(market, group.id);
         assertTrue("no settlement receipt exists before collection", grouped.detail.entries.isEmpty());
-        MarketRows.Row row = grouped.marketRow(group.marketId);
+        Quotes.Line row = grouped.marketRow(group.marketId);
         assertNotNull(row);
         assertEquals("the human Market block shows only the fill state",
             Collections.singletonList("Filled 0 / 200"), MarketText.humanLines(row, false));
@@ -398,7 +398,7 @@ public class MarketReceiptDetailTest
         Market market = new Market();
         market.quote[0] = 2_802;
         market.sell(0, CHAOS, 50L, 2_802, 133_450L, 130_800L);
-        LedgerPage page = openExactReceipt(market, receipt -> receipt.item == CHAOS);
+        BookPage page = openExactReceipt(market, receipt -> receipt.item == CHAOS);
 
         List<String> lines = MarketText.humanLines(
             market.engine.marketRows().get(0), false);
@@ -420,10 +420,10 @@ public class MarketReceiptDetailTest
             Kind.GAIN, Context.GENERIC, "", "Chaos rune", true,
             Collections.singletonList(new Flow(CHAOS, "Chaos rune", 1L, 105, 105L)),
             Confidence.CONFIRMED, "", null), 100, false);
-        Ledger base = Ledger.capture(market.engine, market.now + 1_000L,
-            Ledger.Entry.current());
-        Meaning.Group gain = null;
-        for (Meaning.Group group : base.income.groups)
+        Book base = Book.capture(market.engine, market.now + 1_000L,
+            Book.Entry.current());
+        View.Group gain = null;
+        for (View.Group group : base.income.groups)
         {
             if (group.name.equals("Chaos rune"))
             {
@@ -431,7 +431,7 @@ public class MarketReceiptDetailTest
             }
         }
         assertNotNull(gain);
-        LedgerPage page = openExactReceiptForGroup(market, gain.id);
+        BookPage page = openExactReceiptForGroup(market, gain.id);
         assertFalse(LedgerPageProbe.detailTexts(page).contains("Selected-group total"));
     }
 
@@ -449,15 +449,15 @@ public class MarketReceiptDetailTest
     @Test
     public void orderStateLabelsMatchTheAcceptedWording()
     {
-        Offer pending = syntheticRecord(11L, 0L, 0L, 0L, 0L, 0L, 0L, "");
+        Order pending = syntheticRecord(11L, 0L, 0L, 0L, 0L, 0L, 0L, "");
         assertEquals("Selling",
             MarketText.orderStateText(MarketFacts.row(pending)));
 
-        Offer partial = syntheticRecord(11L, 5L, 35L, 0L, 0L, 0L, 0L, "");
+        Order partial = syntheticRecord(11L, 5L, 35L, 0L, 0L, 0L, 0L, "");
         assertEquals("Part sold 5/11 \u00b7 Pending",
             MarketText.orderStateText(MarketFacts.row(partial)));
 
-        Offer canceled = syntheticRecord(11L, 0L, 0L, 0L, 0L, 0L, 0L, "");
+        Order canceled = syntheticRecord(11L, 0L, 0L, 0L, 0L, 0L, 0L, "");
         canceled.setState("CANCELLED_SELL");
         canceled.setReturned(11L);
         assertEquals("Returned \u00b7 Canceled",
@@ -467,13 +467,13 @@ public class MarketReceiptDetailTest
     @Test
     public void unknownBankStockKeepsResultUnavailable()
     {
-        Offer record = syntheticRecord(50L, 50L, 133_450L, 50L, 133_450L,
+        Order record = syntheticRecord(50L, 50L, 133_450L, 50L, 133_450L,
             130_800L, 2_802L, "GRAND_EXCHANGE");
         record.setUsedQty(0L);
         record.setUsedBasis(0L);
-        MarketRows.Row row = MarketFacts.row(record);
+        Quotes.Line row = MarketFacts.row(record);
 
-        assertEquals(MarketRows.Coverage.FULLY_UNKNOWN, row.coverage);
+        assertEquals(Quotes.Coverage.FULLY_UNKNOWN, row.coverage);
         List<String> lines = MarketText.humanLines(row, false);
         assertTrue(lines.contains("Basis|Not tracked (bank or pre-tracking)"));
         assertTrue(lines.contains("Result|\u2014"));
@@ -494,7 +494,7 @@ public class MarketReceiptDetailTest
         assertEquals(netBefore, market.engine.metrics(market.now).net);
         assertEquals(transactionBefore, settlement.net());
         assertEquals("the frozen basis is untouched by reading the human receipt", 105L,
-            MarketFacts.record(market.engine, market.engine.marketRows().get(0)).basisUnitPrice);
+            MarketFacts.record(market.engine, market.engine.marketRows().get(0)).price);
     }
 
     @Test
@@ -506,21 +506,21 @@ public class MarketReceiptDetailTest
 
     // ── fixtures ───────────────────────────────────────────────────────────────────────────────
 
-    private static MarketRows.Row syntheticRow(long offered, long filled, long spent,
-        long settled, long settledExecution, long settledCash, long basisUnitPrice)
+    private static Quotes.Line syntheticRow(long offered, long filled, long spent,
+        long settled, long settledExecution, long settledCash, long price)
     {
-        return MarketRows.rows(Collections.singletonList(syntheticRecord(offered, filled,
-            spent, settled, settledExecution, settledCash, basisUnitPrice, "GRAND_EXCHANGE")),
-            id -> syntheticSettlement(settledCash, basisUnitPrice * settled), null).get(0);
+        return Quotes.rows(Collections.singletonList(syntheticRecord(offered, filled,
+            spent, settled, settledExecution, settledCash, price, "GRAND_EXCHANGE")),
+            id -> syntheticSettlement(settledCash, price * settled), null).get(0);
     }
 
-    private static Offer syntheticRecord(long offered, long filled, long spent, long settled,
-        long settledExecution, long settledCash, long basisUnitPrice, String basisSource)
+    private static Order syntheticRecord(long offered, long filled, long spent, long settled,
+        long settledExecution, long settledCash, long price, String basisSource)
     {
-        Offer record = new Offer("offer-1", 0, Offer.Side.SELL, CHAOS,
+        Order record = new Order("offer-1", 0, Order.Side.SELL, CHAOS,
             "Chaos rune", offered, 104L, T0, "session");
-        record.setStage(Offer.Stage.OPEN);
-        record.setConfidence(Offer.Trust.CONFIRMED);
+        record.setStage(Order.Stage.OPEN);
+        record.setConfidence(Order.Trust.CONFIRMED);
         record.setCaptured(offered);
         record.setFilled(filled);
         record.setSpent(spent);
@@ -529,10 +529,10 @@ public class MarketReceiptDetailTest
         record.setCash(settledCash);
         // Model a fully known sale: the settled quantity carried known tracked coverage.
         record.setUsedQty(settled);
-        record.setUsedBasis(Math.max(0L, basisUnitPrice) * settled);
-        if (basisUnitPrice > 0L && !basisSource.isEmpty())
+        record.setUsedBasis(Math.max(0L, price) * settled);
+        if (price > 0L && !basisSource.isEmpty())
         {
-            record.setBasisUnitPrice(basisUnitPrice);
+            record.setPrice(price);
             record.setBasisSource(Quote.valueOf(basisSource));
             record.setBasisAt(T0);
         }
@@ -555,14 +555,14 @@ public class MarketReceiptDetailTest
     private static final class Market
     {
         final int[] quote = {105};
-        final Engine engine;
+        final Model engine;
         final Slots ledger = new Slots();
         final Map<Integer, Long> inventory = new HashMap<>();
         long now = T0;
 
         Market()
         {
-            engine = new Engine(deltas ->
+            engine = new Model(deltas ->
             {
                 List<Flow> flows = new ArrayList<>();
                 for (Map.Entry<Integer, Long> delta : deltas.entrySet())
@@ -704,17 +704,17 @@ public class MarketReceiptDetailTest
 
     private static String groupIdOf(Market market)
     {
-        Ledger data = Ledger.capture(market.engine, market.now + 1_000L,
-            Ledger.Entry.current());
-        Meaning.Group group = marketGroup(data);
+        Book data = Book.capture(market.engine, market.now + 1_000L,
+            Book.Entry.current());
+        View.Group group = marketGroup(data);
         assertNotNull(group);
         return group.id;
     }
 
     @Nullable
-    private static Meaning.Group marketGroup(Ledger data)
+    private static View.Group marketGroup(Book data)
     {
-        for (Meaning.Group group : data.market.groups)
+        for (View.Group group : data.market.groups)
         {
             if (group.market)
             {
@@ -724,21 +724,21 @@ public class MarketReceiptDetailTest
         return null;
     }
 
-    private static Ledger captureWithGroup(Market market, String groupId)
+    private static Book captureWithGroup(Market market, String groupId)
     {
-        Ledger data = Ledger.capture(market.engine, market.now + 1_000L,
-            new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null,
-                Ledger.Cost.SUPPLIES, "", null, null, groupId, null));
+        Book data = Book.capture(market.engine, market.now + 1_000L,
+            new Book.Entry(Book.Scope.CURRENT_GRIND, null, null,
+                Book.Cost.SUPPLIES, "", null, null, groupId, null));
         assertNotNull(data.detail);
         return data;
     }
 
-    private static LedgerPage openExactReceipt(Market market,
-        java.util.function.Predicate<Meaning.Receipt> pick) throws Exception
+    private static BookPage openExactReceipt(Market market,
+        java.util.function.Predicate<View.Receipt> pick) throws Exception
     {
-        Ledger grouped = captureWithGroup(market, groupIdOf(market));
-        Meaning.Receipt receipt = null;
-        for (Meaning.Receipt candidate : grouped.detail.entries)
+        Book grouped = captureWithGroup(market, groupIdOf(market));
+        View.Receipt receipt = null;
+        for (View.Receipt candidate : grouped.detail.entries)
         {
             if (pick.test(candidate))
             {
@@ -749,46 +749,46 @@ public class MarketReceiptDetailTest
         if (receipt == null)
         {
             StringBuilder dump = new StringBuilder("no receipt matched: ");
-            for (Meaning.Receipt candidate : grouped.detail.entries)
+            for (View.Receipt candidate : grouped.detail.entries)
             {
                 dump.append('[').append(candidate.item).append(':').append(candidate.name)
                     .append(':').append(candidate.category).append("] ");
             }
             throw new AssertionError(dump.toString());
         }
-        Ledger data = Ledger.capture(market.engine, market.now + 1_000L,
-            new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null,
-                Ledger.Cost.SUPPLIES, "", receipt.transaction, receipt.id,
+        Book data = Book.capture(market.engine, market.now + 1_000L,
+            new Book.Entry(Book.Scope.CURRENT_GRIND, null, null,
+                Book.Cost.SUPPLIES, "", receipt.transaction, receipt.id,
                 grouped.detail.group.id, null));
         assertNotNull(data.detail);
         assertNotNull(data.detail.exact);
-        return onEdt(() ->
+        return edt(() ->
         {
-            LedgerPage page = new LedgerPage(new LedgerNoop(), id -> null);
+            BookPage page = new BookPage(new LedgerNoop(), id -> null);
             page.apply(data);
             return page;
         });
     }
 
-    private static LedgerPage openExactReceiptForGroup(Market market, String groupId)
+    private static BookPage openExactReceiptForGroup(Market market, String groupId)
         throws Exception
     {
-        Ledger grouped = captureWithGroup(market, groupId);
+        Book grouped = captureWithGroup(market, groupId);
         assertFalse(grouped.detail.entries.isEmpty());
-        Meaning.Receipt receipt = grouped.detail.entries.get(0);
-        Ledger data = Ledger.capture(market.engine, market.now + 1_000L,
-            new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null,
-                Ledger.Cost.SUPPLIES, "", receipt.transaction, receipt.id,
+        View.Receipt receipt = grouped.detail.entries.get(0);
+        Book data = Book.capture(market.engine, market.now + 1_000L,
+            new Book.Entry(Book.Scope.CURRENT_GRIND, null, null,
+                Book.Cost.SUPPLIES, "", receipt.transaction, receipt.id,
                 groupId, null));
-        return onEdt(() ->
+        return edt(() ->
         {
-            LedgerPage page = new LedgerPage(new LedgerNoop(), id -> null);
+            BookPage page = new BookPage(new LedgerNoop(), id -> null);
             page.apply(data);
             return page;
         });
     }
 
-    private static <T> T onEdt(java.util.concurrent.Callable<T> callable) throws Exception
+    private static <T> T edt(java.util.concurrent.Callable<T> callable) throws Exception
     {
         if (javax.swing.SwingUtilities.isEventDispatchThread())
         {
@@ -810,22 +810,22 @@ public class MarketReceiptDetailTest
         return value.get();
     }
 
-    private static final class LedgerNoop implements LedgerPage.Actions
+    private static final class LedgerNoop implements BookPage.Actions
     {
         @Override public void openScopeMenu(javax.swing.JComponent anchor) { }
-        @Override public void costViewChanged(Ledger.Cost view) { }
+        @Override public void costViewChanged(Book.Cost view) { }
         @Override public void searchChanged(String text) { }
-        @Override public Ledger.Preview preview(String id,
+        @Override public Book.Preview preview(String id,
             Correction fix)
         {
             return null;
         }
-        @Override public LedgerPage.CorrectionOutcome correct(String id,
+        @Override public BookPage.CorrectionOutcome correct(String id,
             Correction fix, long previewRevision)
         {
-            return LedgerPage.CorrectionOutcome.REFUSED;
+            return BookPage.CorrectionOutcome.REFUSED;
         }
-        @Override public void split(String id, java.util.function.BiConsumer<long[], Ledger.Preview> previewed) { }
+        @Override public void split(String id, java.util.function.BiConsumer<long[], Book.Preview> previewed) { }
         @Override public void undoEdit() { }
         @Override public void refresh() { }
     }

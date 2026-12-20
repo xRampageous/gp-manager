@@ -74,15 +74,15 @@ public final class SidebarPanelProbe
 
     public static JPopupMenu dataMenu(Sidebar p)
     {
-        return new GrindsController(p).dataMenu();
+        return new Plans(p).dataMenu();
     }
 
-    public static LedgerPage ledgerPage(Sidebar p)
+    public static BookPage ledgerPage(Sidebar p)
     {
         return p.ledger;
     }
 
-    public static void openLedger(Sidebar p, Ledger.Entry entry)
+    public static void open(Sidebar p, Book.Entry entry)
     {
         p.openEntry(entry);
     }
@@ -101,15 +101,15 @@ public final class SidebarPanelProbe
     }
 
     /** The Grinds Activity section for an id; each section carries its Activity id as its name. */
-    public static Table.Row previousRow(Sidebar p, String key)
+    public static Table.Line previousRow(Sidebar p, String key)
     {
-        Table.Row row = TableRows.row(p.plans.previous, "", key);
+        Table.Line row = TableRows.row(p.plans.previous, "", key);
         if (row != null) return row;
         for (Runs.Activity activity : p.plans.data.activities)
             for (Runs.Recent run : activity.runs)
                 if (run.session.equals(key))
                 {
-                    Table.Row group = TableRows.row(p.plans.previous, "", "group:" + run.name);
+                    Table.Line group = TableRows.row(p.plans.previous, "", "group:" + run.name);
                     if (group != null && group.open != null)
                     {
                         group.open.run();

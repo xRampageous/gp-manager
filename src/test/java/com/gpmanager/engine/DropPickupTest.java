@@ -32,9 +32,9 @@ public class DropPickupTest
         return flows;
     };
 
-    private Engine dropped(long bolts)
+    private Model dropped(long bolts)
     {
-        Engine engine = new Engine(valuator, new TransactionClassifier(), CONFIG);
+        Model engine = new Model(valuator, new TransactionClassifier(), CONFIG);
         engine.ensureSession(1_000L);
         engine.setBaseline(new Snapshot(Collections.singletonMap(BOLTS, 3L)));
         engine.noteDrop(BOLTS, 6);
@@ -46,7 +46,7 @@ public class DropPickupTest
     @Test
     public void pickingAllOfADropBackUpLeavesNeitherRow()
     {
-        Engine engine = dropped(3L);
+        Model engine = dropped(3L);
         assertEquals(-30L, engine.metrics(3_000L).net);
         settle(engine, snapshot(3L), 4_000L);
         assertEquals("Net is back where it started", 0L, engine.metrics(6_000L).net);
@@ -59,7 +59,7 @@ public class DropPickupTest
     @Test
     public void pickingPartOfADropBackUpShrinksIt()
     {
-        Engine engine = dropped(3L);
+        Model engine = dropped(3L);
         settle(engine, snapshot(1L), 4_000L);
         Transaction drop = engine.session().transactions().get(0);
         assertTrue(drop.counts());
@@ -70,7 +70,7 @@ public class DropPickupTest
     @Test
     public void pickingUpMoreThanWasDroppedBooksOnlyTheExtra()
     {
-        Engine engine = dropped(1L);
+        Model engine = dropped(1L);
         Transaction extra = settle(engine, snapshot(5L), 4_000L);
         assertEquals(Kind.GAIN, extra.type());
         assertEquals("1 cancels the drop, 2 are new", 20L, extra.revenue());
@@ -80,7 +80,7 @@ public class DropPickupTest
     @Test
     public void pickingUpFiredBoltsShrinksTheShot()
     {
-        Engine engine = new Engine(valuator, new TransactionClassifier(), CONFIG);
+        Model engine = new Model(valuator, new TransactionClassifier(), CONFIG);
         engine.ensureSession(1_000L);
         engine.setBaseline(snapshot(100L));
         Transaction fired = settle(engine, snapshot(60L), 1_600L);
@@ -97,9 +97,9 @@ public class DropPickupTest
     private static final int SCALES = 12934;
 
     /** A blowpipe shot estimated at one dart and one scale, 10 gp each. */
-    private Engine blowpipeShot()
+    private Model blowpipeShot()
     {
-        Engine engine = new Engine(valuator, new TransactionClassifier(), CONFIG);
+        Model engine = new Model(valuator, new TransactionClassifier(), CONFIG);
         engine.ensureSession(1_000L);
         engine.setBaseline(FixtureReads.empty());
         Transaction shot = engine.bookEstimatedCharge("pipe", "Toxic blowpipe", Verb.CAST,
@@ -112,7 +112,7 @@ public class DropPickupTest
     @Test
     public void pickingUpABlowpipeDartKeepsTheShotsScaleCost()
     {
-        Engine engine = blowpipeShot();
+        Model engine = blowpipeShot();
         engine.markDirty();
         settle(engine, new Snapshot(Collections.singletonMap(DART, 1L)), 2_000L);
         List<Transaction> rows = engine.session().transactions();
@@ -127,7 +127,7 @@ public class DropPickupTest
     @Test
     public void aCheckAfterADartPickupNeverCountsTheDartAgain()
     {
-        Engine engine = blowpipeShot();
+        Model engine = blowpipeShot();
         engine.markDirty();
         settle(engine, new Snapshot(Collections.singletonMap(DART, 1L)), 2_000L);
         Delta delta = new Delta(Charges.Charge.BLOWPIPE,
@@ -142,7 +142,7 @@ public class DropPickupTest
     @Test
     public void aDartTheCheckAlreadyTookBackIsAnOrdinaryGain()
     {
-        Engine engine = blowpipeShot();
+        Model engine = blowpipeShot();
         Delta delta = new Delta(Charges.Charge.BLOWPIPE,
             Collections.singletonList(new Delta.ComponentDelta(SCALES, -1L)), Delta.Check.SPEND);
         engine.bookChargeSpend(delta, "Toxic blowpipe",
@@ -161,7 +161,7 @@ public class DropPickupTest
     @Test
     public void scalesPickedUpAreAnOrdinaryGain()
     {
-        Engine engine = blowpipeShot();
+        Model engine = blowpipeShot();
         engine.markDirty();
         Transaction gain = settle(engine, new Snapshot(Collections.singletonMap(SCALES, 1L)), 2_000L);
         assertEquals(Kind.GAIN, gain.type());
@@ -173,7 +173,7 @@ public class DropPickupTest
         return new Snapshot(Collections.singletonMap(BOLTS, bolts));
     }
 
-    private static Transaction settle(Engine engine, Snapshot snapshot, long firstTick)
+    private static Transaction settle(Model engine, Snapshot snapshot, long firstTick)
     {
         assertNull(engine.processIfDirty(snapshot, firstTick, null));
         assertNull(engine.processIfDirty(snapshot, firstTick + 600L, null));

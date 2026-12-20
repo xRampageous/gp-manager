@@ -27,7 +27,7 @@ public class SnapshotCopyReuseTest
         done.addTransaction(old, 2_000, false);
         done.close(now - 5_000L);
         Save state = new Save(open, null, new java.util.ArrayList<>(Collections.singletonList(done)));
-        Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(),
+        Model engine = new Model(deltas -> Collections.emptyList(), new TransactionClassifier(),
             PresentationLifecycleTest.config())
         {
             @Override synchronized Save savedState()

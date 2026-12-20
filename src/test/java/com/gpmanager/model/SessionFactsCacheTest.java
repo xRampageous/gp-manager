@@ -14,7 +14,7 @@ public class SessionFactsCacheTest
     @Test
     public void appendingOneBookingReusesThePriorDetachedPrefix()
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = 1_700_000_000_000L;
         engine.startCustom("Cache probe", now);
         Session session = engine.session();
@@ -42,7 +42,7 @@ public class SessionFactsCacheTest
     @Test
     public void correctionsAndUndoRebuildInsteadOfReusingAStalePrefix()
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = 1_700_000_000_000L;
         engine.startCustom("Correction probe", now);
         Session session = engine.session();

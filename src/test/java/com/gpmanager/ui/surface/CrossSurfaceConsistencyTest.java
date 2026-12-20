@@ -33,7 +33,7 @@ public class CrossSurfaceConsistencyTest
 
     static
     {
-        JsonCodec.bind(new com.google.gson.Gson());
+        Json.bind(new com.google.gson.Gson());
     }
 
     // ── Live ───────────────────────────────────────────────────────────────────────────────────
@@ -80,7 +80,7 @@ public class CrossSurfaceConsistencyTest
         assertEquals("the canonical Net is unchanged by the separation",
             market.engine.metrics(market.now + 1_000L).net, snapshot.net);
 
-        LivePage page = onEdt(() ->
+        LivePage page = edt(() ->
         {
             LivePage created = new LivePage(new LiveNoop(), id -> null);
             created.apply(snapshot);
@@ -89,9 +89,9 @@ public class CrossSurfaceConsistencyTest
         List<String> labels = labels(page.body());
         assertFalse("visible Revenue is gone", labels.contains("Revenue"));
         assertEquals("the Trade cell shows the realized result", Fmt.signed(snapshot.market),
-            onEdt(() -> HeroProbe.cell(page.hero, "TRADE")));
+            edt(() -> HeroProbe.cell(page.hero, "TRADE")));
         assertEquals("ordinary Gains exclude the whole Market transaction",
-            Fmt.signed(snapshot.income), onEdt(() -> HeroProbe.cell(page.hero, "GAINS")));
+            Fmt.signed(snapshot.income), edt(() -> HeroProbe.cell(page.hero, "GAINS")));
         Accounting.MarketFold fold =
             Accounting.marketFold(
                 market.engine.session().transactions());
@@ -99,7 +99,7 @@ public class CrossSurfaceConsistencyTest
             snapshot.income + fold.income,
             market.engine.metrics(market.now + 1_000L).income);
         assertEquals("the hero Net stays canonical", Fmt.signed(snapshot.net).replace('−', '-'),
-            onEdt(() -> HeroProbe.netText(page.hero)));
+            edt(() -> HeroProbe.netText(page.hero)));
     }
 
     @Test
@@ -114,38 +114,38 @@ public class CrossSurfaceConsistencyTest
         assertEquals("pending Market never alters Net",
             market.engine.metrics(market.now + 1_000L).net, snapshot.net);
 
-        LivePage page = onEdt(() ->
+        LivePage page = edt(() ->
         {
             LivePage created = new LivePage(new LiveNoop(), id -> null);
             created.apply(snapshot);
             return created;
         });
-        assertEquals("open", onEdt(() -> HeroProbe.cell(page.hero, "TRADE")));
+        assertEquals("open", edt(() -> HeroProbe.cell(page.hero, "TRADE")));
     }
 
     @Test
     public void liveReviewCountEqualsLedgerReviewTruthForTheSameScope()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.startCustom("Vorkath", T0);
         Transaction uncertain = new Transaction(T0 + 1_000L, Kind.UNCERTAIN,
             Context.GENERIC, "", "Vorkath", true,
             Collections.singletonList(new Flow(777, "Unknown rune", -1L, 0, 0L)),
             Confidence.UNCERTAIN, "Awaiting a decision", null);
         engine.session().addTransaction(uncertain, 100, false);
-        engine.session().addTransaction(unpriced(T0 + 2_000L), 100, false);
+        engine.session().addTransaction(noPrice(T0 + 2_000L), 100, false);
 
         Live live = Live.capture(engine, T0 + 3_000L, null);
-        Ledger ledger = captureLedger(engine, T0 + 3_000L);
+        Book ledger = captureLedger(engine, T0 + 3_000L);
         assertEquals("Live and Ledger share one owner-decision truth",
             ledger.review.total, live.reviews);
         assertEquals(1, live.reviews);
 
-        Engine quiet = engine();
+        Model quiet = engine();
         quiet.startCustom("Vorkath", T0);
-        quiet.session().addTransaction(unpriced(T0 + 1_000L), 100, false);
+        quiet.session().addTransaction(noPrice(T0 + 1_000L), 100, false);
         Live quietLive = Live.capture(quiet, T0 + 2_000L, null);
-        Ledger quietLedger = captureLedger(quiet, T0 + 2_000L);
+        Book quietLedger = captureLedger(quiet, T0 + 2_000L);
         assertEquals("unpriced alone is never Review", 0, quietLive.reviews);
         assertEquals(quietLedger.review.total, quietLive.reviews);
     }
@@ -153,13 +153,13 @@ public class CrossSurfaceConsistencyTest
     @Test
     public void currentGrindNetAgreesBetweenLiveAndLedger()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.startCustom("Vorkath", T0);
         engine.session().addTransaction(gain(T0 + 1_000L, "Dragon bones", 536, 3_200L), 100, false);
         engine.session().addTransaction(food(T0 + 2_000L, "Shark", 950L), 100, false);
 
         Live live = Live.capture(engine, T0 + 3_000L, null);
-        Ledger ledger = captureLedger(engine, T0 + 3_000L);
+        Book ledger = captureLedger(engine, T0 + 3_000L);
         assertEquals("same canonical current-Grind Net", ledger.net, live.net);
     }
 
@@ -176,41 +176,41 @@ public class CrossSurfaceConsistencyTest
     @Test
     public void ledgerZeroStateHidesReviewAndKeepsCorrectedReachable() throws Exception
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.startCustom("Vorkath", T0);
         engine.session().addTransaction(gain(T0 + 1_000L, "Dragon bones", 536, 3_200L), 100, false);
-        Ledger data = captureLedger(engine, T0 + 2_000L);
+        Book data = captureLedger(engine, T0 + 2_000L);
 
-        LedgerPage page = onEdt(() ->
+        BookPage page = edt(() ->
         {
-            LedgerPage created = new LedgerPage(new LedgerNoop(), id -> null);
+            BookPage created = new BookPage(new LedgerNoop(), id -> null);
             created.apply(data);
             return created;
         });
-        List<String> labels = onEdt(() -> labels(page.body()));
+        List<String> labels = edt(() -> labels(page.body()));
         assertFalse("zero Review hides its table", labels.stream().anyMatch(label -> label.contains("REVIEW")));
         assertFalse("Corrected is closed by default",
             labels.stream().anyMatch(label -> label.startsWith("CORRECTED")));
 
-        onEdt(() ->
+        edt(() ->
         {
             LedgerPageProbe.toggleCorrected(page);
             return null;
         });
         assertTrue("Corrected history stays reachable",
-            onEdt(() -> labels(page.body())).contains("Nothing corrected in this scope"));
+            edt(() -> labels(page.body())).contains("Nothing corrected in this scope"));
     }
 
     // ── fixtures ───────────────────────────────────────────────────────────────────────────────
 
-    private static Ledger captureLedger(Engine engine, long now)
+    private static Book captureLedger(Model engine, long now)
     {
-        return Ledger.capture(engine, now, Ledger.Entry.current());
+        return Book.capture(engine, now, Book.Entry.current());
     }
 
-    private static Engine engine()
+    private static Model engine()
     {
-        return new Engine(deltas ->
+        return new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             for (java.util.Map.Entry<Integer, Long> delta : deltas.entrySet())
@@ -250,7 +250,7 @@ public class CrossSurfaceConsistencyTest
         return transaction;
     }
 
-    private static Transaction unpriced(long at)
+    private static Transaction noPrice(long at)
     {
         Transaction transaction = new Transaction(at, Kind.CONSUMPTION,
             Context.GENERIC, "", "Vorkath", true,
@@ -263,7 +263,7 @@ public class CrossSurfaceConsistencyTest
     /** Engine-level GE custody fixture: realized or pending market settlements. */
     private static final class MarketFixture
     {
-        final Engine engine;
+        final Model engine;
         final Slots ledger = new Slots();
         final Map<Integer, Long> inventory = new HashMap<>();
         long now = T0;
@@ -330,20 +330,20 @@ public class CrossSurfaceConsistencyTest
     {
         @Override public void togglePause() { }
 
-        @Override public void openLedger(Ledger.Entry entry) { }
+        @Override public void open(Book.Entry entry) { }
     }
 
-    private static final class LedgerNoop implements LedgerPage.Actions
+    private static final class LedgerNoop implements BookPage.Actions
     {
         @Override public void openScopeMenu(JComponent anchor) { }
-        @Override public void costViewChanged(Ledger.Cost view) { }
+        @Override public void costViewChanged(Book.Cost view) { }
         @Override public void searchChanged(String text) { }
-        @Override public Ledger.Preview preview(String id,
+        @Override public Book.Preview preview(String id,
             Correction fix) { return null; }
-        @Override public LedgerPage.CorrectionOutcome correct(String id,
+        @Override public BookPage.CorrectionOutcome correct(String id,
             Correction fix, long previewRevision)
-        { return LedgerPage.CorrectionOutcome.REFUSED; }
-        @Override public void split(String id, java.util.function.BiConsumer<long[], Ledger.Preview> previewed) { }
+        { return BookPage.CorrectionOutcome.REFUSED; }
+        @Override public void split(String id, java.util.function.BiConsumer<long[], Book.Preview> previewed) { }
         @Override public void undoEdit() { }
         @Override public void refresh() { }
     }
@@ -384,7 +384,7 @@ public class CrossSurfaceConsistencyTest
         }
     }
 
-    private static <T> T onEdt(java.util.concurrent.Callable<T> callable) throws Exception
+    private static <T> T edt(java.util.concurrent.Callable<T> callable) throws Exception
     {
         if (SwingUtilities.isEventDispatchThread())
         {

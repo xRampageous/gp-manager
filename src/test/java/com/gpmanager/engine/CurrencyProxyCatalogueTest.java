@@ -32,18 +32,18 @@ public class CurrencyProxyCatalogueTest
             ItemID.HALLOWED_MARK_4, ItemID.HALLOWED_MARK_5, ItemID.HALLOWED_MARK_25})
         {
             assertTrue("guarded " + id, CurrencyProxyCatalogue.CURRENCIES.contains(id));
-            assertFalse("never priced " + id, CurrencyProxyCatalogue.ALCH_CURRENCIES.contains(id));
-            assertTrue("stripped " + id, Catalogue.isMinigameOnly(id));
+            assertFalse("never priced " + id, CurrencyProxyCatalogue.ALCH.contains(id));
+            assertTrue("stripped " + id, Catalog.minigameOnly(id));
         }
         assertFalse("tokkul reads at its onyx proxy, not alch",
-            CurrencyProxyCatalogue.ALCH_CURRENCIES.contains(ItemID.TZHAAR_TOKEN));
+            CurrencyProxyCatalogue.ALCH.contains(ItemID.TZHAAR_TOKEN));
     }
 
     @Test
     public void tokkulReadsAtTheOnyxExchangeAndGlovesImproveIt()
     {
         assertArrayEquals(new int[]{ItemID.UNCUT_ONYX, 300_000}, CurrencyProxyCatalogue.PROXIES.get(6529));
-        assertEquals(260_000, (int) CurrencyProxyCatalogue.GLOVES_UNITS.getOrDefault(6529, 0));
-        assertEquals(0, (int) CurrencyProxyCatalogue.GLOVES_UNITS.getOrDefault(12746, 0));
+        assertEquals(260_000, (int) CurrencyProxyCatalogue.GLOVES.getOrDefault(6529, 0));
+        assertEquals(0, (int) CurrencyProxyCatalogue.GLOVES.getOrDefault(12746, 0));
     }
 }

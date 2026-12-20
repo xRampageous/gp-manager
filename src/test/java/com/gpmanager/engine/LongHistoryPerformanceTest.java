@@ -34,7 +34,7 @@ public class LongHistoryPerformanceTest {
     @Test
     public void compactedHistoriesPreserveMoneyAcrossYearsAndBeyondTheFormerCap() throws Exception {
         Assume.assumeTrue("set GP_PERF to run", System.getenv("GP_PERF") != null);
-        JsonCodec.bind(GSON);
+        Json.bind(GSON);
         var report = new StringBuilder("long_history_performance\nlabel=SYNTHETIC_NOT_LIVE_CLIENT\n");
         int growth = Integer.getInteger("gp.historyGrowth", 0);
         if (growth > 0) {
@@ -56,7 +56,7 @@ public class LongHistoryPerformanceTest {
         Path output = Path.of("build", "reports", "perf", "history-growth-" + count + ".txt");
         Files.createDirectories(output.getParent());
         Settings config = new Settings() {};
-        Engine engine = new Engine(delta -> Collections.emptyList(), new TransactionClassifier(), config);
+        Model engine = new Model(delta -> Collections.emptyList(), new TransactionClassifier(), config);
         long expectedNet = 0;
         for (int index = 0; index < count; index++) {
             long at = NOW - (366L + index * 1095L / Math.max(1, count - 1)) * DAY;
@@ -72,7 +72,7 @@ public class LongHistoryPerformanceTest {
                 session.addTransaction(row, false);
             }
             session.close(at + 300_000);
-            assertEquals(ROWS, session.compactBefore(NOW - 90 * DAY, ReviewRules::needsReview));
+            assertEquals(ROWS, session.compactBefore(NOW - 90 * DAY, ReviewRules::inspect));
             engine.history.add(0, session);
         }
         engine.startCustom("Current", NOW);
@@ -142,7 +142,7 @@ public class LongHistoryPerformanceTest {
         Settings config = new Settings() {
             @Override public Keep receiptRetentionDays() { return period; }
         };
-        Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), config);
+        Model engine = new Model(deltas -> Collections.emptyList(), new TransactionClassifier(), config);
         long expectedNet = 0;
         for (int index = 0; index < SESSIONS; index++) {
             long at = NOW - (1L + (SESSIONS - 1L - index) * 1_095L / (SESSIONS - 1L)) * DAY;
@@ -199,17 +199,17 @@ public class LongHistoryPerformanceTest {
         measure(report, prefix + "Live warm", 100,
                 () -> Live.capture(engine, NOW, LiveContext.NONE).net);
         measure(report, prefix + "Ledger", 100,
-                () -> Ledger.capture(engine, NOW, Ledger.Entry.current()).net);
+                () -> Book.capture(engine, NOW, Book.Entry.current()).net);
         measure(report, prefix + "Grinds", 100,
                 () -> Runs.capture(engine, NOW).activities.size());
         measure(report, prefix + "All raids warm", 100,
                 () -> engine.savedSession("raid:all").session.metrics(NOW).net);
 
         for (int index = 0; index < 72; index++) {
-            var offer = new Offer("history-perf-" + index, index < 64 ? -1 : index - 64,
-                    index % 2 == 0 ? Offer.Side.SELL : Offer.Side.BUY,
+            var offer = new Order("history-perf-" + index, index < 64 ? -1 : index - 64,
+                    index % 2 == 0 ? Order.Side.SELL : Order.Side.BUY,
                     1_319, "Rune axe", 10, 7_202, NOW - index * 60_000L, engine.session().id());
-            offer.stage = index < 64 ? Offer.Stage.CLOSED : Offer.Stage.OPEN;
+            offer.stage = index < 64 ? Order.Stage.CLOSED : Order.Stage.OPEN;
             offer.deal = engine.history.get(index).transactions().get(0).id();
             engine.exchange.records.add(offer);
         }

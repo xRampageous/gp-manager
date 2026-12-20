@@ -1,12 +1,12 @@
 package com.gpmanager;
 
-import static com.gpmanager.Ledger.Scope.*;
-import static com.gpmanager.Accounting.Amounts.*;
+import static com.gpmanager.Book.Scope.*;
+import static com.gpmanager.Accounting.Values.*;
 import static java.lang.Integer.parseInt;
 import static java.lang.Long.MAX_VALUE;
 import static java.lang.Long.MIN_VALUE;
-import static com.gpmanager.Meaning.Table.*;
-import static com.gpmanager.Verbs.*;
+import static com.gpmanager.View.Table.*;
+import static com.gpmanager.Words.*;
 import static net.runelite.client.game.ItemVariationMapping.*;
 import java.io.*;
 import java.util.regex.Pattern;
@@ -16,7 +16,7 @@ import static net.runelite.api.gameval.ItemID.*;
 import net.runelite.client.game.*;
 import com.gpmanager.Prices.Economy;
 import static com.gpmanager.Save.CURRENT_SCHEMA_VERSION;
-import static com.gpmanager.Save.CURRENT_FORMAT_VERSION;
+import static com.gpmanager.Save.FORMAT;
 import com.google.gson.annotations.SerializedName;
 import com.google.gson.stream.JsonToken;
 import static com.gpmanager.GameData.*;
@@ -43,18 +43,18 @@ import java.util.function.*;
 import static java.util.Comparator.*;
 import static java.util.Arrays.*;
 import static com.gpmanager.ReviewRules.*;
-import static com.gpmanager.Meaning.Coverage.*;
+import static com.gpmanager.View.Coverage.*;
 import static java.util.Locale.*;
 import com.gpmanager.Part.Category;
-import com.gpmanager.MarketRows.*;
+import com.gpmanager.Quotes.*;
 import java.nio.charset.StandardCharsets;
 import static com.gpmanager.Fmt.*;
-import static com.gpmanager.Offer.Side.*;
+import static com.gpmanager.Order.Side.*;
 import static com.gpmanager.Part.*;
-import com.gpmanager.Meaning.*;
-import static com.gpmanager.MarketRows.Lifecycle.*;
-import com.gpmanager.Meaning.Table;
-import com.gpmanager.Ledger.Cost;
+import com.gpmanager.View.*;
+import com.gpmanager.View.Table;
+import static com.gpmanager.Quotes.Lifecycle.*;
+import com.gpmanager.Book.Cost;
 import javax.inject.*;
 import net.runelite.client.plugins.*;
 import net.runelite.client.util.*;
@@ -73,7 +73,7 @@ import static com.gpmanager.Custody.Cause.*;
 import static java.time.ZoneId.*;
 import static com.gpmanager.Confidence.CONFIRMED;
 import static com.gpmanager.Spells.*;
-import static com.gpmanager.Chests.*;
+import static com.gpmanager.Chest.*;
 import static com.gpmanager.Context.*;
 import static com.gpmanager.Context.TRANSFER;
 import static com.gpmanager.Context.LOOT;
@@ -83,14 +83,14 @@ import com.gpmanager.Retrieval.Service;
 import static com.gpmanager.Charges.*;
 import com.gpmanager.Save.*;
 import java.math.BigInteger;
-import static com.gpmanager.Offer.Trust.*;
-import static com.gpmanager.Offer.Stage.*;
-import com.gpmanager.Offer.*;
+import static com.gpmanager.Order.Trust.*;
+import static com.gpmanager.Order.Stage.*;
+import com.gpmanager.Order.*;
 import static com.gpmanager.Slots.*;
 import static net.runelite.api.GrandExchangeOfferState.*;
 import static com.gpmanager.Context.MARKET;
 import static com.gpmanager.Verb.FEE;
-import static com.gpmanager.Offer.Trust.AMBIGUOUS;
+import static com.gpmanager.Order.Trust.AMBIGUOUS;
 import static com.gpmanager.Pause.NONE;
 
 /**
@@ -102,7 +102,7 @@ class Transaction extends Copy {
     String id;
     @SerializedName("timestampEpochMillis")
     long timestamp; Kind type;
-    Context context; String note, activityName;
+    Context context; String note; @SerializedName("activityName") String activity;
     boolean counted; List<Flow> flows;
     long revenue, costs; Confidence confidence;
     String explanation; @SerializedName("correction") Correction fix;
@@ -155,10 +155,10 @@ class Transaction extends Copy {
         // Gson
     }
 
-    Transaction(long timestamp, Kind type, Context context, String note, String activity,
+    Transaction(long timestamp, Kind type, Context context, String note, String source,
             boolean counted, List<Flow> flows, Confidence confidence, String reason, String encounter) {
         id = uuid(); this.timestamp = timestamp; this.type = type; this.context = context;
-        this.note = string(note); activityName = normalizeActivity(activity);
+        this.note = string(note); activity = normalizeActivity(source);
         this.counted = counted; this.flows = copied(flows);
         this.confidence = or(confidence, Confidence.UNCERTAIN);
         explanation = string(reason); fix = AUTO; correctionReason = ""; encounterId = encounter;
@@ -205,7 +205,7 @@ class Transaction extends Copy {
 
     /** True while any flow still spends an item; a blowpipe shot keeps its scales after a dart. */
     boolean spends() {
-        return hasLoss(flows());
+        return loses(flows());
     }
 
     void replaceFlows(List<Flow> next) {
@@ -217,8 +217,8 @@ class Transaction extends Copy {
      * keep stays counted).
      */
     void stampSplit(String reason) {
-        String mark = reason == null ? Splits.SPLIT_SHARE_MARK : reason.trim();
-        if (mark.isEmpty()) mark = Splits.SPLIT_SHARE_MARK; correctionReason = normalizeReason(mark);
+        String mark = reason == null ? Splits.SPLIT_MARK : reason.trim();
+        if (mark.isEmpty()) mark = Splits.SPLIT_MARK; correctionReason = normalizeReason(mark);
         String current = explanation();
         if (!Splits.splitReason(current) || !current.contains(mark))
             explanation = current.isEmpty() ? mark : current + " — " + mark;
@@ -240,7 +240,7 @@ class Transaction extends Copy {
     void assignEncounter(String newEncounterId, boolean pkSupply) {
         encounterId = newEncounterId;
         if (pkSupply && original() == CONSUMPTION) {
-            type = PK_SUPPLY_COST; activityName = "PKing"; confidence = Confidence.LIKELY; explanation = msg("combatSupply");
+            type = PK_SUPPLY_COST; activity = "PKing"; confidence = Confidence.LIKELY; explanation = msg("combatSupply");
         }
     }
 
@@ -280,8 +280,8 @@ class Transaction extends Copy {
     }
 
     /** Presentation-only audit-row note update; accounting fields are untouched. */
-    String activityName() {
-        return !blank(activityName) ? activityName.trim() : lootSource(note(), GENERAL);
+    String activity() {
+        return !blank(activity) ? activity.trim() : lootSource(note(), GENERAL);
     }
 
     /** The source a "Loot from X" note names, else {@code fallback}. */
@@ -348,7 +348,7 @@ class Transaction extends Copy {
         return fallback(correctionReason, "");
     }
 
-    String encounterId() {
+    String encounter() {
         return string(encounterId);
     }
 
@@ -404,7 +404,7 @@ class Transaction extends Copy {
      * counted, action or label change (each is replaced, never edited in place).
      */
     <T> T memo(int slot, Supplier<T> build) {
-        Object[] cache = memo;
+        var cache = memo;
         if (cache == null || cache[0] != flows || cache[1] != fix || cache[2] != type
                 || cache[3] != (Boolean) counted || cache[4] != actionKind || cache[5] != observedActionLabel
                 || cache[11] != observedSpellName) {
@@ -456,12 +456,12 @@ enum Kind {
  * timeline — never Party settlement, never fake Used eats.
  */
 class Splits {
-    static final String SPLIT_SHARE_MARK = "Split share", SPLIT_KEEP_PREFIX = "Split keep ";
+    static final String SPLIT_MARK = "Split share", SPLIT_KEEP_PREFIX = "Split keep ";
 
     static String reason(long keepQuantity, long quantity, String note) {
         long total = positive(quantity), keep = positive(min(keepQuantity, total));
         var sb = new StringBuilder(SPLIT_KEEP_PREFIX).append(keep).append('/').append(total).append(DOT)
-                        .append(SPLIT_SHARE_MARK);
+                        .append(SPLIT_MARK);
         if (note != null) {
             String text = note.trim();
             if (!text.isEmpty()) sb.append(DOT).append(text.length() > 80 ? text.substring(0, 80) : text);
@@ -508,7 +508,7 @@ class ReviewRules {
      * Only unresolved automatic classifier decisions belong in the decision inbox. Ledger may
      * separately surface unknown pricing or provenance as review hints.
      */
-    static boolean needsReview(Transaction transaction) {
+    static boolean inspect(Transaction transaction) {
         return transaction != null && transaction.fix() == AUTO
                 && transaction.confidence() == Confidence.UNCERTAIN;
     }
@@ -567,7 +567,7 @@ class Record extends Copy {
     }
 }
 
-@EqualsAndHashCode(exclude = {"priceCapturedAt", "raid"}, callSuper = false)
+@EqualsAndHashCode(exclude = {"priceAt", "raid"}, callSuper = false)
 class Flow extends Copy {
     @SerializedName("itemId")
     int item;
@@ -580,7 +580,7 @@ class Flow extends Copy {
 
     /** Epoch-millis when the selected non-zero unit price was observed; zero when unavailable. */
     @SerializedName("priceCapturedAtEpochMillis")
-    long priceCapturedAt;
+    long priceAt;
 
     /** Optional raid-attempt source; independent of canonical session and flow position. */
     String raid;
@@ -599,7 +599,7 @@ class Flow extends Copy {
 
     Flow(int id, String name, long delta, long price, long value, Quote source, long at) {
         item = id; this.name = name; quantity = delta; unitPrice = price;
-        this.value = value; priceSource = or(source, UNKNOWN); priceCapturedAt = at;
+        this.value = value; priceSource = or(source, UNKNOWN); priceAt = at;
     }
 
     Quote source() {
@@ -611,7 +611,7 @@ class Flow extends Copy {
     }
 
     long pricedAt() {
-        return positive(priceCapturedAt);
+        return positive(priceAt);
     }
 
     Flow raid(Flow derived) {
@@ -635,7 +635,7 @@ class Flow extends Copy {
         long left = abs(quantity) - claimed;
         return claimed <= 0 ? this : left <= 0 ? null : raid(new Flow(item, name, quantity < 0 ? -left : left,
                                 unitPrice, value - part(claimed).value, priceSource,
-                                priceCapturedAt));
+                                priceAt));
     }
 
     boolean gain() {
@@ -749,7 +749,7 @@ enum Verb {
     /** Stable persisted identifier. */
 
     /** Wire and constant names, lowercased, read on every getActionKind() (a hot path). */
-    static final Map<String, Verb> BY_WIRE = new HashMap<>();
+    static final Map<String, Verb> BY_WIRE = map();
 
     static {
         for (var kind : values()) {
@@ -765,7 +765,7 @@ enum Verb {
  */
 @UtilityClass
 class Spells {
-    final Map<Integer, String> CAST_ANIMATIONS = byId("cast_animations");
+    final Map<Integer, String> CAST_ANIMATIONS = grid("cast_animations");
     final Map<String, String> ICONS = byName("spells"), COMBINATIONS = byName("combination_runes");
     final String ELEMENTS = " air water earth fire ";
 
@@ -774,9 +774,7 @@ class Spells {
     /** The item ids a spell makes (an alch's coins, Bones to Peaches' fruit); empty for others. */
     Set<Integer> product(String name) {
         for (var row : cached("spells"))
-            if (row[0].equals(name) && row.length > 2) {
-                return new HashSet<>(list(asList(row[2].split(",")), Integer::parseInt));
-            }
+            if (row[0].equals(name) && row.length > 2) return new HashSet<>(list(asList(row[2].split(",")), Integer::parseInt));
 
         return emptySet();
     }
@@ -796,7 +794,7 @@ class Spells {
     }
 
     /** Rune recipes are parsed once; fitting arithmetic and HashMap iteration stay unchanged. */
-    final Map<String, Map<String, Long>> RECIPES = new LinkedHashMap<>();
+    final Map<String, Map<String, Long>> RECIPES = linked();
 
     static {
         for (var row : cached("spell_recipes")) {
@@ -869,11 +867,11 @@ class Spells {
 /** Shared correction-aware projection for accounting read models and exports. */
 @UtilityClass
 class Accounting {
-    Amounts transaction(Transaction transaction) {
+    Values transaction(Transaction transaction) {
         return transaction == null ? unavailable() : transaction.memo(8, () -> amounts(transaction));
     }
 
-    Amounts amounts(Transaction transaction) {
+    Values amounts(Transaction transaction) {
         if (transaction.isTransfer())
             return transfer();
         if (!transaction.counts()) return excluded(); var flows = transaction.flows();
@@ -923,7 +921,7 @@ class Accounting {
     }
 
     /** Returns the additive accounting contribution of a single item-flow row. */
-    Amounts flow(Transaction transaction, Flow flow) {
+    Values flow(Transaction transaction, Flow flow) {
         if (transaction == null || flow == null) return unavailable();
         if (transaction.isTransfer())
             return transfer();
@@ -939,7 +937,7 @@ class Accounting {
     }
 
     /** One correction-aware leg, shared by indexed receipt folds and detail queries. */
-    Amounts flow(Transaction transaction, Flow flow, long step) {
+    Values flow(Transaction transaction, Flow flow, long step) {
         long value = flow.value;
         switch (transaction.fix()) {
             case REVENUE:
@@ -952,26 +950,26 @@ class Accounting {
     }
 
     /** Correction-aware supplies/other split shared by every retained money fold. */
-    CostSplit costSplit(Transaction transaction) {
+    Split costSplit(Transaction transaction) {
         return transaction.memo(9, () -> split(transaction));
     }
 
-    CostSplit split(Transaction transaction) {
-        var total = transaction(transaction); if (!total.available) return new CostSplit(0, 0, false);
-        if (!total.included || total.cost <= 0) return new CostSplit(0, 0, true);
-        if (transaction.flows().isEmpty()) return new CostSplit(0, 0, false); long supplies = 0, other = 0;
+    Split split(Transaction transaction) {
+        var total = transaction(transaction); if (!total.available) return new Split(0, 0, false);
+        if (!total.included || total.cost <= 0) return new Split(0, 0, true);
+        if (transaction.flows().isEmpty()) return new Split(0, 0, false); long supplies = 0, other = 0;
         for (Flow flow : transaction.flows()) {
             if (flow == null) continue; var money = flow(transaction, flow);
-            if (!money.available) return new CostSplit(0, 0, false); if (!money.included || money.cost <= 0) continue;
+            if (!money.available) return new Split(0, 0, false); if (!money.included || money.cost <= 0) continue;
             switch (CostKind.of(transaction, flow)) {
                 case SUPPLIES: supplies = sum(supplies, money.cost); break;
                 case LOSS:
                 case MARKET: other = sum(other, money.cost); break;
                 default:
-                    return new CostSplit(0, 0, false);
+                    return new Split(0, 0, false);
             }
         }
-        return new CostSplit(supplies, other, sum(supplies, other) == total.cost);
+        return new Split(supplies, other, sum(supplies, other) == total.cost);
     }
 
     /**
@@ -1009,23 +1007,23 @@ class Accounting {
     }
 
     @AllArgsConstructor
-    class Amounts {
+    class Values {
         boolean available, included, transfer; long income, cost;
 
-        static Amounts included(long income, long cost) {
-            return new Amounts(true, true, false, income, cost);
+        static Values included(long income, long cost) {
+            return new Values(true, true, false, income, cost);
         }
 
-        static Amounts excluded() {
-            return new Amounts(true, false, false, 0, 0);
+        static Values excluded() {
+            return new Values(true, false, false, 0, 0);
         }
 
-        static Amounts transfer() {
-            return new Amounts(true, false, true, 0, 0);
+        static Values transfer() {
+            return new Values(true, false, true, 0, 0);
         }
 
-        static Amounts unavailable() {
-            return new Amounts(false, false, false, 0, 0);
+        static Values unavailable() {
+            return new Values(false, false, false, 0, 0);
         }
 
         long net() {
@@ -1034,7 +1032,7 @@ class Accounting {
     }
 
     @AllArgsConstructor
-    class CostSplit {
+    class Split {
         long supplies, other; boolean available;
     }
 }
@@ -1132,13 +1130,13 @@ class Session extends Copy {
     long endedAt;
 
     boolean paused; Pause pauseReason = NONE;
-    long pausedAtEpochMillis, totalPausedMillis; List<Transaction> transactions = new ArrayList<>();
-    PkTally pk = new PkTally();
+    @SerializedName("pausedAtEpochMillis") long pausedAt; long totalPausedMillis; List<Transaction> transactions = array();
+    Score pk = new Score();
 
-    List<Record> correctionHistory = new ArrayList<>(); List<UndoRecord> undoHistory = new ArrayList<>();
+    List<Record> correctionHistory = array(); List<Undo> undoHistory = array();
     long retainedRevenue, retainedCosts, retainedSuppliesCosts;
     boolean retainedCostSplitComplete; long compactedTransactionCount;
-    Map<String,long[]> compactedRaids;
+    @SerializedName("compactedRaids") Map<String,long[]> raids;
 
     /**
      * Item quantity/value whose receipt detail compaction removed, keyed
@@ -1148,7 +1146,7 @@ class Session extends Copy {
 
     // Nullable by design: a target is owner-local presentation metadata, never
     // an accounting input or generated transaction.
-    Long profitTargetGp;
+    @SerializedName("profitTargetGp") Long target;
     // The session's Net when the target above was last set: the aim counts what has been earned
     // since (owner live 2026-10-14). Null on older saves counts from the run's start.
     Long profitTargetSetNet;
@@ -1161,7 +1159,7 @@ class Session extends Copy {
      * then: Live counts from here while the run keeps everything (owner 1.5.2). Null shows the
      * whole run (a fresh Grind, older saves).
      */
-    Long sessionStartAt;
+    @SerializedName("sessionStartAt") Long startAt;
 
     long sessionStartMillis;
 
@@ -1173,18 +1171,18 @@ class Session extends Copy {
     Long savedActiveMillis;
 
     long live(long now) {
-        long elapsed = elapsed(now), from = sessionStartAt == null ? 0 : sessionStartMillis;
+        long elapsed = elapsed(now), from = startAt == null ? 0 : sessionStartMillis;
         return rateStartAt != null && rateSetMillis >= 0 && rateSetMillis <= elapsed && rateStartAt <= now
-                && (rateSetMillis >= from && rateStartAt >= (or(sessionStartAt, startedAt))
-                    || rateSetMillis == 0 && rateStartAt == startedAt && targetGp() == null)
+                && (rateSetMillis >= from && rateStartAt >= (or(startAt, startedAt))
+                    || rateSetMillis == 0 && rateStartAt == startedAt && goal() == null)
                 && (restoredRateMillis == null || restoredRateMillis >= 0 && restoredRateMillis <= rateSetMillis) ? elapsed - rateSetMillis + (restoredRateMillis == null ? 0 : restoredRateMillis) : positive(elapsed - from);
     }
 
     /** Free play's Net milestone: it counts Free play's whole Net (owner 1.5.2); null with none. */
-    Long milestoneGp;
+    @SerializedName("milestoneGp") Long milestone;
     // Signature targets: the actual Active-Time aim this Grind instance ran with, and the stable
     // My Grind lineage link it was started from. Both are metadata; neither books anything.
-    Long activeTimeTargetMillis;
+    @SerializedName("activeTimeTargetMillis") Long timeTarget;
     // The session's own Active Time when the target above was last set; null on older saves and
     // fresh sessions, which keep counting from the run's start (owner live 2026-10-13).
     Long activeTimeTargetSetMillis;
@@ -1235,9 +1233,9 @@ class Session extends Copy {
      */
     boolean setNetTarget(Long value, long net, long active) {
         Long next = positiveOrNull(value);
-        if (Objects.equals(next, profitTargetGp))
+        if (Objects.equals(next, target))
             return next != null && progress(net) >= next && rebaseTarget(net, active);
-        profitTargetGp = next; rebaseTarget(net, active); return true;
+        target = next; rebaseTarget(net, active); return true;
     }
 
     /** The run's Net when the aim was set; 0 with none and on older saves. */
@@ -1247,7 +1245,7 @@ class Session extends Copy {
 
     /** What the Net aim has counted so far; sessionNet is the run's total. */
     long progress(long net) {
-        return sessionStartAt != null ? metrics(since(sessionStartAt), 0).net : subtract(net, profitTargetSetNet());
+        return startAt != null ? metrics(since(startAt), 0).net : subtract(net, profitTargetSetNet());
     }
 
     /**
@@ -1255,8 +1253,8 @@ class Session extends Copy {
      * Reset counts the aim from now whether or not it was reached.
      */
     boolean rebaseTarget(long net, long active) {
-        profitTargetSetNet = profitTargetGp == null ? null : net;
-        profitTargetSetActiveMillis = profitTargetGp == null ? null : active; return profitTargetGp != null;
+        profitTargetSetNet = target == null ? null : net;
+        profitTargetSetActiveMillis = target == null ? null : active; return target != null;
     }
 
     /** Active Time the Net aim has run for; the whole run on older saves. */
@@ -1265,8 +1263,8 @@ class Session extends Copy {
     }
 
     /** The actual Active-Time target this instance ran with; null when none was set. */
-    Long timeTargetMillis() {
-        return positiveOrNull(activeTimeTargetMillis);
+    Long timeGoal() {
+        return positiveOrNull(timeTarget);
     }
 
     /**
@@ -1276,7 +1274,7 @@ class Session extends Copy {
      */
     boolean setTimeTarget(Long value, long now) {
         Long next = positiveOrNull(value);
-        if (Objects.equals(next, activeTimeTargetMillis)) {
+        if (Objects.equals(next, timeTarget)) {
             // Re-saving the same aim keeps a running window; a completed one starts over
             // (owner live 2026-10-13: Edit > Save after completion must begin again).
             if (next != null && elapsed(now) - timeSetMillis() >= next) {
@@ -1284,7 +1282,7 @@ class Session extends Copy {
             }
             return false;
         }
-        activeTimeTargetMillis = next; activeTimeTargetSetMillis = next == null ? null : elapsed(now);
+        timeTarget = next; activeTimeTargetSetMillis = next == null ? null : elapsed(now);
         activeTimeTargetPauseMillis = null; return true;
     }
 
@@ -1308,13 +1306,13 @@ class Session extends Copy {
      * Restarts the set target's count from now without changing its value (owner live 2026-10-13).
      */
     void rearmTimeTarget(long now) {
-        if (activeTimeTargetMillis != null) {
+        if (timeTarget != null) {
             activeTimeTargetSetMillis = elapsed(now); activeTimeTargetPauseMillis = null;
         }
     }
 
     /** Stable My Grind lineage link; empty when this instance was never saved as a Grind. */
-    String grindId() {
+    String grind() {
         return string(grindId);
     }
 
@@ -1323,19 +1321,19 @@ class Session extends Copy {
     }
 
     boolean isLinked() {
-        return !grindId().isEmpty();
+        return !grind().isEmpty();
     }
 
     void pause(long now, Pause reason) {
         if (!paused && endedAt == 0) {
-            paused = true; pausedAtEpochMillis = now; pauseReason = or(reason, MANUAL); dirty();
+            paused = true; pausedAt = now; pauseReason = or(reason, MANUAL); dirty();
         }
     }
 
     void resume(long now) {
         if (paused && endedAt == 0) {
-            totalPausedMillis = sum(totalPausedMillis, positive(now - pausedAtEpochMillis));
-            pausedAtEpochMillis = 0; paused = false; dirty();
+            totalPausedMillis = sum(totalPausedMillis, positive(now - pausedAt));
+            pausedAt = 0; paused = false; dirty();
         }
         pauseReason = NONE;
     }
@@ -1346,9 +1344,9 @@ class Session extends Copy {
 
     /** A closed run carries on: the time it was closed counts as paused (owner 1.5.2, Restore). */
     void reopen(long now) {
-        if (paused) totalPausedMillis = sum(totalPausedMillis, positive(endedAt - pausedAtEpochMillis));
+        if (paused) totalPausedMillis = sum(totalPausedMillis, positive(endedAt - pausedAt));
         totalPausedMillis = sum(totalPausedMillis, positive(now - endedAt)); paused = false;
-        pausedAtEpochMillis = 0; pauseReason = NONE; endedAt = 0; stamp++;
+        pausedAt = 0; pauseReason = NONE; endedAt = 0; stamp++;
     }
 
     void close(long now) {
@@ -1368,8 +1366,8 @@ class Session extends Copy {
             // The uncovered units leave first; only a removal reaching the covered part releases basis.
             long uncovered = max(0, beforeQty - taken[0]),
                 covered = min(taken[0], max(0, removed - uncovered)),
-                releaseBasis = Shares.shareOf(taken[0], taken[1], covered);
-            basis.release(id, covered, releaseBasis); taken[0] -= covered; taken[1] -= releaseBasis;
+                basisOut = Shares.shareOf(taken[0], taken[1], covered);
+            basis.release(id, covered, basisOut); taken[0] -= covered; taken[1] -= basisOut;
             if (taken[0] <= 0 && taken[1] <= 0) estimate.basisTaken.remove(id);
         }
         var prior = estimate.flows(); estimate.takeQuantity(id, false, quantity);
@@ -1383,7 +1381,7 @@ class Session extends Copy {
      */
     int correctAll(List<String> ids, Correction decision, String reason) {
         var next = or(decision, AUTO); if (empty(ids) || next == AUTO) return 0;
-        var targets = matching(list(new LinkedHashSet<>(ids), this::lookup), ReviewRules::needsReview);
+        var targets = matching(list(new LinkedHashSet<>(ids), this::lookup), ReviewRules::inspect);
         return correct(targets, next, fallback(reason, msg("bulkReview"))) ? targets.size() : 0;
     }
 
@@ -1525,7 +1523,7 @@ class Session extends Copy {
             // Known coverage was already reserved/realized downstream; leave it untouched.
             return null;
         transactions.remove(transactions.size() - 1); dirty();
-        if (basis != null) basis.onRemoved(removed); undoHistory.add(new UndoRecord(removed));
+        if (basis != null) basis.onRemoved(removed); undoHistory.add(new Undo(removed));
         int overflow = undoHistory.size() - 32; if (overflow > 0) undoHistory.subList(0, overflow).clear();
         return removed;
     }
@@ -1545,7 +1543,7 @@ class Session extends Copy {
     }
 
     Transaction lookup(String id) {
-        return empty(id) ? null : firstMatch(transactions, transaction -> id.equals(transaction.id()));
+        return empty(id) ? null : hit(transactions, transaction -> id.equals(transaction.id()));
     }
 
     /** Counts one kill or death on this Grind and returns the id its receipts carry. */
@@ -1556,7 +1554,7 @@ class Session extends Copy {
 
     void attachToEncounter(String id, String encounter, boolean pkSupply) {
         var transaction = lookup(id);
-        if (transaction == null || empty(encounter) || !(encounter.startsWith(PkTally.KILL) || encounter.startsWith(PkTally.DEATH))) return;
+        if (transaction == null || empty(encounter) || !(encounter.startsWith(Score.KILL) || encounter.startsWith(Score.DEATH))) return;
         stamp++; transaction.assignEncounter(encounter, pkSupply); dirty();
     }
 
@@ -1564,7 +1562,7 @@ class Session extends Copy {
         long cut = positive(now - positive(lookbackMillis));
         for (int index = transactions.size() - 1; index >= 0; index--) {
             var transaction = transactions.get(index); if (transaction.timestamp < cut) break;
-            if (!transaction.encounterId().isEmpty()) continue;
+            if (!transaction.encounter().isEmpty()) continue;
             if (transaction.revenue == 0 && transaction.costs > 0 && transaction.original() == CONSUMPTION)
                 attachToEncounter(transaction.id(), encounter, true);
         }
@@ -1584,8 +1582,8 @@ class Session extends Copy {
                 for (var part : Part.project(transaction)) {
                     if (part == null || part.value == 0 || part.category == Part.Category.MARKET
                             || part.category == Part.Category.AUDIT) continue;
-                    String key = Meaning.tableFor(part.category) + ":" + part.item + ":" + part.name;
-                    if (compactedItems == null) compactedItems = new HashMap<>();
+                    String key = View.tableFor(part.category) + ":" + part.item + ":" + part.name;
+                    if (compactedItems == null) compactedItems = map();
                     var total = compactedItems.computeIfAbsent(key, ignored -> new long[2]);
                     total[0] = sum(total[0], abs(part.quantityDelta)); total[1] = sum(total[1], part.value);
                 }
@@ -1597,8 +1595,8 @@ class Session extends Copy {
         stamp++; if (listener != null) listener.run();
     }
 
-    PkTally pk() {
-        if (pk == null) pk = new PkTally(); return pk;
+    Score pk() {
+        if (pk == null) pk = new Score(); return pk;
     }
 
     long bestKill() {
@@ -1609,7 +1607,7 @@ class Session extends Copy {
     static class Fold {
         long income, cost, supplies; boolean split = true;
 
-        Amounts add(Transaction transaction) {
+        Values add(Transaction transaction) {
             var money = transaction(transaction); if (!money.available || !money.included) return money;
             income = sum(income, money.income); cost = sum(cost, money.cost);
             var split = costSplit(transaction); if (!split.available) this.split = false;
@@ -1670,7 +1668,7 @@ class Session extends Copy {
         if (endedAt != 0 && savedActiveMillis != null && savedActiveMillis >= 0)
             return savedActiveMillis;
         long endpoint = endedAt == 0 ? now : endedAt,
-            activePaused = paused ? positive(endpoint - pausedAtEpochMillis) : 0;
+            activePaused = paused ? positive(endpoint - pausedAt) : 0;
         return positive(endpoint - startedAt - totalPausedMillis - activePaused);
     }
 
@@ -1694,17 +1692,17 @@ class Session extends Copy {
         return or(mode, Mode.GENERAL);
     }
 
-    boolean isClosed() {
+    boolean finish() {
         return endedAt != 0;
     }
 
-    Long targetGp() {
-        return positiveOrNull(profitTargetGp);
+    Long goal() {
+        return positiveOrNull(target);
     }
 
     /** A loaded session is cleaned once: no null rows or flows reach any reader. */
     void sanitize() {
-        if (transactions == null) transactions = new ArrayList<>(); transactions.removeIf(Objects::isNull);
+        if (transactions == null) transactions = array(); transactions.removeIf(Objects::isNull);
         for (var transaction : transactions) transaction.sanitize();
     }
 
@@ -1753,14 +1751,14 @@ enum Pause {
 }
 
 /** A transaction removed through the undo action, kept so the latest one can be restored. */
-class UndoRecord extends Copy {
+class Undo extends Copy {
     Transaction transaction; boolean restored;
 
-    UndoRecord() {
+    Undo() {
         // Gson
     }
 
-    UndoRecord(Transaction transaction) {
+    Undo(Transaction transaction) {
         this.transaction = transaction;
     }
 }
@@ -1793,7 +1791,7 @@ class Archive {
     /** UTC day of the last receipt-retention sweep; null before the first one this run. */
     LocalDate day;
 
-    final Engine engine;
+    final Model engine;
 
     void clear() {
         day = null;
@@ -1834,7 +1832,7 @@ class Archive {
         // carries a claim id keep their detail until the claim resolves (section L); every Market
         // settlement keeps its typed legs because they feed the Market fold.
         var claims = engine.pendingClaimIds();
-        Predicate<Transaction> keep = transaction -> needsReview(transaction) || isPendingClaimRow(transaction, claims)
+        Predicate<Transaction> keep = transaction -> inspect(transaction) || isPendingClaimRow(transaction, claims)
                                 || !transaction.claimId().isEmpty() && claims.contains(transaction.claimId())
                                 || transaction != null && transaction.original() == TRADE;
         int compacted = 0;
@@ -1866,7 +1864,7 @@ class Archive {
     }
 
     Session saved(String id) {
-        return empty(id) ? null : firstMatch(engine.history, session -> id.equals(session.id()));
+        return empty(id) ? null : hit(engine.history, session -> id.equals(session.id()));
     }
 
     Metrics historyMetrics(String id, long now) {
@@ -1907,7 +1905,7 @@ class Archive {
  * </ul>
  */
 @UtilityClass
-class Meaning {
+class View {
     final Comparator<Group> NEWEST_GROUP = comparingLong((Group group) -> group.at).reversed()
             .thenComparing(group -> group.id);
 
@@ -1961,7 +1959,7 @@ class Meaning {
         /** Provenance of the unit price behind this receipt; null when it has no priced flow. */
         Quote priceSource;
 
-        public Row market;
+        public Line market;
 
         /** Shop trades: the other side of the trade, named and counted ("Bought Death rune ×50"). */
         String tradedItems;
@@ -2014,7 +2012,7 @@ class Meaning {
         boolean dose; int count = 1;
         long cash;
         boolean composite, neutral, market, review, corrected, death, pvpDeath; String marketId, transaction, contribId;
-        public Set<String> ids = new LinkedHashSet<>(); public List<Receipt> entries = new ArrayList<>();
+        public Set<String> ids = new LinkedHashSet<>(); public List<Receipt> entries = array();
         public Set<String> terms = new LinkedHashSet<>();
 
         void search(String... terms) {
@@ -2067,7 +2065,7 @@ class Meaning {
             return failed + " of " + quantity + " failed";
         }
 
-        boolean incomplete() {
+        boolean partial() {
             return coverage == INCOMPLETE;
         }
 
@@ -2110,12 +2108,12 @@ class Meaning {
     final Map<String, String> GROUP_IDS = new ConcurrentHashMap<>();
 
     /** Multi-session scope: Today and future period consumers merge compatible activity. */
-    Result capture(List<Transaction> transactions, List<Row> rows, Set<String> sessionIds, Predicate<Flow> td) {
+    Result capture(List<Transaction> transactions, List<Line> rows, Set<String> sessionIds, Predicate<Flow> td) {
         return capture(transactions, rows, sessionIds, td, false);
     }
 
     /** The explicit Corrected audit can still inspect removals and restore their original facts. */
-    Result capture(List<Transaction> transactions, List<Row> rows, Set<String> sessionIds,
+    Result capture(List<Transaction> transactions, List<Line> rows, Set<String> sessionIds,
             Predicate<Flow> td, boolean includeRemoved) {
         Predicate<Flow> visibility = td == null ? flow -> true : td; var units = new ArrayList<Group>();
         var represented = new LinkedHashSet<String>(); var receipts = new LinkedHashMap<String, Transaction>();
@@ -2125,13 +2123,11 @@ class Meaning {
 
 
         if (rows != null)
-            for (Row market : rows) {
+            for (Line market : rows) {
                 if (market == null || sessionIds == null || !sessionIds.contains(market.scopeId)) continue;
                 // Every collect of the offer folds into its one market row (owner 2026-10-09).
                 var settlements = new ArrayList<Transaction>();
-                for (String id : market.receiptIds()) {
-                    if (receipts.containsKey(id)) settlements.add(receipts.get(id));
-                }
+                for (String id : market.receiptIds()) if (receipts.containsKey(id)) settlements.add(receipts.get(id));
                 represented.addAll(market.receiptIds());
                 if (!includeRemoved && !settlements.isEmpty()
                         && settlements.stream().allMatch(row -> row.fix() == IGNORE)) continue;
@@ -2157,23 +2153,16 @@ class Meaning {
                         : transactionUnits(transaction, visibility));
             }
 
-        bondRows(units, receipts);
+        // Presentation-only: a conversion fee reads as the bond it was paid for, not as Coins.
+        for (var unit : units) {
+            var transaction = receipts.get(unit.transaction);
+            if (transaction != null && msg("bond-fee").equals(transaction.note())) {
+                unit.item = OSRS_BOND_UNTRADEABLE; unit.name = "Old school bond (untradeable)"; unit.quantity = 0;
+            }
+        }
         units.sort(comparingLong((Group unit) -> unit.at).reversed().thenComparing(unit -> unit.contribId));
         var buckets = new LinkedHashMap<String, Group>(); for (Group unit : units) buckets.merge(unit.id, unit, Group::absorb);
-        var groups = mergeReviewDecisions(copied(buckets.values()), receipts);
-        for (var group : groups)
-            if (group.pvpDeath && group.value < 0 && !group.incomplete() && !group.review)
-                for (int cap : intColumn("pvp_skulls", 0)) if (abs(group.value) > cap) group.item--;
-        groups.sort(Meaning.NEWEST_GROUP); return new Result(groups);
-    }
-
-    /**
-     * A resolved Review's gain or loss row joins the item's normal row of the same table, action
-     * and sign; the corrected receipt stays in the Corrected audit. The normal row's flags stay,
-     * so its detail remains open and lists the corrected receipt. A neutral decision stays a
-     * neutral audit row, not a Gains/Losses merge.
-     */
-    static List<Group> mergeReviewDecisions(List<Group> groups, Map<String, Transaction> receipts) {
+        var groups = copied(buckets.values());
         groups.removeIf(group -> {
             var transaction = receipts.get(group.transaction);
             if (!group.corrected || transaction == null || transaction.original() != UNCERTAIN
@@ -2188,7 +2177,10 @@ class Meaning {
                 }
             return false;
         });
-        return groups;
+        for (var group : groups)
+            if (group.pvpDeath && group.value < 0 && !group.partial() && !group.review)
+                for (int cap : intColumn("pvp_skulls", 0)) if (abs(group.value) > cap) group.item--;
+        groups.sort(View.NEWEST_GROUP); return new Result(groups);
     }
 
     /**
@@ -2231,17 +2223,6 @@ class Meaning {
         return new Result(groups);
     }
 
-    /** Presentation-only: a conversion fee reads as the bond it was paid for, not as Coins. */
-    static void bondRows(List<Group> units, Map<String, Transaction> receipts) {
-        for (var unit : units) {
-            var transaction = receipts.get(unit.transaction);
-            if (transaction != null && msg("bond-fee").equals(transaction.note())) {
-                unit.item = OSRS_BOND_UNTRADEABLE; unit.name = "Old school bond (untradeable)"; unit.quantity = 0;
-            }
-        }
-    }
-
-
     // ── unit construction ──────────────────────────────────────────────────────────────────────
     /**
      * A composite row's group: claim-spend, action and charge-cast units share the fixed tail (no
@@ -2264,8 +2245,8 @@ class Meaning {
     List<Group> receiptUnits(Transaction transaction, Predicate<Flow> td) {
         var type = transaction.original(); var id = transaction.id();
         var action = transaction.action(); var flows = transaction.flows();
-        boolean neutral = transaction.isTransfer(), review = needsReview(transaction),
-            fixed = transaction.fix() != AUTO || isValueEdit(transaction), split = isSplit(transaction),
+        boolean neutral = transaction.isTransfer(), review = inspect(transaction),
+            fixed = transaction.fix() != AUTO || valueEdit(transaction), split = isSplit(transaction),
             claimLinked = !transaction.claimId().isEmpty() || action == Verb.DEFERRED_CLAIM;
         long at = transaction.timestamp; String source = sourceOf(transaction);
         if (flows.isEmpty()) return noteUnits(transaction, neutral, review, fixed, at, source);
@@ -2273,7 +2254,7 @@ class Meaning {
         // An opened claim's proceeds are the action's income: a loot minimum never hides them.
         boolean claimSpend = any(projected, contribution ->
                         contribution.source == Quote.DEFERRED_CLAIM && contribution.quantityDelta < 0);
-        var visible = matching(projected, part -> any(part.flows, td) || neutral || review || claimSpend || part.unpriced());
+        var visible = matching(projected, part -> any(part.flows, td) || neutral || review || claimSpend || part.noPrice());
         if (visible.isEmpty()) return emptyList();
         // An opened claim (a coin pouch, an unopened key) is one action row: the claim count and
         // the net it yielded, never a claim leg plus separate proceeds (owner 2026-09-29).
@@ -2293,7 +2274,7 @@ class Meaning {
                         name = ""; icon = -1;
                     }
                 } else if (delta > 0) {
-                    net = sum(net, entry.value); unknown |= entry.unpriced();
+                    net = sum(net, entry.value); unknown |= entry.noPrice();
                 }
             }
             if (claimOnly && spent > 0 && net > 0) {
@@ -2309,17 +2290,17 @@ class Meaning {
         boolean death = type == PK_DEATH_LOSS || transaction.note().equals(msg("pvm")),
             grave = neutral && List.of(msg("death"), msg("reclaim")).contains(transaction.note());
         // Legacy reclaim receipts already have this reserved activity and exact coin basis.
-        boolean reclaim = type == CONSUMPTION && "Death reclaim".equals(transaction.activityName())
+        boolean reclaim = type == CONSUMPTION && "Death reclaim".equals(transaction.activity())
                         && transaction.explanation().equals(transaction.note())
                         && flows.stream().allMatch(f -> f.cost() && f.item == 995 && f.source() == FACE_VALUE);
         if (action == FEE || death || grave || reclaim) {
             long fee = 0; boolean missingFee = false;
             for (var contribution : visible) {
-                missingFee |= contribution.unpriced(); fee = sum(fee, contribution.value);
+                missingFee |= contribution.noPrice(); fee = sum(fee, contribution.value);
             }
             String feeName = death ? type == PK_DEATH_LOSS ? "Death: PvP" : msg("pvm")
                             : grave ? "Gravestone" : transaction.note(),
-                key = death ? "death:" + (empty(transaction.encounterId()) ? id : transaction.encounterId())
+                key = death ? "death:" + (empty(transaction.encounter()) ? id : transaction.encounter())
                             + ":" + transaction.fix() + ":" + review
                             : grave ? "grave:" + id
                             : "fee:" + reclaim + ":" + feeName + ":" + coverageKey(missingFee) + ":" + Long.signum(fee);
@@ -2334,11 +2315,11 @@ class Meaning {
         }
         boolean groupable = !neutral && !review && !fixed && !split && !claimLinked;
         var recipe = groupable && type == PROCESSING && transaction.context() == PRODUCTION && visible.size() == flows.size()
-                        && visible.stream().allMatch(entry -> entry.counted && !entry.auditOnly && !entry.unpriced())
+                        && visible.stream().allMatch(entry -> entry.counted && !entry.auditOnly && !entry.noPrice())
                         ? ProductionRecipes.match(flows) : null;
         if (recipe != null)
             return singletonList(actionUnit(transaction, visible, source, at,
-                            firstMatch(flows, flow -> flow.item == parseInt(recipe[0]))));
+                            hit(flows, flow -> flow.item == parseInt(recipe[0]))));
         // An estimated charge use is one row named by the weapon.
         String note = transaction.note(), prefix = msg("estimate"),
             castName = note.startsWith(prefix) ? note.substring(prefix.length()).trim() : "",
@@ -2396,7 +2377,7 @@ class Meaning {
         var category = finance(transaction, entries.get(0)); boolean unknown = false, mixed = false;
         var money = new Total();
         for (var entry : entries) {
-            unknown |= entry.unpriced(); mixed |= finance(transaction, entry) != category;
+            unknown |= entry.noPrice(); mixed |= finance(transaction, entry) != category;
             money.add(entry.value);
         }
         long value = money.value();
@@ -2424,7 +2405,7 @@ class Meaning {
     /** One resource row; with a weapon it is a measured charge spend "Used by" that weapon. */
     Group resourceUnit(Transaction transaction, Part entry, String weapon, boolean neutral,
             boolean review, boolean corrected, String source, long at) {
-        var category = finance(transaction, entry); boolean unknown = entry.unpriced();
+        var category = finance(transaction, entry); boolean unknown = entry.noPrice();
         // An unopened claim (a key or a coin pouch) is held at zero in Recent, never shown as a
         // value there; the Ledger's Pending line shows an observed open chest's worth instead.
         int claimSign = entry.source == Quote.DEFERRED_CLAIM ? Long.signum(entry.quantityDelta) : 0;
@@ -2472,7 +2453,7 @@ class Meaning {
         // A flow-less note receipt: its own included Net decides the direction.
         var category = neutral || !money.included ? Category.AUDIT : money.net() > 0 ? Category.GAIN
                         : transaction.original() == TRADE ? Category.MARKET : Category.LOSS;
-        String name = transaction.note().isEmpty() ? transaction.activityName() : transaction.note(),
+        String name = transaction.note().isEmpty() ? transaction.activity() : transaction.note(),
             verb = verbOf(transaction), key = "note:" + id;
         var unit = composite(key, -1, tableFor(category), name, verb, verb, false, at, value, false, 0,
                         neutral, review, corrected, id, id + ":composite");
@@ -2490,11 +2471,11 @@ class Meaning {
         return qty == 0 ? null : item + ":" + row.timestamp + ":" + qty + ":" + row.revenue();
     }
 
-    Group marketUnit(Row market, List<Transaction> settlements) {
+    Group marketUnit(Line market, List<Transaction> settlements) {
         boolean realized = market.realized() && market.resultKnown;
         // Unknown-basis liquidation has no available Result: never show 0 as if break-even were
         // known. Its one exact contribution is a proven GE tax, which stays a market cost.
-        boolean knownResult = realized && (market.coverage != MarketRows.Coverage.FULLY_UNKNOWN || market.manualResult),
+        boolean knownResult = realized && (market.coverage != Quotes.Coverage.FULLY_UNKNOWN || market.manualResult),
             knownCost = realized && market.costOnly, knownContribution = knownResult || knownCost;
         // A sale whose receipt was compacted is history: its money is in the retained totals and
         // there is nothing left to decide, so it shows "result unavailable", never Review.
@@ -2523,19 +2504,19 @@ class Meaning {
     }
 
     // ── helpers ────────────────────────────────────────────────────────────────────────────────
-    Receipt receipt(Transaction transaction, Part entry, String usedBy, Row marketSettlement) {
+    Receipt receipt(Transaction transaction, Part entry, String usedBy, Line marketSettlement) {
         boolean neutral = entry.category == Category.AUDIT && transaction.isTransfer(),
-            review = transaction.fix() == AUTO && (entry.needsReview || needsReview(transaction)),
+            review = transaction.fix() == AUTO && (entry.inspect || inspect(transaction)),
             valueKnown = !neutral && !entry.auditOnly;
         var category = entry.category; String[] traded = tradeParts(transaction, entry);
         boolean award = category == Category.GAIN && transaction.action() == EAT;
         return new Receipt(entry.id, transaction.id(), entry.at, entry.item, entry.name, semanticQuantity(entry),
-                valueKnown ? entry.value : 0, entry.valueDelta, entry.unpriced(),
+                valueKnown ? entry.value : 0, entry.valueDelta, entry.noPrice(),
                 neutral, review, entry.corrected, entry.split, category,
                 award ? "Received" : verbOf(transaction),
                 entry.action, award && transaction.fix() == AUTO ? msg("autoCount")
-                        : why(transaction, entry.unpriced(), neutral),
-                isValueEdit(transaction) ? msg("valueEdit") : correctionLabel(transaction.fix()), sourceOf(transaction),
+                        : why(transaction, entry.noPrice(), neutral),
+                valueEdit(transaction) ? msg("valueEdit") : correctionLabel(transaction.fix()), sourceOf(transaction),
                 string(usedBy), chargeBasis(transaction, entry), entry.source, marketSettlement,
                 traded == null ? "" : traded[0] + " " + traded[1], traded == null ? "" : traded[1],
                 transaction.original() == PK_DEATH_LOSS && transaction.note().equals(msg("bagLoss")));
@@ -2561,7 +2542,7 @@ class Meaning {
 
     /** Why a receipt counted, told from stored records only. */
     String why(Transaction transaction, boolean unknown, boolean neutral) {
-        if (isValueEdit(transaction)) return msg("valueEdit");
+        if (valueEdit(transaction)) return msg("valueEdit");
         if (transaction.fix() != AUTO)
             return msg("why-correction." + transaction.fix());
         if (neutral) return msg("neutralMove"); if (unknown) return msg("priceKnown");
@@ -2573,7 +2554,7 @@ class Meaning {
             return msg("estimatedLocal");
         if (note.startsWith(msg("measured")))
             return msg("measuredExact");
-        return needsReview(transaction) ? msg("awaitingDecision") : transaction.type() == CONSUMPTION && transaction.context() == PRODUCTION ? msg("failedInputs") : msg("why-type." + transaction.type(),
+        return inspect(transaction) ? msg("awaitingDecision") : transaction.type() == CONSUMPTION && transaction.context() == PRODUCTION ? msg("failedInputs") : msg("why-type." + transaction.type(),
                 transaction.counts() ? msg("autoCount") : "Not counted.");
     }
 
@@ -2601,7 +2582,7 @@ class Meaning {
      */
     String[] tradeParts(Transaction transaction, Part self) {
         if (self == null) return null; String click = shopClick(transaction); if (click.isEmpty()) return null;
-        boolean buying = "buy".equals(click); Map<Integer, String> names = new LinkedHashMap<>();
+        boolean buying = "buy".equals(click); Map<Integer, String> names = linked();
         var counts = linkedMap(); boolean gain = false, anyCost = false;
         for (var item : project(transaction)) {
             if (item == null || item.id.equals(self.id)) continue;
@@ -2624,7 +2605,7 @@ class Meaning {
         String note = transaction.note();
         if (!note.startsWith(msg("estimate")) && !note.startsWith(msg("measured")))
             return "";
-        if (entry.unpriced() || entry.flows.isEmpty() || entry.flows.get(0).unitPrice <= 0)
+        if (entry.noPrice() || entry.flows.isEmpty() || entry.flows.get(0).unitPrice <= 0)
             return "unpriced";
         Flow flow = entry.flows.get(0); return exact(flow.unitPrice) + msg("gp") + flow.source();
     }
@@ -2638,7 +2619,7 @@ class Meaning {
             long at, boolean neutral, boolean review, boolean corrected) {
         boolean unknown = false; long value = 0;
         for (var entry : entries) {
-            unknown |= entry.unpriced(); value = sum(value, entry.value);
+            unknown |= entry.noPrice(); value = sum(value, entry.value);
         }
         String verb = verbOf(transaction), context = compositionText(transaction, entries),
             key = "chargecast:" + weapon + ":" + coverageKey(unknown) + ":" + (neutral ? "neutral" : "counted")
@@ -2697,7 +2678,7 @@ class Meaning {
         var parts = new ArrayList<String>(sorted.size());
         for (var entry : sorted) {
             long quantity = abs(entry.quantityDelta), ratio = normalisable && gcd > 0 ? quantity / gcd : quantity;
-            parts.add(entry.item + ":" + ratio + ":" + (entry.unpriced() ? "unpriced"
+            parts.add(entry.item + ":" + ratio + ":" + (entry.noPrice() ? "unpriced"
                                     : entry.source.name()));
         }
         return String.join(",", parts);
@@ -2737,7 +2718,7 @@ class Meaning {
         return unknown ? INCOMPLETE : COMPLETE;
     }
 
-    String lifecycleLabel(Row market) {
+    String lifecycleLabel(Line market) {
         return String.format(MarketText.wording(market, "label", "@detail-unavailable"),
                         market.offered, market.filled);
     }
@@ -2768,18 +2749,18 @@ class Part {
     /** Transient exact action label captured from trusted client evidence; display/search only. */
     String action;
 
-    boolean needsReview, corrected, split, auditOnly, dose; long normalizedQuantity;
+    boolean inspect, corrected, split, auditOnly, dose; long normalizedQuantity;
     List<Flow> flows;
 
     Part(Transaction transaction, int ordinal, int id, String name, long delta,
-            long value, long effectiveValue, Quote source, Category category, boolean needsReview,
+            long value, long effectiveValue, Quote source, Category category, boolean inspect,
             boolean auditOnly, boolean normalizedConsume, long normalizedQuantity, List<Flow> rawFlows) {
         this.id = transaction.id() + (normalizedConsume ? ":consume:" + ordinal : ":flow:" + ordinal);
         at = transaction.timestamp; this.ordinal = ordinal; item = id; this.name = fallback(name, "Unknown item");
         quantityDelta = delta; valueDelta = value; this.value = effectiveValue; this.source = or(source, UNKNOWN);
         counted = transaction.counts(); this.category = or(category, Category.AUDIT);
-        action = transaction.spellName(); this.needsReview = needsReview;
-        corrected = transaction.fix() != AUTO || isValueEdit(transaction); split = isSplit(transaction);
+        action = transaction.spellName(); this.inspect = inspect;
+        corrected = transaction.fix() != AUTO || valueEdit(transaction); split = isSplit(transaction);
         this.auditOnly = auditOnly; dose = normalizedConsume;
         this.normalizedQuantity = normalizedQuantity; flows = frozen(rawFlows);
     }
@@ -2845,7 +2826,7 @@ class Part {
         return name.trim();
     }
 
-    static Category category(Transaction transaction, Flow flow, Amounts money) {
+    static Category category(Transaction transaction, Flow flow, Values money) {
         if (!money.available || money.transfer || !money.included) return Category.AUDIT;
         if (money.income > 0) return Category.GAIN; if (money.cost <= 0) return Category.AUDIT;
         var kind = CostKind.of(transaction, flow);
@@ -2860,13 +2841,13 @@ class Part {
 
     static final String VALUE_EDIT = "Manual value";
 
-    static boolean isValueEdit(Transaction transaction) {
+    static boolean valueEdit(Transaction transaction) {
         return transaction != null && VALUE_EDIT.equals(transaction.correctionReason());
     }
 
     static Part part(Transaction transaction, String partId) {
         return transaction == null || blank(partId) ? null
-                : firstMatch(Part.project(transaction), part -> partId.equals(part.id));
+                : hit(Part.project(transaction), part -> partId.equals(part.id));
     }
 
     static List<Flow> valueFlows(Transaction transaction, String partId, long magnitude) {
@@ -2883,7 +2864,7 @@ class Part {
 
     /** The receipt's activity as a display source; the default GENERAL reads as no source. */
     static String sourceOf(Transaction transaction) {
-        String activity = transaction.activityName();
+        String activity = transaction.activity();
         return empty(activity) || GENERAL.equalsIgnoreCase(activity) ? "" : activity;
     }
 
@@ -2895,7 +2876,7 @@ class Part {
         return uncertain || unknown || Signals.rule("review-note", blob);
     }
 
-    boolean unpriced() {
+    boolean noPrice() {
         return !any(flows, flow -> flow != null && flow.unitPrice > 0) && (source == UNKNOWN || source == UNPRICED);
     }
 }
@@ -2906,13 +2887,13 @@ class Part {
  * changed Market presentation reuses the same financial facts rather than refolding receipts.
  */
 class Money {
-    final List<Object> key; final List<Row> market;
+    final List<Object> key; final List<Line> market;
     final Map<Session, Facts> facts;
 
     /** Derived scopes memoize only from the captured facts; they cannot read mutable receipts. */
-    final Map<List<Session>, SessionScope> scopes = new HashMap<>();
+    final Map<List<Session>, SessionScope> scopes = map();
 
-    static Money of(Engine engine) {
+    static Money of(Model engine) {
         var sessions = engine.sessions(); var parts = new ArrayList<Object>(); parts.add(engine.revision());
         parts.add(engine.session()); parts.add(engine.history());
         for (var session : sessions) {
@@ -2922,7 +2903,7 @@ class Money {
         return cached != null && cached.key.equals(parts) && cached.market.equals(rows) ? cached : (engine.snapshot = new Money(engine, sessions, parts, rows, cached));
     }
 
-    Money(Engine engine, List<Session> sessions, List<Object> parts, List<Row> rows, Money previous) {
+    Money(Model engine, List<Session> sessions, List<Object> parts, List<Line> rows, Money previous) {
         key = unmodifiableList(parts); market = frozen(rows);
         if (previous != null && previous.key.equals(key)) {
             facts = previous.facts; return;
@@ -2952,7 +2933,7 @@ class Money {
     }
 
     /** One session's shared facts, read from its retained history copy when it has one. */
-    History.Run run(Engine engine, Session session, long now) {
+    History.Run run(Model engine, Session session, long now) {
         var retained = facts.containsKey(session) ? session : engine.saved(session.id());
         return new History.Run(metrics(or(retained, session), now));
     }
@@ -2965,7 +2946,7 @@ class Money {
      * Visibility derives another presentation from frozen receipts; hero folds remain unfiltered.
      */
     Result view(SessionScope scope, Predicate<Flow> visible) {
-        return visible == null ? scope.groups : Meaning.capture(scope.transactions, market, scope.ids, visible);
+        return visible == null ? scope.groups : View.capture(scope.transactions, market, scope.ids, visible);
     }
 
     /** Canonical per-session money and detached Ledger receipts. */
@@ -2982,8 +2963,8 @@ class Money {
 
         /** Bounded to this financial revision and the most recently requested Live window. */
         Facts window(Session session) {
-            if (windowRows == null || !Objects.equals(windowStart, session.sessionStartAt)) {
-                windowStart = session.sessionStartAt;
+            if (windowRows == null || !Objects.equals(windowStart, session.startAt)) {
+                windowStart = session.startAt;
                 windowRows = unmodifiableList(matching(transactions, row -> row.timestamp >= windowStart));
                 windowMoney = session.metrics(windowRows, 0); windowMarket = marketFold(windowRows);
             }
@@ -3002,7 +2983,7 @@ class Money {
                 if (source.get(i) != null) rows.add(Money.copy(source.get(i)));
             transactions = unmodifiableList(rows);
             money = session.metrics(0);
-            review = (int) transactions.stream().filter(ReviewRules::needsReview).count();
+            review = (int) transactions.stream().filter(ReviewRules::inspect).count();
             market = marketFold(transactions);
         }
 
@@ -3017,7 +2998,7 @@ class Money {
     /** Scopes fold canonical gross money, including compaction, before deriving Net. */
     class SessionScope {
         final Set<String> ids; final List<Transaction> transactions;
-        final Map<String, Row> markets; final long net;
+        final Map<String, Line> markets; final long net;
         final boolean cut; final Result groups;
 
         SessionScope(List<Session> sessions) {
@@ -3029,11 +3010,11 @@ class Money {
                 total.add(sessionFacts.money.income, sessionFacts.money.cost);
             }
             ids = unmodifiableSet(idSet); transactions = unmodifiableList(all); net = total.value(); cut = anyCut;
-            var byPresentation = new HashMap<String, Row>();
-            for (Row row : market)
+            var byPresentation = new HashMap<String, Line>();
+            for (Line row : market)
                 if (row != null && ids.contains(row.scopeId)) byPresentation.put(row.presentationId, row);
             markets = unmodifiableMap(byPresentation);
-            groups = Meaning.withCompacted(Meaning.capture(transactions, market, ids, null), sessions);
+            groups = View.withCompacted(View.capture(transactions, market, ids, null), sessions);
         }
     }
 
@@ -3053,13 +3034,13 @@ class Money {
  * a REALIZED lifecycle it explains the canonical settlement already booked; pending Execution Edge
  * is exposed separately and is never folded into a realized total.
  */
-class MarketRows {
+class Quotes {
     /** Detached Market results for exactly the receipts retained in one Live window. */
-    static List<Row> window(Session session, List<Row> source, List<Transaction> transactions) {
+    static List<Line> window(Session session, List<Line> source, List<Transaction> transactions) {
         var lookup = new HashMap<String, Transaction>();
         for (var transaction : transactions)
             if (transaction != null && !empty(transaction.id())) lookup.putIfAbsent(transaction.id(), transaction);
-        var rows = new ArrayList<Row>();
+        var rows = new ArrayList<Line>();
         for (var original : source) {
             if (!session.id().equals(original.scopeId)) continue;
             var matches = matching(list(original.receiptIds(), lookup::get), Objects::nonNull);
@@ -3087,10 +3068,10 @@ class MarketRows {
 
     /** One immutable Market presentation row; no booking behaviour. */
     @EqualsAndHashCode(callSuper = false)
-    static class Row extends Copy {
+    static class Line extends Copy {
         String presentationId; long timestampEpochMillis;
         int itemId; String itemName;
-        Offer.Side side;
+        Order.Side side;
         long offered, filled,
 
             done, cashGp, adjustGp;
@@ -3150,8 +3131,8 @@ class MarketRows {
         /** Display name of the listing session when the sale settled in another one; else empty. */
         String listedDuring;
 
-        Row(Offer record, Function<String, Transaction> lookup, Engine sessions) {
-            presentationId = record.offerId; String originId = record.originSessionId;
+        Line(Order record, Function<String, Transaction> lookup, Model sessions) {
+            presentationId = record.id; String originId = record.originSessionId;
             deal = string(record.deal); earlier = string(record.earlier);
             Session holder = sessions == null || record.deal.isEmpty() ? null
                             : sessions.sessionHolding(record.deal);
@@ -3159,7 +3140,7 @@ class MarketRows {
             Session origin = holder == null || originId.isEmpty() || originId.equals(holder.id())
                             ? null : sessions.sessionById(originId);
             listedDuring = origin == null ? "" : origin.name();
-            timestampEpochMillis = record.placedAt; itemId = record.itemId;
+            timestampEpochMillis = record.placed; itemId = record.itemId;
             itemName = record.itemName; side = record.side; offered = record.offered; filled = record.filled;
             boolean sell = record.side == SELL; long settled = record.done; done = settled;
             cashGp = record.cash;
@@ -3171,7 +3152,7 @@ class MarketRows {
             // when every fill was observed at its own price, else the uniform rule.
             taxGp = sell && record.fillTaxExact && record.tax > 0
                                     && record.execution - cash == record.tax
-                            ? record.tax : sell ? GeTaxRule.acceptedTax(record.itemId,
+                            ? record.tax : sell ? Tax.acceptedTax(record.itemId,
                                             record.execution, settled, cash) : 0;
             eachGp = sell && settled > 0 && cash > 0 && cash % settled == 0 ? cash / settled : -1;
             Transaction batch = lookup == null || record.deal.isEmpty() ? null
@@ -3188,7 +3169,7 @@ class MarketRows {
                     var part = lookup.apply(id);
                     // An earlier receipt compacted away: fall back to the booked accumulator.
                     missing |= part == null; if (part == null) continue;
-                    var key = Meaning.settlementFingerprint(part, record.itemId);
+                    var key = View.settlementFingerprint(part, record.itemId);
                     if (key != null && !seen.add(key) && !part.counted) continue;
                     var money = transaction(part);
                     result.add(money.income, money.cost);
@@ -3229,15 +3210,15 @@ class MarketRows {
      * its effective canonical transaction so corrections recompute the realized result; when it
      * cannot resolve one, the row fails closed and flags the value as not correction-recomputed.
      */
-    static List<Row> rows(List<Offer> records, Function<String, Transaction> settlementLookup, Engine sessions) {
-        return empty(records) ? emptyList() : unmodifiableList(list(matching(records, record -> record != null && !record.offerId.isEmpty()),
-                        record -> new Row(record, settlementLookup, sessions)));
+    static List<Line> rows(List<Order> records, Function<String, Transaction> settlementLookup, Model sessions) {
+        return empty(records) ? emptyList() : unmodifiableList(list(matching(records, record -> record != null && !record.id.isEmpty()),
+                        record -> new Line(record, settlementLookup, sessions)));
     }
 
     /** Behavioural lifecycle for one durable record. Pending edge is never realized here. */
-    static Lifecycle lifecycleOf(Offer record) {
+    static Lifecycle lifecycleOf(Order record) {
         if (record == null || record.unbased()) return UNAVAILABLE;
-        if (record.side == Offer.Side.AMBIGUOUS || record.confidence == Offer.Trust.AMBIGUOUS
+        if (record.side == Order.Side.AMBIGUOUS || record.confidence == Order.Trust.AMBIGUOUS
                 || record.quantityModified || record.collectionAmbiguous)
             return Lifecycle.AMBIGUOUS;
         if (record.filled <= 0)
@@ -3255,49 +3236,49 @@ class MarketRows {
 @UtilityClass
 class MarketText {
     /** Fixed wording by lifecycle and side; quantity formatting stays with its caller. */
-    String wording(Row market, String part, String fallback) {
+    String wording(Line market, String part, String fallback) {
         return text(msg("market." + part + "." + (market.side == SELL ? "SELL." : "BUY.")
                         + market.lifecycle.name(), fallback));
     }
 
     /** Observed cash movement only; preserves its original signed-long arithmetic. */
-    long settlementCash(Row market, boolean sell) {
+    long settlementCash(Line market, boolean sell) {
         long amount = Math.abs(market.cashGp); return sell ? amount : -amount;
     }
 
     /** True when a Market group has proven settled quantity and an observed settlement amount. */
-    boolean settled(Group group, Row market) {
+    boolean settled(Group group, Line market) {
         return group.market && market != null && market.realized() && market.done > 0 && market.cashGp != 0;
     }
 
     /** The Market row's primary signed value: observed settlement, else the canonical result. */
-    long marketPrimary(Ledger data, Group group) {
-        Row market = data.marketRow(group.marketId);
+    long marketPrimary(Book data, Group group) {
+        Line market = data.marketRow(group.marketId);
         return data.entry.table != null || !settled(group, market) ? group.value : group.cash;
     }
 
     /** The Market row's secondary line: explicit side + Result, or the lifecycle context. */
-    String marketLead(Ledger data, Group group) {
-        if (!group.market) return groupLead(group); Row market = data.marketRow(group.marketId);
+    String marketLead(Book data, Group group) {
+        if (!group.market) return groupLead(group); Line market = data.marketRow(group.marketId);
         return settled(group, market) ? ((market.side.equals(SELL) ? "Sold" : "Bought") + " · Result "
                     + (group.coverage == COMPLETE ? signed(group.value) : "—")) : group.coverage != COMPLETE ? group.context : "Result " + signed(group.value);
     }
 
     boolean realized(Receipt receipt) {
-        Row market = receipt.market; return market != null && market.realized() && market.done > 0;
+        Line market = receipt.market; return market != null && market.realized() && market.done > 0;
     }
 
     /** True when a realized Market row can state its canonical Result. */
-    static boolean resultAvailable(Row market) {
+    static boolean resultAvailable(Line market) {
         return market.resultKnown && (market.side != SELL
-                || market.coverage != MarketRows.Coverage.FULLY_UNKNOWN || market.manualResult);
+                || market.coverage != Quotes.Coverage.FULLY_UNKNOWN || market.manualResult);
     }
 
     /**
      * Sold/Bought with the canonical Result as secondary information and a settlement-relative age.
      */
     String receiptSub(Receipt receipt, long captured) {
-        Row market = receipt.market; String sub;
+        Line market = receipt.market; String sub;
         if (realized(receipt)) {
             String result = resultAvailable(market) ? "Result " + gp(market.gain)
                             : "Result —";
@@ -3311,7 +3292,7 @@ class MarketText {
      * Pending while part-filled, Sold / Bought once the exchange completes it, Canceled when
      * returned.
      */
-    String stateWord(Row market) {
+    String stateWord(Line market) {
         return market == null ? "Pending" : wording(market, "state", "Pending");
     }
 
@@ -3322,7 +3303,7 @@ class MarketText {
      * booked, uncorrected PROVEN tax earns a main GE tax row; exempt, unproven and pre-change sales
      * and fully known results never show one.
      */
-    List<String> humanLines(Row market, boolean corrected) {
+    List<String> humanLines(Line market, boolean corrected) {
         var lines = new ArrayList<String>();
         if (market.savedNet != null) {
             lines.add("Saved session|" + gp(market.savedNet)); lines.add(msg("offerContext"));
@@ -3341,14 +3322,14 @@ class MarketText {
             return lines;
         }
         lines.add((sell ? "Received" : "Spent") + "|" + exact(Math.abs(market.cashGp)) + GP_UNIT);
-        boolean unknown = sell && market.coverage == MarketRows.Coverage.FULLY_UNKNOWN;
+        boolean unknown = sell && market.coverage == Quotes.Coverage.FULLY_UNKNOWN;
         if (sell) {
             if (market.eachGp > 0)
                 // The actual after-tax settled unit value; shown only when exactly divisible.
-                lines.add("Received each|" + exactGp(market.eachGp));
-            lines.add(msg("previouslyCounted") + (unknown ? msg("basisUnknown") : exactGp(market.basisUsed)));
+                lines.add("Received each|" + gpExact(market.eachGp));
+            lines.add(msg("previouslyCounted") + (unknown ? msg("basisUnknown") : gpExact(market.basisUsed)));
             lines.add("Result|" + (resultAvailable(market) ? exactSigned(market.gain)
-                                    + GP_UNIT + (market.coverage == MarketRows.Coverage.PARTIALLY_KNOWN
+                                    + GP_UNIT + (market.coverage == Quotes.Coverage.PARTIALLY_KNOWN
                                             ? " · Partial" : "")
                                     + (corrected ? msg("corrected") : "") : "—"));
             if (market.costOnly)
@@ -3357,7 +3338,7 @@ class MarketText {
                 // show it (a full Result already has the tax inside Received).
                 lines.add("GE tax|" + gp(-market.taxGp));
         } else {
-            lines.add("Tracked value|" + exactGp(market.basisUsed));
+            lines.add("Tracked value|" + gpExact(market.basisUsed));
             lines.add("Result|" + (resultAvailable(market) ? gp(market.gain)
                                             + (corrected ? msg("corrected") : "") : "0 gp"));
         }
@@ -3368,7 +3349,7 @@ class MarketText {
     }
 
     /** Compact fill/collected state; omitted when offered, filled and collected agree. */
-    String fillStateText(Row market) {
+    String fillStateText(Line market) {
         long offered = market.offered, filled = market.filled, collected = market.done;
         if (offered <= 0 || filled == collected && collected == offered) return "";
         String filledText = "Filled " + exact(filled) + " / " + exact(offered);
@@ -3376,12 +3357,12 @@ class MarketText {
     }
 
     /** Order-state wording that never mislabels placement time as settlement time. */
-    String orderStateText(Row market) {
+    String orderStateText(Line market) {
         return String.format(wording(market, "order", "%3$s"),
                         exact(market.filled), exact(market.offered), stateWord(market));
     }
 
-    String orderWhy(Row market) {
+    String orderWhy(Line market) {
         return text(msg("market-why." + market.lifecycle.name(), "@collected-settlement"));
     }
 
@@ -3400,7 +3381,7 @@ class MarketText {
  * targets are always exact canonical contribution receipts, never a group.
  */
 @AllArgsConstructor
-class Ledger {
+class Book {
     enum Scope {
         CURRENT_GRIND, TODAY, HISTORY; final String label = msg("scope-label." + name());
 
@@ -3441,7 +3422,7 @@ class Ledger {
     }
 
     /** Raw Market settlement row for a semantic group's presentation id, or null. */
-    Row marketRow(String presentationId) {
+    Line marketRow(String presentationId) {
         return empty(presentationId) ? null : marketRows.get(presentationId);
     }
 
@@ -3524,28 +3505,28 @@ class Ledger {
 
     /** Additive facts shared by a receipt card and each resource inside it. */
     @RequiredArgsConstructor
-    static class ReceiptTotal extends Total {
+    static class Sum extends Total {
         final Receipt head; final Total known = new Total();
-        long quantity, at; boolean incomplete;
+        long quantity, at; boolean partial;
         String representative = "";
 
         void add(Receipt receipt) {
             quantity = sum(quantity, receipt.quantity); super.add(receipt.value); at = max(at, receipt.at);
-            incomplete |= receipt.unknown; if (!receipt.unknown) known.add(receipt.value);
+            partial |= receipt.unknown; if (!receipt.unknown) known.add(receipt.value);
             if (representative.isEmpty()) representative = receipt.id;
         }
 
         /** Merge the buckets before subtracting, preserving canonical saturation in either order. */
-        void add(ReceiptTotal other) {
+        void add(Sum other) {
             quantity = sum(quantity, other.quantity); super.add(other); known.add(other.known); at = max(at, other.at);
-            incomplete |= other.incomplete; if (representative.isEmpty()) representative = other.representative;
+            partial |= other.partial; if (representative.isEmpty()) representative = other.representative;
         }
 
         long known() { return known.value(); }
     }
 
-    static class ReceiptCard extends ReceiptTotal {
-        Map<String, ReceiptTotal> resources = new LinkedHashMap<>();
+    static class ReceiptCard extends Sum {
+        Map<String, Sum> resources = linked();
 
         ReceiptCard(Receipt head) {
             super(head);
@@ -3553,13 +3534,13 @@ class Ledger {
 
         void add(Receipt receipt) {
             super.add(receipt);
-            resources.computeIfAbsent(receipt.item + "|" + receipt.uses, ignored -> new ReceiptTotal(receipt))
+            resources.computeIfAbsent(receipt.item + "|" + receipt.uses, ignored -> new Sum(receipt))
                     .add(receipt);
         }
 
-        List<ReceiptTotal> orderedResources() {
+        List<Sum> orderedResources() {
             var ordered = copied(resources.values());
-            ordered.sort(comparing((ReceiptTotal total) -> total.head.name,
+            ordered.sort(comparing((Sum total) -> total.head.name,
                                     String.CASE_INSENSITIVE_ORDER).thenComparingInt(total -> total.head.item));
             return ordered;
         }
@@ -3583,12 +3564,12 @@ class Ledger {
     }
 
     /** Keep the previous resource order and first metadata while merging unsimplified buckets. */
-    static List<ReceiptTotal> itemTotals(Group group) {
-        var totals = new LinkedHashMap<String, ReceiptTotal>();
+    static List<Sum> itemTotals(Group group) {
+        var totals = new LinkedHashMap<String, Sum>();
         for (var card : receiptCards(group))
             for (var resource : card.orderedResources())
                 totals.computeIfAbsent(resource.head.item + "|" + resource.head.name,
-                                ignored -> new ReceiptTotal(resource.head)).add(resource);
+                                ignored -> new Sum(resource.head)).add(resource);
         return copied(totals.values());
     }
 
@@ -3607,7 +3588,7 @@ class Ledger {
     /**
      * Raw Market settlement rows by presentation id; presentation-only lookup for value semantics.
      */
-    Map<String, Row> marketRows;
+    Map<String, Line> marketRows;
 
     /** Group counts for the Losses chips by {@link Cost} ordinal, whatever view is selected. */
     int[] costCounts;
@@ -3615,7 +3596,7 @@ class Ledger {
     /** Keys and reclaim waiting to settle; current scope only, with an exact observed chest value. */
     List<PendingItem> pendingItems;
 
-    static Ledger capture(Engine engine, long now, Entry entry) {
+    static Book capture(Model engine, long now, Entry entry) {
         Entry e = or(entry, Entry.current());
         List<Session> sessions; String scopeName; Saved saved; Money base; Session active; Long activeStart;
         boolean readonly; List<Pending> reviews; List<PendingItem> pending;
@@ -3625,7 +3606,7 @@ class Ledger {
             base = saved == null ? engine.summary() : null;
             active = e.scope == CURRENT_GRIND && e.table != null && e.table != KILL && e.table != DEATH
                     ? engine.session() : null;
-            activeStart = active == null ? null : active.sessionStartAt;
+            activeStart = active == null ? null : active.startAt;
             readonly = readOnly(engine, e);
             reviews = engine.getReviewRows(e.scope == HISTORY && saved == null ? e.session : null);
             pending = pendingItems(engine, e, now);
@@ -3639,14 +3620,14 @@ class Ledger {
             scopeName = "Live session";
             if (activeStart != null) {
                 var window = summary.fact(active).window(active); transactions = window.windowRows;
-                rows = MarketRows.window(active, rows, transactions);
-                markets = index(rows, row -> row.presentationId, row -> row); result = Meaning.capture(transactions, rows, ids, null);
+                rows = Quotes.window(active, rows, transactions);
+                markets = index(rows, row -> row.presentationId, row -> row); result = View.capture(transactions, rows, ids, null);
                 scopeNet = window.windowMoney.net; compacted = false;
             }
         }
         if (e.table == KILL) result = kills(transactions); var tables = new EnumMap<Table, List<Group>>(Table.class);
         boolean hasDetail = !compacted;
-        for (var table : Table.values()) tables.put(table, new ArrayList<>());
+        for (var table : Table.values()) tables.put(table, array());
         for (Group group : result.groups)
             if (!group.review && group.matchesText(e.search)) {
                 hasDetail |= hasFinancialDetail(group) && !group.entries.isEmpty();
@@ -3663,7 +3644,7 @@ class Ledger {
                                 : e.view == Cost.CHARGES ? charges : supplies);
         if (e.table == null && e.view == Cost.ALL) {
             // All is every list together, newest first like every other table (owner 1.3.3).
-            costs.addAll(charges); costs.addAll(lossAll); costs.sort(Meaning.NEWEST_GROUP);
+            costs.addAll(charges); costs.addAll(lossAll); costs.sort(View.NEWEST_GROUP);
         }
         var income = tableData(e.table == KILL ? tables.get(KILL) : gainsAll, false); var cost = tableData(costs, false);
         var market = tableData(marketAll, true);
@@ -3677,7 +3658,7 @@ class Ledger {
         var review = new Review(reviewRows, saved == null ? reviewScopeCount : summary.fact(saved.session).review);
         var fixed = new ArrayList<Receipt>();
         if (result.audit == null) result.audit = any(transactions, row -> row.fix() == IGNORE)
-                    ? Meaning.capture(transactions, rows, ids, null, true) : result;
+                    ? View.capture(transactions, rows, ids, null, true) : result;
         var audit = result.audit;
         for (Group group : audit.groups)
             for (var receipt : group.entries)
@@ -3707,7 +3688,7 @@ class Ledger {
             }
         }
         long net = scopeNet;
-        return new Ledger(e, scopeName, readonly, compacted, hasDetail, net, now, income, cost,
+        return new Book(e, scopeName, readonly, compacted, hasDetail, net, now, income, cost,
                 market, review, fixed, detail, markets,
                 new int[] {0, supplies.size(), lossAll.size(), charges.size()}, pending);
     }
@@ -3716,41 +3697,41 @@ class Ledger {
     static Result kills(List<Transaction> transactions) {
         var seeds = new HashMap<String, String>();
         for (var row : transactions)
-            if (row.original() == Kind.PK_LOOT || row.note().equals(Claims.LOOT_KEY_NOTE))
-                seeds.put(row.id(), row.encounterId().startsWith(PkTally.KILL) ? row.encounterId() : row.id());
+            if (row.original() == Kind.PK_LOOT || row.note().equals(Claims.KEY_NOTE))
+                seeds.put(row.id(), row.encounter().startsWith(Score.KILL) ? row.encounter() : row.id());
         var links = new HashMap<String, Set<String>>(); var groups = new LinkedHashMap<String, Group>();
         for (var row : transactions) {
-            if (needsReview(row) || row.fix() == Correction.TRANSFER) continue;
+            if (inspect(row) || row.fix() == Correction.TRANSFER) continue;
             String source = row.claimId().split("#", 2)[0],
                 kill = seeds.getOrDefault(row.id(), seeds.get(source));
             if (kill == null) continue;
-            for (var unit : Meaning.transactionUnits(row, Flow::gain)) {
-                links.computeIfAbsent(source, key -> new HashSet<>()).add(row.claimId()); unit.id = kill;
+            for (var unit : View.transactionUnits(row, Flow::gain)) {
+                links.computeIfAbsent(source, key -> unique()).add(row.claimId()); unit.id = kill;
                 unit.table = KILL; unit.name = "PK loot"; unit.item = 26651 /* Loot key */; unit.composite = unit.neutral = false; unit.quantity = -1;
                 groups.merge(kill, unit, Group::absorb).corrected |= unit.corrected;
             }
         }
-        for (var row : transactions) if (row.note().equals(Claims.LOOT_KEY_NOTE)) {
+        for (var row : transactions) if (row.note().equals(Claims.KEY_NOTE)) {
             var group = groups.get(seeds.get(row.id()));
             if (group != null && links.getOrDefault(row.id(), Set.of()).size()
                     < row.flows().stream().mapToLong(flow -> max(1, flow.quantity)).sum()) {
                 group.coverage = INCOMPLETE; group.context = msg("ku");
             }
         }
-        var result = copied(groups.values()); result.sort(Meaning.NEWEST_GROUP); return new Result(result);
+        var result = copied(groups.values()); result.sort(View.NEWEST_GROUP); return new Result(result);
     }
 
-    static List<PendingItem> pendingItems(Engine engine, Entry e, long now) {
+    static List<PendingItem> pendingItems(Model engine, Entry e, long now) {
         var items = new ArrayList<PendingItem>(); if (e.scope != CURRENT_GRIND || readOnly(engine, e)) return items;
         var valued = new HashSet<Integer>();
         for (var claim : engine.pendingClaims()) {
-            if (claim == null || !claim.isValid()) continue; var chest = forKey(claim.itemOrKeyId);
-            String name = chest != null ? chest.getChestName() + " key" : claim.itemOrKeyId >= WILDY_LOOT_KEY0
-                                            && claim.itemOrKeyId <= WILDY_LOOT_KEY4 ? "Loot key"
+            if (claim == null || !claim.isValid()) continue; var chest = forKey(claim.item);
+            String name = chest != null ? chest.getChestName() + " key" : claim.item >= WILDY_LOOT_KEY0
+                                            && claim.item <= WILDY_LOOT_KEY4 ? "Loot key"
                                     : "Key or chest";
             // One chest per key type: stacked claims of it name the same worth once.
-            long value = valued.add(claim.itemOrKeyId) ? engine.pendingKeyValue(claim.itemOrKeyId, now) : 0;
-            items.add(new PendingItem(claim.itemOrKeyId, name, claim.quantity(), name + msg("openedBooks"), value));
+            long value = valued.add(claim.item) ? engine.pendingKeyValue(claim.item, now) : 0;
+            items.add(new PendingItem(claim.item, name, claim.quantity(), name + msg("openedBooks"), value));
         }
         return items;
     }
@@ -3759,7 +3740,7 @@ class Ledger {
     static Data tableData(List<Group> groups, boolean market) {
         var total = new Total();
         for (Group group : groups)
-            if (!market || !group.incomplete()) total.add(group);
+            if (!market || !group.partial()) total.add(group);
         return new Data(groups, total.value());
     }
 
@@ -3789,7 +3770,7 @@ class Ledger {
             if (!group.review && group.containsTransaction(identifier)) return group;
 
         // Review-required groups are still openable from the audit list detail.
-        return firstMatch(groups, group -> group.containsContribution(id) || group.containsTransaction(identifier));
+        return hit(groups, group -> group.containsContribution(id) || group.containsTransaction(identifier));
     }
 
     /** True when every receipt belongs to one entry: a group whose list would hold one row. */
@@ -3805,7 +3786,7 @@ class Ledger {
         return found;
     }
 
-    static List<Session> sessionsFor(Engine engine, Entry entry, long now) {
+    static List<Session> sessionsFor(Model engine, Entry entry, long now) {
         var sessions = new ArrayList<Session>();
         if (entry.scope == HISTORY) {
             var historical = entry.session == null ? null : engine.saved(entry.session);
@@ -3823,7 +3804,7 @@ class Ledger {
         return sessions;
     }
 
-    static String scopeName(Engine engine, Entry entry) {
+    static String scopeName(Model engine, Entry entry) {
         if (entry.scope == HISTORY) {
             if (!empty(entry.historyName) && (entry.session == null || entry.session.startsWith("raid:")))
                 return entry.historyName;
@@ -3838,13 +3819,13 @@ class Ledger {
      * by its own id. Saved copies, raids and the mixed Runs today view have no single canonical
      * owner and stay read-only; a newer-format profile locks every scope.
      */
-    static Session correctionScope(Engine engine, Entry entry) {
+    static Session correctionScope(Model engine, Entry entry) {
         if (engine == null || entry == null || engine.readOnly()) return null;
         return entry.scope == CURRENT_GRIND ? engine.session()
                 : entry.scope == HISTORY ? engine.canonical(entry.session) : null;
     }
 
-    static boolean readOnly(Engine engine, Entry entry) {
+    static boolean readOnly(Model engine, Entry entry) {
         return correctionScope(engine, entry) == null;
     }
 
@@ -3870,12 +3851,12 @@ class Ledger {
      * Net if a split keeps {@code keep} of {@code itemId}: the split itself runs on a detached copy
      * of the receipt, so the preview and the applied split cannot differ.
      */
-    static Preview splitPreview(Engine engine, String identifier, int id, long keep, long now) {
+    static Preview splitPreview(Model engine, String identifier, int id, long keep, long now) {
         return splitPreview(engine, null, identifier, id, keep, now);
     }
 
     /** The same split forecast for the live run or one canonical finished run. */
-    static Preview splitPreview(Engine engine, String sessionId, String identifier, int id, long keep,
+    static Preview splitPreview(Model engine, String sessionId, String identifier, int id, long keep,
         long now) {
         synchronized (engine) {
             var session = engine.sessionFor(sessionId);
@@ -3890,7 +3871,7 @@ class Ledger {
     }
 
     /** Net forecast for a manual item-value edit, guarded by the same basis rules as the edit. */
-    static Preview valuePreview(Engine engine, String sessionId, String id, String partId, long magnitude, long now) {
+    static Preview valuePreview(Model engine, String sessionId, String id, String partId, long magnitude, long now) {
         synchronized (engine) {
             var session = engine.sessionFor(sessionId); var transaction = session == null ? null : session.lookup(id);
             var next = valueFlows(transaction, partId, magnitude);
@@ -3902,12 +3883,12 @@ class Ledger {
     }
 
     /** One canonical state, like {@link #splitPreview}: Net before/after and revision agree. */
-    static Preview preview(Engine engine, String id, Correction decision, long now) {
+    static Preview preview(Model engine, String id, Correction decision, long now) {
         return preview(engine, null, id, decision, now);
     }
 
     /** The same correction forecast for the live run or one canonical finished run. */
-    static Preview preview(Engine engine, String sessionId, String id, Correction decision, long now) {
+    static Preview preview(Model engine, String sessionId, String id, Correction decision, long now) {
         synchronized (engine) {
             var session = engine.sessionFor(sessionId);
             if (session == null) {
@@ -4149,7 +4130,7 @@ class Live {
     /**
      * @param context plugin-side idle state, owner marks and loot visibility (may be null)
      */
-    static Live capture(Engine engine, long now, LiveContext context) {
+    static Live capture(Model engine, long now, LiveContext context) {
         var ctx = or(context, LiveContext.NONE);
         Money summary; Session active; Metrics metrics; long revision; boolean custom;
         synchronized (engine) {
@@ -4169,23 +4150,23 @@ class Live {
         var market = facts == null ? marketFold(emptyList()) : facts.market;
         // Live shows the current session: what was booked since it began; the run keeps every row
         // and its whole total (owner 1.5.2).
-        var shown = metrics; Long start = active == null ? null : active.sessionStartAt;
+        var shown = metrics; Long start = active == null ? null : active.startAt;
         if (start != null) {
             var window = facts.window(active); shown = window.windowMoney; market = window.windowMarket;
         }
         long since = active == null ? 0 : active.live(now), rate = Session.hourly(shown.net, since),
             marketResult = market.net();
-        int marketPending = 0; var markets = new HashMap<String, Row>();
-        for (Row row : marketRows)
+        int marketPending = 0; var markets = new HashMap<String, Line>();
+        for (Line row : marketRows)
             if (row != null) {
-                markets.put(row.presentationId, row); marketPending += Ledger.isPending(row.lifecycle) ? 1 : 0;
+                markets.put(row.presentationId, row); marketPending += Book.isPending(row.lifecycle) ? 1 : 0;
             }
 
-        var pk = active == null ? new PkTally() : active.pk(); boolean pvpSession = pk.encounters() > 0;
+        var pk = active == null ? new Score() : active.pk(); boolean pvpSession = pk.encounters() > 0;
         return new Live(active == null ? "" : active.id(), active != null, owner, since, metrics.paused,
                 ctx.idle, shown.net, visibleGains(shown, market), visibleLosses(shown, market),
                 visibleSupplies(shown, market), visibleCosts(shown, market), shown.split,
-                RateReadiness.isEstablished(since), rate, active == null ? null
+                Rate.isEstablished(since), rate, active == null ? null
                         : goal(active, metrics, elapsed, start != null ? shown.net : active.progress(metrics.net)),
                 marketResult,
                 marketPending, general, ctx.activity, ctx.target, ctx.pvp.possible, ctx.pvp.skulled,
@@ -4195,7 +4176,7 @@ class Live {
                 max(0, pk.streak), pk.bestStreak, active == null ? ctx.offline
                         : active.paused && active.pauseReason() == LIFECYCLE,
                 engine.autoResumeSeconds(now), engine.calibrating(now), ctx.hopping, metrics.net - shown.net,
-                general && active != null ? active.milestoneGp : null,
+                general && active != null ? active.milestone : null,
                 general && active == engine.targetOwner ? engine.targetUntil : 0, metrics.net, start != null);
     }
 
@@ -4205,19 +4186,19 @@ class Live {
      * affordance and no ETA without a trustworthy rate.
      */
     static Goal goal(Session active, Metrics metrics, long elapsed, long currentNet) {
-        if (active == null) return null; Long target = active.targetGp(), duration = active.timeTargetMillis();
+        if (active == null) return null; Long target = active.goal(), duration = active.timeGoal();
         // Owner 2026-12-11: with no top Net/Time target the Free play milestone is the Live goal,
         // counting the whole run through the Net branch below; it opens no window or session.
-        boolean milestone = target == null && duration == null && active.milestoneGp != null
-                        && active.milestoneGp > 0;
-        if (milestone) target = active.milestoneGp;
+        boolean milestone = target == null && duration == null && active.milestone != null
+                        && active.milestone > 0;
+        if (milestone) target = active.milestone;
         if (target != null && target > 0) {
             long current = milestone ? metrics.net : currentNet; double fraction = max(0d, min(1d, current / (double) target));
             boolean reached = current >= target; String eta = null, timeDetail = null;
             long timeRemaining = -1; boolean timeDone = false, timerPaused = false;
             // The aim's own pace: Net and Active Time since it was set, so free play before it
             // never counts (owner 2026-10-16).
-            long since = active.profitTargetActiveMillis(elapsed); boolean established = RateReadiness.isEstablished(since);
+            long since = active.profitTargetActiveMillis(elapsed); boolean established = Rate.isEstablished(since);
             long rate = Session.hourly(current, since);
             if (duration != null && duration > 0) {
                 // Owner live 2026-10-13: with both targets set the hero keeps the live Net read
@@ -4285,21 +4266,21 @@ class Live {
 
     /** Reuses the Live list until a booking, Market row or display filter changes. */
     static synchronized List<Recent> recent(Money summary, long revision, Session active,
-            List<Row> market, Map<String, Row> markets, LiveContext ctx) {
+            List<Line> market, Map<String, Line> markets, LiveContext ctx) {
         var key = asList(revision, active, market,
                         ctx.minimumLoot, ctx.filter, ctx.filter == null ? "" : ctx.filter.version(),
                         ctx.filter == null ? 15 : ctx.filter.recentRows(),
-                        active == null ? null : active.sessionStartAt);
+                        active == null ? null : active.startAt);
         if (!key.equals(recentKey)) {
-            if (active == null || active.sessionStartAt == null) {
+            if (active == null || active.startAt == null) {
                 var scope = summary.scope(active == null ? emptyList() : singletonList(active));
                 recentList = recentRows(summary.view(scope, ctx::flowVisible), markets, ctx.filter);
             } else {
                 var rows = summary.fact(active).window(active).windowRows;
                 var ids = new HashSet<String>(); for (var row : rows) ids.add(row.id());
-                var trades = matching(summary.market, trade -> Ledger.isPending(trade.lifecycle)
+                var trades = matching(summary.market, trade -> Book.isPending(trade.lifecycle)
                         || !disjoint(ids, trade.receiptIds()));
-                var visible = recentRows(Meaning.capture(rows, trades, singleton(active.id()), ctx::flowVisible), markets, ctx.filter);
+                var visible = recentRows(View.capture(rows, trades, singleton(active.id()), ctx::flowVisible), markets, ctx.filter);
                 var fresh = copied(visible); fresh.sort(comparing(row -> !row.open)); recentList = unmodifiableList(fresh);
             }
             recentKey = key;
@@ -4307,7 +4288,7 @@ class Live {
         return recentList;
     }
 
-    static List<Recent> recentRows(Result projection, Map<String, Row> market, RecentFilter filter) {
+    static List<Recent> recentRows(Result projection, Map<String, Line> market, Filter filter) {
         var rows = new ArrayList<Recent>();
         int count = 0, limit = filter == null ? 15 : max(1, min(30, filter.recentRows()));
         for (Group group : projection.groups) {
@@ -4326,7 +4307,7 @@ class Live {
     }
 
     /** One semantic group as the Live row the page paints, with proven Market value semantics. */
-    static Recent toRecent(Group group, Row row) {
+    static Recent toRecent(Group group, Line row) {
         if (group == null) return null; boolean market = group.market, realizedMarket = market && group.coverage == COMPLETE;
         long marketResult = group.value;
         boolean known = MarketText.settled(group, row), marketSell = row != null && row.side.equals(SELL),
@@ -4373,7 +4354,7 @@ class Live {
                 positive(group.quantity), group.composite, market,
                 market ? realizedMarket : !unknown, ledgerCostView, group.review,
                 marketResult, settlementValue, marketSide,
-                row != null && Ledger.isPending(row.lifecycle),
+                row != null && Book.isPending(row.lifecycle),
                 group.dose, group.ids);
         if (!market || recent.known) recent.add(group); return recent;
     }
@@ -4390,7 +4371,7 @@ class Live {
     static String ignoreTarget(Group group) {
         if (group == null) return "";
         if (group.charge) return chargeTarget(group);
-        return group.dose ? Verbs.doseBase(group.name) + "*" : group.name;
+        return group.dose ? Words.doseBase(group.name) + "*" : group.name;
     }
 
     /**
@@ -4426,7 +4407,7 @@ class LiveContext {
     static final LiveContext NONE = new LiveContext(false, null, 0, Risk.NONE, "", false, "", false); boolean idle;
 
     /** Presentation-only item filter; null means every booked row stays visible. */
-    RecentFilter filter;
+    Filter filter;
 
     /** Hide gained rows whose unit price is below this value; 0 shows all. Never hides costs. */
     long minimumLoot;
@@ -4446,7 +4427,7 @@ class LiveContext {
     /** A world hop is in flight: presentation says Reconnecting, never Logged out. */
     boolean hopping;
 
-    LiveContext(boolean idle, RecentFilter filter, long minimumDisplayedLootValue, Risk pvp, String activity,
+    LiveContext(boolean idle, Filter filter, long minimumDisplayedLootValue, Risk pvp, String activity,
             boolean offline, String target, boolean hopping) {
         this.idle = idle; this.filter = filter; minimumLoot = positive(minimumDisplayedLootValue);
         this.pvp = or(pvp, Risk.NONE); this.activity = string(activity);
@@ -4473,7 +4454,7 @@ class LiveContext {
 @AllArgsConstructor
 class Risk {
     static final Risk NONE = new Risk(false, false, false, 0);
-    static final Set<Integer> ALWAYS_LOST = byId("death_always_lost").keySet(); boolean possible, skulled, protectItem;
+    static final Set<Integer> ALWAYS_LOST = grid("death_always_lost").keySet(); boolean possible, skulled, protectItem;
 
     /** GP a death here would lose; 0 where no death can be lost. */
     long risk;
@@ -4509,7 +4490,7 @@ class Risk {
  * here; hidden rows stay booked and the Ledger keeps showing them.
  */
 @FunctionalInterface
-interface RecentFilter {
+interface Filter {
     /**
      * @return true when presentation may show a row carrying this flow
      */
@@ -4625,9 +4606,9 @@ class GameData {
         DOT = " · ";
 
     /** Rule tables alone are cached: callers of legacy rows still receive independent arrays. */
-    final Map<String, List<String[]>> ROWS = new HashMap<>();
+    final Map<String, List<String[]>> ROWS = map();
 
-    final Map<String, Map<String, Clause[][]>> RULES = new HashMap<>();
+    final Map<String, Map<String, Clause[][]>> RULES = map();
 
     synchronized List<String[]> cached(String name) {
         return ROWS.computeIfAbsent(name, GameData::rows);
@@ -4654,7 +4635,7 @@ class GameData {
     }
 
     /** {@code name}.tsv keyed by its first-column id, valued by its second column. */
-    Map<Integer, String> byId(String name) {
+    Map<Integer, String> grid(String name) {
         return index(cached(name), row -> parseInt(row[0]), row -> row[1]);
     }
 
@@ -4802,7 +4783,19 @@ class Phrases {
     boolean contains(int[] values, int value) { return stream(values).anyMatch(item -> item == value); }
 
     /** Independent mutable flow buffers; the ordinary ArrayList constructor remains the allocator. */
-    ArrayList<Flow> fresh() { return new ArrayList<>(); }
+    ArrayList<Flow> fresh() { return array(); }
+
+    /** New mutable ArrayList. */
+    <T> ArrayList<T> array() { return new ArrayList<>(); }
+
+    /** New mutable HashMap. */
+    <K, V> HashMap<K, V> map() { return new HashMap<>(); }
+
+    /** New insertion-ordered LinkedHashMap. */
+    <K, V> LinkedHashMap<K, V> linked() { return new LinkedHashMap<>(); }
+
+    /** New mutable HashSet. */
+    <T> HashSet<T> unique() { return new HashSet<>(); }
 
     /** Fresh HashMap with the original iteration order and last-row-wins replacement. */
     <T, K, V> HashMap<K, V> index(Collection<T> source, Function<T, K> key, Function<T, V> value) {
@@ -4812,11 +4805,11 @@ class Phrases {
 
     /** New mutable ownership, including an independently owned empty list. */
     HashMap<Integer, Long> nums() {
-        return new HashMap<>();
+        return map();
     }
 
     LinkedHashMap<Integer, Long> linkedMap() {
-        return new LinkedHashMap<>();
+        return linked();
     }
 
     <T> ArrayList<T> copied(Collection<? extends T> source) {
@@ -4963,8 +4956,8 @@ class Prices implements FlowValuator {
 
     static final Map<String, String> PARTS = byName("partial_food");
     /** Untradeables the game refuses to alch and that have no use left (no_value.tsv). */
-    static final Set<Integer> WORTHLESS = byId("no_value").keySet();
-    static final Set<Integer> NON_GP = byId("no_gp_items").keySet();
+    static final Set<Integer> WORTHLESS = grid("no_value").keySet();
+    static final Set<Integer> NON_GP = grid("no_gp_items").keySet();
 
     IntFunction<ItemComposition> compositions; MarketQuote marketQuotes;
     IntPredicate unsupportedFn; Settings config;
@@ -5029,7 +5022,7 @@ class Prices implements FlowValuator {
      * item variant; this hook is deliberately separate so a decant, transfer or production shape
      * cannot be mistaken for consumption before action settlement.
      */
-    public List<Flow> normalizeConsumedFlows(List<Flow> flows, Verb action, long at) {
+    public List<Flow> normalizeFlows(List<Flow> flows, Verb action, long at) {
         if (empty(flows) || action != DRINK || isDecant(flows))
             return flows;
         var prices = priceOverrides(); var pairs = partialUses(flows); if (pairs.isEmpty()) return flows;
@@ -5228,7 +5221,7 @@ class Prices implements FlowValuator {
                 // carry the improved units after a slash (tokkul: 300,000 or 260,000 per onyx).
                 units = proxy[1];
                 if (gloves) {
-                    int glovesUnits = GLOVES_UNITS.getOrDefault(id, 0); if (glovesUnits > 0) units = glovesUnits;
+                    int glovesUnits = GLOVES.getOrDefault(id, 0); if (glovesUnits > 0) units = glovesUnits;
                 }
                 // Preserve a positive quote even when the per-unit whole-GP floor is zero.
                 quote = quote(proxy[0]);
@@ -5251,7 +5244,7 @@ class Prices implements FlowValuator {
             // (owner live 2026-10-16: Half a summer pie read "?").
             String part = PARTS.get(String.valueOf(id));
             if (quote == 0 && part != null && !manual && market) {
-                String[] share = part.split(" "); quote = multiply(quote(parseInt(share[0])), parseInt(share[1])) / parseInt(share[2]);
+                var share = part.split(" "); quote = multiply(quote(parseInt(share[0])), parseInt(share[1])) / parseInt(share[2]);
             }
             long price; Quote source;
             if (claim) {
@@ -5270,7 +5263,7 @@ class Prices implements FlowValuator {
             } else if (doseQuote != null) {
                 // The derived price follows its family anchor's source so provenance stays honest.
                 price = doseQuote.unitPrice; source = doseQuote.source();
-            } else if (composition != null && (ALCH_CURRENCIES.contains(id) || !CURRENCIES.contains(id)
+            } else if (composition != null && (ALCH.contains(id) || !CURRENCIES.contains(id)
                             && (!composition.isTradeable() || market && (hardcore() || quote(NATURERUNE) > 0)))) {
                 // The mapping guard blocks inherited quotes, never this item's own alch value.
                 // No market quote (untradeable, or tradeable once prices have loaded): its alch
@@ -5279,7 +5272,7 @@ class Prices implements FlowValuator {
                 // item never traded there takes its alch value too (owner 2026-11-07). With both, the GE
                 // price above wins. An item the game refuses
                 // to alch and that has no use left (active blood essence) is worth nothing.
-                price = positive(WORTHLESS.contains(id) && !ALCH_CURRENCIES.contains(id)
+                price = positive(WORTHLESS.contains(id) && !ALCH.contains(id)
                                 ? 0 : composition.getHaPrice());
                 source = price > 0 ? HIGH_ALCHEMY : NO_VALUE;
             } else {
@@ -5322,7 +5315,7 @@ class ItemRuleParser {
     static Map<Integer, Long> parsePriceOverrides(String value) {
         if (blank(value)) return emptyMap(); var result = nums();
         for (String token : value.split(",")) {
-            String[] parts = token.trim().split("=", 2); if (parts.length != 2) continue;
+            var parts = token.trim().split("=", 2); if (parts.length != 2) continue;
             try {
                 int id = parseInt(parts[0].trim()); long price = Long.parseLong(parts[1].trim());
                 if (id >= 0 && price >= 0) result.put(id, price);
@@ -5361,7 +5354,7 @@ interface FlowValuator {
      * {@code null} result means the confirmed action had an unsupported or conflicting price basis;
      * callers must keep the original captured flows and route the receipt to Review.
      */
-    default List<Flow> normalizeConsumedFlows(List<Flow> flows, Verb action, long capturedAt) {
+    default List<Flow> normalizeFlows(List<Flow> flows, Verb action, long capturedAt) {
         return flows;
     }
 
@@ -5373,11 +5366,11 @@ interface FlowValuator {
  * replay answers from a recording (docs/design/REWORK_PLAN.md), so a session books the same both ways.
  */
 @Singleton
-class ItemLookup {
+class Lookup {
     ItemManager manager;
 
     @Inject
-    ItemLookup(ItemManager manager) {
+    Lookup(ItemManager manager) {
         this.manager = manager;
     }
 
@@ -5403,23 +5396,23 @@ class ItemLookup {
  */
 class CurrencyProxyCatalogue {
     /** Minigame currencies worth their alch value (owner 2026-11-03). */
-    static final Set<Integer> ALCH_CURRENCIES = byId("alch_currencies").keySet();
+    static final Set<Integer> ALCH = grid("alch_currencies").keySet();
 
     /** Guarded currencies and identity rows, including the own-alch fallback catalogue. */
-    static final Set<Integer> CURRENCIES = new HashSet<>(byId("currencies").keySet());
+    static final Set<Integer> CURRENCIES = new HashSet<>(grid("currencies").keySet());
 
     /** Proxy rows: item id to {market item id, units per proxy item}. */
-    static final Map<Integer, int[]> PROXIES = new HashMap<>();
+    static final Map<Integer, int[]> PROXIES = map();
 
     /** Proxy rows whose exchange improves with Karamja gloves worn: item id to gloves units. */
-    static final Map<Integer, Integer> GLOVES_UNITS = new HashMap<>();
+    static final Map<Integer, Integer> GLOVES = map();
 
     static {
-        CURRENCIES.addAll(ALCH_CURRENCIES);
+        CURRENCIES.addAll(ALCH);
         for (var row : rows("currencies"))
             if (row.length > 2) {
                 String[] units = row[2].split("/"); PROXIES.put(parseInt(row[0]), new int[] {parseInt(row[1]), parseInt(units[0])});
-                if (units.length > 1) GLOVES_UNITS.put(parseInt(row[0]), parseInt(units[1]));
+                if (units.length > 1) GLOVES.put(parseInt(row[0]), parseInt(units[1]));
             }
 
     }
@@ -5435,7 +5428,7 @@ class CurrencyProxyCatalogue {
 class Persistence {
     static final Logger log = LoggerFactory.getLogger(Persistence.class); final Client client;
     final net.runelite.client.config.ConfigManager config; final Repository repository;
-    final PersistenceWriter writer; final Engine engine;
+    final PersistenceWriter writer; final Model engine;
     long next = 1;
     @Getter Identity owner;
 
@@ -5566,9 +5559,7 @@ class Persistence {
             executor.execute(() -> {
                         boolean ready = false;
                         try {
-                            if (!captureOnCaller) synchronized (this) {
-                                    if (!closing && owner != null) saveLocked();
-                                }
+                            if (!captureOnCaller) synchronized (this) { if (!closing && owner != null) saveLocked(); }
 
                             if (!closing) ready = job.getAsBoolean();
                         } catch (RuntimeException ex) {
@@ -5621,7 +5612,7 @@ class Persistence {
                 rollBack(previous, appliedBefore, nextBefore); return false;
             }
             writer.resetRevision(loaded.revision); this.next = max(loaded.revision + 1, 1);
-            engine.restoreProfile(next.rsProfileKey, loaded, now());
+            engine.restoreProfile(next.profileKey, loaded, now());
             // A reason means a newer schema/format or refused migration was displayed; even a blank
             // replacement state must stay display-only so no sidebar action mutates it.
             engine.locked = reason != null;
@@ -5655,9 +5646,7 @@ class Persistence {
 
     /** Engine then inbox, like every chest consumption, so no owner change lands inside one. */
     void fence(long hash, long generation) {
-        if (engine != null) synchronized (engine) {
-            engine.events.owner(hash * 1000 + generation);
-        }
+        if (engine != null) synchronized (engine) { engine.events.owner(hash * 1000 + generation); }
     }
 
     void onLogout() {
@@ -5764,7 +5753,7 @@ class Persistence {
         if (!saveNow()) return new Reset(false, msg("currentProfile")); Save protectedState = null;
         if (backup)
             try {
-                protectedState = Repository.parseBackup(JsonCodec.gson(), writeBackup(now));
+                protectedState = Repository.parseBackup(Json.gson(), writeBackup(now));
             } catch (IOException | RuntimeException ex) {
                 return new Reset(false, msg("preRestore") + ex.getMessage());
             }
@@ -5779,7 +5768,7 @@ class Persistence {
         }
         var result = replaceNow();
         if (!result.isCommitted()) {
-            engine.restoreProfile(owner.rsProfileKey, before, now);
+            engine.restoreProfile(owner.profileKey, before, now);
             String why = result.kind == Outcome.Kind.CONFLICT ? msg("clientChanged") + " " : "";
             // Owner 2026-10-01 (F25): the shared outcome names the operation that was refused.
             return new Reset(false, msg("resetRefused") + why + result.message);
@@ -5793,31 +5782,27 @@ class Persistence {
      */
     Filepath writeBackup(long now) throws IOException {
         synchronized (backup) {
-            return writeBackupLocked(now);
+            repository.backup.createDirectories();
+            String name = account() + "-" + java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")
+                                    .withZone(systemDefault()).format(Instant.ofEpochMilli(now));
+            var file = repository.backup.joinSegment(name + ".json");
+            for (int n = 2; file.exists() && n < 1000; n++)
+                // "_" sorts after ".", so a same-second copy lists as the newer one and is kept
+                // (1.3.1).
+                file = repository.backup.joinSegment(name + "_" + n + ".json");
+            Save state;
+            synchronized (engine) {
+                state = copy(engine.exportState());
+            }
+            String json = Json.gson().toJson(state); file.write(json, CREATE, TRUNCATE_EXISTING, WRITE);
+            Repository.parseBackup(Json.gson(), file); pruneBackups(10); return file;
         }
     }
 
     /** Complete backup content with only root bookkeeping headers excluded from equality. */
     static JsonObject backupContent(Save state) {
-        var json = JsonCodec.gson().toJsonTree(state).getAsJsonObject();
+        var json = Json.gson().toJsonTree(state).getAsJsonObject();
         json.remove("savedAtEpochMillis"); json.remove("revision"); return json;
-    }
-
-    private Filepath writeBackupLocked(long now) throws IOException {
-        repository.backup.createDirectories();
-        String name = account() + "-" + java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")
-                                .withZone(systemDefault()).format(Instant.ofEpochMilli(now));
-        var file = repository.backup.joinSegment(name + ".json");
-        for (int n = 2; file.exists() && n < 1000; n++)
-            // "_" sorts after ".", so a same-second copy lists as the newer one and is kept
-            // (1.3.1).
-            file = repository.backup.joinSegment(name + "_" + n + ".json");
-        Save state;
-        synchronized (engine) {
-            state = copy(engine.exportState());
-        }
-        String json = JsonCodec.gson().toJson(state); file.write(json, CREATE, TRUNCATE_EXISTING, WRITE);
-        Repository.parseBackup(JsonCodec.gson(), file); pruneBackups(10); return file;
     }
 
     String account() {
@@ -5826,7 +5811,7 @@ class Persistence {
 
     /** This account's backups, newest first. */
     List<Filepath> backups() throws IOException {
-        if (!repository.backup.exists()) return new ArrayList<>();
+        if (!repository.backup.exists()) return array();
         try (var files = repository.backup.walk(1)) {
             return files.filter(f -> f.isFile() && f.getFileName().startsWith(account() + "-"))
                     .sorted(Comparator.reverseOrder()).collect(Collectors.toList());
@@ -5912,11 +5897,11 @@ class Persistence {
      */
     Save loadScope() {
         reason = null; var loaded = repository.load();
-        if (repository.newerFormat > 0) {
+        if (repository.future > 0) {
             // The primary declares a newer format but this build could not parse it; it stayed in
             // place, and the older backup (or empty state) is shown read-only.
-            reason = msg("newerFormat") + " " + repository.newerFormat + msg("readOnly"); log.warn(reason);
-            if (loaded != null) loaded.setFormatVersion(repository.newerFormat);
+            reason = msg("newerFormat") + " " + repository.future + msg("readOnly"); log.warn(reason);
+            if (loaded != null) loaded.setFormatVersion(repository.future);
             return loaded;
         }
         if (!loaded.isSupportedSchema()) {
@@ -5936,7 +5921,7 @@ class Persistence {
             var state = copyCached(engine.savedState(), copies);
             if (header != null) {
                 state.setRevision(header.revision); state.setSavedAtEpochMillis(header.savedAtEpochMillis);
-                if (owner != null) state.setOwnerKey(owner.rsProfileKey);
+                if (owner != null) state.setOwnerKey(owner.profileKey);
             }
             return state;
         }
@@ -5991,7 +5976,7 @@ class Status {
  * client Gson, bound once at plugin start-up. Plugin Hub rule: never construct a fresh Gson, so
  * nothing in production code can fall back to one — an unbound codec is a programming error.
  */
-class JsonCodec {
+class Json {
     static volatile Gson gson;
 
     static void bind(Gson clientGson) {
@@ -6000,7 +5985,7 @@ class JsonCodec {
 
 
     static Gson gson() {
-        Gson bound = gson; if (bound == null) throw new IllegalStateException(msg("jsoncodecBind"));
+        var bound = gson; if (bound == null) throw new IllegalStateException(msg("jsoncodecBind"));
         return bound;
     }
 }
@@ -6020,21 +6005,21 @@ class JsonCodec {
  * presets) share the same account data when the same RS profile is logged in. They do not split or
  * duplicate accounting history.
  */
-@EqualsAndHashCode(of = "rsProfileKey")
+@EqualsAndHashCode(of = "profileKey")
 class Identity {
-    String rsProfileKey;
+    String profileKey;
     long accountHash;
 
     Identity(String profile, long accountHash) {
         if (blank(profile)) throw new IllegalArgumentException("rsProfileKey");
-        rsProfileKey = profile.trim(); this.accountHash = accountHash;
+        profileKey = profile.trim(); this.accountHash = accountHash;
     }
 
     /** Filesystem-safe directory name derived from the RS profile key. */
     String folderName() {
-        var out = new StringBuilder(rsProfileKey.length());
-        for (int i = 0; i < rsProfileKey.length(); i++) {
-            char c = rsProfileKey.charAt(i);
+        var out = new StringBuilder(profileKey.length());
+        for (int i = 0; i < profileKey.length(); i++) {
+            char c = profileKey.charAt(i);
             if (c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '-' || c == '_'
                     || c == '.')
                 out.append(c);
@@ -6084,11 +6069,11 @@ class Save extends Copy {
      * Storage-format generation. Absent is 0 and equal loads; a newer value is displayed read-only
      * and never rewritten. Any new durable field bumps it so an older build cannot drop the field.
      */
-    static final int CURRENT_FORMAT_VERSION = 1;
+    static final int FORMAT = 1;
 
     @Setter int schemaVersion = CURRENT_SCHEMA_VERSION;
 
-    @Setter int formatVersion = CURRENT_FORMAT_VERSION;
+    @Setter int formatVersion = FORMAT;
 
     @Setter long savedAtEpochMillis;
     @Setter long revision;
@@ -6096,7 +6081,7 @@ class Save extends Copy {
     /** RS profile key that owns this file; null/empty means unbound. */
     @Setter String ownerKey;
 
-    Session generalSession, customSession; List<Session> history = new ArrayList<>();
+    Session generalSession, customSession; List<Session> history = array();
 
     /**
      * IANA timezone captured for this profile's local-date analytics. Empty means uninitialized.
@@ -6104,16 +6089,16 @@ class Save extends Copy {
     String profileTimeZoneId = "";
 
     /** Reusable My Grinds definitions: setup metadata only, never financial history. */
-    List<Plan> savedGrinds = new ArrayList<>();
+    @SerializedName("savedGrinds") List<Plan> plans = array();
 
     /** Read-only copies of owner-selected Live windows; excluded from canonical accounting. */
     List<Saved> savedSessions;
 
     static class Saved {
         String id; Session session;
-        List<Row> market; transient Money view;
+        List<Line> market; transient Money view;
 
-        Saved(String id, Session session, List<Row> market) {
+        Saved(String id, Session session, List<Line> market) {
             this.id = id; this.session = session; this.market = market;
         }
 
@@ -6127,7 +6112,7 @@ class Save extends Copy {
      * restart for offers whose placement was observed. Physical custody is ownership-neutral; a
      * realized Market settlement is canonical once.
      */
-    List<Offer> geCustody = new ArrayList<>();
+    List<Order> geCustody = array();
 
     /**
      * Pooled tracked-basis continuity: available per-item previously-counted value, reserved totals
@@ -6158,20 +6143,20 @@ class Save extends Copy {
      * oversized or non-compatible values degrade to null; a malformed label never fails the load,
      * never backfills and never infers a spell name from rune recipes.
      */
-    List<Plan> savedGrinds() {
-        if (savedGrinds == null) savedGrinds = new ArrayList<>(); return savedGrinds;
+    List<Plan> plans() {
+        if (plans == null) plans = array(); return plans;
     }
 
-    void setSavedGrinds(List<Plan> values) {
-        savedGrinds = copied(values);
+    void setPlans(List<Plan> values) {
+        plans = copied(values);
     }
 
-    List<Offer> geCustody() {
-        if (geCustody == null) geCustody = new ArrayList<>(); return geCustody;
+    List<Order> custody() {
+        if (geCustody == null) geCustody = array(); return geCustody;
     }
 
-    void setGeCustody(List<Offer> values) {
-        geCustody = matching(values, value -> value != null && !value.getOfferId().isEmpty());
+    void setCustody(List<Order> values) {
+        geCustody = matching(values, value -> value != null && !value.getId().isEmpty());
 
 
     }
@@ -6187,13 +6172,13 @@ class Save extends Copy {
      */
     @Setter
     static class Plan extends Copy {
-        String grindId, name; Long netTargetGp, activeTimeTargetMillis;
+        String grindId, name; Long netTargetGp; @SerializedName("activeTimeTargetMillis") Long timeTarget;
         boolean favorite, archived;
 
         Plan() {}
 
         Plan(String id, String name, Long profit, Long active, boolean favorite) {
-            grindId = id; this.name = name; netTargetGp = profit; activeTimeTargetMillis = active;
+            grindId = id; this.name = name; netTargetGp = profit; timeTarget = active;
             this.favorite = favorite;
         }
 
@@ -6205,12 +6190,12 @@ class Save extends Copy {
             return string(name);
         }
 
-        Long targetGp() {
+        Long goal() {
             return positiveOrNull(netTargetGp);
         }
 
-        Long timeTargetMillis() {
-            return positiveOrNull(activeTimeTargetMillis);
+        Long timeGoal() {
+            return positiveOrNull(timeTarget);
         }
     }
 
@@ -6226,12 +6211,12 @@ class Save extends Copy {
 
     /** A disk header without the field reads 0; equal and older values load. Only a larger value is display-only. */
     boolean isSupportedFormat() {
-        return formatVersion <= CURRENT_FORMAT_VERSION;
+        return formatVersion <= FORMAT;
     }
 
 
     List<Session> history() {
-        if (history == null) history = new ArrayList<>(); return history;
+        if (history == null) history = array(); return history;
     }
 
     String profileTimeZoneId() {
@@ -6257,30 +6242,30 @@ class Save extends Copy {
      * or presentation data. Canonical transactions remain the sole financial authority.
      */
     static class PendingDeath extends Copy {
-        List<DeathItem> outstandingItems, heldAtDeath; int wipeTicksRemaining, gravestoneAgeTicks;
+        @SerializedName("outstandingItems") List<Drop> items; @SerializedName("heldAtDeath") List<Drop> held; int wipeTicksRemaining, gravestoneAgeTicks;
 
         PendingDeath() {}
 
-        PendingDeath(List<DeathItem> outstandingItems, List<DeathItem> heldAtDeath, int wipeTicksRemaining,
+        PendingDeath(List<Drop> items, List<Drop> held, int wipeTicksRemaining,
                 int gravestoneAgeTicks) {
-            this.outstandingItems = copyItems(outstandingItems); this.heldAtDeath = copyItems(heldAtDeath);
+            this.items = copyItems(items); this.held = copyItems(held);
             this.wipeTicksRemaining = max(0, wipeTicksRemaining); this.gravestoneAgeTicks = max(0, gravestoneAgeTicks);
         }
 
-        List<DeathItem> outstandingItems() {
-            return readOnlyList(outstandingItems);
+        List<Drop> items() {
+            return readOnlyList(items);
         }
 
-        List<DeathItem> heldAtDeath() {
-            return readOnlyList(heldAtDeath);
+        List<Drop> held() {
+            return readOnlyList(held);
         }
 
 
         boolean isEmpty() {
-            return outstandingItems().isEmpty() && heldAtDeath().isEmpty();
+            return items().isEmpty() && held().isEmpty();
         }
 
-        static List<DeathItem> copyItems(List<DeathItem> values) {
+        static List<Drop> copyItems(List<Drop> values) {
             if (empty(values)) return null; var copy = matching(values, value -> value != null && value.isValid());
 
             return copy.isEmpty() ? null : copy;
@@ -6288,12 +6273,12 @@ class Save extends Copy {
     }
 
     /** One persisted item identity and quantity for {@link PendingDeath}. */
-    static class DeathItem extends Copy {
+    static class Drop extends Copy {
         int itemId; long quantity;
 
-        DeathItem() {}
+        Drop() {}
 
-        DeathItem(int id, long quantity) {
+        Drop(int id, long quantity) {
             itemId = id; this.quantity = positive(quantity);
         }
 
@@ -6313,14 +6298,14 @@ class Save extends Copy {
      * intentionally carry no cross-session ownership edge.
      */
     static class PendingClaim extends Copy {
-        String claimId; int itemOrKeyId;
-        long quantity, createdAtEpochMillis;
+        String claimId; @SerializedName("itemOrKeyId") int item;
+        long quantity; @SerializedName("createdAtEpochMillis") long createdAt;
 
         PendingClaim() {}
 
-        PendingClaim(String id, int itemOrKeyId, long quantity, long createdAtEpochMillis) {
-            claimId = id; this.itemOrKeyId = itemOrKeyId; this.quantity = positive(quantity);
-            this.createdAtEpochMillis = positive(createdAtEpochMillis);
+        PendingClaim(String id, int item, long quantity, long createdAt) {
+            claimId = id; this.item = item; this.quantity = positive(quantity);
+            this.createdAt = positive(createdAt);
         }
 
         String claimId() {
@@ -6331,12 +6316,12 @@ class Save extends Copy {
             return positive(quantity);
         }
 
-        long createdAtEpochMillis() {
-            return positive(createdAtEpochMillis);
+        long createdAt() {
+            return positive(createdAt);
         }
 
         boolean isValid() {
-            return !claimId().isEmpty() && itemOrKeyId > 0 && quantity() > 0;
+            return !claimId().isEmpty() && item > 0 && quantity() > 0;
         }
     }
 }
@@ -6353,7 +6338,7 @@ class Repository {
     static final Logger log = LoggerFactory.getLogger(Repository.class);
 
     /** 1.0 folders: saves written before 1.0 live elsewhere and are never read or rewritten. */
-    static final String UNASSIGNED_MARKER = "unbound";
+    static final String UNASSIGNED = "unbound";
     Gson gson; Filepath root;
 
     /** Profile backups, one folder, newest 10 per account (owner 2026-09-28). */
@@ -6388,7 +6373,7 @@ class Repository {
         if (accounts)
             // Production starts unbound: do not write shared root history until
             // an RS profile identity is available and explicitly bound.
-            bindScope(root.joinSegment(UNASSIGNED_MARKER), null);
+            bindScope(root.joinSegment(UNASSIGNED), null);
         else
             // Single-scope / test mode: the provided directory is the store.
             bindScope(rooted, null);
@@ -6415,7 +6400,7 @@ class Repository {
     /** Directory for an account identity without changing the live bind. */
     Filepath scopeDir(Identity identity) {
         requireInit();
-        return identity == null ? accounts ? root.joinSegment(UNASSIGNED_MARKER) : root : root.joinSegment("profiles").joinSegment(identity.folderName());
+        return identity == null ? accounts ? root.joinSegment(UNASSIGNED) : root : root.joinSegment("profiles").joinSegment(identity.folderName());
     }
 
     /**
@@ -6424,7 +6409,7 @@ class Repository {
     volatile String recovery = "";
 
     /** A newer-format primary preserved in place after its payload failed to parse; 0 when none. */
-    int newerFormat;
+    int future;
 
     /** The folder holding the bound profile's save files. */
     Filepath dataDir() {
@@ -6444,11 +6429,11 @@ class Repository {
 
     /** Leave any account scope; subsequent saves refuse until rebound. */
     synchronized void unbind() {
-        requireInit(); bindScope(root.joinSegment(UNASSIGNED_MARKER), null);
+        requireInit(); bindScope(root.joinSegment(UNASSIGNED), null);
     }
 
     synchronized Save load() {
-        requireInit(); recovery = ""; newerFormat = 0;
+        requireInit(); recovery = ""; future = 0;
         // A save from an older schema starts fresh: it is kept beside the profile, never read.
         retireOlder(bound);
         if (bound.state.exists())
@@ -6469,8 +6454,8 @@ class Repository {
                 // An unavailable primary is not evidence that its older backup is current. A
                 // readable newer-format header is preserved in place, never renamed as corruption.
                 if (!(ex instanceof SaveException)) throw new UncheckedIOException(ex);
-                newerFormat = newerFormatOf(bound.state);
-                if (newerFormat == 0) setAside(bound);
+                future = newerFormatOf(bound.state);
+                if (future == 0) setAside(bound);
             }
 
         if (bound.backup.exists())
@@ -6562,8 +6547,8 @@ class Repository {
         var target = new ScopeFiles(scopeDir(identity));
         boolean same = Objects.equals(owner, identity);
         // Owner key is taken from the intent, never from a later live bind.
-        if (identity != null) state.setOwnerKey(identity.rsProfileKey);
-        state.setSchemaVersion(CURRENT_SCHEMA_VERSION); state.setFormatVersion(CURRENT_FORMAT_VERSION);
+        if (identity != null) state.setOwnerKey(identity.profileKey);
+        state.setSchemaVersion(CURRENT_SCHEMA_VERSION); state.setFormatVersion(FORMAT);
         if (state.savedAtEpochMillis <= 0) state.setSavedAtEpochMillis(now()); FileLock lock = null;
         // Set once the primary replacement has been attempted; a fault after that
         // point is classified by inspecting the primary under the still-held lock.
@@ -6578,9 +6563,9 @@ class Repository {
             // absence that would skip the schema guard or fall back to the older backup revision.
             var disk = readHeader(target.state);
             if (disk != null && (disk.schemaVersion != CURRENT_SCHEMA_VERSION
-                    || disk.formatVersion > CURRENT_FORMAT_VERSION)) {
+                    || disk.formatVersion > FORMAT)) {
                 // Any other schema, or a newer storage format, is preserved read-only.
-                int version = disk.formatVersion > CURRENT_FORMAT_VERSION ? disk.formatVersion : disk.schemaVersion;
+                int version = disk.formatVersion > FORMAT ? disk.formatVersion : disk.schemaVersion;
                 log.warn(msg("overwrite"), version);
                 return Outcome.unchanged(msg("diskState") + version);
             }
@@ -6592,7 +6577,7 @@ class Repository {
                 if (disk != null) revision = disk.revision;
                 else {
                     var older = readHeader(target.backup);
-                    if (older != null && older.formatVersion > CURRENT_FORMAT_VERSION) {
+                    if (older != null && older.formatVersion > FORMAT) {
                         // The primary is gone; its newer-format backup is the only copy left.
                         log.warn(msg("overwrite"), older.formatVersion);
                         return Outcome.unchanged(msg("diskState") + older.formatVersion);
@@ -6733,7 +6718,7 @@ class Repository {
     int newerFormatOf(Filepath path) {
         try {
             var header = readHeader(path);
-            return header != null && header.formatVersion > CURRENT_FORMAT_VERSION ? header.formatVersion : 0;
+            return header != null && header.formatVersion > FORMAT ? header.formatVersion : 0;
         } catch (IOException ex) {
             return 0;
         }
@@ -7152,7 +7137,7 @@ class Copy implements Cloneable {
             result.generalSession = copySession(result.generalSession, cache);
             result.customSession = copySession(result.customSession, cache);
             result.history = list(result.history, session -> copySession(session, cache));
-            result.savedGrinds = list(result.savedGrinds, Copy::copy);
+            result.plans = list(result.plans, Copy::copy);
             result.savedSessions = list(result.savedSessions, Copy::copy);
             result.geCustody = list(result.geCustody, Copy::copy); result.trackedBasis = copy(result.trackedBasis);
             result.lootingBag = result.lootingBag == null ? null : new LinkedHashMap<>(result.lootingBag);
@@ -7166,7 +7151,7 @@ class Copy implements Cloneable {
         return copy(source, result -> {
             result.listener = null; result.basis = null;
             result.stamp = 0; result.transactions = list(result.transactions, Copy::copy); result.pk = copy(result.pk);
-            result.compactedRaids = Raid.copyMoney(result.compactedRaids);
+            result.raids = Raid.copyMoney(result.raids);
             result.compactedItems = Raid.copyMoney(result.compactedItems);
             result.correctionHistory = list(result.correctionHistory, Copy::copy);
             result.undoHistory = list(result.undoHistory, Copy::copy);
@@ -7174,7 +7159,7 @@ class Copy implements Cloneable {
     }
 
     static Session copySession(Session source, Map<Session, SessionCopy> cache) {
-        if (source == null || cache == null || !source.isClosed()) return copy(source);
+        if (source == null || cache == null || !source.finish()) return copy(source);
         var prior = cache.get(source);
         if (prior != null && prior.stamp == source.stamp
                 && prior.name.equals(source.name()) && prior.activity.equals(source.activity())) return prior.session;
@@ -7188,7 +7173,7 @@ class Copy implements Cloneable {
         });
     }
 
-    static PkTally copy(PkTally source) {
+    static Score copy(Score source) {
         return copy(source, result -> result.compactedKillNet = result.compactedKillNet == null ? null : new LinkedHashMap<>(result.compactedKillNet));
     }
 
@@ -7196,18 +7181,11 @@ class Copy implements Cloneable {
         return copy(source, result -> result.changes = list(result.changes, Copy::copy));
     }
 
-    static Map<Integer, Pool> copyPools(Map<Integer, Pool> source) {
-        if (source == null) return null;
-        var out = new LinkedHashMap<Integer, Pool>();
-        source.forEach((id, pool) -> out.put(id, copy(pool)));
-        return out;
-    }
-
     static Change copy(Change source) {
         return copy(source, result -> result.flowSnapshot = list(result.flowSnapshot, Copy::copy));
     }
 
-    static UndoRecord copy(UndoRecord source) {
+    static Undo copy(Undo source) {
         return copy(source, result -> result.transaction = copy(result.transaction));
     }
 
@@ -7227,20 +7205,20 @@ class Copy implements Cloneable {
 
     static PendingDeath copy(PendingDeath source) {
         return copy(source, result -> {
-            result.outstandingItems = list(result.outstandingItems, Copy::copy);
-            result.heldAtDeath = list(result.heldAtDeath, Copy::copy);
+            result.items = list(result.items, Copy::copy);
+            result.held = list(result.held, Copy::copy);
         });
     }
 }
 
 
 @Singleton
-class Engine {
+class Model {
     final Raid raids = new Raid(this);
 
     static final String BANK_TRANSFER = "Bank transfer", UNKNOWN_DEATH = msg("unclassifiedLocal"); FlowValuator valuation;
     TransactionClassifier classifier; Settings config;
-    List<Session> history = new ArrayList<>();
+    List<Session> history = array();
 
     /** One home for pending physical evidence; Persistence supplies its owner token. */
     Inbox events = new Inbox();
@@ -7262,7 +7240,7 @@ class Engine {
     /** Derived presentation cache; never part of Save or an accounting authority. */
     transient Money snapshot;
     /** Pending dose Reviews only; at most four background attempts and one row per tick. */
-    final PriorityQueue<Retry> doseRetries = new PriorityQueue<>(comparingLong((Retry value) -> value.at)
+    final PriorityQueue<Retry> sips = new PriorityQueue<>(comparingLong((Retry value) -> value.at)
             .thenComparingLong(value -> value.row.timestamp));
     @RequiredArgsConstructor
     static class Retry {
@@ -7270,17 +7248,17 @@ class Engine {
         long at; int attempts;
     }
     void queueDose(Session session, Transaction row) {
-        if (lateDose(row)) doseRetries.add(new Retry(session, row));
+        if (lateDose(row)) sips.add(new Retry(session, row));
     }
     void retryDose(long at) {
-        var next = doseRetries.peek(); if (next == null || at < next.at) return; doseRetries.remove();
+        var next = sips.peek(); if (next == null || at < next.at) return; sips.remove();
         // A profile install copies the history sessions, so the queued draft objects are stale;
         // resolve the live copies by id before recovering.
         var session = sessionById(next.session.id());
         var row = session == null ? null : session.lookup(next.row.id());
         if (row == null || !lateDose(row) || recoverDose(session, row, at)) return;
         if (++next.attempts < 4) {
-            next.at = sum(at, next.attempts == 1 ? 10_000 : next.attempts == 2 ? 60_000 : 1_860_000); doseRetries.add(next);
+            next.at = sum(at, next.attempts == 1 ? 10_000 : next.attempts == 2 ? 60_000 : 1_860_000); sips.add(next);
         }
     }
 
@@ -7308,7 +7286,7 @@ class Engine {
     boolean dirty;
 
     /** This opening's last bank counts (null until it is seen) and what moved since the last settle. */
-    Snapshot bank; final Map<Integer, Long> banked = new HashMap<>();
+    Snapshot bank; final Map<Integer, Long> banked = map();
     Snapshot pending; Note cast;
     int steady;
 
@@ -7350,11 +7328,11 @@ class Engine {
     Claims claims = new Claims();
 
     @Inject
-    Engine(Prices valuationService, TransactionClassifier classifier, Settings config) {
+    Model(Prices valuationService, TransactionClassifier classifier, Settings config) {
         this((FlowValuator) valuationService, classifier, config);
     }
 
-    Engine(FlowValuator valuationService, TransactionClassifier classifier, Settings config) {
+    Model(FlowValuator valuationService, TransactionClassifier classifier, Settings config) {
         valuation = valuationService; this.classifier = classifier; this.config = config; events.reset = this::clearEphemera;
         exchange.basis = basis; basis.reservationLookup = exchange::lastReserved;
     }
@@ -7363,7 +7341,7 @@ class Engine {
      * Restore using a supplied clock so retention and recovery rules are deterministic in tests.
      */
     synchronized void restore(Save state, long now) {
-        ground = null; doseRetries.clear(); history.clear(); archive.clear();
+        ground = null; sips.clear(); history.clear(); archive.clear();
         plans.clear(); saved.clear(); locked = state != null && !state.isSupportedFormat();
         zone = state != null && validZone(state.profileTimeZoneId) ? state.profileTimeZoneId()
                         : systemDefault().getId();
@@ -7372,19 +7350,19 @@ class Engine {
         // state starts with no known coverage (existing holdings are unknown, never zero).
         if (state != null)
             // Saved GE records are clamped once here, so their accessors read fields directly.
-            for (var record : state.geCustody()) if (record != null) record.sanitize();
+            for (var record : state.custody()) if (record != null) record.sanitize();
 
         basis.restore(state, now); general = null; custom = null; current = null;
         drop(DROP_CLICK);
         if (state != null) {
             if (state.savedSessions != null) for (var saved : state.savedSessions)
                 if (saved != null && saved.id != null && saved.id.startsWith("saved:")
-                        && saved.session != null && saved.session.isClosed() && saved.market != null) {
+                        && saved.session != null && saved.session.finish() && saved.market != null) {
                     if (!saved.session.grind && !saved.session.isLinked()
                             && "Free play session".equals(saved.session.name())) saved.session.rename("Session");
                     saved.session.sanitize(); this.saved.add(saved);
                 }
-            for (var plan : state.savedGrinds())
+            for (var plan : state.plans())
                 if (plan != null && !plan.id().isEmpty() && !plan.name().isEmpty()) plans.add(plan);
 
             for (var session : state.history())
@@ -7395,8 +7373,8 @@ class Engine {
             for (var session : sessions()) {
                 session.sanitize(); wire(session); for (var row : session.transactions()) queueDose(session, row);
             }
-            current = custom != null && !custom.isClosed() ? custom : general;
-            if (current != null && !current.isClosed()) {
+            current = custom != null && !custom.finish() ? custom : general;
+            if (current != null && !current.finish()) {
                 if (!current.paused) {
                     long savedAt = state.savedAtEpochMillis; current.pause(savedAt > 0 ? min(now, savedAt) : now, RECOVERY);
                 } else if (current.pauseReason() == LIFECYCLE)
@@ -7434,7 +7412,7 @@ class Engine {
         boolean changed = false;
         for (var session : sessions()) {
             for (var row : session.transactions()) {
-                if (row.fix() != AUTO || isSplit(row) || isValueEdit(row)) continue;
+                if (row.fix() != AUTO || isSplit(row) || valueEdit(row)) continue;
                 // The bounded worker owns dose repricing; the login scan cannot publish half a pair.
                 if (lateDose(row) || !any(row.flows(), flow -> flow.source() == UNPRICED)) continue;
                 var previous = row.flows(); var next = list(previous, Copy::copy);
@@ -7461,7 +7439,7 @@ class Engine {
     }
 
     static boolean lateDose(Transaction row) {
-        return needsReview(row) && row.action() == DRINK && !isSplit(row) && !isValueEdit(row)
+        return inspect(row) && row.action() == DRINK && !isSplit(row) && !valueEdit(row)
                 && msg("consumed").equals(row.explanation());
     }
 
@@ -7479,7 +7457,7 @@ class Engine {
     boolean recoverDose(Session session, Transaction row, long at) {
         if (!lateDose(row) || row.original() != UNCERTAIN || row.counted || row.context() != GENERIC
                 || !row.note().isEmpty() || row.onGround() || !row.claimId().isEmpty()
-                || !row.encounterId().isEmpty() || row.flows().size() != 2) return false;
+                || !row.encounter().isEmpty() || row.flows().size() != 2) return false;
         var decided = decisions(session); if (decided == null || decided.contains(row.id())) return false;
         var draft = copy(row);
         boolean captured = Prices.capturedDose(row.flows()), known = false;
@@ -7495,7 +7473,7 @@ class Engine {
                 if (flow.unitPrice <= 0 || flow.value != multiplyExact(flow.quantity, flow.unitPrice)) return false;
             }
             if (!captured) {
-                var normalized = valuation.normalizeConsumedFlows(draft.flows, DRINK, at);
+                var normalized = valuation.normalizeFlows(draft.flows, DRINK, at);
                 if (normalized == null || normalized == draft.flows || normalized.size() != 2) return false;
                 long raw = draft.flows.stream().mapToLong(flow -> flow.value).sum(),
                     cost = normalized.stream().mapToLong(flow -> flow.value).sum();
@@ -7514,12 +7492,12 @@ class Engine {
     }
 
     synchronized void ensureSession(long now) {
-        if (general == null || general.isClosed())
+        if (general == null || general.finish())
             // Overall is the durable default owner display name; it must still
             // accept automatic activity detection just as the former General default
             // session did.
             general = newSession("Overall", now, false);
-        if (custom == null || custom.isClosed()) {
+        if (custom == null || custom.finish()) {
             custom = null; current = general;
         }
     }
@@ -7539,7 +7517,7 @@ class Engine {
 
     void newPhase(Session run, long now) {
         long elapsed = run.elapsed(now); run.rebaseTarget(metrics(now).net, elapsed);
-        run.rearmTimeTarget(now); run.sessionStartAt = now;
+        run.rearmTimeTarget(now); run.startAt = now;
         run.sessionStartMillis = elapsed; run.rateStartAt = run.restoredRateMillis = null; changed();
     }
 
@@ -7550,14 +7528,14 @@ class Engine {
     synchronized void showWholeRun() {
         if (current == null || customActive()) return;
         current.rateStartAt = current.startedAt; current.rateSetMillis = 0;
-        current.restoredRateMillis = current.sessionStartAt = null; changed();
+        current.restoredRateMillis = current.startAt = null; changed();
     }
 
     /**
      * Fresh start (owner 1.5.2): the run so far moves to Grinds history, nothing deleted,
      * and a new Free play starts at zero with the same milestone. Not during a Grind.
      */
-    synchronized boolean startFreePlayOver(long now) {
+    synchronized boolean freshStart(long now) {
         if (custom != null || general == null) return false;
         becomeFree(newSession("Overall", now, false), now); return true;
     }
@@ -7569,7 +7547,7 @@ class Engine {
     synchronized boolean restoreFreePlay(String id, long now) {
         var old = saved(id); if (custom != null || general == null || old == null || old.grind) return false;
         if (!history.remove(old)) return false;
-        old.sessionStartAt = null; old.reopen(now); old.rename("Overall"); becomeFree(old, now);
+        old.startAt = null; old.reopen(now); old.rename("Overall"); becomeFree(old, now);
         return true;
     }
 
@@ -7581,13 +7559,13 @@ class Engine {
         var done = general; clearCollect(); done.rename("Free play"); done.close(max(done.startedAt, now));
         // A finished run carries no raid death hint into the next one.
         raids.state.death = null;
-        if (!done.transactions().isEmpty()) history.add(0, done); general = current = next; next.milestoneGp = done.milestoneGp;
+        if (!done.transactions().isEmpty()) history.add(0, done); general = current = next; next.milestone = done.milestone;
         if (done.pauseReason() == MANUAL) next.pause(now, MANUAL); resetSignals(true); changed();
     }
 
     /** Free play's Net milestone (owner 1.5.2): it counts Free play's whole Net; null clears it. */
     synchronized boolean setMilestone(Long gp) {
-        if (general == null || customActive()) return false; general.milestoneGp = positiveOrNull(gp); targetUntil = 0;
+        if (general == null || customActive()) return false; general.milestone = positiveOrNull(gp); targetUntil = 0;
         changed(); return true;
     }
 
@@ -7598,10 +7576,8 @@ class Engine {
         if (targetOwner != general) {
             targetOwner = general; targetUntil = 0;
         }
-        if (general == null || customActive() || general.milestoneGp == null || general.milestoneGp <= 0) return;
-        if (targetUntil > 0) {
-            if (now >= targetUntil) setMilestone(null);
-        } else if (general.metrics(now).net >= general.milestoneGp) targetUntil = sum(now, 8000);
+        if (general == null || customActive() || general.milestone == null || general.milestone <= 0) return;
+        if (targetUntil > 0) { if (now >= targetUntil) setMilestone(null); } else if (general.metrics(now).net >= general.milestone) targetUntil = sum(now, 8000);
     }
 
     synchronized void startCustom(String name, long now) {
@@ -7634,15 +7610,15 @@ class Engine {
         // A raid's receipts and fees belong to the raid until it ends; deleting the run mid-raid
         // would strand them. Refuse before any mutation, including the closed-custom normalise.
         if (raids.active != null) return false;
-        if (expected == null || expected.isClosed()) return false;
+        if (expected == null || expected.finish()) return false;
         // A restore can leave a closed custom behind; normalize it as ensureSession would, without
         // creating a session for a no-current discard.
-        if (custom != null && custom.isClosed()) {
+        if (custom != null && custom.finish()) {
             custom = null; current = general;
         }
         var run = customActive() ? custom : general;
         if (run != expected || run != current) return false;
-        if (!(customActive() ? finishCustom(now) : startFreePlayOver(now))) return false;
+        if (!(customActive() ? finishCustom(now) : freshStart(now))) return false;
         history.remove(run);
         // Evidence that named a pending award or a bank-paid reclaim fee belongs to the run that
         // just left; it must not book into the fresh run.
@@ -7650,7 +7626,7 @@ class Engine {
     }
 
     synchronized boolean customActive() {
-        return custom != null && current == custom && !custom.isClosed();
+        return custom != null && current == custom && !custom.finish();
     }
 
     synchronized void pauseForLifecycle(long now) {
@@ -7689,8 +7665,8 @@ class Engine {
      * @return true when a new General session was created
      */
     synchronized boolean autoStart(long now) {
-        if (!config.autoStartSession() || separate || custom != null && !custom.isClosed()) return false;
-        if (general != null && !general.isClosed()) return false; ensureSession(now); arm(now);
+        if (!config.autoStartSession() || separate || custom != null && !custom.finish()) return false;
+        if (general != null && !general.finish()) return false; ensureSession(now); arm(now);
         return true;
     }
 
@@ -7864,7 +7840,7 @@ class Engine {
      * lifecycle paths also reset pending consume evidence through {@link #resetSignals(boolean)}.
      */
     synchronized void clearActionEvidence() {
-        drop(CONSUME, SPENT, CAST_SPELL, MANUAL_SPELL, PREPARATION, BOND_PAYMENT); cast = null;
+        drop(CONSUME, SPENT, CAST_SPELL, MANUAL_SPELL, PREP, BOND_PAYMENT); cast = null;
     }
 
     /** Execution-time spell evidence survives unrelated clicks, but never supplies money. */
@@ -7927,8 +7903,8 @@ class Engine {
      * sit in {@link #cannonball}; the exact ids here add the chainshot and incendiary types, so a
      * ship-cannon volley reads the same as a dwarf load (owner 1.3.4 ship sweep).
      */
-    static boolean cannonball(int id) {
-        return id == MCANNONBALL || id == GRANITE_CANNONBALL || byId("sail_cannonballs").keySet().contains(id);
+    static boolean ball(int id) {
+        return id == MCANNONBALL || id == GRANITE_CANNONBALL || grid("sail_cannonballs").keySet().contains(id);
     }
 
     /** The four dwarf multicannon parts, unnoted ids as placed (TWPART1..4). */
@@ -7942,10 +7918,10 @@ class Engine {
     /** Seeds deployed parts/ammo from the native counters on a cannon interaction. */
     synchronized void syncCannon(int parts, int balls, boolean decayed) {
         if (decayed) {
-            cannonSeed = 0; events.drop(DROP, e -> !cannonball(e.item)); return;
+            cannonSeed = 0; events.drop(DROP, e -> !ball(e.item)); return;
         }
         if (parts != 4) return;
-        long loaded = events.all(DROP).stream().filter(e -> cannonball(e.item)).mapToLong(e -> e.qty).sum();
+        long loaded = events.all(DROP).stream().filter(e -> ball(e.item)).mapToLong(e -> e.qty).sum();
         cannonSeed = max(cannonSeed, balls - (int) loaded);
     }
 
@@ -8021,7 +7997,7 @@ class Engine {
         var claim = new TreeMap<Integer, Long>();
         for (var entry : items.entrySet()) {
             long quantity = positive(entry.getValue());
-            if (quantity > 0 && !Catalogue.isMinigameOnly(entry.getKey()) && !GemCarriers.IDS.contains(entry.getKey()))
+            if (quantity > 0 && !Catalog.minigameOnly(entry.getKey()) && !GemCarriers.IDS.contains(entry.getKey()))
                 claim.merge(entry.getKey(), quantity, Safe::sum);
         }
         if (claim.isEmpty()) return null;
@@ -8055,14 +8031,14 @@ class Engine {
         var snapshot = savedState(); snapshot.setOwnerKey(profile); return snapshot;
     }
 
-    Engine prepareProfile(String identity, Save state, long now) {
+    Model prepareProfile(String identity, Save state, long now) {
         // An isolated engine sharing this one's valuation, classifier and config.
-        var draft = new Engine(valuation, classifier, config);
+        var draft = new Model(valuation, classifier, config);
         draft.profile = identity; draft.restore(state, now);
         return draft;
     }
 
-    void installProfile(Engine draft, String identity) {
+    void installProfile(Model draft, String identity) {
         // Allocate copies and attach listeners before changing live fields. The
         // normal restore/migration path has already completed on the isolated engine.
         var nextHistory = copied(draft.history); var nextSessions = copied(draft.sessions());
@@ -8073,8 +8049,8 @@ class Engine {
         drop(DROP_CLICK); death.reset();
         // The looting bag's dispenser additions belong to the account that earned them.
         bag.clear(); contents = new HashMap<>(draft.contents); reward.clear(); rewardAt = 0; clearCollect();
-        resetSignals(false); coffer = -1; cofferTick = 0; drain = 0; drainAt = 0; drainer = null; history = nextHistory; doseRetries.clear();
-        doseRetries.addAll(draft.doseRetries); plans.clear(); plans.addAll(draft.plans); saved.clear();
+        resetSignals(false); coffer = -1; cofferTick = 0; drain = 0; drainAt = 0; drainer = null; history = nextHistory; sips.clear();
+        sips.addAll(draft.sips); plans.clear(); plans.addAll(draft.plans); saved.clear();
         saved.addAll(draft.saved); archive.adoptFrom(draft.archive); zone = draft.zone; changed();
         claims.adoptFrom(draft.claims); death.adoptFrom(draft.death);
         exchange.adoptFrom(draft.exchange); basis.adoptFrom(draft.basis); ground = null; general = draft.general;
@@ -8085,7 +8061,7 @@ class Engine {
     }
 
     synchronized void markContext(Context next, int ticks, String note) {
-        if (next != LOOT && next != PK_LOOT) claims.cancelChest();
+        if (next != LOOT && next != PK_LOOT) claims.cancel();
         if (next == TRANSFER || next == MARKET) drop(LOAD_TARGET); setDeath(next, note);
         if (next == TRANSFER) {
             // Stale Eat/Bury intents must not reclassify bank deposits as Used/lost. A Drop click
@@ -8106,7 +8082,7 @@ class Engine {
      * deposit/withdraw movement.
      */
     synchronized void bankOpened(int ticks) {
-        claims.cancelChest(); drop(LOAD_TARGET); setDeath(TRANSFER, BANK_TRANSFER);
+        claims.cancel(); drop(LOAD_TARGET); setDeath(TRANSFER, BANK_TRANSFER);
         // Edge-trigger only. Live GameTick refreshes this every tick while the bank
         // widget/container is open — wiping Eat/Drink/Bury intents each tick made
         // potato-field sessions book every inventory delta as soft TRANSFER (Used/lost
@@ -8188,8 +8164,8 @@ class Engine {
      * interface, the ordinary item panel and a visible bank-tag tab, and {@code closeHiddenBank()}
      * tells the engine before the inventory callback marks dirty).
      */
-    synchronized void markLoot(Map<Integer, Long> expectedLoot, int ticks, String note, String activity) {
-        var expected = positive(expectedLoot);
+    synchronized void markLoot(Map<Integer, Long> expect, int ticks, String note, String activity) {
+        var expected = positive(expect);
         if (!expected.isEmpty()) loot(expected, ticks, note, activity, LOOT, null);
         setContext(LOOT, ticks, note, expected, null);
     }
@@ -8230,8 +8206,8 @@ class Engine {
         }
     }
 
-    synchronized void markPkLoot(Map<Integer, Long> expectedLoot, int ticks, long now) {
-        if (current == null && !autoStart(now) || !live()) return; var expected = positive(expectedLoot);
+    synchronized void markPkLoot(Map<Integer, Long> expect, int ticks, long now) {
+        if (current == null && !autoStart(now) || !live()) return; var expected = positive(expect);
         String fight = current.addEncounter(true);
         if (current.mode() != Mode.GENERAL) current.attachRecentCosts(fight, now, 90000);
         String note = "PK loot";
@@ -8277,7 +8253,7 @@ class Engine {
      * evidence so its inventory wipe is booked from ordinary loss evidence.
      */
     synchronized void markUnknownDeath() {
-        raids.state.death = null; claims.cancelChest(); death.resetTransient(); drop(CONSUME, SPENT, DROP_CLICK);
+        raids.state.death = null; claims.cancel(); death.resetTransient(); drop(CONSUME, SPENT, DROP_CLICK);
         clearTransfer(); drop(SOFT_TRANSFER);
         drop(BANK_UI); events.ttl(CLOCK, max(6, config.stabilizationTicks() + 4));
         context().clear(); context().note = UNKNOWN_DEATH;
@@ -8289,7 +8265,7 @@ class Engine {
     /** Current presentation read model for the local death-reclaim indicator. */
 
     static Transaction first(Transaction... options) {
-        return firstMatch(asList(options), Objects::nonNull);
+        return hit(asList(options), Objects::nonNull);
     }
 
     /**
@@ -8306,10 +8282,10 @@ class Engine {
         var returned = claim(flows, Flow::gain, (flow, quantity) -> death.matchReturn(flow.item,
                                         quantity - take(sourceBacked, flow.item, quantity)));
         long coinsPaid = amount(losses(flows, id -> id == COINS), COINS);
-        boolean hasOtherLoss = hasLoss(flows, identifier -> identifier != COINS); Transaction recovered = null;
+        boolean hasOtherLoss = loses(flows, identifier -> identifier != COINS); Transaction recovered = null;
         if (!returned.isEmpty()) {
             String source = service == null ? msg("graveRetrieval") : service.interactable;
-            recovered = bookNeutral(now, msg("reclaim"), "Death reclaim", returned,
+            recovered = flat(now, msg("reclaim"), "Death reclaim", returned,
                             msg("itemsRecovered") + source + msg("afterDeath"), null);
             audit(recovered);
         }
@@ -8332,7 +8308,7 @@ class Engine {
         Transaction loss = null;
         if (!bags.isEmpty()) loss = deathLoss(now, bags, death.deleted ? msg("hardcoreDeleted") : msg("bagDestroyed"));
         if (transferred.isEmpty()) return loss;
-        Transaction transfer = bookNeutral(now, msg("death"), "Death reclaim", transferred,
+        Transaction transfer = flat(now, msg("death"), "Death reclaim", transferred,
                         msg("neutralTransfer"), null);
         audit(transfer); return first(loss, transfer);
     }
@@ -8364,13 +8340,13 @@ class Engine {
         var restored = claim(flows, Flow::gain, (flow, quantity) -> take(stored, flow.item,
                                         quantity - take(sourceBacked, flow.item, quantity)));
         if (restored.isEmpty()) return null; if (stored.isEmpty()) restoreTicks = 0;
-        return bookNeutral(now, msg("neutralZoneExit"), "Gauntlet", restored, msg("itemsRestored"), null);
+        return flat(now, msg("neutralZoneExit"), "Gauntlet", restored, msg("itemsRestored"), null);
     }
 
     synchronized Transaction markPkDeath(long now, Map<Integer, Long> bag, Map<Integer, Long> held, long owner) {
-        if (owner != events.owner) return null; raids.state.death = null; claims.cancelChest();
+        if (owner != events.owner) return null; raids.state.death = null; claims.cancel();
         if (current == null && !autoStart(now) || !live()) return null;
-        var grave = positive(held); grave.keySet().retainAll(byId("pvp_gravestone").keySet()); death.onPvmDeath(grave, valuation.hardcore());
+        var grave = positive(held); grave.keySet().retainAll(grid("pvp_gravestone").keySet()); death.onPvmDeath(grave, valuation.hardcore());
         String fight = current.addEncounter(false);
         setContext(PK_DEATH, max(30, config.stabilizationTicks() + 4), "PK death loss", emptyMap(), fight);
         var lost = positive(bag); if (lost.isEmpty()) return null; lost.replaceAll((id, quantity) -> -quantity);
@@ -8413,12 +8389,12 @@ class Engine {
                         (flow, quantity) -> flow.gain() ? quantity - take(keep, flow.item, quantity) : quantity);
         if (stepped.isEmpty()) return null;
         for (var flow : stepped) {
-            String target = byId("owned_state_basis").get(flow.item);
+            String target = grid("owned_state_basis").get(flow.item);
             if (target != null && flow.cost())
                 basis.handoff(flow.item, parseInt(target), Math.abs(flow.quantity), now, null);
         }
         String part = piece(stepped.get(0));
-        return bookNeutral(now, msg("state." + part, msg("barrowsWear")), "Equipment", stepped,
+        return flat(now, msg("state." + part, msg("barrowsWear")), "Equipment", stepped,
                         msg("state-why." + part, msg("barrowsGear")), null);
     }
 
@@ -8432,11 +8408,11 @@ class Engine {
      */
     Transaction settleBond(List<Flow> flows, long now) {
         var quote = peek(BOND_PAYMENT); if (quote == null || !live()) return null;
-        var old = firstMatch(flows, flow -> flow.item == OSRS_BOND_UNTRADEABLE && flow.quantity == -quote.item);
-        var made = firstMatch(flows, flow -> flow.item == OSRS_BOND && flow.quantity == quote.item);
+        var old = hit(flows, flow -> flow.item == OSRS_BOND_UNTRADEABLE && flow.quantity == -quote.item);
+        var made = hit(flows, flow -> flow.item == OSRS_BOND && flow.quantity == quote.item);
         if (old == null || made == null) return null;
         drop(BOND_PAYMENT); flows.remove(old); flows.remove(made);
-        var coin = firstMatch(flows, flow -> flow.item == COINS); long share = min(quote.qty, quote.held);
+        var coin = hit(flows, flow -> flow.item == COINS); long share = min(quote.qty, quote.held);
         if (coin != null) {
             coin.quantity = sum(coin.quantity, share); coin.value = sum(coin.value, share); if (coin.quantity == 0) flows.remove(coin);
         }
@@ -8444,7 +8420,7 @@ class Engine {
         // paid for the bond moves with it to the tradeable id, for its redemption, gift or sale.
         bookFee(quote.qty, msg("bond-fee"), "Bonds", now);
         basis.handoff(OSRS_BOND_UNTRADEABLE, OSRS_BOND, quote.item, now, null);
-        return add(bookNeutral(now, msg("state.bond"), "Equipment", List.of(old, made), msg("state-why.bond"), null), false);
+        return add(flat(now, msg("state.bond"), "Equipment", List.of(old, made), msg("state-why.bond"), null), false);
     }
 
     /**
@@ -8453,7 +8429,7 @@ class Engine {
      * tentacle, so the row nets to the whip: a loss, never a Review question (owner 1.3.3).
      */
     Transaction wornOut(List<Flow> flows, long now) {
-        if (!hasLoss(flows, id -> id == ABYSSAL_TENTACLE)
+        if (!loses(flows, id -> id == ABYSSAL_TENTACLE)
                 || gains(flows, id -> id == KRAKEN_TENTACLE).isEmpty()) return null;
         var pair = claim(flows, flow -> flow.item == ABYSSAL_TENTACLE ? flow.cost()
                                         : flow.item == KRAKEN_TENTACLE && flow.gain(),
@@ -8466,16 +8442,16 @@ class Engine {
         if (peek(CANNON) == null) return null;
         var parts = claim(flows, flow -> matches("cannon", flow.name),
                         (flow, quantity) -> quantity);
-        var seeded = claim(flows, flow -> flow.gain() && cannonball(flow.item), (flow, quantity) -> {
+        var seeded = claim(flows, flow -> flow.gain() && ball(flow.item), (flow, quantity) -> {
             long take = min(quantity, cannonSeed); cannonSeed -= take;
             return take;
         }); parts.addAll(seeded);
-        return parts.isEmpty() ? null : bookNeutral(now, msg("cannonParts"), "Cannon", parts, msg("cannonWhy"), null);
+        return parts.isEmpty() ? null : flat(now, msg("cannonParts"), "Cannon", parts, msg("cannonWhy"), null);
     }
 
     /** Known wear/repair states, including Barrows, Moons and Perdu; never a display-name guess. */
     static String piece(Flow flow) {
-        return byId("wear_gear").get(flow.item);
+        return grid("wear_gear").get(flow.item);
     }
 
     /**
@@ -8488,7 +8464,7 @@ class Engine {
         var moved = claim(flows, flow -> flow.item != COINS && !(sawmill && wood(flow)), (flow, quantity) -> quantity);
         // The sawmill trip ends when its planks come back.
         if (sawmill && any(flows, flow -> flow.gain() && wood(flow))) drop(SAWMILL);
-        return moved.isEmpty() ? null : bookNeutral(now, msg("servantBank"), "Construction", moved,
+        return moved.isEmpty() ? null : flat(now, msg("servantBank"), "Construction", moved,
                         msg("houseServant"), null);
     }
 
@@ -8533,7 +8509,7 @@ class Engine {
      * A load click links candidate measured losses to a physical target; it proves no load
      * quantity.
      */
-    LoadTarget loadTarget(List<Flow> flows, Map<Integer, Long> loot) {
+    Target loadTarget(List<Flow> flows, Map<Integer, Long> loot) {
         var e = peek(LOAD_TARGET); var options = fresh();
         var left = fresh(); boolean selected = false;
         for (Flow flow : e == null || flows == null ? List.<Flow>of() : flows)
@@ -8546,8 +8522,8 @@ class Engine {
                 if (options.contains(flows.get(pair.lossIndex)) && !loot.containsKey(flows.get(pair.remainder).item)) {
                     var remainder = flows.get(pair.remainder); options.add(remainder); left.remove(remainder);
                 }
-        return selected ? new LoadTarget(e.variant, e.id, left, options, e.at)
-                : new LoadTarget(null, null, or(flows, emptyList()), emptyList(), 0);
+        return selected ? new Target(e.variant, e.id, left, options, e.at)
+                : new Target(null, null, or(flows, emptyList()), emptyList(), 0);
     }
 
     /**
@@ -8586,7 +8562,7 @@ class Engine {
     void invalidateChargeBaselines(Map<Integer, Long> changes) {
         if (empty(changes)) return;
         for (var entry : changes.entrySet()) {
-            Long quantity = entry.getValue(); if (quantity == null || quantity <= 0) continue;
+            var quantity = entry.getValue(); if (quantity == null || quantity <= 0) continue;
             var variant = supported(entry.getKey()); if (variant != null) checks.resetVariant(variant);
         }
     }
@@ -8644,8 +8620,8 @@ class Engine {
     }
 
     /** The item a Revert or Dismantle click takes apart, for the next few ticks. */
-    synchronized void dismantle(int id) {
-        events.put(DISMANTLE_CLICK, id, 1, 5, null);
+    synchronized void took(int id) {
+        events.put(BREAK_CLICK, id, 1, 5, null);
     }
 
     /** What taking an item apart loses (owner 1.2: a crystal tool's 120 shards), as one confirmed row. */
@@ -8701,10 +8677,10 @@ class Engine {
     long holderRevision = Long.MIN_VALUE; Map<String, Session> holderCache;
 
     /** Derived, read-only Market settlement context over the durable custody lifecycles. */
-    synchronized List<Row> marketRows() {
+    synchronized List<Line> marketRows() {
         var records = exchange.records(); if (records.isEmpty()) return emptyList();
         if (holderRevision != revision) {
-            holderRevision = revision; holders = new HashMap<>();
+            holderRevision = revision; holders = map();
             for (var session : sessions())
                 for (var transaction : session.transactions())
                     if (transaction != null) holders.putIfAbsent(transaction.id(), session);
@@ -8712,7 +8688,7 @@ class Engine {
         }
         holders = holderCache;
         try {
-            var rows = MarketRows.rows(records, this::transactionById, this);
+            var rows = Quotes.rows(records, this::transactionById, this);
             String ignored = config == null ? "" : config.ignoredItems();
             return empty(ignored) ? rows : unmodifiableList(matching(rows, row ->
                     !row.receiptIds().isEmpty() || !ItemFilter.ignored(ignored, row.itemName)));
@@ -8727,11 +8703,11 @@ class Engine {
      */
     Session sessionHolding(String id) {
         if (empty(id)) return null;
-        return holders != null ? holders.get(id) : firstMatch(sessions(), session -> lookup(session, id) != null);
+        return holders != null ? holders.get(id) : hit(sessions(), session -> lookup(session, id) != null);
     }
 
     Session sessionById(String id) {
-        return firstMatch(sessions(), session -> session != null && session.id().equals(id));
+        return hit(sessions(), session -> session != null && session.id().equals(id));
     }
 
     /** Effective correction-aware canonical settlement lookup for the derived Market projection. */
@@ -8744,7 +8720,7 @@ class Engine {
     }
 
     static Transaction lookup(Session session, String id) {
-        return session == null ? null : firstMatch(session.transactions(), transaction -> transaction != null && id.equals(transaction.id()));
+        return session == null ? null : hit(session.transactions(), transaction -> transaction != null && id.equals(transaction.id()));
     }
 
     /** Native per-slot collection evidence, kept in the same owner as custody. */
@@ -8804,8 +8780,8 @@ class Engine {
     synchronized long pendingKeysValue(long now) {
         long total = 0; var seen = new HashSet<Integer>();
         for (var claim : claims.all()) {
-            if (claim == null || !claim.isValid() || !seen.add(claim.itemOrKeyId)) continue;
-            total = sum(total, pricedContents(claims.observedContents(claim.itemOrKeyId), now));
+            if (claim == null || !claim.isValid() || !seen.add(claim.item)) continue;
+            total = sum(total, pricedContents(claims.observedContents(claim.item), now));
         }
         return total;
     }
@@ -8825,7 +8801,7 @@ class Engine {
     }
 
     /** A non-counted, ownership-neutral audit row: transfers, holds, restores and reclaims. */
-    Transaction bookNeutral(long now, String note, String activity, List<Flow> flows, String reason, String encounter) {
+    Transaction flat(long now, String note, String activity, List<Flow> flows, String reason, String encounter) {
         return new Transaction(now, Kind.TRANSFER, TRANSFER, note, activity, false, flows,
                 CONFIRMED, reason, encounter);
     }
@@ -8870,7 +8846,7 @@ class Engine {
         if (note.startsWith(prefix)) {
             weapon = note.substring(prefix.length()).trim();
             if (weapon.length() > 80) weapon = weapon.substring(0, 80).trim();
-        } else weapon = Meaning.chargeWeaponName(transaction);
+        } else weapon = View.chargeWeaponName(transaction);
         return !empty(weapon) && ItemFilter.ignored(ignored, weapon);
     }
 
@@ -8892,9 +8868,9 @@ class Engine {
         Transaction transaction = new Transaction(now, CONSUMPTION, GENERIC, note,
                         fallback(current.activity(), GENERAL), true, flows, confidence, reason,
                         null);
-        transaction.setAction(kind); if (estimate) transaction.basisTaken = new HashMap<>();
+        transaction.setAction(kind); if (estimate) transaction.basisTaken = map();
         // An estimated blowpipe dart lands by the target like a fired bolt; its scales are used up.
-        transaction.setOnGround(estimate && any(flows, Engine::groundDart)); return add(transaction, false);
+        transaction.setOnGround(estimate && any(flows, Model::groundDart)); return add(transaction, false);
     }
 
     /**
@@ -8931,7 +8907,7 @@ class Engine {
             if (flow.cost() && flow.unitPrice > 0) estimate.record(id, target, transaction.id(), flow.item,
                         Math.abs(flow.quantity));
 
-        if (transaction.onGround()) rememberDrop(transaction, Engine::groundDart); return transaction;
+        if (transaction.onGround()) rememberDrop(transaction, Model::groundDart); return transaction;
     }
 
     /**
@@ -8992,7 +8968,7 @@ class Engine {
                 if (extra <= 0) continue;
                 excess.add(extra == measured ? flow : new Flow(flow.item, flow.name, -extra, flow.unitPrice,
                                         -multiply(extra, flow.unitPrice), flow.source(),
-                                        flow.priceCapturedAt));
+                                        flow.priceAt));
             }
             if (excess.isEmpty()) return null; booked = excess;
         }
@@ -9048,7 +9024,7 @@ class Engine {
         reward = new HashMap<>(awarded); rewardAt = now;
     }
 
-    List<Transaction> settleBagReward(Settle batch, long now) {
+    List<Transaction> settleBagReward(Batch batch, long now) {
         if (reward.isEmpty() || current == null) return emptyList();
         var award = new HashMap<>(reward); reward.clear(); long announced = rewardAt; rewardAt = 0;
         // The chat already proved the award and its item identities. A proving settle that arrives
@@ -9058,7 +9034,7 @@ class Engine {
         var bag = new HashMap<>(award); var pack = fresh();
         // A bite or other player action settling with the award must keep its own row: take the
         // pack's share of the chat-proven award out before the mixed window can ask Review.
-        boolean mixed = hasLoss(batch.flows) && any(batch.flows, Flow::gain);
+        boolean mixed = loses(batch.flows) && any(batch.flows, Flow::gain);
         for (int index = 0; index < batch.flows.size(); index++) {
             Flow flow = batch.flows.get(index);
             if (flow == null || !flow.gain()) continue;
@@ -9070,9 +9046,9 @@ class Engine {
                 batch.flows.remove(index); index--;
             } else batch.flows.set(index, new Flow(flow.item, flow.name, flow.quantity - taken,
                             flow.unitPrice, multiply(flow.quantity - taken, flow.unitPrice), flow.source(),
-                            flow.priceCapturedAt));
+                            flow.priceAt));
             pack.add(new Flow(flow.item, flow.name, taken, flow.unitPrice,
-                            multiply(taken, flow.unitPrice), flow.source(), flow.priceCapturedAt));
+                            multiply(taken, flow.unitPrice), flow.source(), flow.priceAt));
         }
         bag.values().removeIf(quantity -> quantity <= 0); var rows = new ArrayList<Transaction>();
         if (!pack.isEmpty())
@@ -9084,11 +9060,11 @@ class Engine {
         bag.forEach((id, quantity) -> this.bag.merge(id, quantity, Long::sum));
         var money = valuation.value(bag, late ? announced : 0);
         // A price the quote cannot prove sends the proven award to Review instead of dropping it.
-        boolean unpriced = any(money, flow -> flow != null && flow.unitPrice <= 0
+        boolean noPrice = any(money, flow -> flow != null && flow.unitPrice <= 0
                         && (flow.source() == UNPRICED || flow.source() == UNKNOWN));
         rows.add(add(new Transaction(now, Kind.LOOT, LOOT, msg("bag-reward"),
                                 current.activity(), true, money,
-                                unpriced ? Confidence.UNCERTAIN : Confidence.LIKELY,
+                                noPrice ? Confidence.UNCERTAIN : Confidence.LIKELY,
                                 msg("bagProof"), null), false));
         return rows;
     }
@@ -9177,7 +9153,7 @@ class Engine {
     synchronized List<Pending> getReviewRows(String sessionId) {
         var session = sessionFor(sessionId);
         var rows = session == null ? new ArrayList<Pending>()
-                : list(matching(session.transactions(), ReviewRules::needsReview),
+                : list(matching(session.transactions(), ReviewRules::inspect),
                         transaction -> reviewRow(session, transaction));
         rows.sort(comparingLong((Pending itemDataValue) -> itemDataValue.at).reversed()); return rows;
     }
@@ -9192,7 +9168,7 @@ class Engine {
     synchronized Map<Decision, Long> reviewNets(String sessionId, String id) {
         var nets = new EnumMap<Decision, Long>(Decision.class);
         var session = sessionFor(sessionId); var row = session == null ? null : session.lookup(id);
-        if (row != null && needsReview(row) && row.gross() != 0)
+        if (row != null && inspect(row) && row.gross() != 0)
             for (var decision : List.of(Decision.GAIN, Decision.COST))
                 if (session.canCorrect(row, decision.fix)) nets.put(decision, session.netAfter(singleton(id),
                                     copy -> copy.applyCorrection(decision.fix, "")));
@@ -9224,7 +9200,7 @@ class Engine {
         if (session != null && decision != null && scope != null) {
             var rows = matching(session.transactions(), transaction -> {
                 var row = reviewRow(session, transaction);
-                return needsReview(transaction) && scope.test(row);
+                return inspect(transaction) && scope.test(row);
             });
             // The projected batch is the same validation application uses.
             if (session.canCorrect(rows, decision.fix)) for (var transaction : rows) selectedIds.add(transaction.id());
@@ -9332,9 +9308,7 @@ class Engine {
         // any dirty/stabilization early return so inventory churn cannot pause expiry.
         int retrieval = Raid.kind(raids.state.death); if (retrieval > 0 && retrieval < 3) death.age = 0;
         String expired = death.tick(events.hold);
-        if (expired != null) {
-            return add(bookNeutral(now, msg("expired"), "Death reclaim", emptyList(), expired, null), false);
-        }
+        if (expired != null) return add(flat(now, msg("expired"), "Death reclaim", emptyList(), expired, null), false);
         if (this.current.paused) {
             // An inventory gain during an Idle pause is the action that ended it (a
             // pickpocket's loot can settle before the activity detector fires): resume and
@@ -9391,7 +9365,7 @@ class Engine {
      * One stabilized inventory change moving through the settle stages, with the claim it settles
      * under.
      */
-    static class Settle extends Clue {
+    static class Batch extends Clue {
         long now; Snapshot snapshot;
         List<Flow> flows;
 
@@ -9411,7 +9385,7 @@ class Engine {
         Label label, spell; int usedItem = -1, dropItem = -1;
         String activity;
 
-        Settle(Clue claim, Snapshot committed, long now) {
+        Batch(Clue claim, Snapshot committed, long now) {
             offer(claim.context, claim.note, claim.expected, claim.fight, true); transfer = claim.transfer; hard = claim.hard;
             snapshot = committed; this.now = now;
         }
@@ -9422,8 +9396,8 @@ class Engine {
         }
 
         /** Moves {@code moved} out of this change into a fresh generic slice of its snapshot. */
-        Settle slice(List<Flow> moved) {
-            var slice = new Settle(new Clue(), snapshot, now); slice.flows = moved;
+        Batch slice(List<Flow> moved) {
+            var slice = new Batch(new Clue(), snapshot, now); slice.flows = moved;
             slice.activity = activity; flows = copied(flows); flows.removeAll(moved);
             return slice;
         }
@@ -9449,8 +9423,8 @@ class Engine {
         // be rewritten into real ids. A batch containing non-economic quest junk is a quest
         // transaction: clear its ordinary container legs too, so a cup/bowl swap cannot become
         // Review after the quest-specific tea legs are removed.
-        if (batch.flows.removeIf(flow -> Catalogue.isQuestJunk(flow.item))) batch.flows.clear();
-        else batch.flows.removeIf(flow -> Catalogue.isMinigameOnly(flow.item));
+        if (batch.flows.removeIf(flow -> Catalog.questJunk(flow.item))) batch.flows.clear();
+        else batch.flows.removeIf(flow -> Catalog.minigameOnly(flow.item));
         raids.supplies(batch.flows, false, batch.lootContext() ? batch.expected : emptyMap());
         // An essence pouch's Empty/Fill carries custody of the essence it moves, never the runes a
         // craft produces in the same stabilized window: empty-only stays neutral; a measured
@@ -9503,11 +9477,11 @@ class Engine {
             if (dropSlice != null) return dropSlice;
             if (consumeSlice != null) return consumeSlice;
         }
-        Transaction cast = settleSpend(batch, Verbs::runeItem, CAST),
-            fired = settleSpend(batch, Verbs::isAmmo, FIRE);
+        Transaction cast = settleSpend(batch, Words::runeItem, CAST),
+            fired = settleSpend(batch, Words::isAmmo, FIRE);
         if (batch.used && !batch.drop && !batch.destroy && !batch.hard && !batch.combine && !batch.suppress && resolve(
                                 batch.intent, batch.flows, CONSUMPTION, batch.activity) == DRINK) {
-            var normalized = valuation.normalizeConsumedFlows(batch.flows, DRINK, batch.now);
+            var normalized = valuation.normalizeFlows(batch.flows, DRINK, batch.now);
             batch.pricingReview = normalized == null; if (normalized != null) batch.flows = normalized;
         }
         if (cast == null) cast = settleSpell(batch); Transaction result;
@@ -9530,7 +9504,7 @@ class Engine {
      * Custody owns proven sales first; only a proven Redeem or gift spends a bond, then the rest of
      * the settle books. A spend that leaves nothing else is the settle's row.
      */
-    Transaction settleBondRemoval(Settle batch) {
+    Transaction settleBondRemoval(Batch batch) {
         if (!batch.custodyMove() && !any(batch.flows, flow -> bondItem(flow.item) && flow.gain())) {
             var redeemed = matching(batch.flows, flow -> bondItem(flow.item) && flow.cost());
             if (peek(REDEEM) != null && !redeemed.isEmpty()) {
@@ -9541,7 +9515,7 @@ class Engine {
                 var row = new Transaction(batch.now, CONSUMPTION, GENERIC, msg("bondSpent"), "Bonds", true,
                         list(redeemed, flow -> {
                             var pool = basis.known(flow.item); long used = -flow.quantity, known = min(used, pool.availableQty),
-                                cost = sum(Shares.shareOf(pool.availableQty, pool.availableBasisGp, known), multiply(used - known, price));
+                                cost = sum(Shares.shareOf(pool.availableQty, pool.basis, known), multiply(used - known, price));
                             return new Flow(flow.item, flow.name, flow.quantity, cost / used, -cost, GRAND_EXCHANGE, batch.now);
                         }), CONFIRMED, msg("bondSpentWhy"), null);
                 add(row, false); if (batch.flows.isEmpty()) return row;
@@ -9555,7 +9529,7 @@ class Engine {
      * Routine rune/ammo spends keep their own supply receipt beside a pickup, drink or each other.
      * Execution evidence names partial rune sets too. Utility spells retain their product and input legs.
      */
-    Transaction settleSpend(Settle batch, Predicate<String> names, Verb kind) {
+    Transaction settleSpend(Batch batch, Predicate<String> names, Verb kind) {
         if (batch.hasTransfer() || batch.death || batch.drop || batch.destroy || batch.asTransfer
                 || peek(DROP_CLICK) != null
                 || batch.movesItems() || batch.context == PRODUCTION
@@ -9578,7 +9552,7 @@ class Engine {
      * A spell with a product keeps only its own legs; a pickup that settled with it books on its
      * own (owner live 2026-10-16: 39 rune darts rode a Bones to Peaches tablet).
      */
-    Transaction settleSpell(Settle batch) {
+    Transaction settleSpell(Batch batch) {
         var product = batch.used && batch.label != null ? product(named(batch.label.value)) : emptySet();
         var legs = matching(batch.flows, flow -> flow.cost() || product.contains(flow.item));
         if (product.isEmpty() || legs.size() == batch.flows.size()) return null;
@@ -9592,7 +9566,7 @@ class Engine {
      * every other flow must be a gain; a pickup back, a consume intent, a Market/PK context or bank
      * evidence without bank counts cancels the split.
      */
-    Transaction settleDropSlice(Settle batch) {
+    Transaction settleDropSlice(Batch batch) {
         // Known bank counts separate a drop from deposits inside the same bank change.
         boolean bankChange = batch.hasTransfer() || batch.context == TRANSFER,
                 banking = bankChange && (bank != null || !banked.isEmpty());
@@ -9620,7 +9594,7 @@ class Engine {
      * Runs before settleActions so the remainder follows its own evidence — a hard bank batch
      * stays a neutral transfer, a loot batch keeps its row.
      */
-    Transaction settleConsumeSlice(Settle batch) {
+    Transaction settleConsumeSlice(Batch batch) {
         var intent = intent();
         if (intent == null || intent.item < 0 || intent.flag || batch.death || batch.suppress
                 || batch.context == PK_DEATH) return null;
@@ -9644,14 +9618,14 @@ class Engine {
     }
 
     /** Different loot owners share a measured snapshot, never a source label or encounter. */
-    List<Transaction> bookLootSources(Settle batch) {
+    List<Transaction> bookLootSources(Batch batch) {
         if (batch.loot.sources.size() <= 1) return emptyList(); var rows = new ArrayList<Transaction>();
         for (var source : batch.loot.sources) {
             var remaining = new HashMap<>(source.items);
             var parts = claim(batch.flows, Flow::gain, (flow, quantity) -> take(remaining, flow.item, quantity));
-            if (parts.isEmpty()) continue; var slice = new Settle(new Clue(), batch.snapshot, batch.now);
+            if (parts.isEmpty()) continue; var slice = new Batch(new Clue(), batch.snapshot, batch.now);
             slice.offer(source.context, source.note, source.items, source.fight, true); slice.flows = parts; slice.loot = source;
-            slice.lootItems = source.items; slice.activity = source.activityName;
+            slice.lootItems = source.items; slice.activity = source.activity;
             slice.claim = rows.isEmpty() ? batch.claim : null; rows.add(book(slice));
         }
         batch.loot = Match.NONE; batch.lootItems = emptyMap(); batch.claim = null;
@@ -9659,8 +9633,8 @@ class Engine {
     }
 
     /** Commits the stabilized snapshot: its measured deltas, valued, under the pending claim. */
-    Settle commit(Snapshot committed, long now) {
-        var batch = new Settle(pending(), committed, now); batch.spell = cast == null ? null : cast.label;
+    Batch commit(Snapshot committed, long now) {
+        var batch = new Batch(pending(), committed, now); batch.spell = cast == null ? null : cast.label;
         batch.suppress = UNKNOWN_DEATH.equals(batch.note);
         batch.death = batch.suppress || batch.context == PK_DEATH;
         if (batch.suppress)
@@ -9697,7 +9671,7 @@ class Engine {
      * acquisition and the shortfall since the intent was armed, so the named consume keeps its own
      * cost flow and books Ate/Buried instead of vanishing into the transfer (owner 2026-10-12).
      */
-    void splitToppedUpConsume(Settle batch, Map<Integer, Long> changes, Snapshot committed, long now) {
+    void splitToppedUpConsume(Batch batch, Map<Integer, Long> changes, Snapshot committed, long now) {
         var intent = intent(); if (intent == null || intent.item < 0 || intent.held < 0) return; int id = intent.item;
         Long net = changes.get(id); if (net == null || net <= 0) return;
         long lost = intent.held - committed.quantity(id); if (lost <= 0 || lost > net) return;
@@ -9706,15 +9680,15 @@ class Engine {
             long gross = flow.quantity + lost;
             batch.flows.set(index, new Flow(id, flow.name, gross, flow.unitPrice,
                             multiply(gross, flow.unitPrice), flow.source(),
-                            flow.priceCapturedAt));
+                            flow.priceAt));
             break;
         }
         batch.flows.addAll(valuation.value(singletonMap(id, -lost), now));
     }
 
     /** A measured death wipe: stacks held at death that left INV stay ownership-neutral. */
-    void settleDeathWipe(Settle batch) {
-        boolean candidate = death.wipePending() && hasLoss(batch.flows),
+    void settleDeathWipe(Batch batch) {
+        boolean candidate = death.wipePending() && loses(batch.flows),
             allowed = candidate && (batch.context == TRANSFER && deathNote(batch.note)
                                 || batch.context == PK_DEATH && !batch.hard
                                 || batch.context == GENERIC && !batch.hasTransfer());
@@ -9728,7 +9702,7 @@ class Engine {
             // but leave unrelated held-at-death ids eligible in the same settle.
             death.excludeActionLosses(losses);
         batch.wipe = !batch.lost.isEmpty();
-        batch.ambiguousCoins = batch.wipe && death.armed() && hasLoss(batch.flows, id -> id == COINS)
+        batch.ambiguousCoins = batch.wipe && death.armed() && loses(batch.flows, id -> id == COINS)
                         && !batch.lost.containsKey(COINS);
         batch.death |= batch.wipe;
         if (batch.context == TRANSFER && deathNote(batch.note) && (!batch.wipe || batch.ambiguousCoins)) {
@@ -9742,22 +9716,22 @@ class Engine {
      * Key tokens are provenance, not loot value: a credible pickup becomes a separate non-counted
      * audit row, and only later contents withdrawals contribute ordinary valued flows.
      */
-    void settleKeyTokens(Settle batch) {
+    void settleKeyTokens(Batch batch) {
         batch.keys = losses(batch.flows, id -> forKey(id) != null);
         if (batch.death) {
-            losses(batch.flows, Chests::isDeferredKey).forEach(claims::consume); claims.cancelChest();
+            losses(batch.flows, Chest::isDeferredKey).forEach(claims::consume); claims.cancel();
         }
-        var lootKeys = gains(batch.flows, Claims::lootKey); Transaction keyAudit = null;
+        var lootKeys = gains(batch.flows, Claims::keyOf); Transaction keyAudit = null;
         if (!lootKeys.isEmpty()) {
             boolean pickup = credibleKey(batch, batch.flows, lootKeys);
-            batch.flows = without(batch.flows, Claims::lootKey, true);
-            batch.expected = withoutItems(batch.expected, Claims::lootKey);
+            batch.flows = without(batch.flows, Claims::keyOf, true);
+            batch.expected = withoutItems(batch.expected, Claims::keyOf);
             keyAudit = pickup ? recordKeyAudit(lootKeys, batch.fight, batch.now) : null;
         }
-        var claimKeys = gains(batch.flows, Chests::isDeferredKey);
+        var claimKeys = gains(batch.flows, Chest::isDeferredKey);
         boolean claimPickup = !claimKeys.isEmpty() && credibleKey(batch, batch.flows, claimKeys);
-        batch.flows = without(batch.flows, Chests::isDeferredKey, false);
-        batch.expected = withoutItems(batch.expected, Chests::isDeferredKey);
+        batch.flows = without(batch.flows, Chest::isDeferredKey, false);
+        batch.expected = withoutItems(batch.expected, Chest::isDeferredKey);
         var claimAudit = claimPickup && !batch.death ? recordClaimAudits(claimKeys, batch.now) : null;
         batch.keyAudit = or(claimAudit, keyAudit);
         if (incoming(batch.flows, ANY).isEmpty())
@@ -9769,7 +9743,7 @@ class Engine {
     /**
      * Held items: keys lost on death, the measured death wipe, key-token losses and charge loads.
      */
-    Transaction settleHeldItems(Settle batch) {
+    Transaction settleHeldItems(Batch batch) {
         if (batch.death || claims.settlingDeath())
             claims.recordDeathLosses(batch.flows, Claims.keys(batch.snapshot.items));
         Transaction wipe = batch.lost.isEmpty() ? null : deathWipeTransfer(batch.flows, batch.lost, batch.now);
@@ -9783,7 +9757,7 @@ class Engine {
         // death annotation, but exclude the token from transaction maths. A same-ID
         // loss in a mixed claim settle has no source identity, so it never reduces the
         // manifest key quantity on that evidence alone.
-        batch.flows.removeIf(flow -> flow.cost() && Claims.lootKey(flow.item));
+        batch.flows.removeIf(flow -> flow.cost() && Claims.keyOf(flow.item));
         // Do not let this narrow menu intent compete with stronger bank/trade/
         // transfer evidence or the loot-key lifecycle. A stale load click expires
         // once a stronger ownership context is already active.
@@ -9798,7 +9772,7 @@ class Engine {
     }
 
     /** Source-backed loot, key-chest claims and death reclaim returns. */
-    Transaction settleReturns(Settle batch) {
+    Transaction settleReturns(Batch batch) {
         // Consume source-backed loot before the reclaim partitioner so a kill drop
         // sharing an item id with the death wipe remains counted as loot.
         batch.loot = !batch.movesItems() ? consumeQueuedLoot(batch.flows) : Match.NONE;
@@ -9810,7 +9784,7 @@ class Engine {
                         // Only catalogued key losses and non-key gains: the shape of a chest open.
                         && !empty(batch.flows) && !any(batch.flows, flow -> flow.quantity != 0 && flow.cost() != (forKey(flow.item) != null));
         var claim = chestContext && !contents.isEmpty() ? claims.matchChest(batch.keys,
-                                contents, batch.loot.matched ? batch.loot.activityName : null) : null;
+                                contents, batch.loot.matched ? batch.loot.activity : null) : null;
         if (claim != null && isDeferredKey(claim.key)) {
             // Settlement and claim removal happen in this same revision. The settling row
             // carries the claim id only when the claim reached zero: a partial consume keeps
@@ -9828,10 +9802,10 @@ class Engine {
      * A displaced earlier spend whose item this change lost leads the settle; the newer click
      * waits for its own change (owner live 2026-10-16).
      */
-    void settleActions(Settle batch) {
+    void settleActions(Batch batch) {
         var spent = peek(SPENT); var newer = intent();
-        boolean lead = spent != null && hasLoss(batch.flows, id -> id == spent.item)
-                        && (newer == null || !hasLoss(batch.flows, id -> id == newer.item));
+        boolean lead = spent != null && loses(batch.flows, id -> id == spent.item)
+                        && (newer == null || !loses(batch.flows, id -> id == newer.item));
         if (lead) {
             spent.kind = CONSUME; if (newer != null) newer.kind = SPENT;
         }
@@ -9842,12 +9816,12 @@ class Engine {
     }
 
     /** A confirmed consume or drop owns its losses; transfer evidence and loot name the rest. */
-    void settleOwnActions(Settle batch) {
+    void settleOwnActions(Batch batch) {
         var intent = intent(); var drop = peek(DROP_CLICK); batch.destroy = intent != null && intent.flag;
         // Match Drop before consume wipe — consumeMatched used to null dropIntent first.
         // The clicked item left and something else arrived: the item was taken apart.
-        int dismantled = events.item(DISMANTLE_CLICK);
-        batch.disassemble = !batch.hasTransfer() && dismantled > 0 && hasLoss(batch.flows, item -> item == dismantled)
+        int dismantled = events.item(BREAK_CLICK);
+        batch.disassemble = !batch.hasTransfer() && dismantled > 0 && loses(batch.flows, item -> item == dismantled)
                 && any(batch.flows, Flow::gain);
         batch.combine = batch.disassemble || isDecant(batch.flows);
         if (batch.soft() && batch.combine)
@@ -9860,11 +9834,11 @@ class Engine {
         // be lost for the click path, or a lone part settle would eat the ball's intent (owner
         // live 2026-10-13).
         boolean cannonLoad = peek(CANNON) != null && intent == null && onlyCosts(batch.flows)
-                        && hasLoss(batch.flows, Engine::cannonball)
-                        && !hasLoss(batch.flows, id -> !cannonball(id) && !cannonPart(id));
+                        && loses(batch.flows, Model::ball)
+                        && !loses(batch.flows, id -> !ball(id) && !cannonPart(id));
         batch.drop = cannonLoad || drop != null && intent == null
-                                && onlyCosts(batch.flows) && hasLoss(batch.flows, this::dropped)
-                                && !hasLoss(batch.flows, id -> !dropped(id) && !cannonPart(id));
+                                && onlyCosts(batch.flows) && loses(batch.flows, this::dropped)
+                                && !loses(batch.flows, id -> !dropped(id) && !cannonPart(id));
         batch.used = !batch.drop && !batch.combine && matchesConsume(batch.flows, batch.hard);
         if (batch.used && intent != null) {
             // Only a verb whose intent actually matched these flows may name the action; a stale
@@ -9878,7 +9852,7 @@ class Engine {
             batch.usedItem = intent.item;
         }
         batch.dropItem = batch.drop ? batch.flows.stream().filter(flow -> flow.cost()
-                                        && (dropped(flow.item) || cannonball(flow.item)))
+                                        && (dropped(flow.item) || ball(flow.item)))
                                 .mapToInt(flow -> flow.item).findFirst().orElse(-1) : -1;
         // Only a complete recipe plus production/Use evidence can outrank a partial-food shape.
         boolean producing = recognizeProduction(batch);
@@ -9915,7 +9889,7 @@ class Engine {
         if (batch.loot.matched) {
             batch.context = batch.loot.context;
             if (!batch.drop && !(batch.used && batch.destroy)) batch.note = batch.loot.note;
-            batch.activity = batch.loot.activityName; batch.fight = batch.loot.fight;
+            batch.activity = batch.loot.activity; batch.fight = batch.loot.fight;
         } else if (batch.lootContext() && !matchesLoot(batch.flows, batch.expected)) batch.generic();
         else if (batch.context == LOOT)
             batch.activity = blank(batch.note) ? current == null ? GENERAL : current.activity()
@@ -9933,7 +9907,7 @@ class Engine {
      * collections are claimed before any whole-transaction classification. Returns the last custody
      * booking when nothing is left; residual quantities keep their own evidence.
      */
-    Transaction settleCustody(Settle batch) {
+    Transaction settleCustody(Batch batch) {
         String id = current.id(); maintainMarket(batch.now);
         // Transaction-level owners (transfer/death/loot) block everything; per-item owners (a
         // named consume/drop intent or matched loot quantity) block only their own items so the
@@ -9960,18 +9934,18 @@ class Engine {
     }
 
     /** Complete measured recipes may qualify again after a proven custody partition. */
-    boolean recognizeProduction(Settle batch) {
+    boolean recognizeProduction(Batch batch) {
         var recipe = ProductionRecipes.match(batch.flows);
         if (recipe == null || batch.used && !batch.inferred || peek(DROP_CLICK) != null || batch.drop || batch.hasTransfer()
                         || batch.combine || batch.death || batch.pricingReview || batch.loot.matched
-                        || !(batch.context == PRODUCTION || batch.context == GENERIC && peek(PREPARATION) != null))
+                        || !(batch.context == PRODUCTION || batch.context == GENERIC && peek(PREP) != null))
             return false;
         batch.used = false; batch.context = PRODUCTION; batch.activity = batch.note = recipe[1];
         return true;
     }
 
     /** Classifies what is left of the change and books it as one receipt. */
-    Transaction book(Settle batch) {
+    Transaction book(Batch batch) {
         if (batch.used && raids.supplies(batch.flows, true, emptyMap())) {
             if (batch.flows.isEmpty()) return null; batch.note = msg("raidSupplyCredit");
         }
@@ -9988,7 +9962,7 @@ class Engine {
                         // Proceeds reach the pack only through a Collect: without one a gain is a
                         // pickup or loot, never an uncollected sale (owner live 2026-10-16:
                         // ground coins went to Review as Grand Exchange).
-                        && (hasLoss(batch.flows) || events.at(GE_COLLECT) >= batch.now)
+                        && (loses(batch.flows) || events.at(GE_COLLECT) >= batch.now)
                         && exchange.explains(batch.flows, batch.now);
         if (explained) batch.note = "Grand Exchange";
         if (explained || batch.context == MARKET)
@@ -10003,9 +9977,9 @@ class Engine {
             geReview = explained || unclaimed || batch.pricingReview;
         var type = classifier.classify(batch.context, batch.flows);
         boolean uncertain = !batch.asTransfer && !batch.hasTransfer() && type == UNCERTAIN,
-            dismantle = batch.disassemble && (events.item(DISMANTLE_CLICK) == WILD_CAVE_BRACELET_UNCHARGED
-                                || events.item(DISMANTLE_CLICK) == WILD_CAVE_BRACELET_CHARGED);
-        if (batch.disassemble && !dismantle) {
+            took = batch.disassemble && (events.item(BREAK_CLICK) == WILD_CAVE_BRACELET_UNCHARGED
+                                || events.item(BREAK_CLICK) == WILD_CAVE_BRACELET_CHARGED);
+        if (batch.disassemble && !took) {
             // Taking an item apart (Revert, Dismantle) keeps its worth in the parts: neutral, never
             // Review (owner 1.2). What the parts do not give back is booked below. The bracelet of
             // ethereum is the exception: its 250-ether dismantle is worth more than the item, so
@@ -10013,14 +9987,14 @@ class Engine {
             // click (fail-closed Review, owner 2026-10-12).
             type = Kind.TRANSFER;
             for (Flow flow : batch.flows)
-                if (flow.item == events.item(DISMANTLE_CLICK))
+                if (flow.item == events.item(BREAK_CLICK))
                     batch.note = "Dismantled " + flow.name;
         } else if (batch.used && !ownershipMove(type))
             // Dose leftovers / empty vials are mixed inventory deltas; confirmed
             // consume intent still books Used/lost rather than uncertain exclusion.
             type = CONSUMPTION;
         else if (!batch.asTransfer && type == UNCERTAIN && !batch.combine && (doseStep(batch.flows)
-                        || batch.soft() && hasLoss(batch.flows))) {
+                        || batch.soft() && loses(batch.flows))) {
             // The classifier still sees mixed value: a dose shape alone is enough once soft
             // transfer has been refused, and a refused soft bank latch in a mixed Drink/Pick/Bury
             // window books supplies rather than dropping costs and harvest as UNCERTAIN.
@@ -10038,7 +10012,7 @@ class Engine {
             // An opened claim (a coin pouch) is income too: its neutral claim leg is not a cost
             // (owner 2026-09-29).
             type = GAIN;
-        else if (uncertain && batch.combine && !dismantle) {
+        else if (uncertain && batch.combine && !took) {
             // Combining or decanting keeps every dose, so it is neutral like a bank move, never a
             // Review row (owner 1.2); the doses keep their value until they are drunk. The bracelet
             // of ethereum's dismantle is not value-preserving, so it stays fail-closed Review
@@ -10065,7 +10039,7 @@ class Engine {
         if (!batch.loot.matched && !geReview && !batch.death && oneSided(batch.flows, true)
                 && (type == GAIN || type == Kind.LOOT || type == UNCERTAIN
                         || type == Kind.TRANSFER && batch.flows.stream().allMatch(
-                                f -> events.peek(GROUND_CLICK, e -> e.item == f.item) != null))) {
+                                f -> events.peek(GROUND, e -> e.item == f.item) != null))) {
             var picked = pickUpDrops(batch); if (picked != null && batch.flows.isEmpty()) return picked;
         }
         if (type == CONSUMPTION) {
@@ -10080,7 +10054,7 @@ class Engine {
         // Quest items are a fallback signal, not an exclusion list: a still-ambiguous mixed
         // change becomes neutral after every stronger claim/container/action branch above has
         // had its chance. A recognized reward-container opening therefore keeps its GAIN.
-        if (!geReview && type == UNCERTAIN && batch.flows.stream().anyMatch(flow -> Catalogue.isQuestItem(flow.item))) {
+        if (!geReview && type == UNCERTAIN && batch.flows.stream().anyMatch(flow -> Catalog.isQuestItem(flow.item))) {
             type = Kind.TRANSFER;
             batch.note = "Quest item";
         }
@@ -10116,7 +10090,7 @@ class Engine {
                 transaction.observedSpellName = named(batch.spell.value);
         }
         if (type == CONSUMPTION && !batch.destroy && transaction.action() == null && !batch.flows.isEmpty()
-                && batch.flows.stream().allMatch(flow -> flow.cost() && cannonball(flow.item)))
+                && batch.flows.stream().allMatch(flow -> flow.cost() && ball(flow.item)))
             // The cannon's balls are supplies wherever they leave the pack: a Fire or Load, a
             // ship-cannon shot from the pack, a manual drop, or the loss leg of a part-pickup
             // (owner 1.3.4).
@@ -10126,7 +10100,7 @@ class Engine {
                 // The relation is written only for a claim that actually closed, so restore's
                 // settled-id check can never drop a partly consumed remainder.
                 String closed = claims.settleLootKey(minus(incoming(batch.flows, ANY), batch.lootItems),
-                                losses(batch.flows, Claims::lootKey));
+                                losses(batch.flows, Claims::keyOf));
                 batch.claim = or(closed, batch.claim);
             }
             if (batch.claim != null) transaction.setSourceClaimId(batch.claim);
@@ -10140,9 +10114,9 @@ class Engine {
         // Fired arrows and bolts land beside the target; picking them up (into the pack or the
         // ammo slot) shrinks the shot the same way as a drop (owner 1.3.3).
         if (transaction.onGround()) rememberDrop(transaction, Flow::cost);
-        String[] lost = batch.disassemble ? DISMANTLE.get(events.item(DISMANTLE_CLICK)) : null;
+        var lost = batch.disassemble ? DISMANTLE.get(events.item(BREAK_CLICK)) : null;
         if (lost != null) add(dismantleLoss(batch.now, batch.note, fallback(current.activity(), GENERAL), lost), false);
-        if (batch.disassemble) drop(DISMANTLE_CLICK); return transaction;
+        if (batch.disassemble) drop(BREAK_CLICK); return transaction;
     }
 
     /** A loot-key manifest claim settled by this change's residual (non-source-backed) gains. */
@@ -10185,20 +10159,20 @@ class Engine {
         var available = incoming(flows, ANY); var matched = nums();
         var groups = new LinkedHashMap<List<Object>, Match>();
         for (var e : copied(events.open)) {
-            if (e.kind != PRIVATE_LOOT && e.kind != LOOT_RESERVE || !events.live(e)
+            if (e.kind != PRIVATE_LOOT && e.kind != RESERVE || !events.live(e)
                     || events.now > e.source().at) continue;
             var source = e.source(); long qty = events.take(e.kind, e.item, amount(available, e.item), v -> v == e);
             if (qty <= 0) continue; take(available, e.item, qty); matched.merge(e.item, qty, Safe::sum);
             Match group = groups.computeIfAbsent(asList(source.note, source.name, source.context, source.id),
                             key -> new Match(true, source.note, source.name, source.context, source.id,
-                                            new HashMap<>(), emptyList()));
+                                            map(), emptyList()));
             group.items.merge(e.item, qty, Safe::sum);
         }
         // A measured gain also spends private proof after its attribution window has ended.
         available.forEach((item, qty) -> events.take(PRIVATE_LOOT, item, qty, e -> true));
         if (groups.isEmpty()) return Match.NONE; var sources = copied(groups.values());
         var first = sources.get(0);
-        return new Match(true, first.note, first.activityName, first.context, first.fight,
+        return new Match(true, first.note, first.activity, first.context, first.fight,
                 unmodifiableMap(matched), unmodifiableList(sources));
     }
 
@@ -10208,9 +10182,9 @@ class Engine {
     }
 
     Transaction recordKeyAudit(List<Flow> keys, String encounter, long now) {
-        Transaction audit = bookNeutral(now, Claims.LOOT_KEY_NOTE, "PKing", keys, msg("settledLoot"),
+        Transaction audit = flat(now, Claims.KEY_NOTE, "PKing", keys, msg("settledLoot"),
                         encounter);
-        add(audit, false); var receivedKeys = gains(keys, Claims::lootKey);
+        add(audit, false); var receivedKeys = gains(keys, Claims::keyOf);
         // Claim identity must follow the key item, not incidental flow order. The normal valuator
         // sorts by captured value and its equal-value tie order comes from a map; either can vary
         // across equivalent observations while the audit row still represents the same keys.
@@ -10232,7 +10206,7 @@ class Engine {
             if (flow.quantity <= 0 || !isDeferredKey(flow.item))
                 continue;
             var entry = forKey(flow.item); if (entry == null || entry.tradeable) continue;
-            Transaction audit = bookNeutral(now, "Key held · " + fallback(entry.chestName, "Chest"), entry.chestName,
+            Transaction audit = flat(now, "Key held · " + fallback(entry.chestName, "Chest"), entry.chestName,
                             singletonList(flow), msg("untradeableChest"), null);
             audit.setAction(Verb.DEFERRED_CLAIM); add(audit, false);
             claims.open(audit.id(), flow.item, flow.quantity, now); last = audit;
@@ -10266,10 +10240,10 @@ class Engine {
     void resetSignals(boolean primeBaseline) {
         clearCollect(); drop(LOAD_TARGET); baseline = null; warming = primeBaseline;
         clearPriming(); clearContext(); resetHelpers();
-        drop(PRIVATE_LOOT, LOOT_RESERVE, DISMANTLE_CLICK, CONSUME, SPENT, DROP_CLICK,
-                CAST_SPELL, MANUAL_SPELL, PREPARATION, BOND_PAYMENT, REDEEM, MLM);
+        drop(PRIVATE_LOOT, RESERVE, BREAK_CLICK, CONSUME, SPENT, DROP_CLICK,
+                CAST_SPELL, MANUAL_SPELL, PREP, BOND_PAYMENT, REDEEM, MLM);
         lastMlmClaim = null; lastMlmClaimAt = 0;
-        events.drop(DROP, e -> cannonball(e.item));
+        events.drop(DROP, e -> ball(e.item));
     }
 
     static boolean groundDart(Flow flow) {
@@ -10284,7 +10258,7 @@ class Engine {
     void settleGround() {
         if (ground == null) {
             // Rebuilt from the saved flags after a restore: their memories did not survive it.
-            ground = new HashMap<>();
+            ground = map();
             for (var session : sessions()) {
                 for (var row : session.transactions()) remember(row);
                 for (var undone : session.undoHistory)
@@ -10321,14 +10295,14 @@ class Engine {
         if (ground != null) remember(drop);
         for (Flow flow : drop.flows())
             if (onGround.test(flow))
-                events.add(DROP, flow.item, Math.abs(flow.quantity), cannonball(flow.item) ? 2099 : 299, null)
+                events.add(DROP, flow.item, Math.abs(flow.quantity), ball(flow.item) ? 2099 : 299, null)
                                 .id = drop.id();
 
     }
 
     /** A Drop's note; balls loaded into a cannon say so. */
     static String dropNote(int id) {
-        return cannonball(id) ? "Loaded into the cannon" : "Dropped";
+        return ball(id) ? "Loaded into the cannon" : "Dropped";
     }
 
     /**
@@ -10336,7 +10310,7 @@ class Engine {
      * second, matching gain: drop 3 bolts and pick 3 up, and neither row shows. Any pickup of the
      * item counts, since the Net is the same whichever bolts they are. The rest books as usual.
      */
-    Transaction pickUpDrops(Settle batch) {
+    Transaction pickUpDrops(Batch batch) {
         var picked = fresh(); var rest = fresh();
         for (Flow flow : batch.flows) {
             long left = flow.quantity - pickUp(flow.item, flow.quantity);
@@ -10402,7 +10376,7 @@ class Engine {
     boolean matchesConsume(List<Flow> flows, boolean hardTransfer) {
         var intent = intent(); if (intent == null || empty(flows)) return false;
         // Match the spent stack even when a dose leftover / empty vial appears as a gain.
-        if (intent.item >= 0 && hasLoss(flows, id -> id == intent.item))
+        if (intent.item >= 0 && loses(flows, id -> id == intent.item))
             return true;
         // Open intent (menu item id missing) or id mismatch after canonicalize: still
         // confirm Drink/Eat when the delta is a dose/partial leftover, or a pure cost
@@ -10418,7 +10392,7 @@ class Engine {
         // instead of UNCERTAIN exclusion — wrong/stale named ids previously skipped
         // this path because it required itemId < 0 only.
         // Hard bank-container/menu evidence: do not let mixed any-cost swallow a deposit.
-        return !hardTransfer && hasLoss(flows);
+        return !hardTransfer && loses(flows);
     }
 
     /**
@@ -10478,9 +10452,9 @@ class Engine {
      * A load whose exact quantities are ambiguous still moves value into charges: neutral by law,
      * never a cost and never an incomplete Review (owner 2026-09-29).
      */
-    Transaction recordAmbiguousLoad(LoadTarget partition, long now) {
+    Transaction recordAmbiguousLoad(Target partition, long now) {
         if (partition == null || partition.unknown.isEmpty() || !live()) return null;
-        Transaction transfer = bookNeutral(now, msg("chargeTransfer"), "Charge load",
+        Transaction transfer = flat(now, msg("chargeTransfer"), "Charge load",
                         partition.unknown, msg("loadConfirmed"), null);
         transfer.setAction(CHARGE_LOAD_AMBIGUOUS); add(transfer, false);
         // The weapon's next Check adds these back, so a reload is never read as darts unused.
@@ -10496,7 +10470,7 @@ class Engine {
      * neutral transfer (owner 2026-10-12). A revert keeps the seeds and loses these charges; the
      * piece keeps no Check baseline to reconcile.
      */
-    Transaction recordCommittedLoad(LoadTarget partition, long now) {
+    Transaction recordCommittedLoad(Target partition, long now) {
         return partition == null || partition.unknown.isEmpty() || !live() ? null : bookCharge(now, msg("committedLoad") + fallback(partition.variant.getDisplayName(), "Crystal charges"),
                 CONFIRMED, msg("committedProof") + partition.variant.getDisplayName() + ".",
                 partition.unknown, partition.variant.action, false);
@@ -10567,7 +10541,7 @@ class Engine {
 
     /** Clears only GP Manager tracking state; configuration is intentionally outside the engine. */
     synchronized void resetData(long now) {
-        raids.restore(null); doseRetries.clear(); history.clear(); saved.clear();
+        raids.restore(null); sips.clear(); history.clear(); saved.clear();
         changed(); claims.clear();
         // A reset is a new install: no session until gameplay (with Automatic tracking) or Start.
         general = null; custom = null; current = null;
@@ -10594,7 +10568,7 @@ class Engine {
         state.setProfileTimeZoneId(zone); claims.writeTo(state);
         var pendingDeath = death.snapshot();
         state.pendingDeathReclaim = pendingDeath == null || pendingDeath.isEmpty() ? null : pendingDeath;
-        state.setSavedGrinds(plans);
+        state.setPlans(plans);
         state.savedSessions = saved.isEmpty() ? null : copied(saved);
         var bag = bagStock(); state.lootingBag = bag.isEmpty() ? null : bag;
         // Schema-104 custody continuity travels in the same bounded generation as the canonical
@@ -10605,19 +10579,19 @@ class Engine {
 
     // ---- My Grinds: reusable setup metadata, never financial truth --------------------------
     /** Reusable My Grind definitions; setup and default targets only. */
-    List<Plan> plans = new ArrayList<>();
+    List<Plan> plans = array();
 
-    List<Saved> saved = new ArrayList<>();
+    List<Saved> saved = array();
 
     synchronized Saved savedSession(String id) {
         if (id != null && id.startsWith("raid:") && (id.equals("raid:all") || raids.find(id.substring(5)) != null))
             return raids.read(id.substring(5));
-        return id == null || !id.startsWith("saved:") ? null : firstMatch(saved, saved -> saved.id.equals(id));
+        return id == null || !id.startsWith("saved:") ? null : hit(saved, saved -> saved.id.equals(id));
     }
 
     /** Freeze the current Live window without creating another counted owner of its receipts. */
     synchronized Saved captureLiveSession(Session expected, Long start, long now) {
-        if (expected == null || current != expected || !Objects.equals(start, expected.sessionStartAt))
+        if (expected == null || current != expected || !Objects.equals(start, expected.startAt))
             return null;
         long elapsed = expected.live(now); var copy = copy(expected);
         if (start != null) {
@@ -10629,9 +10603,9 @@ class Engine {
         copy.rename(custom == null ? "Session" : expected.name());
         copy.savedActiveMillis = elapsed; copy.endedAt = now;
         copy.paused = false; copy.totalPausedMillis = positive(now - copy.startedAt - elapsed);
-        copy.sessionStartAt = copy.rateStartAt = copy.savedRateMillis = copy.restoredRateMillis = null;
-        copy.profitTargetGp = copy.activeTimeTargetMillis = null; copy.undoHistory.clear(); copy.correctionHistory.clear();
-        var markets = MarketRows.window(copy, marketRows(), copy.transactions());
+        copy.startAt = copy.rateStartAt = copy.savedRateMillis = copy.restoredRateMillis = null;
+        copy.target = copy.timeTarget = null; copy.undoHistory.clear(); copy.correctionHistory.clear();
+        var markets = Quotes.window(copy, marketRows(), copy.transactions());
         return new Saved("saved:" + uuid(), copy, markets);
     }
 
@@ -10648,7 +10622,7 @@ class Engine {
 
     /** Saved-Grind lookup by stable id; null when unknown. */
     synchronized Plan plan(String id) {
-        return firstMatch(plans, plan -> plan.id().equals(id));
+        return hit(plans, plan -> plan.id().equals(id));
     }
 
     /** Creates a reusable My Grind from reusable setup only; runs link to it as they start. */
@@ -10665,10 +10639,10 @@ class Engine {
         var plan = plan(id); if (plan == null) return false; String clean = fallback(name, "");
         // Only a changed target reaches the run: a rename or a favourite never re-arms its aim.
         boolean retarget = !Objects.equals(profit, plan.netTargetGp)
-                        || !Objects.equals(active, plan.activeTimeTargetMillis);
-        if (!clean.isEmpty()) plan.setName(clean); plan.setNetTargetGp(profit); plan.setActiveTimeTargetMillis(active);
+                        || !Objects.equals(active, plan.timeTarget);
+        if (!clean.isEmpty()) plan.setName(clean); plan.setNetTargetGp(profit); plan.setTimeTarget(active);
         plan.setFavorite(favorite); var run = custom;
-        if (run != null && id.equals(run.grindId())) {
+        if (run != null && id.equals(run.grind())) {
             if (!clean.isEmpty()) renameActive(clean); if (retarget) setTargets(profit, active, now());
         }
         return true;
@@ -10676,11 +10650,11 @@ class Engine {
 
     /** The My Grind with this name, ignoring case; null when there is none. */
     synchronized Plan grindNamed(String name) {
-        return firstMatch(plans, plan -> plan.name().equalsIgnoreCase(fallback(name, "").trim()));
+        return hit(plans, plan -> plan.name().equalsIgnoreCase(fallback(name, "").trim()));
     }
 
     /** Removes the reusable definition only; canonical history and lineage links survive. */
-    synchronized boolean deleteSavedGrind(String id) {
+    synchronized boolean deleteGrind(String id) {
         var plan = plan(id); if (plan == null) return false; plans.remove(plan);
         return true;
     }
@@ -10692,12 +10666,12 @@ class Engine {
      * its My Grind, found by id, else by name, else created, and the targets it starts with become
      * that Grind's targets. No financial state, loot, active time or correction state is copied.
      */
-    synchronized boolean startGrind(String name, String id, Long profit, Long activeTarget, long now) {
+    synchronized boolean launch(String name, String id, Long profit, Long activeTarget, long now) {
         String clean = fallback(name, ""); if (clean.isEmpty() || custom != null
-                || general != null && general.sessionStartAt != null) return false;
+                || general != null && general.startAt != null) return false;
         var plan = plan(id); if (plan == null) plan = grindNamed(clean);
         if (plan == null) plan = saveGrind(clean, null, null, false); plan.setArchived(false); plan.setNetTargetGp(profit);
-        plan.setActiveTimeTargetMillis(activeTarget); startCustom(plan.name(), now);
+        plan.setTimeTarget(activeTarget); startCustom(plan.name(), now);
         var active = current; if (active == null) return false; active.setGrindId(plan.id()); active.setNetTarget(profit, 0, 0);
         active.setTimeTarget(activeTarget, now); return true;
     }
@@ -10719,7 +10693,7 @@ class Engine {
             time = current.setTimeTarget(active, now);
         // A new or changed target starts a session; re-saving one keeps its count, and Done or
         // Clear leaves the session counting (owner 1.5.2).
-        if ((net || time) && (current.targetGp() != null || current.timeTargetMillis() != null)) newLive(now);
+        if ((net || time) && (current.goal() != null || current.timeGoal() != null)) newLive(now);
         return true;
     }
 
@@ -10728,9 +10702,9 @@ class Engine {
      * so the next run starts with them (owner 1.5.0). Done clears the run's aim only.
      */
     synchronized boolean saveTargets(Long profit, Long active, long now) {
-        if (!setTargets(profit, active, now)) return false; var plan = custom == null ? null : plan(custom.grindId());
+        if (!setTargets(profit, active, now)) return false; var plan = custom == null ? null : plan(custom.grind());
         if (plan != null) {
-            plan.setNetTargetGp(current.targetGp()); plan.setActiveTimeTargetMillis(current.timeTargetMillis());
+            plan.setNetTargetGp(current.goal()); plan.setTimeTarget(current.timeGoal());
         }
         return true;
     }
@@ -10823,7 +10797,7 @@ class Engine {
 class Match {
     static final Match NONE = new Match(false, "", GENERAL, GENERIC, null,
                     emptyMap(), emptyList());
-    boolean matched; String note, activityName;
+    boolean matched; String note, activity;
     Context context; String fight;
     Map<Integer, Long> items; List<Match> sources;
 }
@@ -10859,12 +10833,12 @@ class TransactionClassifier {
  * </ul>
  */
 class Inbox {
-    static final int FEE = 1, CHEST = 2, GROUND_CLICK = 3, BAG_GAIN = 4, KIT_SNAPSHOT = 5, DISMANTLE_CLICK = 6,
-            GE_COLLECT = 7, BAG_STORE = 8, DROP_CLICK = 9, DROP = 10, CONSUME = 12, PRIVATE_LOOT = 13, LOOT_RESERVE = 14,
+    static final int FEE = 1, CHEST = 2, GROUND = 3, BAG_GAIN = 4, KIT_SNAPSHOT = 5, BREAK_CLICK = 6,
+            GE_COLLECT = 7, BAG_STORE = 8, DROP_CLICK = 9, DROP = 10, CONSUME = 12, PRIVATE_LOOT = 13, RESERVE = 14,
             LOAD_TARGET = 16, CHECK = 17, UNCHARGE = 18, LIVE_CLAIM = 19, PENDING_CLAIM = 20, CLOCK = 21,
             SOFT_TRANSFER = 22, HARD_TRANSFER = 23, BANK_UI = 24, SERVANT = 25, SAWMILL = 26, DIALOGUE = 27,
-            PIPE_PICKUP = 28, CANNON = 29, SPENT = 30, CAST_SPELL = 31, MANUAL_SPELL = 32, LOAN = 33, RAID_STORE = 34,
-            PREPARATION = 35, BOND_PAYMENT = 36, REDEEM = 37, MLM = 38;
+            PICKUP = 28, CANNON = 29, SPENT = 30, CAST_SPELL = 31, MANUAL_SPELL = 32, LOAN = 33, RAID_STORE = 34,
+            PREP = 35, BOND_PAYMENT = 36, REDEEM = 37, MLM = 38;
     volatile long owner;
 
     /** Legacy lifecycle ephemera clear here; their durable state keeps its tested lifecycle. */
@@ -10875,7 +10849,7 @@ class Inbox {
     /** Proved context stays latched while its measured snapshot stabilizes, as in 1.2. */
     boolean hold;
 
-    List<Note> open = new ArrayList<>();
+    List<Note> open = array();
 
     synchronized Note add(int kind, int item, long qty, int ticks, String note) {
         var e = new Note(); e.kind = kind; e.owner = owner; e.item = item;
@@ -10897,12 +10871,12 @@ class Inbox {
     }
 
 
-    Engine.Clue clue(int kind) {
+    Model.Clue clue(int kind) {
         var e = peek(kind);
         if (e == null) {
-            e = add(kind, -1, 1, Integer.MAX_VALUE, null); e.data = new Engine.Clue();
+            e = add(kind, -1, 1, Integer.MAX_VALUE, null); e.data = new Model.Clue();
         }
-        return (Engine.Clue) e.data;
+        return (Model.Clue) e.data;
     }
 
     int left(int kind) {
@@ -10914,7 +10888,7 @@ class Inbox {
     }
 
     synchronized Note peek(int kind, Predicate<Note> match) {
-        return firstMatch(open, e -> e.kind == kind && live(e) && match.test(e));
+        return hit(open, e -> e.kind == kind && live(e) && match.test(e));
     }
 
     Note peek(int kind) {
@@ -11038,7 +11012,7 @@ class FlowFilters {
     static final Map<String, String> ORNAMENT_PAIRS = byName("ornament_pairs");
 
     /** The first match, including a matched null; preserve the source order. */
-    <T> T firstMatch(Iterable<T> values, Predicate<? super T> match) {
+    <T> T hit(Iterable<T> values, Predicate<? super T> match) {
         for (T value : values) if (match.test(value)) return value;
         return null;
     }
@@ -11218,11 +11192,11 @@ class FlowFilters {
         int[] proxy = PROXIES.get(id); return proxy != null && proxy[1] == 1 ? proxy[0] : id;
     }
 
-    boolean hasLoss(List<Flow> flows) {
-        return hasLoss(flows, ANY);
+    boolean loses(List<Flow> flows) {
+        return loses(flows, ANY);
     }
 
-    boolean hasLoss(List<Flow> flows, IntPredicate item) {
+    boolean loses(List<Flow> flows, IntPredicate item) {
         return flows != null && any(flows, flow -> flow.quantity < 0 && item.test(flow.item));
     }
 
@@ -11263,7 +11237,7 @@ class Reclaim {
     /** Measured grave contents still outstanding, with the names used by the expiry note. */
     Map<Integer, Long> items = nums();
 
-    Map<Integer, String> names = new HashMap<>();
+    Map<Integer, String> names = map();
 
     /** A Hardcore World deletes this death's grave: nothing it measures can be reclaimed (owner 2026-11-07). */
     boolean deleted;
@@ -11276,7 +11250,7 @@ class Reclaim {
         awaiting = true;
         // Missing canonical evidence is not permission to neutralize arbitrary losses.
         var held = positive(heldItems);
-        held.keySet().removeIf(id -> Catalogue.isMinigameOnly(id) || Catalogue.isQuestJunk(id));
+        held.keySet().removeIf(id -> Catalog.minigameOnly(id) || Catalog.questJunk(id));
         this.held = held.isEmpty() ? null : held; wipe = this.held == null ? 0 : 100; age = 0; // Bound delayed death-wipe reconciliation so later ordinary losses cannot match it (1 minute).
         ticks = 0; service = null; completeIfEmpty();
     }
@@ -11311,7 +11285,7 @@ class Reclaim {
                 continue;
             long matched = take(held, flow.item, -flow.quantity); if (matched <= 0) continue; removed.put(flow.item, matched);
             // Keep measured cash ownership too; the armed-service guard above protects fees.
-            if (!deleted && !Engine.destroyedBag(flow.item)) {
+            if (!deleted && !Model.destroyedBag(flow.item)) {
                 items.merge(flow.item, matched, Safe::sum);
                 if (!blank(flow.name)) names.put(flow.item, flow.name.trim());
             }
@@ -11397,8 +11371,8 @@ class Reclaim {
         return outstanding.isEmpty() && held.isEmpty() ? null : new PendingDeath(outstanding, held, wipe, age);
     }
 
-    static List<DeathItem> items(Map<Integer, Long> counts) {
-        return list(positive(counts).entrySet(), entry -> new DeathItem(entry.getKey(), entry.getValue()));
+    static List<Drop> items(Map<Integer, Long> counts) {
+        return list(positive(counts).entrySet(), entry -> new Drop(entry.getKey(), entry.getValue()));
     }
 
     /**
@@ -11408,13 +11382,13 @@ class Reclaim {
      */
     void restore(PendingDeath pending) {
         reset(); if (pending == null || pending.isEmpty()) return;
-        for (var item : pending.outstandingItems())
-            if (item.quantity() > 0 && !Catalogue.isMinigameOnly(item.itemId) && !Catalogue.isQuestJunk(item.itemId))
+        for (var item : pending.items())
+            if (item.quantity() > 0 && !Catalog.minigameOnly(item.itemId) && !Catalog.questJunk(item.itemId))
                 items.merge(item.itemId, item.quantity(), Safe::sum);
 
         items = cash(items); Map<Integer, Long> held = nums();
-        for (var item : pending.heldAtDeath()) held.merge(item.itemId, item.quantity(), Safe::sum);
-        held.keySet().removeIf(id -> Catalogue.isMinigameOnly(id) || Catalogue.isQuestJunk(id));
+        for (var item : pending.held()) held.merge(item.itemId, item.quantity(), Safe::sum);
+        held.keySet().removeIf(id -> Catalog.minigameOnly(id) || Catalog.questJunk(id));
         held = cash(held);
         wipe = min(100, max(0, pending.wipeTicksRemaining));
         this.held = wipe > 0 && !held.isEmpty() ? held : null;
@@ -11481,7 +11455,7 @@ class Retrieval {
         }
     }
 
-    final Map<String, Service> SERVICES = new LinkedHashMap<>();
+    final Map<String, Service> SERVICES = linked();
 
     static {
         for (var row : rows("retrieval_services"))
@@ -11529,7 +11503,7 @@ class ProductionRecipes {
         for (var flow : flows)
             if (remaining.put(flow.item, flow.quantity) != null) return false;
         for (String leg : row[3].split(" ")) {
-            String[] part = leg.split(":"); Long observed = remaining.remove(parseInt(part[0]));
+            var part = leg.split(":"); Long observed = remaining.remove(parseInt(part[0]));
             long quantity = observed == null ? 0 : observed;
             if (part[1].equals("?") ? quantity > 0 || quantity < -units
                             : quantity % units != 0 || quantity / units != Long.parseLong(part[1])) return false;
@@ -11548,7 +11522,7 @@ class ProductionRecipes {
  * and never read this class.
  */
 @UtilityClass
-class Verbs {
+class Words {
     /** Menu verb prefixes (a leading "~" means "contains") and the action each evidences. */
     final Object[] VERBS = rows("action_rules").stream().filter(a -> !a[2].isEmpty())
                     .flatMap(a -> Stream.of(a[0], Verb.valueOf(a[2]))).toArray();
@@ -11560,14 +11534,14 @@ class Verbs {
      *     was absent, stale or matched nothing
      * @param flows settled flows of the transaction
      * @param type booked accounting type (unchanged by this call)
-     * @param activityName booked activity name, used only to recognise Herblore production
+     * @param source booked activity name, used only to recognise Herblore production
      */
-    Verb resolve(Verb matchedIntent, List<Flow> flows, Kind type, String activityName) {
+    Verb resolve(Verb matchedIntent, List<Flow> flows, Kind type, String source) {
         if (empty(flows)) return null;
         // A decant shape can also appear in a bank transfer or trade. Only the
         // otherwise-unclassified mixed inventory row is evidence of a player action.
-        if (type == UNCERTAIN && isDecant(flows)) return DECANT; String activity = lower(activityName);
-        if (type == PROCESSING && activity.equals("herblore") && all(flows, -1, Verbs::isIngredient)
+        if (type == UNCERTAIN && isDecant(flows)) return DECANT; String activity = lower(source);
+        if (type == PROCESSING && activity.equals("herblore") && all(flows, -1, Words::isIngredient)
                 && all(flows, 1, name -> dose(name) > 0))
             return MIX;
         if (type == PROCESSING && activity.equals("cooking") && isCooking(flows))
@@ -11575,16 +11549,16 @@ class Verbs {
             return all(flows, 1, name -> name.startsWith("burnt")) ? BURN : COOK;
         // Rune/ammo spends are only recognised on cost-shaped rows: a bank deposit or
         // death loss of runes is a transfer/death, not casting.
-        boolean spend = type == CONSUMPTION || type == PK_SUPPLY_COST, hasLoss = hasLoss(flows),
-            gain = any(flows, Flow::gain), lossOnly = hasLoss && !gain;
-        if (spend && lossOnly && all(flows, 0, Verbs::runeItem)) return CAST;
-        if (spend && lossOnly && all(flows, 0, Verbs::isAmmo)) return FIRE; boolean doseStep = doseStep(flows);
+        boolean spend = type == CONSUMPTION || type == PK_SUPPLY_COST, loses = loses(flows),
+            gain = any(flows, Flow::gain), lossOnly = loses && !gain;
+        if (spend && lossOnly && all(flows, 0, Words::runeItem)) return CAST;
+        if (spend && lossOnly && all(flows, 0, Words::isAmmo)) return FIRE; boolean doseStep = doseStep(flows);
         // Every loss must be one potion's doses (Drink) or one item (Eat/Bury/...): a coalesced
         // shark or bones under the same click is not "Drank", so it falls back to Supplies.
         boolean onePotion = oneLoss(flows, name -> dose(name) > 0 ? doseBase(name) : null),
             oneItem = oneLoss(flows, name -> name.isEmpty() ? null : name)
                         && all(flows, -1, name -> dose(name) <= 0);
-        if (matchedIntent != null && hasLoss)
+        if (matchedIntent != null && loses)
             switch (matchedIntent) {
                 case DRINK:
                     return onePotion ? DRINK : SUPPLIES;
@@ -11885,7 +11859,7 @@ class Holding {
         long trackedQty, basisGp;
     }
 
-    Map<Integer, Pool> stock = new LinkedHashMap<>(); long epoch;
+    Map<Integer, Pool> stock = linked(); long epoch;
     IntFunction<Long> reservationLookup = id -> 0L;
 
     boolean tracks(Transaction transaction) {
@@ -11932,7 +11906,10 @@ class Holding {
     }
 
     Map<Integer, Pool> snapshot() {
-        return copyPools(stock);
+        if (stock == null) return null;
+        var out = new LinkedHashMap<Integer, Pool>();
+        stock.forEach((id, pool) -> out.put(id, copy(pool)));
+        return out;
     }
 
     /**
@@ -11958,7 +11935,7 @@ class Holding {
     /** Move known coverage between two raw ids of one owned item and fence both states. */
     synchronized void handoff(int from, int to, long quantity, long now, String owner) {
         var moved = reserve(from, quantity); release(to, moved.trackedQty, moved.basisGp);
-        fenceRealized(from, now, owner); fenceRealized(to, now, owner);
+        fenced(from, now, owner); fenced(to, now, owner);
     }
 
     synchronized void onUsedUp(Transaction transaction) {
@@ -12004,32 +11981,32 @@ class Holding {
      */
     synchronized Reservation reserve(int id, long quantity) {
         long requested = positive(quantity); var pool = known(id);
-        long available = pool.availableQty, availableBasis = pool.availableBasisGp, take = min(requested, available),
+        long available = pool.availableQty, availableBasis = pool.basis, take = min(requested, available),
             basis = Shares.shareOf(available, availableBasis, take);
         if (take <= 0 && basis <= 0) return new Reservation(0, 0);
         pool = pool(id); pool.availableQty = positive(available - take);
-        pool.availableBasisGp = positive(availableBasis - basis); return new Reservation(take, basis);
+        pool.basis = positive(availableBasis - basis); return new Reservation(take, basis);
     }
 
     /** A sale realized units of this item: fence retroactive corrections before {@code now}. */
-    synchronized void fenceRealized(int id, long now) {
-        fenceRealized(id, now, null);
+    synchronized void fenced(int id, long now) {
+        fenced(id, now, null);
     }
 
     /** Only a custody handoff's own Review may consume the share its fence protects. */
-    synchronized void fenceRealized(int id, long now, String owner) {
+    synchronized void fenced(int id, long now, String owner) {
         var pool = pool(id); if (owner == null) pool.fenceOwners = null;
         else if (now >= pool.fencedAt || pool.fenceOwners != null) {
-            if (pool.fenceOwners == null) pool.fenceOwners = new HashSet<>(); pool.fenceOwners.add(owner);
+            if (pool.fenceOwners == null) pool.fenceOwners = unique(); pool.fenceOwners.add(owner);
         }
         pool.fencedAt = max(pool.fencedAt, now);
     }
 
     /** Return an unconsumed reservation share to the available pool (cancel/return). */
     synchronized void release(int id, long quantity, long basisGp) {
-        long released = positive(quantity), releaseBasis = positive(basisGp); if (released <= 0 && releaseBasis <= 0) return;
+        long released = positive(quantity), basisOut = positive(basisGp); if (released <= 0 && basisOut <= 0) return;
         var pool = pool(id); pool.availableQty = positive(sum(pool.availableQty, released));
-        pool.availableBasisGp = positive(sum(pool.availableBasisGp, releaseBasis));
+        pool.basis = positive(sum(pool.basis, basisOut));
     }
 
     /** Deplete known coverage for a proven permanent ownership sinks; returns basis consumed. */
@@ -12041,8 +12018,8 @@ class Holding {
         long requested = positive(quantity); if (requested <= 0) return 0; var pool = pool(id);
         // A handoff already withheld its share; only its decision identity needs retiring.
         long take = held ? 0 : min(requested, pool.availableQty),
-            basis = Shares.shareOf(pool.availableQty, pool.availableBasisGp, take);
-        pool.availableQty = positive(pool.availableQty - take); pool.availableBasisGp = positive(pool.availableBasisGp - basis);
+            basis = Shares.shareOf(pool.availableQty, pool.basis, take);
+        pool.availableQty = positive(pool.availableQty - take); pool.basis = positive(pool.basis - basis);
         boolean owned = owner != null && pool.fenceOwners != null && pool.fenceOwners.remove(owner);
         if (!held && !owned || empty(pool.fenceOwners)) pool.fenceOwners = null; pool.fencedAt = max(pool.fencedAt, now);
         return basis;
@@ -12059,7 +12036,7 @@ class Holding {
         // sentinel keeps a saved pool loadable as "tracked since the beginning".
         out.basisEpochMillis = positive(epoch > 0 ? epoch : 1);
         out.pools = list(matching(stock.values(), pool -> pool.itemId > 0
-                && (pool.availableQty > 0 || pool.availableBasisGp > 0 || pool.fencedAt > 0 || pool.acquiredAt > 0)),
+                && (pool.availableQty > 0 || pool.basis > 0 || pool.fencedAt > 0 || pool.acquiredAt > 0)),
                 Copy::copy);
         state.setTrackedBasis(out);
     }
@@ -12076,7 +12053,7 @@ class Holding {
             for (var pool : saved.pools()) {
                 if (pool == null || pool.itemId <= 0) continue;
                 // A save is clamped once here, so the pool's fields are read directly.
-                pool.availableQty = positive(pool.availableQty); pool.availableBasisGp = positive(pool.availableBasisGp);
+                pool.availableQty = positive(pool.availableQty); pool.basis = positive(pool.basis);
                 pool.fencedAt = positive(pool.fencedAt); pool.acquiredAt = positive(pool.acquiredAt); stock.put(pool.itemId, pool);
             }
         } else epoch = now;
@@ -12159,7 +12136,7 @@ class Holding {
     void applyDelta(int id, long quantity, long basisDelta) {
         if (quantity == 0 && basisDelta == 0) return; var pool = pool(id); pool.fenceOwners = null;
         pool.availableQty = positive(sum(pool.availableQty, quantity));
-        pool.availableBasisGp = positive(sum(pool.availableBasisGp, basisDelta));
+        pool.basis = positive(sum(pool.basis, basisDelta));
     }
 
     boolean canApply(int id, long quantity, long basisDelta, long timestamp) {
@@ -12173,8 +12150,8 @@ class Holding {
                         && (owner == null || pool.fenceOwners == null || !pool.fenceOwners.contains(owner))
                         // A bounded total has no exact subtractive inverse at capacity.
                         || quantity < 0 && pool.availableQty == MAX_VALUE
-                        || basisDelta < 0 && pool.availableBasisGp == MAX_VALUE
-                        || sum(pool.availableQty, quantity) < 0 || sum(pool.availableBasisGp, basisDelta) < 0);
+                        || basisDelta < 0 && pool.basis == MAX_VALUE
+                        || sum(pool.availableQty, quantity) < 0 || sum(pool.basis, basisDelta) < 0);
     }
 
     /** The item's pool, or an identified empty one when nothing is known: never stored. */
@@ -12201,7 +12178,7 @@ class Holding {
     /** The contribution the transaction would have under {@code correction} with {@code flows}. */
     Map<Integer, long[]> contribution(Transaction transaction, Correction decision, List<Flow> flows) {
         decision = transaction.physical(decision);
-        return flows == null || financialDose(transaction) ? new LinkedHashMap<>() : contribution(transaction.original(),
+        return flows == null || financialDose(transaction) ? linked() : contribution(transaction.original(),
                         effectiveCounted(transaction.counted, decision), decision, flows);
     }
 
@@ -12216,7 +12193,7 @@ class Holding {
                 && "Death's coffer".equals(transaction.note());
         // A drop or a shot still on the ground is not a use yet: picking it up shrinks the row. It
         // depletes the pool when its pickup window closes (Engine#settleGround).
-        return transaction.onGround() || financialDose(transaction) ? new LinkedHashMap<>() : sinks(transaction.original(), effectiveCounted(transaction.counted, decision),
+        return transaction.onGround() || financialDose(transaction) ? linked() : sinks(transaction.original(), effectiveCounted(transaction.counted, decision),
                 decision, flows, coffer);
     }
 
@@ -12259,7 +12236,7 @@ class Holding {
  * rebinds the pooled reserved totals from them on restore.
  */
 class Basis extends Copy {
-    long basisEpochMillis; List<Pool> pools = new ArrayList<>();
+    long basisEpochMillis; List<Pool> pools = array();
 
     long basisEpochMillis() {
         return positive(basisEpochMillis);
@@ -12267,7 +12244,7 @@ class Basis extends Copy {
 
     /** Never null: a pre-106 file upgrades with an empty pool. */
     List<Pool> pools() {
-        if (pools == null) pools = new ArrayList<>(); return pools;
+        if (pools == null) pools = array(); return pools;
     }
 }
 
@@ -12283,7 +12260,7 @@ class Basis extends Copy {
  */
 @EqualsAndHashCode(callSuper = false)
 class Pool extends Copy {
-    int itemId; long availableQty, availableBasisGp;
+    int itemId; long availableQty; @SerializedName("availableBasisGp") long basis;
     @SerializedName("realizationFenceEpochMillis")
     long fencedAt;
 
@@ -12312,14 +12289,10 @@ class Shares {
      * Floor-share of a pooled quantity/basis pair; consuming everything takes the exact remainder.
      */
     static long shareOf(long totalQty, long totalBasisGp, long consumeQty) {
-        return multiplyDivide(totalBasisGp, consumeQty, totalQty);
-    }
-
-    /** Long-safe floor(value × numerator / denominator) for non-negative inputs. */
-    static long multiplyDivide(long value, long amount, long denominator) {
-        if (denominator <= 0 || amount <= 0 || value <= 0) return 0; if (amount >= denominator) return value;
-        var product = BigInteger.valueOf(value).multiply(BigInteger.valueOf(amount));
-        var share = product.divide(BigInteger.valueOf(denominator));
+        if (totalQty <= 0 || consumeQty <= 0 || totalBasisGp <= 0) return 0;
+        if (consumeQty >= totalQty) return totalBasisGp;
+        var product = BigInteger.valueOf(totalBasisGp).multiply(BigInteger.valueOf(consumeQty));
+        var share = product.divide(BigInteger.valueOf(totalQty));
         // b < c, so the share is below a and fits a long.
         return share.longValue();
     }
@@ -12351,12 +12324,12 @@ class Custody {
      * Per-slot baseline of each observed offer; exact fill deltas come from its cumulative
      * counters.
      */
-    Map<Integer, Slot> baseline = new HashMap<>();
+    Map<Integer, Slot> baseline = map();
 
-    List<Offer> records = new ArrayList<>();
+    List<Order> records = array();
 
     /** Slots whose identity was replaced mid-life; the next placement is quarantined. */
-    Set<Integer> replaced = new HashSet<>();
+    Set<Integer> replaced = unique();
 
     /**
      * Aggregate GE cash observed with a live Collect interaction but not yet exactly attributable
@@ -12384,17 +12357,17 @@ class Custody {
      * Transient slot evidence: a CLEARED offer or confirmed native cash depletion identifies a
      * nearby collection's lifecycle. Never persisted; cleared on restore/reset/adopt.
      */
-    Map<String, Long> clearAt = new HashMap<>();
+    Map<String, Long> clearAt = map();
 
     /**
      * Transient: live lifecycles the login seed saw as an EMPTY slot. RuneLite reports every slot
      * EMPTY at login before the server restores the offers, so the same offer arriving shortly
      * after is a late replay of it, never a new offer reusing the slot.
      */
-    Map<String, Long> login = new HashMap<>();
+    Map<String, Long> login = map();
 
     /** At most eight transient native boxes, tied to durable offer identity. */
-    Map<Integer, CollectionBox> boxes = new HashMap<>();
+    Map<Integer, CollectionBox> boxes = map();
 
     @AllArgsConstructor
     static class CollectionBox {
@@ -12413,16 +12386,16 @@ class Custody {
             else if (item.getId() == PLATINUM) coins = sum(coins, 1000L * item.getQuantity());
             else if (canon.applyAsInt(item.getId()) != record.itemId) return rows;
         }
-        if (coins > 0) boxes.put(slot, new CollectionBox(record.offerId, coins,
+        if (coins > 0) boxes.put(slot, new CollectionBox(record.id, coins,
                 record.reserved(), record.pending(), now));
         long[] net = net(record);
-        if (collect && coins == 0 && old != null && old.offer.equals(record.offerId)
+        if (collect && coins == 0 && old != null && old.offer.equals(record.id)
                 && record.side == SELL && old.quantity == record.reserved()
                 && old.execution == record.pending() && now >= old.at
                 && now - old.at <= 2 * 60 * 60 * 1000 && net != null) { // How long a fill or cancellation still explains a collected movement.
             long total = sum(cash, old.cash);
             if (old.cash >= net[0] && old.cash <= net[1]) {
-                clearAt.put(record.offerId, now); matchPending();
+                clearAt.put(record.id, now); matchPending();
             } else if (cash > 0 && total >= net[0] && total <= net[1]) {
                 heldAt = now; unproven = false;
             }
@@ -12435,7 +12408,7 @@ class Custody {
      * coin side). A placement explains one loss; a fill or cancellation explains nothing more until
      * the offer is seen again.
      */
-    Map<String, Long> explained = new HashMap<>();
+    Map<String, Long> explained = map();
 
     /** Schema-106 pooled known-basis ledger; null keeps custody purely observational. */
     Holding basis;
@@ -12448,7 +12421,7 @@ class Custody {
     String session = "";
 
     /** What the operation books: settlements and Review handoffs. */
-    List<Transaction> rows = new ArrayList<>();
+    List<Transaction> rows = array();
 
     /** One settle's flows not yet claimed, the parts claimed so far, and the items it may claim. */
     List<Flow> residual = fresh(),
@@ -12458,7 +12431,7 @@ class Custody {
 
     /** Starts an operation at {@code now}; it books into a fresh list. */
     void begin(long now, String id) {
-        this.now = now; session = id; rows = new ArrayList<>();
+        this.now = now; session = id; rows = array();
     }
 
     /** Latest capture time of an open SELL reservation for the item; 0 when none is open. */
@@ -12468,7 +12441,7 @@ class Custody {
             if (record.side != SELL || record.itemId != id
                     || !record.pendingStock() && record.reservedQty() <= 0 && record.reservedBasis() <= 0) continue;
             long captured = record.basisAt > 0 ? record.basisAt
-                            : record.placedAt;
+                            : record.placed;
             latest = max(latest, captured);
         }
         return latest;
@@ -12511,14 +12484,14 @@ class Custody {
             if (record != null) {
                 record.cleared = true;
                 // Transient slot evidence: proves which offer a nearby collect belongs to.
-                clearAt.put(record.offerId, now);
+                clearAt.put(record.id, now);
                 heal(record, name);
             }
             return;
         }
         var replay = base == null ? lateLoginReplay(slot, side, current) : null;
         if (replay != null) {
-            login.remove(replay.offerId); clearAt.remove(replay.offerId);
+            login.remove(replay.id); clearAt.remove(replay.id);
             replay.cleared = replay.collectedAway = false; resume(replay, current); heal(replay, name);
             baseline.put(slot, current);
             return;
@@ -12550,7 +12523,7 @@ class Custody {
                             priceOnly ? current.price : base.price, base.spent));
             var record = touch(slot, base);
             heal(record, name);
-            if (record != null && priceOnly) record.listedPrice = positive(current.price);
+            if (record != null && priceOnly) record.listed = positive(current.price);
             else if (record != null) {
                 record.offered = positive(current.quantity); record.quantityModified = true;
             }
@@ -12568,7 +12541,7 @@ class Custody {
     /** A new offer in the slot: a duplicate replay of the live lifecycle changes nothing. */
     void place(int slot, Side side, Slot offer, String name) {
         var previous = forSlot(slot);
-        if (previous != null && login.containsKey(previous.offerId)) {
+        if (previous != null && login.containsKey(previous.id)) {
             // Its slot was empty at login: the old offer was collected while logged out.
             away(previous); previous = null;
         }
@@ -12603,7 +12576,14 @@ class Custody {
         boolean fill = quantity > 0 && spent >= 0, terminal = isTerminal(current.state);
         var record = fill || terminal ? touch(slot, offer) : null;
         heal(record, name);
-        if (record != null && fill) recordFill(record, quantity, spent);
+        if (record != null && fill) {
+            record.filled = sum(record.filled, quantity); record.spent = sum(record.spent, spent);
+            if (record.side == SELL && !record.hardcore() && record.fillTaxExact && quantity > 0) {
+                long chunkTax = Tax.provableTax(record.itemId, spent, quantity);
+                if (chunkTax < 0) record.fillTaxExact = false;
+                else record.fillTaxGp = positive(sum(record.fillTaxGp, chunkTax));
+            }
+        }
         if (record != null && terminal) record.state = current.state.name();
     }
 
@@ -12621,15 +12601,15 @@ class Custody {
      * The live lifecycle the login seed cleared in this slot, when this snapshot is that same
      * offer.
      */
-    Offer lateLoginReplay(int slot, Side side, Slot current) {
-        var record = forSlot(slot); Long clear = record == null ? null : login.get(record.offerId);
+    Order lateLoginReplay(int slot, Side side, Slot current) {
+        var record = forSlot(slot); Long clear = record == null ? null : login.get(record.id);
         return clear != null && now - clear <= 2 * 60 * 1000 && sameOffer(
                                 record, side, current.item, current.quantity, current.price)
                 && !restarted(record, current) ? record : null;
     }
 
     /** A re-listed identical offer restarts its counters; it is never the saved lifecycle. */
-    static boolean restarted(Offer record, Slot snapshot) {
+    static boolean restarted(Order record, Slot snapshot) {
         return snapshot.traded < record.filled || record.isTerminal() && isActive(snapshot.state);
     }
 
@@ -12637,7 +12617,7 @@ class Custody {
      * Resume a persisted lifecycle; progress made while away is adopted once, never as a fill. Its
      * confidence stays as it was: a relog never makes a quarantined or unbased offer trusted.
      */
-    void resume(Offer existing, Slot snapshot) {
+    void resume(Order existing, Slot snapshot) {
         bindEconomy(existing, snapshot);
         existing.seen = now; existing.state = snapshot.state.name();
         if (snapshot.traded != existing.filled)
@@ -12647,14 +12627,14 @@ class Custody {
     }
 
     /** A new lifecycle for the offer in this snapshot's slot, last seen in {@code state}. */
-    Offer newRecord(Slot offer, String name, GrandExchangeOfferState state) {
-        var record = new Offer(uuid(), offer.slot, sideOf(offer.state), offer.item,
+    Order newRecord(Slot offer, String name, GrandExchangeOfferState state) {
+        var record = new Order(uuid(), offer.slot, sideOf(offer.state), offer.item,
                         name, offer.quantity, offer.price, now, string(session));
         record.seen = now; record.state = state.name(); bindEconomy(record, offer); return record;
     }
 
     /** A blank recorded name heals from the first non-empty one observed; never overwritten. */
-    static void heal(Offer record, String name) {
+    static void heal(Order record, String name) {
         if (record != null && name != null && !name.isBlank() && empty(record.itemName)) record.itemName = name;
     }
 
@@ -12672,10 +12652,10 @@ class Custody {
                 // An offer cleared here before the logout or hop still settles here.
                 if (existing == null) existing = latestClosed(snapshot.slot);
                 else if (!existing.cleared || existing.collectedAway) {
-                    existing.collectedAway = true; login.put(existing.offerId, now);
+                    existing.collectedAway = true; login.put(existing.id, now);
                 }
                 if (existing != null) {
-                    existing.cleared = true; existing.seen = now; clearAt.put(existing.offerId, now);
+                    existing.cleared = true; existing.seen = now; clearAt.put(existing.id, now);
                     heal(existing, nameOf.apply(existing.itemId));
                 }
                 continue;
@@ -12721,23 +12701,23 @@ class Custody {
     }
 
     /** A bond BUY lists the tradeable id and delivers the untradeable one (Wiki 13190/13192). */
-    static int custodyItem(Offer record) {
+    static int custodyItem(Order record) {
         return record.side == BUY && record.itemId == OSRS_BOND ? OSRS_BOND_UNTRADEABLE : record.itemId;
     }
 
     String explaining(Flow flow) {
         boolean coins = flow.item == COINS;
         for (var record : records) {
-            if (record.side == Offer.Side.AMBIGUOUS
-                    || record.confidence != Offer.Trust.CONFIRMED) continue;
-            boolean buy = record.side == BUY; String key = record.offerId + (coins ? "$" : "");
+            if (record.side == Order.Side.AMBIGUOUS
+                    || record.confidence != Order.Trust.CONFIRMED) continue;
+            boolean buy = record.side == BUY; String key = record.id + (coins ? "$" : "");
             Long spent = explained.get(key); long seen = record.seen;
             // Only a live placement moves coins (buy) or items (sell) out of the inventory; a
             // finished
             // fill of the same side or a cancellation of the other brings them back. Passive
             // progress on an open offer explains nothing.
             boolean fits = flow.cost() ? buy == coins && spent == null && !record.unbased() && !record.isCancelled()
-                                    && now - record.placedAt <= 90000 // How long a placement still explains the coins or items it took from the inventory.
+                                    && now - record.placed <= 90000 // How long a placement still explains the coins or items it took from the inventory.
                             : (spent == null || spent < seen) && now - seen <= 2 * 60 * 60 * 1000 && (buy != coins
                                             ? record.filled > 0 && record.isTerminal() : record.isCancelled());
             if (fits && (coins || record.itemId == flow.item || custodyItem(record) == flow.item)) return key;
@@ -12757,7 +12737,7 @@ class Custody {
     synchronized Partition partition(List<Flow> incoming, long now, String id, IntPredicate itemAllowed,
             boolean collection) {
         begin(now, id); var transfers = new ArrayList<Transaction>(); residual = copied(incoming);
-        claimed = new ArrayList<>(); allowed = itemAllowed;
+        claimed = array(); allowed = itemAllowed;
         // A settlement held from an earlier collect may now be exactly attributable.
         matchPending(); claimSellPlacements(); claimBuyReserves();
         if (collection) {
@@ -12813,10 +12793,10 @@ class Custody {
             // the offer itself instead of waiting for Review; held collect cash may still be its
             // own.
             if (clear && now - record.seen > 2 * 60 * 1000
-                    && login.containsKey(record.offerId)) {
+                    && login.containsKey(record.id)) {
                 away(record); continue;
             }
-            if (clear && !login.containsKey(record.offerId)
+            if (clear && !login.containsKey(record.id)
                     && now - record.seen > 30000L && cash <= 0
                     && banked(record))
                 continue;
@@ -12826,14 +12806,14 @@ class Custody {
         }
         clearAt.values().removeIf(at -> now - at > 10 * 60 * 1000);
         // Spent offer evidence goes with its offer.
-        var live = new HashSet<String>(); for (var record : records) live.add(record.offerId);
+        var live = new HashSet<String>(); for (var record : records) live.add(record.id);
         explained.keySet().removeIf(key -> !live.contains(key.replace("$", "")));
     }
 
     // -- Custody claims: each settle offers its flows to the lifecycles, oldest placement first --
     /** One lifecycle's claim on a flow: the magnitude it takes, or 0 to pass. */
     interface ClaimStep {
-        long claim(Offer record, Flow flow, long remaining);
+        long claim(Order record, Flow flow, long remaining);
     }
 
     /** Offers one side's trusted lifecycles a gain or loss of coins or items, oldest first. */
@@ -12852,7 +12832,7 @@ class Custody {
     }
 
     /** A lifecycle observed from its placement with no identity desync. */
-    static boolean trusted(Offer record, Side side) {
+    static boolean trusted(Order record, Side side) {
         return record.side == side && !record.unbased() && record.confidence != AMBIGUOUS;
     }
 
@@ -12861,7 +12841,7 @@ class Custody {
         claimFlows(SELL, false, false, (record, flow, remaining) -> {
                     long claim = min(remaining, record.offered);
                     if (record.isCancelled() || record.captured > 0 || !(record.cleared && record.filled > 0)
-                                    && now - record.placedAt > 90000
+                                    && now - record.placed > 90000
                             || claim <= 0)
                         return 0;
                     captureBasis(record, flow);
@@ -12880,7 +12860,7 @@ class Custody {
     void claimBuyReserves() {
         var gainItems = incoming(residual, ANY).keySet();
         claimFlows(BUY, false, true, (record, flow, remaining) -> {
-                    long reserve = positive(record.offered * record.listedPrice);
+                    long reserve = positive(record.offered * record.listed);
                     // Owner 1.2: an offer placed, bought and collected inside one settle shows only
                     // its exact spend, the reserve with its change already back; the purchase books
                     // it, never Review.
@@ -12891,7 +12871,7 @@ class Custody {
                     // leave the mixed movement to the normal classification path. An offer that
                     // filled at once still took these coins; only a cancelled one kept none.
                     if (record.isCancelled() || record.cleared && !instant || record.reserve > 0
-                            || now - record.placedAt > 90000
+                            || now - record.placed > 90000
                             || !instant && gainItems.contains(record.itemId) || claim <= 0)
                         return 0;
                     record.reserve = instant ? reserve : positive(claim); if (instant) record.refunded = positive(reserve - claim);
@@ -12905,7 +12885,7 @@ class Custody {
         claimFlows(BUY, true, true, (record, flow, remaining) -> {
                     boolean terminal = record.isTerminal() || record.cleared;
                     long refundRoom = positive((terminal ? record.offered : record.filled)
-                                    * record.listedPrice - record.spent) - record.refunded;
+                                    * record.listed - record.spent) - record.refunded;
                     boolean recent = Math.abs(now - record.seen) <= 2 * 1800; // Slot-clear evidence window: at most 3 game ticks either side of the coin gain. A slot that cleared in this window proves its offer's coins were the ones collected.
                     boolean collected = collection && !record.quantityModified
                                     && (max(amount(items, record.itemId), amount(items, custodyItem(record)))
@@ -12918,8 +12898,8 @@ class Custody {
                     // (owner live 2026-10-16: two bank-paid buys sent their change to Review).
                     // Items and change may arrive in separate Collect settles, after the item
                     // collection already settled the offer.
-                    Long clear = clearAt.get(record.offerId);
-                    boolean partiallyBankFunded = record.reserve < positive(record.offered * record.listedPrice);
+                    Long clear = clearAt.get(record.id);
+                    boolean partiallyBankFunded = record.reserve < positive(record.offered * record.listed);
                     boolean bankPaid = partiallyBankFunded && (collected
                                     || "BOUGHT".equals(record.state) && (remaining == refundRoom
                                                     || collection && recent)
@@ -12940,8 +12920,8 @@ class Custody {
                     releaseShare(record, claim); record.returned = sum(record.returned, claim);
                     // The returned principal is neutral at its frozen custody basis, never the
                     // current live quote; with no frozen basis it stays the observed movement.
-                    claimed.add(record.basisUnitPrice > 0 ? flow.part(
-                                            claim, record.basisUnitPrice, record.getBasisSource()) : flow.part(claim));
+                    claimed.add(record.price > 0 ? flow.part(
+                                            claim, record.price, record.getBasisSource()) : flow.part(claim));
                     return claim;
                 });
     }
@@ -12972,7 +12952,7 @@ class Custody {
                         return 0;
                     if (record.basisSource == null) captureBasis(record, flow);
                     record.collectedQty = positive(sum(record.collectedQty, claim));
-                    record.collectedValueGp = sum(record.collectedValueGp, multiply(claim, flow.unitPrice));
+                    record.value = sum(record.value, multiply(claim, flow.unitPrice));
                     record.seen = now; claimed.add(flow.part(claim));
                     if (record.collectedQty < record.filled)
                         // A completed terminal buy can be collected in several clicks; the
@@ -12984,7 +12964,7 @@ class Custody {
                 });
     }
 
-    void bookBuy(Offer record) {
+    void bookBuy(Order record) {
         long quantity = record.collectedQty - record.done, execution = record.pending();
         if (quantity <= 0) return; boolean clean = cleanSettlement(record);
         // Exact NEW-model BUY: acquired coverage carries the measured execution spend. A bond is bought
@@ -12993,7 +12973,7 @@ class Custody {
         item.item = custodyItem(record); flows.add(item); flows.add(coins(-execution));
         var row = buildMarket(flows, clean, clean, msg("gePurchase"));
         settled(record, row, quantity, execution, execution);
-        record.collectedQty = positive(record.done); record.collectedValueGp = 0;
+        record.collectedQty = positive(record.done); record.value = 0;
     }
 
     Flow coins(long amount) {
@@ -13001,7 +12981,7 @@ class Custody {
     }
 
     /** One flow of the offer's item, carrying its frozen basis source and capture time. */
-    static Flow itemFlow(Offer record, long quantity, long price, long value) {
+    static Flow itemFlow(Order record, long quantity, long price, long value) {
         return new Flow(record.itemId, record.itemName, quantity, price, value, record.getBasisSource(),
                 record.basisAt);
     }
@@ -13082,7 +13062,7 @@ class Custody {
                     // tax (2%), can explain the coins: an alch or a shop sale never claims it. A
                     // confirmed Hardcore offer is tax-free, so it must match its execution exactly.
                     if (original > totalExecution || original < totalExecution
-                                    - (any(options, Offer::hardcore) ? 0 : totalExecution / 50))
+                                    - (any(options, Order::hardcore) ? 0 : totalExecution / 50))
                         return 0;
                     long claimCash = min(original, totalExecution); if (claimCash <= 0) return 0;
                     if (options.size() > 1) {
@@ -13133,7 +13113,7 @@ class Custody {
      * cash proves the subset's total, so each such offer pays its lowest possible tax plus, in
      * order, the rest up to its highest (owner 2026-10-08: a big mixed-price sale is no Review).
      */
-    void settleAttributed(List<Offer> records, long cash) {
+    void settleAttributed(List<Order> records, long cash) {
         boolean clean = true;
         for (var record : records) {
             clean &= cleanSettlement(record); long[] net = net(record);
@@ -13161,11 +13141,11 @@ class Custody {
      * min(execution/50, 5M*quantity), and its minimum is 5M when the average unit reaches the cap,
      * else 0 because per-unit prices are unproven.
      */
-    static long[] net(Offer record) {
+    static long[] net(Order record) {
         long execution = record.pending(), quantity = record.reserved(), tax = sellTax(record);
         if (execution <= 0 || quantity <= 0) return null;
         if (tax >= 0 && (execution < 250_000_000 || record.fillTaxExact
-                || record.hardcore() || GeTaxRule.EXEMPT_IDS.contains(record.itemId)))
+                || record.hardcore() || Tax.EXEMPT_IDS.contains(record.itemId)))
             return new long[] {execution - tax, execution - tax};
         if (execution >= 250_000_000) {
             long maxTax = min(execution / 50, multiply(5_000_000L, quantity)),
@@ -13181,7 +13161,7 @@ class Custody {
      * (uncounted, collectionAmbiguous, the booked allocation recorded) while the observed cash
      * itself is never assigned to a lifecycle it was not proven part of.
      */
-    void quarantineAmbiguous(List<Offer> eligible) {
+    void quarantineAmbiguous(List<Order> eligible) {
         for (var record : eligible) {
             long quantity = record.reserved(), execution = record.pending();
             if (quantity > 0 && execution > 0) {
@@ -13191,7 +13171,7 @@ class Custody {
     }
 
     /** Candidate sell lifecycles for one coin gain; the retry needs durable terminal evidence. */
-    List<Offer> candidates(boolean collection) {
+    List<Order> candidates(boolean collection) {
         return matching(byPlacement(), record -> record.side == SELL && record.reserved() > 0
                 && record.captured > 0 && record.settleable() >= record.reserved() && !record.unbased()
                 && (collection || record.isTerminal() || record.cleared));
@@ -13204,14 +13184,14 @@ class Custody {
     }
 
     /** Exact attribution of one collect coin movement over the current candidate set. */
-    Attribution attribute(List<Offer> options, long cash, long coinAt) {
-        int size = options.size(); var eligible = new ArrayList<Offer>();
+    Attribution attribute(List<Order> options, long cash, long coinAt) {
+        int size = options.size(); var eligible = new ArrayList<Order>();
         if (size <= 0 || size > 8) // One open record per GE slot; more candidates than this can never be enumerated.
             return new Attribution(Cause.NONE, eligible, eligible, false);
         // Each candidate's possible after-tax cash: one value, or a range for a mixed-price fill.
         long[][] nets = new long[size][]; var clear = new ArrayList<Integer>();
         for (int index = 0; index < size; index++) {
-            var record = options.get(index); nets[index] = net(record); Long clearedAt = clearAt.get(record.offerId);
+            var record = options.get(index); nets[index] = net(record); Long clearedAt = clearAt.get(record.id);
             // The candidate's slot cleared within the SLOT WINDOW of the coin gain.
             if (clearedAt != null && Math.abs(clearedAt - coinAt) <= 1800) {
                 clear.add(index); eligible.add(record);
@@ -13280,7 +13260,7 @@ class Custody {
 
     @AllArgsConstructor
     static class Attribution {
-        Cause kind; List<Offer> records, quarantine;
+        Cause kind; List<Order> records, quarantine;
         boolean contradicted;
     }
 
@@ -13318,12 +13298,12 @@ class Custody {
     }
 
     /** Held partial cash plus the native box's remaining coins equal a candidate's pending net. */
-    boolean awaitingBox(List<Offer> options) {
+    boolean awaitingBox(List<Order> options) {
         for (var record : options) {
             long[] net = net(record); if (net == null) continue;
             for (var box : boxes.values()) {
                 long total = sum(cash, box.cash);
-                if (box.offer.equals(record.offerId) && box.cash > 0
+                if (box.offer.equals(record.id) && box.cash > 0
                         && now - box.at <= 2 * 60 * 60 * 1000
                         && total >= net[0] && total <= net[1]) return true;
             }
@@ -13342,7 +13322,7 @@ class Custody {
         rows.add(reviewRow(singletonList(coins(held)), msg("geCollection")));
     }
 
-    void bookSell(Offer record, long quantity, long cash, long execution, boolean clean) {
+    void bookSell(Order record, long quantity, long cash, long execution, boolean clean) {
         long remaining = record.reservedQty(), remainingBasis = record.reservedBasis(),
             known = min(quantity, remaining), basis = Shares.shareOf(remaining, remainingBasis, known),
             proceeds = Shares.shareOf(quantity, cash, known);
@@ -13351,7 +13331,7 @@ class Custody {
         if (this.basis != null)
             // The realized quantity left ownership even when it carried no known coverage; the
             // per-item realization fence always advances.
-            this.basis.fenceRealized(record.itemId, now);
+            this.basis.fenced(record.itemId, now);
         // The one shared accepted-tax predicate: this settlement's observed gross execution against
         // its actual Received cash. Only an exact per-item match counts; the tax is never inferred
         // from a reference, a guide price or a difference.
@@ -13369,7 +13349,7 @@ class Custody {
             // Unknown coverage without a proven tax: the full observed movement stays as
             // liquidation evidence and is Net-neutral. It is never a fake cost and never
             // automatic profit.
-            flows.add(itemFlow(record, -quantity, record.basisUnitPrice, -record.basisFor(quantity))); flows.add(coins(cash));
+            flows.add(itemFlow(record, -quantity, record.price, -record.basisFor(quantity))); flows.add(coins(cash));
         } else {
             if (basis > 0) {
                 long unit = known > 0 ? basis / known : 0; flows.add(itemFlow(record, -quantity, unit, -basis));
@@ -13390,26 +13370,26 @@ class Custody {
     }
 
     /** Books one settlement row and advances the offer's settled counters by what it booked. */
-    void settled(Offer record, Transaction row, long quantity, long execution, long cash) {
+    void settled(Order record, Transaction row, long quantity, long execution, long cash) {
         rows.add(row); record.done = sum(record.done, quantity);
         record.execution = sum(record.execution, execution);
         record.cash = sum(record.cash, cash); record.setDeal(row.id());
     }
 
     /** Return an unconsumed reservation share when custody returns or retires a lifecycle. */
-    void releaseShare(Offer record, long returned) {
+    void releaseShare(Order record, long returned) {
         if (returned <= 0) return; long remaining = record.reservedQty(), remainingBasis = record.reservedBasis();
         if (remaining <= 0 && remainingBasis <= 0) return;
         long released = min(returned, remaining),
-            releaseBasis = Shares.shareOf(remaining, remainingBasis, released);
-        if (basis != null && (released > 0 || releaseBasis > 0)) basis.release(record.itemId, released, releaseBasis);
+            basisOut = Shares.shareOf(remaining, remainingBasis, released);
+        if (basis != null && (released > 0 || basisOut > 0)) basis.release(record.itemId, released, basisOut);
         record.stockQty = positive(max(record.usedQty, record.stockQty - released));
         record.heldBasis = positive(max(record.usedBasis,
-                                record.heldBasis - releaseBasis));
+                                record.heldBasis - basisOut));
     }
 
     /** Release every still-unrealized reserved share when a lifecycle leaves custody state. */
-    void releaseRemaining(Offer record) {
+    void releaseRemaining(Order record) {
         if (record == null) return; releaseShare(record, max(record.reservedQty(), record.reservedBasis()));
     }
 
@@ -13425,7 +13405,7 @@ class Custody {
                                 + msg("lifecycleEvidence") + msg("staysUncounted"), null);
     }
 
-    boolean cleanSettlement(Offer record) {
+    boolean cleanSettlement(Order record) {
         if (record.unbased() || record.confidence == AMBIGUOUS || record.quantityModified
                 || record.collectionAmbiguous || !record.hasFrozenBasis())
             return false;
@@ -13437,59 +13417,43 @@ class Custody {
     }
 
     /**
-     * Accumulate one observed fill. A SELL chunk's tax is exact only when its own per-item price is
-     * proven (spent divisible by quantity, or an exempt item); otherwise per-fill tax is lost for
-     * this lifecycle and the uniform rule over the total remains the only proof. A confirmed
-     * Hardcore Worlds sale never pays tax, so its fills accumulate none.
-     */
-    static void recordFill(Offer record, long quantity, long spent) {
-        record.filled = sum(record.filled, quantity); record.spent = sum(record.spent, spent);
-        if (record.side != SELL || record.hardcore() || !record.fillTaxExact || quantity <= 0) return;
-        long chunkTax = GeTaxRule.provableTax(record.itemId, spent, quantity);
-        if (chunkTax < 0) {
-            record.fillTaxExact = false; return;
-        }
-        record.fillTaxGp = positive(sum(record.fillTaxGp, chunkTax));
-    }
-
-    /**
      * The exact GE tax of a SELL's pending (filled, unsettled) execution, or {@link
      * GeTaxRule#UNPROVABLE_TAX}. Per-fill tax wins when every fill was observed at a provable
      * price, since fills at different prices pay different per-item tax; otherwise the uniform rule
      * over the pending total applies. A confirmed Hardcore Worlds offer always pays zero, including
      * a mixed-price execution with no uniform unit price.
      */
-    static long sellTax(Offer record) {
+    static long sellTax(Order record) {
         if (record.hardcore()) return 0;
         long execution = record.pending(), quantity = record.reserved();
         if (record.fillTaxExact && execution > 0 && quantity > 0) {
-            long tax = record.fillTaxGp - record.tax; return tax >= 0 && tax <= execution ? tax : GeTaxRule.UNPROVABLE_TAX;
+            long tax = record.fillTaxGp - record.tax; return tax >= 0 && tax <= execution ? tax : Tax.UNPROVABLE_TAX;
         }
-        return GeTaxRule.provableTax(record.itemId, execution, quantity);
+        return Tax.provableTax(record.itemId, execution, quantity);
     }
 
     // ---------------------------------------------------------------------------------------
     // Persistence / lifecycle
     // ---------------------------------------------------------------------------------------
     synchronized void writeTo(Save state) {
-        if (state != null) state.setGeCustody(copied(records));
+        if (state != null) state.setCustody(copied(records));
     }
 
     synchronized void restore(Save state) {
         reset(); if (state == null) return;
         // One live lifecycle per slot (its newest record); settled CLOSED history is kept as well.
         // A record that gave up its slot (-1) still settling is a lifecycle of its own.
-        var newest = new HashMap<Object, Offer>(); var closedByOffer = new LinkedHashMap<String, Offer>();
-        for (var record : state.geCustody()) {
-            if (record == null || record.offerId.isEmpty()) continue;
-            if (record.stage == CLOSED) closedByOffer.put(record.offerId, record);
-            Object slot = record.slot < 0 ? record.offerId : record.slot; var existing = newest.get(slot);
-            if (existing == null || record.placedAt >= existing.placedAt)
+        var newest = new HashMap<Object, Order>(); var closedByOffer = new LinkedHashMap<String, Order>();
+        for (var record : state.custody()) {
+            if (record == null || record.id.isEmpty()) continue;
+            if (record.stage == CLOSED) closedByOffer.put(record.id, record);
+            Object slot = record.slot < 0 ? record.id : record.slot; var existing = newest.get(slot);
+            if (existing == null || record.placed >= existing.placed)
                 newest.put(slot, record);
         }
-        for (var record : newest.values()) closedByOffer.remove(record.offerId);
+        for (var record : newest.values()) closedByOffer.remove(record.id);
         records.addAll(newest.values()); records.addAll(closedByOffer.values());
-        records.sort((left, right) -> Long.compare(left.placedAt, right.placedAt));
+        records.sort((left, right) -> Long.compare(left.placed, right.placed));
     }
 
     /** Destructive reset: custody state is financial continuity state and clears with it. */
@@ -13503,7 +13467,7 @@ class Custody {
         reset(); if (other != null) records.addAll(other.records);
     }
 
-    synchronized List<Offer> records() {
+    synchronized List<Order> records() {
         return frozen(records);
     }
 
@@ -13518,32 +13482,32 @@ class Custody {
     // ---------------------------------------------------------------------------------------
     // Internals
     // ---------------------------------------------------------------------------------------
-    List<Offer> byPlacement() {
+    List<Order> byPlacement() {
         var sorted = copied(records);
-        sorted.sort(comparingLong((Offer record) -> record.placedAt)
+        sorted.sort(comparingLong((Order record) -> record.placed)
                 .thenComparingInt(record -> record.slot));
         return sorted;
     }
 
     /** The slot's live lifecycle; settled (CLOSED) history never owns a slot. */
-    Offer forSlot(int slot) {
-        return firstMatch(records, record -> record.slot == slot && record.stage != CLOSED);
+    Order forSlot(int slot) {
+        return hit(records, record -> record.slot == slot && record.stage != CLOSED);
     }
 
-    Offer latestClosed(int slot) {
-        Offer latest = null;
+    Order latestClosed(int slot) {
+        Order latest = null;
         for (var record : records)
             if (record.slot == slot && record.stage == CLOSED && (latest == null
-                            || record.placedAt >= latest.placedAt))
+                            || record.placed >= latest.placed))
                 latest = record;
 
         return latest;
     }
 
-    Offer oldestClosed() {
-        Offer first = null;
+    Order oldestClosed() {
+        Order first = null;
         for (var record : records)
-            if (record.stage == CLOSED && (first == null || record.placedAt < first.placedAt))
+            if (record.stage == CLOSED && (first == null || record.placed < first.placed))
                 first = record;
 
         return first;
@@ -13553,32 +13517,32 @@ class Custody {
      * The slot's live lifecycle for an offer (any side or item when unknown), falling back to its
      * latest settled history; marks it seen.
      */
-    Offer touch(int slot, Slot offer) {
+    Order touch(int slot, Slot offer) {
         Side side = offer == null ? null : sideOf(offer.state); int id = offer == null ? 0 : offer.item;
-        Offer match = null;
+        Order match = null;
         for (var record : records) {
             if (record.slot != slot || side != null && side != record.side || id > 0 && record.itemId != id)
                 continue;
             if (record.stage != CLOSED) {
                 match = record; break;
             }
-            if (match == null || record.placedAt >= match.placedAt) match = record;
+            if (match == null || record.placed >= match.placed) match = record;
         }
         if (match != null) match.seen = now; bindEconomy(match, offer); return match;
     }
 
-    boolean sameOffer(Offer record, Side side, int id, long totalQty, long price) {
+    boolean sameOffer(Order record, Side side, int id, long totalQty, long price) {
         return record.side == side && record.itemId == id && record.offered == totalQty
-                && record.listedPrice == price;
+                && record.listed == price;
     }
 
     /**
      * Freeze the confirmed economy a live lifecycle was observed under. A saved non-null identity
      * is never rewritten and closed history is never touched.
      */
-    static void bindEconomy(Offer record, Slot snapshot) {
+    static void bindEconomy(Order record, Slot snapshot) {
         if (record != null && snapshot != null && record.stage != CLOSED && record.economy == null)
-            record.economy = Offer.confirmed(snapshot.economy);
+            record.economy = Order.confirmed(snapshot.economy);
     }
 
     /**
@@ -13588,7 +13552,7 @@ class Custody {
      * paid, so its result is never overstated. What never sold, or was never spent, went too. False
      * leaves an untrusted or unobserved lifecycle to the Review handoff.
      */
-    boolean banked(Offer record) {
+    boolean banked(Order record) {
         collected(record); boolean sell = record.side == SELL;
         if (sell && record.captured <= 0 || !cleanSettlement(record)) return false;
         if (sell) {
@@ -13607,27 +13571,27 @@ class Custody {
     }
 
     /** Local collection supplies settlement authority, never retroactive acquisition basis. */
-    void collected(Offer record) {
+    void collected(Order record) {
         if (record.confidence == AMBIGUOUS) return; if (record.unbased()) record.confidence = Trust.CONFIRMED;
         if (record.side == SELL && record.captured == 0) {
-            record.captured = record.offered; record.basisUnitPrice = max(1, record.listedPrice);
+            record.captured = record.offered; record.price = max(1, record.listed);
         } else if (record.side == BUY && record.basisSource == null && record.reserved() > 0) {
             // A confirmed purchase supplies its actual cost without requiring a guide quote.
-            record.basisUnitPrice = record.pending() / record.reserved();
+            record.price = record.pending() / record.reserved();
         } else return; record.basisSource = GRAND_EXCHANGE; record.basisAt = now;
     }
 
     /** Outside-client collection retires pending custody without a booking or Review. */
-    void away(Offer record) {
+    void away(Order record) {
         fencePending(record, null);
         // Reserved units no longer prove owned stock; never release them as a fresh acquisition.
         record.stockQty = record.usedQty; record.heldBasis = record.usedBasis;
         record.filled = record.done; record.spent = record.execution;
         record.captured = sum(record.done, record.returned); record.stage = CLOSED;
-        if (record.done == 0) records.remove(record); login.remove(record.offerId); clearAt.remove(record.offerId);
+        if (record.done == 0) records.remove(record); login.remove(record.id); clearAt.remove(record.id);
     }
 
-    void handoff(Offer record, String reason) {
+    void handoff(Order record, String reason) {
         var review = reviewHandoff(record, reason);
         // Returns already released their measured share. Losing SELL lineage proves no new return,
         // even when no fill was observed and there is no financial Review to generate.
@@ -13638,12 +13602,12 @@ class Custody {
     }
 
     /** Unknown custody also blocks later creation of coverage for stock no longer proven held. */
-    void fencePending(Offer record, Transaction review) {
+    void fencePending(Order record, Transaction review) {
         if (basis != null && record.pendingStock())
-            basis.fenceRealized(record.itemId, now, review == null ? null : review.id());
+            basis.fenced(record.itemId, now, review == null ? null : review.id());
     }
 
-    Transaction reviewHandoff(Offer record, String reason) {
+    Transaction reviewHandoff(Order record, String reason) {
         if (record.unbased()) return null; boolean buy = record.side == BUY;
         if (!buy && record.captured <= 0)
             // The principal was never observed entering custody; its movements follow the
@@ -13651,17 +13615,17 @@ class Custody {
             return null;
         long pending = buy ? record.reserved() : record.settleable(), execution = record.pending();
         if (pending <= 0 && execution <= 0) return null; var flows = fresh();
-        long unit = record.basisUnitPrice;
+        long unit = record.price;
         if (pending > 0) {
-            long value = buy && record.collectedValueGp != 0 ? abs(record.collectedValueGp) : record.basisFor(pending);
+            long value = buy && record.value != 0 ? abs(record.value) : record.basisFor(pending);
             flows.add(itemFlow(record, buy ? pending : -pending, unit, buy ? value : -value));
         }
         if (execution > 0) flows.add(coins(buy ? -execution : execution));
         return reviewRow(flows, msg("geLifecycle") + reason + msg("knownFacts"));
     }
 
-    void captureBasis(Offer record, Flow flow) {
-        var source = flow.source(); record.basisUnitPrice = positive(flow.unitPrice);
+    void captureBasis(Order record, Flow flow) {
+        var source = flow.source(); record.price = positive(flow.unitPrice);
         record.basisSource = or(source, UNKNOWN); record.basisAt = now;
     }
 
@@ -13679,7 +13643,7 @@ class Custody {
  */
 @Singleton
 class Slots {
-    Map<Integer, Slot> bySlot = new LinkedHashMap<>(); boolean loginSeed;
+    Map<Integer, Slot> bySlot = linked(); boolean loginSeed;
 
     /**
      * Begin a login/relogin baseline pass; all observations are suppressed until it is finished.
@@ -13770,10 +13734,10 @@ class Slots {
  * basis only when the purchased quantity enters tracked ownership. No field is a second financial
  * journal.
  */
-@EqualsAndHashCode(of = "offerId", callSuper = false)
+@EqualsAndHashCode(of = "id", callSuper = false)
 @Getter
 @Setter
-class Offer extends Copy {
+class Order extends Copy {
     /** Durable offer side. */
     enum Side {
         BUY, SELL,
@@ -13801,12 +13765,12 @@ class Offer extends Copy {
         AMBIGUOUS
     }
 
-    String offerId = ""; int slot;
+    @SerializedName("offerId") String id = ""; int slot;
     Side side = SELL; int itemId;
     String itemName = "";
     @SerializedName("offeredQty") long offered;
-    long listedPrice;
-    @SerializedName("placedAtEpochMillis") long placedAt;
+    @SerializedName("listedPrice") long listed;
+    @SerializedName("placedAtEpochMillis") long placed;
     @SerializedName("lastSeenAtEpochMillis") long seen;
     String originSessionId = "";
     @SerializedName("offerState") String state = ""; Stage stage = OPEN;
@@ -13852,7 +13816,7 @@ class Offer extends Copy {
     @SerializedName("refundedGp") long refunded;
 
     /** SELL frozen basis unit price; 0 when unbased. */
-    long basisUnitPrice;
+    @SerializedName("basisUnitPrice") long price;
 
     /** SELL frozen basis price source; null until a basis is captured. */
     Quote basisSource;
@@ -13864,7 +13828,7 @@ class Offer extends Copy {
     long collectedQty;
 
     /** BUY: exact value of the collected quantity (sum of observed collection valuations). */
-    long collectedValueGp;
+    @SerializedName("collectedValueGp") long value;
 
     /** Last canonical settlement transaction id linked to this offer lifecycle. */
     @SerializedName("settlementId") String deal = "";
@@ -13908,15 +13872,15 @@ class Offer extends Copy {
     /** Schema-107 SELL: the part of {@link #fillTaxGp} already booked into settlements. */
     @SerializedName("settledTaxGp") long tax;
 
-    Offer() {
+    Order() {
         // Gson
     }
 
-    Offer(String offerId, int slot, Side side, int id, String name, long offered, long listedPrice,
-            long placedAt, String origin) {
-        this.offerId = offerId; collectedAway = false; this.slot = slot; this.side = side;
-        itemId = id; itemName = string(name); this.offered = positive(offered); this.listedPrice = positive(listedPrice);
-        this.placedAt = positive(placedAt); originSessionId = string(origin);
+    Order(String id, int slot, Side side, int item, String name, long offered, long listed,
+            long placed, String origin) {
+        this.id = id; collectedAway = false; this.slot = slot; this.side = side;
+        itemId = item; itemName = string(name); this.offered = positive(offered); this.listed = positive(listed);
+        this.placed = positive(placed); originSessionId = string(origin);
     }
 
     /** The frozen basis price source; UNKNOWN until one is captured. */
@@ -13950,25 +13914,25 @@ class Offer extends Copy {
      * and missing enums take their defaults, and no counter is negative.
      */
     void sanitize() {
-        offerId = string(offerId); itemName = string(itemName);
+        id = string(id); itemName = string(itemName);
         originSessionId = string(originSessionId); state = string(state);
         deal = string(deal); earlier = string(earlier);
         if (side == null) side = Side.AMBIGUOUS;
         if (stage == null) stage = OPEN; if (confidence == null) confidence = Trust.CONFIRMED;
         economy = confirmed(economy);
-        offered = positive(offered); listedPrice = positive(listedPrice);
-        placedAt = positive(placedAt);
+        offered = positive(offered); listed = positive(listed);
+        placed = positive(placed);
         seen = positive(seen); filled = positive(filled);
         spent = positive(spent); done = positive(done);
         execution = positive(execution); captured = positive(captured);
         returned = positive(returned); reserve = positive(reserve);
-        refunded = positive(refunded); basisUnitPrice = positive(basisUnitPrice);
+        refunded = positive(refunded); price = positive(price);
         basisAt = positive(basisAt);
         collectedQty = positive(collectedQty); stockQty = positive(stockQty);
         heldBasis = positive(heldBasis); usedQty = positive(usedQty);
         usedBasis = positive(usedBasis);
         fillTaxGp = positive(fillTaxGp); tax = positive(tax);
-        cash = positive(cash); collectedValueGp = positive(collectedValueGp);
+        cash = positive(cash); value = positive(value);
     }
 
     /** True only for a confirmed Hardcore Worlds offer: its GE sales pay no tax (owner 2026-11-14). */
@@ -13981,7 +13945,7 @@ class Offer extends Copy {
 
     /** A fresh basis can still be frozen at the first matched owned movement. */
     boolean hasFrozenBasis() {
-        return basisSource != null && basisSource != UNPRICED && basisSource != UNKNOWN && basisUnitPrice > 0;
+        return basisSource != null && basisSource != UNPRICED && basisSource != UNKNOWN && price > 0;
     }
 
     /** Filled quantity not yet booked into a canonical settlement. */
@@ -14001,7 +13965,7 @@ class Offer extends Copy {
 
     /** SELL: basis value for a quantity at the frozen unit price; 0 when unbased. */
     long basisFor(long quantity) {
-        return multiply(basisUnitPrice, positive(quantity));
+        return multiply(price, positive(quantity));
     }
 
     /** SELL: quantity that can be settled with an exact frozen basis. */
@@ -14048,13 +14012,13 @@ class Offer extends Copy {
  * floating point here and no second exemption list anywhere else in the codebase.
  */
 @UtilityClass
-class GeTaxRule {
+class Tax {
     /**
      * Items exempt from the GE convenience fee, per the wiki's Grand Exchange tax exemption list.
      * Items under 50 gp pay nothing through rounding anyway, so most tools here matter only when
      * their price spikes.
      */
-    final Set<Integer> EXEMPT_IDS = byId("tax_exempt").keySet();
+    final Set<Integer> EXEMPT_IDS = grid("tax_exempt").keySet();
 
     /** Sentinel: no proven per-item price exists, so no tax can be asserted for an execution. */
     final long UNPROVABLE_TAX = -1;

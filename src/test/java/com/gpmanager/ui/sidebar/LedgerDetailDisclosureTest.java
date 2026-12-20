@@ -29,7 +29,7 @@ public class LedgerDetailDisclosureTest
     @Test
     public void oneClickListsOneRowPerCanonicalTransactionWithItsResources() throws Exception
     {
-        Engine engine = session();
+        Model engine = session();
         Transaction first = iceBurst(T0 + 1_000L);
         engine.session().addTransaction(first, 2_000, false);
         engine.session().addTransaction(iceBurst(T0 + 2_000L), 2_000, false);
@@ -43,28 +43,28 @@ public class LedgerDetailDisclosureTest
         mixed.setAction(Verb.EAT);
         engine.session().addTransaction(mixed, 2_000, false);
 
-        Ledger data = capture(engine, T0 + 10_000L,
-            entry(Ledger.Cost.SUPPLIES, first.id()));
+        Book data = capture(engine, T0 + 10_000L,
+            entry(Book.Cost.SUPPLIES, first.id()));
         assertNotNull(data.detail);
         assertEquals("the action total reconciles", -2_460L, data.detail.group.value);
-        LedgerPage page = onEdt(() ->
+        BookPage page = edt(() ->
         {
-            LedgerPage created = new LedgerPage(new NoopActions(), id -> null);
+            BookPage created = new BookPage(new NoopActions(), id -> null);
             created.apply(data);
             return created;
         });
 
-        List<String> cards = onEdt(() -> LedgerPageProbe.receiptCardTransactionIds(page));
+        List<String> cards = edt(() -> LedgerPageProbe.receiptCardTransactionIds(page));
         assertEquals("one row per canonical transaction, not per contribution", 3, cards.size());
         assertTrue(cards.contains(first.id()));
-        List<String> cardTexts = onEdt(() -> TableRows.of(page.body(), "ENTRIES"));
+        List<String> cardTexts = edt(() -> TableRows.of(page.body(), "ENTRIES"));
         assertEquals(3, cardTexts.size());
         assertTrue("each row keeps the selected action total: " + cardTexts,
             cardTexts.stream().allMatch(text -> text.contains(Fmt.exactSigned(-820) + " gp")));
         assertTrue("each row keeps its compact resource summary: " + cardTexts,
             cardTexts.stream().allMatch(text -> text.contains("Chaos rune") && text.contains("Death rune")
                 && text.contains("Water rune")));
-        List<String> used = onEdt(() -> TableRows.of(page.body(), "USED"));
+        List<String> used = edt(() -> TableRows.of(page.body(), "USED"));
         assertEquals("the group sums what its casts used, item by item: " + used, 3, used.size());
         assertTrue(used.get(0), used.get(0).startsWith("Chaos rune|" + Fmt.times(12) + "|"));
         assertTrue(used.get(1), used.get(1).startsWith("Death rune|" + Fmt.times(6) + "|"));
@@ -73,19 +73,19 @@ public class LedgerDetailDisclosureTest
         assertTrue("rows hide canonical UUIDs",
             cardTexts.stream().noneMatch(text -> text.matches(".*[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}.*")));
 
-        assertEquals("the linked receipt opens under the list", "EXACT", onEdt(() -> LedgerPageProbe.drill(page)));
-        List<String> exactLabels = onEdt(() -> labels(page.body()));
+        assertEquals("the linked receipt opens under the list", "EXACT", edt(() -> LedgerPageProbe.drill(page)));
+        List<String> exactLabels = edt(() -> labels(page.body()));
         assertEquals("ids never show", 0, uuidLabels(exactLabels));
         assertTrue("one Correct button", exactLabels.contains("Correct"));
         assertFalse("no technical or raw panels remain",
             exactLabels.stream().anyMatch(label -> label.startsWith("Technical details") || label.startsWith("Raw evidence")));
         assertEquals(Arrays.asList("Gain", "Loss", "Neutral", "Remove entry", "Edit value…",
-            "Undo latest correction"), onEdt(() -> LedgerPageProbe.correctMenu(page)));
+            "Undo latest correction"), edt(() -> LedgerPageProbe.correctMenu(page)));
 
         // Single-resource group: the row shows the group's contribution, never the transaction net.
-        Ledger sharkData = capture(engine, T0 + 10_000L,
-            entry(Ledger.Cost.SUPPLIES, mixed.id()));
-        Meaning.Group shark = groupNamed(sharkData.cost.groups, "Shark");
+        Book sharkData = capture(engine, T0 + 10_000L,
+            entry(Book.Cost.SUPPLIES, mixed.id()));
+        View.Group shark = groupNamed(sharkData.cost.groups, "Shark");
         assertNotNull(shark);
         List<LedgerDetailProbe.Card> sharkCards = LedgerDetailProbe.cards(shark);
         assertEquals(1, sharkCards.size());
@@ -96,18 +96,18 @@ public class LedgerDetailDisclosureTest
     @Test
     public void anUnpricedChildMakesItsReceiptRowIncomplete()
     {
-        Engine engine = session();
+        Model engine = session();
         engine.session().addTransaction(unpricedDeathBurst(T0 + 1_000L), 2_000, false);
         engine.session().addTransaction(unpricedDeathBurst(T0 + 2_000L), 2_000, false);
-        Ledger data = capture(engine, T0 + 10_000L,
-            entry(Ledger.Cost.SUPPLIES, null));
+        Book data = capture(engine, T0 + 10_000L,
+            entry(Book.Cost.SUPPLIES, null));
         // Its runes are Ice Burst's exact cost, so the row reads as the spell (owner 2026-09-28).
-        Meaning.Group group = groupNamed(data.cost.groups, "Ice Burst");
+        View.Group group = groupNamed(data.cost.groups, "Ice Burst");
         assertNotNull(group);
-        assertTrue(group.incomplete());
+        assertTrue(group.partial());
         for (LedgerDetailProbe.Card card : LedgerDetailProbe.cards(group))
         {
-            assertTrue("an unpriced child makes the row incomplete", card.incomplete);
+            assertTrue("an unpriced child makes the row incomplete", card.partial);
             assertEquals("the known subtotal counts only the priced children", -444L, card.knownSubtotal);
         }
     }
@@ -115,19 +115,19 @@ public class LedgerDetailDisclosureTest
     @Test
     public void measuredContextsNeverShareAGroup()
     {
-        Engine engine = session();
+        Model engine = session();
         engine.session().addTransaction(measuredLead(T0 + 1_000L, "Measured charge spend · Toxic blowpipe"), 2_000, false);
         engine.session().addTransaction(measuredLead(T0 + 2_000L, "Measured charge spend · Trident of the swamp"), 2_000, false);
-        Ledger data = capture(engine, T0 + 10_000L,
-            entry(Ledger.Cost.CHARGES, null));
+        Book data = capture(engine, T0 + 10_000L,
+            entry(Book.Cost.CHARGES, null));
         // Owner 2026-09-28: measured charge use has its own Charges chip, apart from Supplies.
-        assertEquals(2, data.costCounts[Ledger.Cost.CHARGES.ordinal()]);
+        assertEquals(2, data.costCounts[Book.Cost.CHARGES.ordinal()]);
         assertEquals(2, data.cost.groups.size());
         assertTrue("Supplies leaves charge use to Charges", capture(engine, T0 + 10_000L,
-            entry(Ledger.Cost.SUPPLIES, null)).cost.groups.stream().allMatch(group -> group.uses.isEmpty()));
+            entry(Book.Cost.SUPPLIES, null)).cost.groups.stream().allMatch(group -> group.uses.isEmpty()));
 
-        Meaning.Group blowpipe = null;
-        for (Meaning.Group group : data.cost.groups)
+        View.Group blowpipe = null;
+        for (View.Group group : data.cost.groups)
         {
             if ("Zulrah's scales".equals(group.name) && "Toxic blowpipe".equals(group.uses))
             {
@@ -136,7 +136,7 @@ public class LedgerDetailDisclosureTest
         }
         assertNotNull(blowpipe);
         assertEquals("a different measured context never joins this group", 1, LedgerDetailProbe.cards(blowpipe).size());
-        for (Meaning.Receipt receipt : blowpipe.entries)
+        for (View.Receipt receipt : blowpipe.entries)
         {
             assertEquals("Toxic blowpipe", receipt.uses);
         }
@@ -145,46 +145,46 @@ public class LedgerDetailDisclosureTest
     @Test
     public void ownerFenceAndLiveAnchoringClearOrPreserveTheRightState() throws Exception
     {
-        Engine engine = session();
+        Model engine = session();
         Transaction first = iceBurst(T0 + 1_000L);
         engine.session().addTransaction(first, 2_000, false);
-        Ledger data = capture(engine, T0 + 2_000L,
-            entry(Ledger.Cost.SUPPLIES, first.id()));
-        LedgerPage page = onEdt(() ->
+        Book data = capture(engine, T0 + 2_000L,
+            entry(Book.Cost.SUPPLIES, first.id()));
+        BookPage page = edt(() ->
         {
-            LedgerPage created = new LedgerPage(new NoopActions(), id -> null);
+            BookPage created = new BookPage(new NoopActions(), id -> null);
             created.apply(data);
             return created;
         });
-        assertEquals("EXACT", onEdt(() -> LedgerPageProbe.drill(page)));
+        assertEquals("EXACT", edt(() -> LedgerPageProbe.drill(page)));
 
         // A compatible new receipt keeps the open detail anchored and updates its totals.
         engine.session().addTransaction(iceBurst(T0 + 3_000L), 2_000, false);
-        Ledger updated = capture(engine, T0 + 4_000L,
-            entry(Ledger.Cost.SUPPLIES, first.id()));
+        Book updated = capture(engine, T0 + 4_000L,
+            entry(Book.Cost.SUPPLIES, first.id()));
         assertNotNull("the open group detail survives new compatible activity", updated.detail);
-        onEdt(() ->
+        edt(() ->
         {
             page.apply(updated);
             return null;
         });
         assertEquals("the open receipt stays anchored across compatible arrivals", "EXACT",
-            onEdt(() -> LedgerPageProbe.drill(page)));
+            edt(() -> LedgerPageProbe.drill(page)));
         assertEquals("the open receipt list grows with the compatible arrival", 2,
-            onEdt(() -> LedgerPageProbe.receiptCardTransactionIds(page)).size());
-        Meaning.Group group = updated.detail.group;
+            edt(() -> LedgerPageProbe.receiptCardTransactionIds(page)).size());
+        View.Group group = updated.detail.group;
         assertEquals(2, group.count);
         assertEquals(-1_640L, group.value);
         assertTrue(updated.detail.group.containsTransaction(first.id()));
 
         // The owner fence clears every presentation transient.
-        onEdt(() ->
+        edt(() ->
         {
             page.resetOwner();
             return null;
         });
-        assertEquals("OVERVIEW", onEdt(() -> LedgerPageProbe.drill(page)));
-        assertTrue(onEdt(() -> LedgerPageProbe.receiptCardTransactionIds(page)).isEmpty());
+        assertEquals("OVERVIEW", edt(() -> LedgerPageProbe.drill(page)));
+        assertTrue(edt(() -> LedgerPageProbe.receiptCardTransactionIds(page)).isEmpty());
     }
 
     /**
@@ -194,36 +194,36 @@ public class LedgerDetailDisclosureTest
     @Test
     public void aTomeChargeRowOpensUnderItsRunes() throws Exception
     {
-        Engine engine = session();
+        Model engine = session();
         engine.session().addTransaction(tomeCast(T0 + 1_000L), 2_000, false);
         engine.session().addTransaction(tomeCast(T0 + 2_000L), 2_000, false);
-        Ledger overview = capture(engine, T0 + 10_000L,
-            entry(Ledger.Cost.SUPPLIES, null));
-        Meaning.Group group = groupNamed(overview.cost.groups, "Zorya's tome");
+        Book overview = capture(engine, T0 + 10_000L,
+            entry(Book.Cost.SUPPLIES, null));
+        View.Group group = groupNamed(overview.cost.groups, "Zorya's tome");
         assertNotNull("the row names the consumed tome", group);
         assertEquals("both casts stay one row", 2, group.count);
         assertEquals("the booked total is unchanged", -1_528L, group.value);
 
-        Ledger data = capture(engine, T0 + 10_000L,
-            entry(Ledger.Cost.SUPPLIES, group.transaction));
+        Book data = capture(engine, T0 + 10_000L,
+            entry(Book.Cost.SUPPLIES, group.transaction));
         assertNotNull(data.detail);
-        LedgerPage page = onEdt(() ->
+        BookPage page = edt(() ->
         {
-            LedgerPage created = new LedgerPage(new NoopActions(), id -> null);
+            BookPage created = new BookPage(new NoopActions(), id -> null);
             created.apply(data);
             return created;
         });
-        List<String> texts = onEdt(() -> LedgerPageProbe.detailTexts(page));
+        List<String> texts = edt(() -> LedgerPageProbe.detailTexts(page));
         assertTrue("the detail names the runes: " + texts, texts.contains("Runes"));
         assertFalse("no bare Cast heading remains: " + texts, texts.contains("Cast"));
-        List<String> used = onEdt(() -> TableRows.of(page.body(), "USED"));
+        List<String> used = edt(() -> TableRows.of(page.body(), "USED"));
         assertEquals("the same two rune entries: " + used, 2, used.size());
         assertTrue(used.get(0), used.get(0).startsWith("Astral rune|" + Fmt.times(6) + "|"));
         assertTrue(used.get(0), used.get(0).contains(Fmt.exactSigned(-876) + " gp"));
         assertTrue(used.get(1), used.get(1).startsWith("Nature rune|" + Fmt.times(4) + "|"));
         assertTrue(used.get(1), used.get(1).contains(Fmt.exactSigned(-652) + " gp"));
         assertEquals("both receipts stay listed", 2,
-            onEdt(() -> TableRows.of(page.body(), "ENTRIES")).size());
+            edt(() -> TableRows.of(page.body(), "ENTRIES")).size());
     }
 
     // ── fixtures ───────────────────────────────────────────────────────────────────────────────
@@ -232,49 +232,49 @@ public class LedgerDetailDisclosureTest
     @Test
     public void aChargedWeaponListsWhatItSpentEvenOneRuneType() throws Exception
     {
-        Engine engine = session();
+        Model engine = session();
         Transaction hit = engine.bookEstimatedCharge("worn:scythe", "Scythe of vitur", Verb.SUPPLIES,
             List.of(new Flow(565, "Blood rune", -2L, 333, -666L, Quote.GRAND_EXCHANGE)), T0 + 1_000L);
         assertNotNull(hit);
-        Ledger data = capture(engine, T0 + 10_000L, entry(Ledger.Cost.CHARGES, hit.id()));
+        Book data = capture(engine, T0 + 10_000L, entry(Book.Cost.CHARGES, hit.id()));
         assertNotNull(data.detail);
         assertTrue("a charged weapon's row", data.detail.group.charge);
-        LedgerPage page = onEdt(() ->
+        BookPage page = edt(() ->
         {
-            LedgerPage created = new LedgerPage(new NoopActions(), id -> null);
+            BookPage created = new BookPage(new NoopActions(), id -> null);
             created.apply(data);
             return created;
         });
-        List<String> used = onEdt(() -> TableRows.of(page.body(), "USED"));
+        List<String> used = edt(() -> TableRows.of(page.body(), "USED"));
         assertEquals("one rune type is still listed: " + used, 1, used.size());
         assertTrue(used.get(0), used.get(0).startsWith("Blood rune|" + Fmt.times(2) + "|"));
         // Owner 1.5.2: one entry needs no ENTRIES list; USED already names the spend.
-        List<String> entries = onEdt(() -> TableRows.of(page.body(), "ENTRIES"));
+        List<String> entries = edt(() -> TableRows.of(page.body(), "ENTRIES"));
         assertTrue("no list of one: " + entries, entries.isEmpty());
     }
 
-    private static Engine session()
+    private static Model session()
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
         return engine;
     }
 
-    private static Ledger capture(Engine engine, long now, Ledger.Entry entry)
+    private static Book capture(Model engine, long now, Book.Entry entry)
     {
-        return Ledger.capture(engine, now, entry);
+        return Book.capture(engine, now, entry);
     }
 
-    private static Ledger.Entry entry(Ledger.Cost view, String highlight)
+    private static Book.Entry entry(Book.Cost view, String highlight)
     {
-        return new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null, view, "",
+        return new Book.Entry(Book.Scope.CURRENT_GRIND, null, null, view, "",
             highlight, null, null, null);
     }
 
-    private static Meaning.Group groupNamed(
-        List<Meaning.Group> groups, String name)
+    private static View.Group groupNamed(
+        List<View.Group> groups, String name)
     {
-        for (Meaning.Group group : groups)
+        for (View.Group group : groups)
         {
             if (name.equals(group.name))
             {
@@ -351,78 +351,78 @@ public class LedgerDetailDisclosureTest
     @Test
     public void estimatedChargeCastsLandInTheChargesChip()
     {
-        Engine engine = session();
+        Model engine = session();
         engine.session().addTransaction(estimatedCharge(T0 + 1_000L), 2_000, false);
-        Ledger charges = capture(engine, T0 + 2_000L,
-            entry(Ledger.Cost.CHARGES, null));
-        assertEquals(1, charges.costCounts[Ledger.Cost.CHARGES.ordinal()]);
+        Book charges = capture(engine, T0 + 2_000L,
+            entry(Book.Cost.CHARGES, null));
+        assertEquals(1, charges.costCounts[Book.Cost.CHARGES.ordinal()]);
         assertEquals(1, charges.cost.groups.size());
         assertEquals("Trident of the Seas", charges.cost.groups.get(0).name);
         assertTrue("Supplies keeps only non-charge costs", capture(engine, T0 + 2_000L,
-            entry(Ledger.Cost.SUPPLIES, null)).cost.groups.isEmpty());
+            entry(Book.Cost.SUPPLIES, null)).cost.groups.isEmpty());
     }
 
     /** Owner 2026-10-01 (F11): a Charges receipt names its confidence and its captured price. */
     @Test
     public void aNewGroupVisitRestartsTheUsedPager() throws Exception
     {
-        Engine engine = session();
+        Model engine = session();
         engine.session().addTransaction(manyRunes(T0 + 1_000L, "Ice Barrage"), 2_000, false);
         engine.session().addTransaction(manyRunes(T0 + 2_000L, "Blood Barrage"), 2_000, false);
-        Ledger overview = capture(engine, T0 + 10_000L, entry(Ledger.Cost.SUPPLIES, null));
-        Meaning.Group first = groupNamed(overview.cost.groups, "Ice Barrage");
-        Meaning.Group second = groupNamed(overview.cost.groups, "Blood Barrage");
+        Book overview = capture(engine, T0 + 10_000L, entry(Book.Cost.SUPPLIES, null));
+        View.Group first = groupNamed(overview.cost.groups, "Ice Barrage");
+        View.Group second = groupNamed(overview.cost.groups, "Blood Barrage");
         assertNotNull(first);
         assertNotNull(second);
-        Ledger firstData = capture(engine, T0 + 10_000L,
-            entry(Ledger.Cost.SUPPLIES, null).withSelection(null, null, first.id));
-        Ledger secondData = capture(engine, T0 + 10_000L,
-            entry(Ledger.Cost.SUPPLIES, null).withSelection(null, null, second.id));
+        Book firstData = capture(engine, T0 + 10_000L,
+            entry(Book.Cost.SUPPLIES, null).withSelection(null, null, first.id));
+        Book secondData = capture(engine, T0 + 10_000L,
+            entry(Book.Cost.SUPPLIES, null).withSelection(null, null, second.id));
 
-        LedgerPage page = onEdt(() ->
+        BookPage page = edt(() ->
         {
-            LedgerPage created = new LedgerPage(new NoopActions(), id -> null);
+            BookPage created = new BookPage(new NoopActions(), id -> null);
             created.apply(firstData);
             return created;
         });
         assertEquals("the USED table pages with the Ledger's five rows", 2L,
-            (long) onEdt(() -> page.detailItems.pages()));
-        onEdt(() ->
+            (long) edt(() -> page.detailItems.pages()));
+        edt(() ->
         {
             page.detailItems.showPage(1);
             return null;
         });
-        assertEquals(1L, (long) onEdt(() -> page.detailItems.page));
+        assertEquals(1L, (long) edt(() -> page.detailItems.page));
 
-        onEdt(() ->
+        edt(() ->
         {
             page.apply(secondData);
             return null;
         });
         assertEquals("another group starts at the first page", 0L,
-            (long) onEdt(() -> page.detailItems.page));
-        onEdt(() ->
+            (long) edt(() -> page.detailItems.page));
+        edt(() ->
         {
             page.detailItems.showPage(1);
             page.apply(firstData);
             return null;
         });
         assertEquals("returning to the first group is a new visit", 0L,
-            (long) onEdt(() -> page.detailItems.page));
+            (long) edt(() -> page.detailItems.page));
     }
 
     /** Owner 2026-10-01 (F11): a Charges receipt names its confidence and its captured price. */
     @Test
     public void chargeReceiptsDiscloseTheirConfidenceAndPriceBasis() throws Exception
     {
-        Engine engine = session();
+        Model engine = session();
         Transaction estimate = singleRuneEstimate(T0 + 1_000L);
         engine.session().addTransaction(estimate, 2_000, false);
         Transaction measured = measuredLead(T0 + 2_000L, "Measured charge spend \u00b7 Toxic blowpipe");
         engine.session().addTransaction(measured, 2_000, false);
 
-        LedgerPage estimatePage = receiptPage(engine, estimate.id());
-        List<String> estimateLabels = onEdt(() -> labels(estimatePage.body()));
+        BookPage estimatePage = receiptPage(engine, estimate.id());
+        List<String> estimateLabels = edt(() -> labels(estimatePage.body()));
         assertTrue("the estimate discloses its confidence: " + estimateLabels,
             estimateLabels.stream().anyMatch(label -> label.contains(
                 "Estimated from the local cast or hit graphic; a measured Check reconciles it.")));
@@ -430,8 +430,8 @@ public class LedgerDetailDisclosureTest
             estimateLabels.contains("100 gp each \u00b7 RuneLite market"));
         assertTrue("the price row is labelled", estimateLabels.contains("Price"));
 
-        LedgerPage measuredPage = receiptPage(engine, measured.id());
-        List<String> measuredLabels = onEdt(() -> labels(measuredPage.body()));
+        BookPage measuredPage = receiptPage(engine, measured.id());
+        List<String> measuredLabels = edt(() -> labels(measuredPage.body()));
         assertTrue("the measured spend says where it came from: " + measuredLabels,
             measuredLabels.stream().anyMatch(label -> label.contains(
                 "Measured from the exact charge Check difference.")));
@@ -450,16 +450,16 @@ public class LedgerDetailDisclosureTest
         return transaction;
     }
 
-    private static LedgerPage receiptPage(Engine engine, String transactionId) throws Exception
+    private static BookPage receiptPage(Model engine, String transactionId) throws Exception
     {
-        Ledger data = capture(engine, T0 + 10_000L, entry(Ledger.Cost.CHARGES, transactionId));
-        LedgerPage page = onEdt(() ->
+        Book data = capture(engine, T0 + 10_000L, entry(Book.Cost.CHARGES, transactionId));
+        BookPage page = edt(() ->
         {
-            LedgerPage created = new LedgerPage(new NoopActions(), id -> null);
+            BookPage created = new BookPage(new NoopActions(), id -> null);
             created.apply(data);
             return created;
         });
-        assertEquals("the receipt opens under the list", "EXACT", onEdt(() -> LedgerPageProbe.drill(page)));
+        assertEquals("the receipt opens under the list", "EXACT", edt(() -> LedgerPageProbe.drill(page)));
         return page;
     }
 
@@ -522,7 +522,7 @@ public class LedgerDetailDisclosureTest
         }
     }
 
-    private static <T> T onEdt(java.util.concurrent.Callable<T> callable) throws Exception
+    private static <T> T edt(java.util.concurrent.Callable<T> callable) throws Exception
     {
         if (SwingUtilities.isEventDispatchThread())
         {
@@ -542,17 +542,17 @@ public class LedgerDetailDisclosureTest
         return value.get();
     }
 
-    private static final class NoopActions implements LedgerPage.Actions
+    private static final class NoopActions implements BookPage.Actions
     {
         @Override public void openScopeMenu(javax.swing.JComponent anchor) { }
-        @Override public void costViewChanged(Ledger.Cost view) { }
+        @Override public void costViewChanged(Book.Cost view) { }
         @Override public void searchChanged(String text) { }
-        @Override public Ledger.Preview preview(String id,
+        @Override public Book.Preview preview(String id,
             Correction fix) { return null; }
-        @Override public LedgerPage.CorrectionOutcome correct(String id,
+        @Override public BookPage.CorrectionOutcome correct(String id,
             Correction fix, long previewRevision)
-        { return LedgerPage.CorrectionOutcome.REFUSED; }
-        @Override public void split(String id, java.util.function.BiConsumer<long[], Ledger.Preview> previewed) { }
+        { return BookPage.CorrectionOutcome.REFUSED; }
+        @Override public void split(String id, java.util.function.BiConsumer<long[], Book.Preview> previewed) { }
         @Override public void undoEdit() { }
         @Override public void refresh() { }
     }

@@ -16,21 +16,21 @@ public class GrindsPersistenceTest
     @Test
     public void profileLoadKeepsThatProfilesGrindsAndNoOtherProfiles() throws Exception
     {
-        JsonCodec.bind(new com.google.gson.Gson());
-        Engine source = PresentationLifecycleTest.engine();
+        Json.bind(new com.google.gson.Gson());
+        Model source = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         Save.Plan grind = source.saveGrind("Vorkath", 5_000_000L, null, true);
         assertNotNull(grind);
         Save alice = source.savedState();
 
-        Engine live = PresentationLifecycleTest.engine();
+        Model live = PresentationLifecycleTest.engine();
         live.restoreProfile("alice", alice, now);
         assertEquals("a loaded profile shows its Grinds", 1, live.plans(true).size());
-        assertEquals("and the next save keeps them", 1, live.savedState().savedGrinds().size());
+        assertEquals("and the next save keeps them", 1, live.savedState().plans().size());
 
         live.restoreProfile("bob", new Save(), now + 1_000L);
         assertEquals("another profile never inherits them", 0, live.plans(true).size());
-        assertEquals(0, live.savedState().savedGrinds().size());
+        assertEquals(0, live.savedState().plans().size());
     }
 
     @Test
@@ -50,7 +50,7 @@ public class GrindsPersistenceTest
     @Test
     public void schema102UpgradeLeavesFinancialTotalsUntouchedAndAddsEmptyGrindState() throws Exception
     {
-        Engine source = PresentationLifecycleTest.engine();
+        Model source = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         source.startCustom("Legacy grind", now);
         source.session().addTransaction(booked(now + 1_000L, "Dragon bones", 1, 2, 3_200, 6_400), 2_000, false);
@@ -58,7 +58,7 @@ public class GrindsPersistenceTest
         Save legacy = source.savedState();
         legacy.setSchemaVersion(102);
 
-        Engine upgraded = PresentationLifecycleTest.engine();
+        Model upgraded = PresentationLifecycleTest.engine();
         upgraded.restore(legacy, now + 3_000L);
         assertEquals("no inference during upgrade", 0, upgraded.plans(true).size());
         assertEquals("history survives", 1, upgraded.history().size());
@@ -71,7 +71,7 @@ public class GrindsPersistenceTest
     @Test
     public void noRetroactiveNameMatchingDuringRestore() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now);
         engine.session().addTransaction(booked(now + 1_000L, "Dragon bones", 1, 1, 3_200, 3_200), 2_000, false);
@@ -79,9 +79,9 @@ public class GrindsPersistenceTest
         Save state = engine.savedState();
         Save.Plan grind = engine.saveGrind("Vorkath", null, null, false);
         assertNotNull(grind);
-        state.setSavedGrinds(engine.plans(true));
+        state.setPlans(engine.plans(true));
 
-        Engine restored = PresentationLifecycleTest.engine();
+        Model restored = PresentationLifecycleTest.engine();
         restored.restore(state, now + 3_000L);
         assertEquals(1, restored.plans(true).size());
         assertEquals("display names never link history", 0,
@@ -91,7 +91,7 @@ public class GrindsPersistenceTest
     @Test
     public void nativeRoundTripKeepsGrindsTargetsAndLineage() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now - 60_000L);
         engine.session().setNetTarget(5_000_000L, 0, 0);
@@ -106,20 +106,20 @@ public class GrindsPersistenceTest
         engine.finishCustom(now + 1_000L);
         Save state = engine.savedState();
 
-        Engine restored = PresentationLifecycleTest.engine();
+        Model restored = PresentationLifecycleTest.engine();
         restored.restore(state, now + 2_000L);
         Save.Plan reloaded = restored.plan(grind.id());
         assertNotNull("the definition round-trips", reloaded);
         assertEquals("Vorkath", reloaded.name());
-        assertEquals(Long.valueOf(5_000_000L), reloaded.targetGp());
-        assertEquals(Long.valueOf(3L * 3_600_000L), reloaded.timeTargetMillis());
+        assertEquals(Long.valueOf(5_000_000L), reloaded.goal());
+        assertEquals(Long.valueOf(3L * 3_600_000L), reloaded.timeGoal());
         assertTrue(reloaded.favorite);
         assertEquals("lineage round-trips by stable id", 1,
             EngineProbe.linkedSessions(restored, grind.id()).size());
         assertEquals("the actual target snapshot round-trips", Long.valueOf(5_000_000L),
-            restored.saved(sessionId).targetGp());
+            restored.saved(sessionId).goal());
         assertEquals(Long.valueOf(3L * 3_600_000L),
-            restored.saved(sessionId).timeTargetMillis());
+            restored.saved(sessionId).timeGoal());
         assertEquals("the count baseline round-trips", setAt,
             restored.saved(sessionId).timeSetMillis());
         assertTrue("the timer pause round-trips",
@@ -131,7 +131,7 @@ public class GrindsPersistenceTest
     @Test
     public void savedGrindsAreProfileScoped() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         Save profileA = engine.savedState();
         engine.saveGrind("Vorkath", 5_000_000L, null, false);
         profileA = engine.savedState();
@@ -152,17 +152,17 @@ public class GrindsPersistenceTest
     {
         Save legacy = new Save();
         legacy.setSchemaVersion(102);
-        assertTrue("no NPE on a legacy state without the list", legacy.savedGrinds().isEmpty());
+        assertTrue("no NPE on a legacy state without the list", legacy.plans().isEmpty());
 
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now);
-        assertEquals("no inferred lineage for a new instance", "", engine.session().grindId());
-        assertNull(engine.session().timeTargetMillis());
+        assertEquals("no inferred lineage for a new instance", "", engine.session().grind());
+        assertNull(engine.session().timeGoal());
         engine.session().setGrindId(null);
-        assertEquals("", engine.session().grindId());
+        assertEquals("", engine.session().grind());
         engine.session().setTimeTarget(null, now);
-        assertNull(engine.session().timeTargetMillis());
+        assertNull(engine.session().timeGoal());
         assertEquals("clearing forgets the count", 0L,
             engine.session().timeSetMillis());
     }
@@ -170,15 +170,15 @@ public class GrindsPersistenceTest
     @Test
     public void clearingTargetsWorksWithoutTouchingFinancialState() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now);
         engine.session().addTransaction(booked(now + 1_000L, "Dragon bones", 1, 1, 3_200, 3_200), 2_000, false);
         engine.setTargets(5_000_000L, 3L * 3_600_000L, now + 2_000L);
         long net = engine.metrics(now + 2_000L).net;
         engine.setTargets(null, null, now + 3_000L);
-        assertNull(engine.session().targetGp());
-        assertNull(engine.session().timeTargetMillis());
+        assertNull(engine.session().goal());
+        assertNull(engine.session().timeGoal());
         assertEquals("clearing a target changes no money", net, engine.metrics(now + 3_000L).net);
     }
 

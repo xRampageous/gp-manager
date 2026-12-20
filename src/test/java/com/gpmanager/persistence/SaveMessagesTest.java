@@ -12,7 +12,7 @@ public class SaveMessagesTest {
 
     @Test public void realConflictAndNonAdvancingSaveErrorsUsePlayerLanguage() throws Exception {
         var gson = new Gson();
-        JsonCodec.bind(gson);
+        Json.bind(gson);
         var repository = new Repository(gson, FilepathTestSupport.root(temporary.newFolder().toPath()), false);
         var initial = new Save();
         initial.setRevision(1);

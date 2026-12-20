@@ -60,12 +60,12 @@ public final class MeasuredChargeCheckIntentTest
 
     private static final class ChargeChat
     {
-        final Engine engine = ReviewFixesTest.engine();
+        final Model engine = ReviewFixesTest.engine();
         final Client client = wornClient(WEAPON.getSlotIdx(), ItemID.SCYTHE_OF_VITUR, 100);
         final ChargeIntake charges = new ChargeIntake(client, null, ReviewFixesTest.CONFIG, engine, null);
         final GpManagerPlugin plugin = new GpManagerPlugin()
         {
-            @Override boolean canIngest() { return true; }
+            @Override boolean ingest() { return true; }
         };
         final String read = "Your scythe of Vitur has 10 charges remaining.";
 
@@ -132,7 +132,7 @@ public final class MeasuredChargeCheckIntentTest
     @Test
     public void aCommittedLoadPieceArmsNoCheckIntent()
     {
-        Engine engine = ReviewFixesTest.engine();
+        Model engine = ReviewFixesTest.engine();
         ChargeIntake intent = new ChargeIntake(
             wornClient(SHIELD.getSlotIdx(), ItemID.CRYSTAL_SHIELD, 100),
             null, ReviewFixesTest.CONFIG, engine, null);

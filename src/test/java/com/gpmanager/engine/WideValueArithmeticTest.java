@@ -32,9 +32,9 @@ public class WideValueArithmeticTest {
         assertEquals(Long.MAX_VALUE, fixture.risk());
     }
     @Test public void trayResidualValueSaturatesAfterAPartialTake() {
-        var tray = new Tray();
-        tray.add(1, "Synthetic gear", Tray.State.PENDING, LARGE, 3, Long.MAX_VALUE, ReviewFixesTest.T0, 0);
-        assertEquals(1, tray.take(Tray.State.PENDING, 1, 1));
+        var tray = new Panel();
+        tray.add(1, "Synthetic gear", Panel.State.PENDING, LARGE, 3, Long.MAX_VALUE, ReviewFixesTest.T0, 0);
+        assertEquals(1, tray.take(Panel.State.PENDING, 1, 1));
         assertEquals(2, tray.entries().get(0).quantity);
         assertEquals(Long.MAX_VALUE, tray.entries().get(0).value);
     }

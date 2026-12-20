@@ -33,7 +33,7 @@ public class InstanceFeeTest
     @Test
     public void theBankShareOfAnInstanceFeeCountsWithTheCofferShare() throws Exception
     {
-        Engine engine = engine();
+        Model engine = engine();
         GpManagerPlugin plugin = plugin(engine);
         plugin.onChatMessage(spam("Payment has been taken from your coffer: 15,325 Coins."));
         plugin.onChatMessage(spam("Payment has been taken from your bank: 9,675 x Coins"));
@@ -44,7 +44,7 @@ public class InstanceFeeTest
     @Test
     public void aLaterBankPaymentIsNotAnInstanceFee() throws Exception
     {
-        Engine engine = engine();
+        Model engine = engine();
         GpManagerPlugin plugin = plugin(engine);
         plugin.onChatMessage(spam("Payment has been taken from your coffer: 15,325 Coins."));
         tick++;
@@ -55,7 +55,7 @@ public class InstanceFeeTest
     @Test
     public void aCofferOnlyInstanceFeeBooksTheCapturedLiveLine() throws Exception
     {
-        Engine engine = engine();
+        Model engine = engine();
         GpManagerPlugin plugin = plugin(engine);
         plugin.onChatMessage(spam("Payment has been taken from your coffer: 12,500 Coins."));
         assertEquals(12_500L, engine.metrics(2_000L).cost);
@@ -65,7 +65,7 @@ public class InstanceFeeTest
     @Test
     public void aSpamBankLineWithNoCofferBooksTheBankPaidFee() throws Exception
     {
-        Engine engine = engine();
+        Model engine = engine();
         GpManagerPlugin plugin = plugin(engine);
         plugin.onChatMessage(spam("Payment has been taken from your bank: 12,500 Coins."));
         assertEquals(12_500L, engine.metrics(2_000L).cost);
@@ -77,16 +77,16 @@ public class InstanceFeeTest
     @Test
     public void aGameMessageBankLineIsNotAnInstanceFee() throws Exception
     {
-        Engine engine = engine();
+        Model engine = engine();
         GpManagerPlugin plugin = plugin(engine);
         plugin.onChatMessage(gameMessage("Payment has been taken from your bank: 12,500 Coins."));
         assertEquals(0L, engine.metrics(2_000L).cost);
         assertEquals(0, engine.session().transactions().size());
     }
 
-    private Engine engine()
+    private Model engine()
     {
-        Engine engine = new Engine(deltas -> {
+        Model engine = new Model(deltas -> {
             List<Flow> flows = new ArrayList<>();
             deltas.forEach((id, qty) -> flows.add(new Flow(id, "Item " + id, qty, 1, qty)));
             return flows;
@@ -96,7 +96,7 @@ public class InstanceFeeTest
         return engine;
     }
 
-    private GpManagerPlugin plugin(Engine engine) throws Exception
+    private GpManagerPlugin plugin(Model engine) throws Exception
     {
         GpManagerPlugin plugin = new GpManagerPluginProbe();
         Client client = (Client) Proxy.newProxyInstance(Client.class.getClassLoader(),

@@ -10,6 +10,7 @@ import com.gpmanager.Delta.Check;
 import com.gpmanager.Save.PendingClaim;
 import net.runelite.api.gameval.*;
 import net.runelite.api.gameval.ItemID;
+import java.util.Collection;
 
 import static net.runelite.api.gameval.InventoryID.*;
 import static net.runelite.api.gameval.VarbitID.*;
@@ -49,7 +50,6 @@ import net.runelite.http.api.loottracker.LootRecordType;
 import org.slf4j.*;
 
 import java.util.*;
-import java.util.Collection;
 import static java.util.Arrays.*;
 import static com.gpmanager.Safe.*;
 import java.util.function.*;
@@ -77,10 +77,10 @@ public class GpManagerPlugin extends Plugin {
     @Inject ItemManager itemManager;
 
     /** Accounting's item lookups; ItemManager itself stays for sprites. */
-    @Inject ItemLookup lookup;
+    @Inject Lookup lookup;
 
     @Inject SpriteManager spriteManager;
-    @Inject Engine engine;
+    @Inject Model engine;
     @Inject Repository repository;
     @Inject Persistence storage;
     @Inject Interactions targets;
@@ -140,13 +140,13 @@ public class GpManagerPlugin extends Plugin {
     void installPresentation() {
         try {
             var panel = new Sidebar(engine, config, itemManager, repository, storage);
-            panel.spriteManager = spriteManager; GrindsController.bondPrice = () -> bondGp;
+            panel.spriteManager = spriteManager; Plans.bondPrice = () -> bondGp;
             panel.markInviteSeen = this::markInviteSeen;
             panel.mutationOwner = clientThread::invoke; panel.bindPvp(() -> currentPvp);
             panel.bindLoggedIn(() -> loggedIn); panel.bindHopping(() -> previousState == HOPPING);
             var builder = new Builder(config, (id, quantity) -> itemManager.getImage(id, quantity, false));
             panel.bindHud(builder); hudOverlay = new Hud(builder, config); overlayManager.add(hudOverlay); hud = builder;
-            panel.bindFilter(new RecentFilter() {
+            panel.bindFilter(new Filter() {
                         public boolean isFlowIncluded(Flow flow) {
                             return flow == null || !ItemFilter.matches(config.hiddenItems(), flow.name);
                         }
@@ -177,7 +177,7 @@ public class GpManagerPlugin extends Plugin {
                         }
 
                         public void ignoreItem(String name) {
-                            String entry = Verbs.dose(name) > 0 ? Verbs.doseBase(name) + "*" : name;
+                            String entry = Words.dose(name) > 0 ? Words.doseBase(name) + "*" : name;
                             append("ignoredItems", config.ignoredItems(), entry);
                         }
 
@@ -254,9 +254,7 @@ public class GpManagerPlugin extends Plugin {
 
     void transactionBooked(Transaction transaction, long now) {
         if (raidNative != null) raidNative.booked(transaction,false,0); var builder = hud;
-        if (builder != null) {
-            builder.tray.booked(transaction, now, client == null ? now : tick());
-        }
+        if (builder != null) builder.tray.booked(transaction, now, client == null ? now : tick());
         refreshUi();
     }
 
@@ -304,7 +302,7 @@ public class GpManagerPlugin extends Plugin {
         // Presentation policy: the target never retitles the run; HUD+ shows it as its header,
         // and the tray counts that NPC's kills.
         var builder = hud;
-        if (builder != null && !Tray.minion(name)) builder.interaction(name, combat);
+        if (builder != null && !Panel.minion(name)) builder.interaction(name, combat);
     }
 
     /** Every-tick signals: live values only, never a full page rebuild. */
@@ -347,7 +345,7 @@ public class GpManagerPlugin extends Plugin {
     boolean autoStart;
 
     protected void startUp() {
-        boot = true; autoStart = true; JsonCodec.bind(gson);
+        boot = true; autoStart = true; Json.bind(gson);
         valuation.learned.putAll(ItemRuleParser.parsePriceOverrides(config.hardcorePrices()));
         boolean online = client.getGameState() == LOGGED_IN; loggedIn = online;
         var identityAtStart = storage.currentIdentity();
@@ -362,10 +360,10 @@ public class GpManagerPlugin extends Plugin {
                 });
         // History always loads and saves locally, isolated by account.
         if (client.getGameState() == LOGGED_IN) beginOffer(); installPresentation();
-        targets.bindPresentation(this::canIngest, this::interactionChanged);
+        targets.bindPresentation(this::ingest, this::interactionChanged);
         // startUp runs on the EDT; world type and the inventory baseline are client-thread reads.
         clientThread.invokeLater(() -> {
-                    refreshEconomyState(); gloveLoad(); if (canIngest()) initLoggedIn();
+                    refreshEconomyState(); gloveLoad(); if (ingest()) initLoggedIn();
                 });
         pulse();
     }
@@ -411,7 +409,7 @@ public class GpManagerPlugin extends Plugin {
     void gloveLoad() {
         if (valuation == null) return; var gear = client == null ? null : container(WORN);
         Item gloves = gear == null ? null : gear.getItem(GLOVES.getSlotIdx());
-        valuation.setGloves(gloves != null && byId("karamja_gloves").keySet().contains(gloves.getId())); // Karamja gloves 1-4 on the hands slot pick the improved tokkul rate.
+        valuation.setGloves(gloves != null && grid("karamja_gloves").keySet().contains(gloves.getId())); // Karamja gloves 1-4 on the hands slot pick the improved tokkul rate.
     }
 
     @Subscribe
@@ -523,7 +521,7 @@ public class GpManagerPlugin extends Plugin {
     }
 
     void initLoggedIn() {
-        if (!canIngest()) {
+        if (!ingest()) {
             pulse(); return;
         }
         long now = now();
@@ -724,9 +722,9 @@ public class GpManagerPlugin extends Plugin {
      * first sighting only loads the kit.
      */
     void kit(int id, ItemContainer container) {
-        String kit = byId("kits").get(id); if (kit == null || container == null) return; Item[] items = container.getItems();
+        String kit = grid("kits").get(id); if (kit == null || container == null) return; Item[] items = container.getItems();
         Note old = engine.events.peek(KIT_SNAPSHOT, e -> e.item == id);
-        Item[] before = old == null ? null : (Item[]) old.data;
+        var before = old == null ? null : (Item[]) old.data;
         if (old != null) engine.events.take(KIT_SNAPSHOT, id, 1, e -> e == old);
         engine.events.add(KIT_SNAPSHOT, id, 1, Integer.MAX_VALUE, kit).data = items;
         if (before != null && !Arrays.equals(before, items)) zone(kit);
@@ -847,10 +845,10 @@ public class GpManagerPlugin extends Plugin {
         // Leaving the boat throws away whatever the trawling nets still hold (Wiki).
         if (varbit == SAILING_PLAYER_IS_ON_PLAYER_BOAT && event.getValue() == 0) net.clear();
         if (varbit == CHARGES_DIZANAS_QUIVER_BLESSING) {
-            if (canIngest()) charges.quiverProgress(event.getValue(), now()); return;
+            if (ingest()) charges.quiverProgress(event.getValue(), now()); return;
         }
         if (varbit == BLAST_FURNACE_COFFER) {
-            engine.coffer(event.getValue(), tick(), canIngest(), now()); return;
+            engine.coffer(event.getValue(), tick(), ingest(), now()); return;
         }
         // Rune pouch contents live in varbits, not an item container. A change there is
         // an inventory change for accounting: casting from the pouch is a cost, filling
@@ -945,7 +943,7 @@ public class GpManagerPlugin extends Plugin {
         if (matches("bond-gift", message)) engine.markBondRedeem();
         // A crystal tool's Revert asks twice before it comes apart, so its click can lapse; the
         // game's own line arrives with the parts and renews it (owner recording 20261107-071643).
-        if (matches("take-apart", message)) engine.dismantle(dismantling);
+        if (matches("take-apart", message)) engine.took(dismantling);
         // Zorya's tome: its charge varbit is 0 in the owner recording (2026-12-01), so the game's
         // own charge and Check lines carry the count. Charging conserves the runes; a first Check
         // seeds the stock into the existing baseline, so it books no gain and swallows no pending
@@ -1076,7 +1074,7 @@ public class GpManagerPlugin extends Plugin {
         if (!isChatSpend(message)) return;
         // Live bury/drink often animate after the menu click; chat confirms the spend
         // and keeps open intent alive until inventory stabilizes (incl. coalesced picks).
-        engine.extendConsume(consumeTicks(), Verbs.verbOf(message)); active();
+        engine.extendConsume(consumeTicks(), Words.verbOf(message)); active();
     }
 
     @Subscribe
@@ -1122,7 +1120,7 @@ public class GpManagerPlugin extends Plugin {
             engine.noteGeBanked(identifier, geOffer(identifier), now()); if (sidebar != null) sidebar.refresh();
         }
         if ("revert".equals(option) || "dismantle".equals(option))
-            engine.dismantle(dismantling = identifier);
+            engine.took(dismantling = identifier);
         if (rule("cannon", target)) {
             engine.syncCannon(client.getVarpValue(DROPCANNON), client.getVarpValue(ROCKTHROWER),
                             varbit(MCANNON_DECAYED) == 1);
@@ -1148,7 +1146,7 @@ public class GpManagerPlugin extends Plugin {
             // confirmed on stable inventory removal / dose leftover; the verb lets the settled
             // row say Drank/Ate/Buried honestly. Exact spell text is optional presentation
             // evidence and never changes matching, type, counted state or value.
-            engine.noteConsume(identifier, ttl, false, Verbs.verbOf(option), "break".equals(option)
+            engine.noteConsume(identifier, ttl, false, Words.verbOf(option), "break".equals(option)
                             ? Label.of(Spells.named(target)) : spellLabel(event, option));
             if (clicked != null && clicked.name().startsWith("WIDGET_TARGET_ON")) {
                 var spell = spellLabel(event, option); if (spell != null) engine.events.put(MANUAL_SPELL, -1, 1, 2, null).label = spell;
@@ -1161,8 +1159,8 @@ public class GpManagerPlugin extends Plugin {
             // A ground item's id is the entry's identifier; a pickup of fired ammo is recovery.
             // Each item keeps its own click, so a pickup of two items still proves both.
             int id = containers.canonical(event.getId());
-            engine.events.drop(GROUND_CLICK, v -> v.item != id);
-            var e = engine.events.add(GROUND_CLICK, id, 1, 5, null);
+            engine.events.drop(GROUND, v -> v.item != id);
+            var e = engine.events.add(GROUND, id, 1, 5, null);
             e.at = tick(); e.x = event.getParam0(); e.y = param; e.held = inventory(id);
             // A separate pickup ends this item's earlier collection, including any excess upper
             // bound left by a partial hold empty. Other fish can still arrive in later callbacks.
@@ -1203,7 +1201,7 @@ public class GpManagerPlugin extends Plugin {
             // (owner 2026-10-08, fletching went to Review).
             else if (clicked == WIDGET_TARGET_ON_WIDGET
                     || clicked == WIDGET_TARGET_ON_GAME_OBJECT || option.startsWith("make")) {
-                activity.clearProduction(now()); engine.events.put(PREPARATION, -1, 1, 50, null);
+                activity.clearProduction(now()); engine.events.put(PREP, -1, 1, 50, null);
             }
         }
         var retrieval = Retrieval.serviceFor(option, target);
@@ -1228,7 +1226,7 @@ public class GpManagerPlugin extends Plugin {
         var line = event.getWidget();
         if (line != null && rule("coffer-sacrifice", normalize(String.valueOf(line.getText()))))
             store = "Death's coffer";
-        if ("item sets".equals(lower(store)) && "exchange".equals(option) && byId("set_items").keySet().contains(identifier)) { // Supported item-set containers: their Item Sets Exchange uses a production recipe.
+        if ("item sets".equals(lower(store)) && "exchange".equals(option) && grid("set_items").keySet().contains(identifier)) { // Supported item-set containers: their Item Sets Exchange uses a production recipe.
             // The Item Sets window otherwise looks like neutral storage. A supported set exchange
             // is production (the recipe proves the component/set shape), so let its inventory
             // change settle as one Processing row instead of a transfer.
@@ -1315,11 +1313,11 @@ public class GpManagerPlugin extends Plugin {
         if (skip(event)) return; markPlay();
         if (engine.session() == null) return; String npc = event.getNpc() == null ? NPC_LOOT : event.getNpc().getName();
         if (blank(npc)) npc = NPC_LOOT; var builder = hud;
-        if (!Tray.minion(npc)) {
+        if (!Panel.minion(npc)) {
             activity.observe(npc, true); engine.recordAction(npc);
             if (builder != null) builder.tray.kill(npc);
         }
-        engine.markLoot(expectedLoot(event.getItems()), 50, "Loot from " + npc, npc); // a drop stays matchable for 30 s
+        engine.markLoot(expect(event.getItems()), 50, "Loot from " + npc, npc); // a drop stays matchable for 30 s
         offerReward(false, npc, event.getItems(), 1);
     }
 
@@ -1334,11 +1332,11 @@ public class GpManagerPlugin extends Plugin {
         // Optional: only fires when Loot Tracker is enabled. Deduped against
         // NpcLootReceived / ServerNpcLoot for the same kill.
         if (skip(event) || event.getItems() == null) return; String name = fallback(event.getName(), "Reward");
-        if (event.getType() == LootRecordType.EVENT && Verbs.rule("mlm-loot", name)) {
+        if (event.getType() == LootRecordType.EVENT && Words.rule("mlm-loot", name)) {
             // The game's own sack-claim event carries the exact contents; gems stay with the gem
             // chat path, and the claim's sampled arrivals retire against the claim credit.
             activity.observe(name, true);
-            inventoryBooked(engine.mlmClaimed(expectedLoot(event.getItems()), now()), now());
+            inventoryBooked(engine.mlmClaimed(expect(event.getItems()), now()), now());
             return;
         }
         boolean pending = event.getType() == LootRecordType.EVENT && Rewards.isRewardChest(name);
@@ -1353,7 +1351,7 @@ public class GpManagerPlugin extends Plugin {
         if (pvp.sample(self()).isSafe()) return; activity.observe("PKing", true);
         if (!config.enablePkTracking()) return;
         // PvP keeps your own results only; opponent names are never stored (SIDEBAR_SPEC.md §6b).
-        engine.markPkLoot(expectedLoot(event.getItems()), 50, now()); persist();
+        engine.markPkLoot(expect(event.getItems()), 50, now()); persist();
         combat = 0; hurtTick = -1;
     }
 
@@ -1367,7 +1365,7 @@ public class GpManagerPlugin extends Plugin {
                 markPlay();
             targets.onInteractingChanged(event);
         }
-        if (!canIngest() || self == null) return;
+        if (!ingest() || self == null) return;
         boolean localToPlayer = event.getSource() == self && event.getTarget() instanceof Player,
             playerToLocal = event.getTarget() == self && event.getSource() instanceof Player;
         if (localToPlayer || playerToLocal) {
@@ -1385,8 +1383,8 @@ public class GpManagerPlugin extends Plugin {
     public void onActorDeath(ActorDeath event) {
         long owner = engine.events.owner; var player = self();
         // A staged death in the Gauntlet or the PvP tutorial loses nothing (owner 2026-10-09).
-        if (!canIngest() || player == null || event.getActor() != player || zones.isInside()
-                || Minigames.pvpTutorial(regionId()))
+        if (!ingest() || player == null || event.getActor() != player || zones.isInside()
+                || Games.pvpTutorial(regionId()))
             return;
         if (engine.raids.active != null) raidNative().pulse(now());
         // Preserve the pre-death held-key evidence before any disposition branch.
@@ -1444,7 +1442,7 @@ public class GpManagerPlugin extends Plugin {
         return !context.isDangerous() || pvmContext ? Death.TRACK_PVM_RECLAIM : Death.UNCLASSIFIED;
     }
 
-    Map<Integer, Long> expectedLoot(Collection<ItemStack> items) {
+    Map<Integer, Long> expect(Collection<ItemStack> items) {
         var expected = nums();
         for (var item : items)
             if (item != null && item.getId() >= 0 && item.getQuantity() > 0)
@@ -1470,17 +1468,17 @@ public class GpManagerPlugin extends Plugin {
     static final Map<Integer, Integer> CHESTS = index(rows("bank_all_chests"),
                     row -> parseInt(row[0]), row -> parseInt(row[1]));
 
-    static final int[] BOND_WIDGETS = intColumn("bond_conversion", 0);
+    static final int[] BOND_IDS = intColumn("bond_conversion", 0);
 
     /** Accept binds the native displayed total; the settle that measures the bond pair books it. */
     void bondConversion(MenuOptionClicked event) {
         int widget = event.getParam1();
-        boolean accept = widget == BOND_WIDGETS[0] && "Accept".equalsIgnoreCase(event.getMenuOption());
+        boolean accept = widget == BOND_IDS[0] && "Accept".equalsIgnoreCase(event.getMenuOption());
         // A new Accept replaces an older quote and Cancel ends it; other input leaves it to settle,
         // expire or cross an owner/run fence.
-        if (accept || widget == BOND_WIDGETS[4]) engine.drop(BOND_PAYMENT); if (!accept) return;
-        var right = client.getWidget(BOND_WIDGETS[1]); if (right == null) return;
-        var count = right.getChild(BOND_WIDGETS[2]); var cost = right.getChild(BOND_WIDGETS[3]); if (count == null || cost == null) return;
+        if (accept || widget == BOND_IDS[4]) engine.drop(BOND_PAYMENT); if (!accept) return;
+        var right = client.getWidget(BOND_IDS[1]); if (right == null) return;
+        var count = right.getChild(BOND_IDS[2]); var cost = right.getChild(BOND_IDS[3]); if (count == null || cost == null) return;
         var money = matcher("bond-fee", normalize(cost.getText())); if (!money.matches()) return;
         long quantity, fee;
         try {
@@ -1542,7 +1540,7 @@ public class GpManagerPlugin extends Plugin {
         var local = self();
         var item = event.getItem();
         Point at = event.getTile() == null ? null : event.getTile().getSceneLocation();
-        var e = item == null ? null : engine.events.peek(GROUND_CLICK, v -> v.item == containers.canonical(item.getId()));
+        var e = item == null ? null : engine.events.peek(GROUND, v -> v.item == containers.canonical(item.getId()));
         if (skip(e) || e.owner != engine.events.owner || local == null || at == null
                 || at.getX() != e.x || at.getY() != e.y
                 || tick() - e.at > 5
@@ -1551,24 +1549,24 @@ public class GpManagerPlugin extends Plugin {
         if (!containers.bagOpen()) {
             // The game's ammo-picking setting can put picked-up darts straight into the blowpipe
             // (OSRS Wiki). Decide two ticks later, once the pack has had its chance to gain them.
-            if (e.item == charges.dart && engine.events.take(GROUND_CLICK, e.item, 1, v -> v == e) > 0) {
-                var pick = engine.events.add(PIPE_PICKUP, e.item, item.getQuantity(), 5, null);
+            if (e.item == charges.dart && engine.events.take(GROUND, e.item, 1, v -> v == e) > 0) {
+                var pick = engine.events.add(PICKUP, e.item, item.getQuantity(), 5, null);
                 pick.at = tick(); pick.held = e.held;
             }
             return;
         }
         // An open herb sack or seed box names each item it picks up in its own line, which books it.
         if (containers.gemBag(e.item, 2)) return;
-        long qty = engine.events.reserve(PRIVATE_LOOT, e.item, item.getQuantity(), LOOT_RESERVE);
-        if (qty > 0 && engine.events.take(GROUND_CLICK, e.item, 1, v -> v == e) > 0)
+        long qty = engine.events.reserve(PRIVATE_LOOT, e.item, item.getQuantity(), RESERVE);
+        if (qty > 0 && engine.events.take(GROUND, e.item, 1, v -> v == e) > 0)
             bagGain(e.item, qty, carries(ItemID.LOOTING_BAG_OPEN));
     }
 
     /** A dart pickup the pack never gained went into the blowpipe: it recovers the shot. */
     void pipePickups() {
-        for (var pick : engine.events.all(PIPE_PICKUP)) {
+        for (var pick : engine.events.all(PICKUP)) {
             if (pick.owner != engine.events.owner || tick() - pick.at < 2) continue;
-            long quantity = engine.events.take(PIPE_PICKUP, pick.item, pick.qty, v -> v == pick);
+            long quantity = engine.events.take(PICKUP, pick.item, pick.qty, v -> v == pick);
             if (containers.capture(false, false).quantity(pick.item) <= pick.held)
                 engine.pickUpIntoPipe(pick.item, quantity, now());
         }
@@ -1577,7 +1575,7 @@ public class GpManagerPlugin extends Plugin {
     @Subscribe
     public void onGameTick(GameTick event) {
         lastPack = counts(container(INV));
-        if (!canIngest()) {
+        if (!ingest()) {
             // A fenced account (login, switch, restore) drops pending bag evidence untouched (Codex
             // review 1.2).
             engine.drop(BAG_GAIN, FEE);
@@ -1685,7 +1683,7 @@ public class GpManagerPlugin extends Plugin {
         // Pete Kayer's PvP tutorial lends gear and supplies inside and takes them back as you
         // leave:
         // nothing there, or just after, is profit or loss (owner 2026-10-09).
-        if (Minigames.pvpTutorial(region))
+        if (Games.pvpTutorial(region))
             engine.markTransfer("PvP tutorial", stable(8));
         var signal = zones.onRegion(region, varbit(BR_INGAME) == 1);
         if (signal == Zones.Signal.ENTERED) {
@@ -1744,7 +1742,7 @@ public class GpManagerPlugin extends Plugin {
         var panel = sidebar; if (panel != null) panel.refresh();
     }
 
-    boolean canIngest() {
+    boolean ingest() {
         try {
             if (client == null || client.getGameState() != LOGGED_IN) return false;
         } catch (RuntimeException ex) {
@@ -1761,7 +1759,7 @@ public class GpManagerPlugin extends Plugin {
 
     /** The shared subscriber gate: live tracking and a real event (owner 1.4.0 size pass). */
     boolean skip(Object event) {
-        return !canIngest() || event == null;
+        return !ingest() || event == null;
     }
 
     /** The client's game tick. */
@@ -1793,7 +1791,7 @@ public class GpManagerPlugin extends Plugin {
     static Map<String, Long> bagAward(String items) {
         var named = new LinkedHashMap<String, Long>();
         for (String part : items.split(",? and (?:an extra )?|, ")) {
-            String[] count = part.trim().split(" x ", 2); boolean included = count.length == 2 && count[0].matches("\\d+");
+            var count = part.trim().split(" x ", 2); boolean included = count.length == 2 && count[0].matches("\\d+");
             String name = (included ? count[1] : part.trim()).replaceFirst("^an? (?:extra )?", "");
             if (!name.isEmpty()) named.merge(name, included ? Long.parseLong(count[0]) : 1, Long::sum);
         }
@@ -1815,7 +1813,7 @@ public class GpManagerPlugin extends Plugin {
     }
 
     void active() {
-        inactive = 0; if (!canIngest()) return;
+        inactive = 0; if (!ingest()) return;
         long now = now();
         // Inventory/bank context alone resumes a saved Idle pause but never Manual/Stop and
         // never auto-starts a tracker (startup needs gameplay activity).
@@ -1836,7 +1834,7 @@ public class GpManagerPlugin extends Plugin {
     }
 
     void markPlay(boolean beforeItemChange) {
-        inactive = 0; if (!canIngest()) return;
+        inactive = 0; if (!ingest()) return;
         long now = now();
         if (engine.autoStart(now))
             if (beforeItemChange && container(INV) != null) engine.setBaseline(containers.capture(true, true));
@@ -1884,7 +1882,7 @@ public class GpManagerPlugin extends Plugin {
         if (slot < 0) return -1;
         try {
             var inventory = container(INV); if (inventory == null) return -1;
-            Item[] items = inventory.getItems(); if (items == null || slot >= items.length) return -1; Item item = items[slot];
+            var items = inventory.getItems(); if (items == null || slot >= items.length) return -1; Item item = items[slot];
             return item == null ? -1 : item.getId();
         } catch (RuntimeException ex) {
             return -1;
@@ -1934,7 +1932,7 @@ public class GpManagerPlugin extends Plugin {
 @RequiredArgsConstructor(onConstructor_ = @Inject)
 class ActivityDetector {
     final Settings config;
-    final Engine engine;
+    final Model engine;
 
     /** The activity with nothing more specific detected. */
     static final String GENERAL = "General";
@@ -1973,7 +1971,7 @@ class ActivityDetector {
             case PK_SUPPLY_COST:
             case PK_DEATH_LOSS:
                 observe("PKing", true); break;
-            case LOOT: String lootActivity = transaction.activityName();
+            case LOOT: String lootActivity = transaction.activity();
                 if (!blank(lootActivity) && !GENERAL.equalsIgnoreCase(lootActivity.trim()))
                     observe(lootActivity.trim(), true);
                 break;
@@ -2047,7 +2045,7 @@ class ActivityDetector {
 class Courses {
     /** Course name for a region, or null when the region is not a known course. */
     static String courseName(int region) {
-        return byId("agility_courses").get(region);
+        return grid("agility_courses").get(region);
     }
 
 
@@ -2064,7 +2062,7 @@ class Courses {
 @RequiredArgsConstructor(onConstructor_ = @Inject)
 class Interactions {
     final Client client;
-    final Engine engine; final Settings config;
+    final Model engine; final Settings config;
     String owner = "", name = "", presented = ""; boolean npc, presentedCombat;
     long released, targetAt; BooleanSupplier ingestion = () -> false;
     BiConsumer<String, Boolean> presentation = (name, combat) -> {};
@@ -2289,7 +2287,7 @@ enum Pvp {
 
     static boolean isSafeArenaRegion(int regionId) {
         // Safe PvP arenas beyond LMS (Castle Wars, Soul Wars, TzHaar Fight Pit): minigame_regions.tsv "safe".
-        return Minigames.lmsRegion(regionId) || "safe".equals(Minigames.KINDS.get(regionId));
+        return Games.lmsRegion(regionId) || "safe".equals(Games.KINDS.get(regionId));
     }
 
     boolean isDangerous() {
@@ -2306,7 +2304,7 @@ enum Pvp {
  * the receipts carrying its id (loot less the supplies attached to it). While those receipts are
  * live the best kill is read from them, so a correction or undo shows at once.
  */
-class PkTally extends Copy {
+class Score extends Copy {
     static final String KILL = "kill:", DEATH = "death:";
 
     int kills, deaths;
@@ -2320,7 +2318,7 @@ class PkTally extends Copy {
     long bestKill;
 
     /** Net already compacted for a kill that still has live receipts. */
-    Map<String, Long> compactedKillNet = new HashMap<>();
+    Map<String, Long> compactedKillNet = map();
 
     /** Counts one kill or death and returns the id its receipts carry. */
     String record(boolean kill) {
@@ -2341,9 +2339,9 @@ class PkTally extends Copy {
      * its receipts remain live.
      */
     void compact(Transaction receipt, List<Transaction> live) {
-        String id = receipt.encounterId(); if (!id.startsWith(KILL)) return;
+        String id = receipt.encounter(); if (!id.startsWith(KILL)) return;
         long net = compactedKillNet.merge(id, net(receipt), Safe::sum);
-        if (any(live, transaction -> id.equals(transaction.encounterId()))) return;
+        if (any(live, transaction -> id.equals(transaction.encounter()))) return;
 
         compactedKillNet.remove(id); bestKill = max(bestKill, net);
     }
@@ -2351,7 +2349,7 @@ class PkTally extends Copy {
     long bestKill(List<Transaction> live) {
         var nets = new HashMap<>(compactedKillNet);
         for (var transaction : live) {
-            String id = transaction.encounterId(); if (id.startsWith(KILL)) nets.merge(id, net(transaction), Safe::sum);
+            String id = transaction.encounter(); if (id.startsWith(KILL)) nets.merge(id, net(transaction), Safe::sum);
         }
         long best = bestKill; for (long net : nets.values()) best = max(best, net); return positive(best);
     }
@@ -2420,7 +2418,7 @@ class Widgets {
 @Singleton
 @RequiredArgsConstructor(onConstructor_ = @Inject)
 class Snapshots {
-    final Client client; final ItemLookup lookup;
+    final Client client; final Lookup lookup;
     /** The last weapon seen in the weapon slot, and whether Blue Moon froze it. */
     Item wielded; boolean iced;
     /** While frozen: the weapon id's other stacks when the hold began, and the account it froze for. */
@@ -2430,7 +2428,7 @@ class Snapshots {
     /** Inventory before this tick's bag inference, and the smithing/chat evidence for it. */
     Map<Integer, Long> coalBefore = Map.of(); int coalTick = -1, coalXp = -1, coal;
     /** Quiver ammo by tick: the client strips the kit a tick or two before ActorDeath. */
-    final ArrayDeque<Map<Integer, Long>> quiverHistory = new ArrayDeque<>();
+    final ArrayDeque<Map<Integer, Long>> ammoHistory = new ArrayDeque<>();
     int quiverTick = -1;
 
     /** The logged-in account, or -1 when the client reports none (logged out, or an offline client). */
@@ -2454,7 +2452,7 @@ class Snapshots {
     /** Login, hop or owner boundary: neither hidden stock survives without a fresh game signal. */
     void resetStocks() {
         coalBag = -1; coalBefore = Map.of(); coalTick = coalXp = -1; coal = 0; zorya = 0;
-        quiverHistory.clear(); quiverTick = -1;
+        ammoHistory.clear(); quiverTick = -1;
     }
 
     /** A coal-bag count, empty line or mining line; {@code message} is already normalized. */
@@ -2472,7 +2470,7 @@ class Snapshots {
     long zorya;
 
     /** Rune pouch slot varbits (type, quantity) — live account state, unlike bag containers. */
-    static final int[][] RUNE_POUCH_SLOTS = cached("rune_pouch_slots").stream()
+    static final int[][] POUCH_SLOTS = cached("rune_pouch_slots").stream()
             .map(row -> new int[] {parseInt(row[0]), parseInt(row[1])}).toArray(int[][]::new);
 
     /**
@@ -2509,7 +2507,7 @@ class Snapshots {
         if (includePouch) {
             inferCoalBag(counts); EnumComposition runePouch = null;
             try { runePouch = client.getEnum(EnumID.RUNEPOUCH_RUNE); } catch (RuntimeException ignored) { }
-            if (runePouch != null) for (int[] slot : RUNE_POUCH_SLOTS) {
+            if (runePouch != null) for (int[] slot : POUCH_SLOTS) {
                 int type = client.getVarbitValue(slot[0]), quantity = client.getVarbitValue(slot[1]);
                 if (type <= 0 || quantity <= 0) continue; int id = runePouch.getIntValue(type); if (id <= 0) continue;
                 counts.merge(canonical(id), (long) quantity, Long::sum);
@@ -2548,8 +2546,8 @@ class Snapshots {
     /** Ownership at death includes stored charges and the pre-death quiver varps. */
     Snapshot captureDeathOwned() {
         var counts = new HashMap<>(captureDeathHeld().items); mergeCharges(counts, true);
-        if (!quiverHistory.isEmpty()) {
-            var history = new ArrayList<>(quiverHistory);
+        if (!ammoHistory.isEmpty()) {
+            var history = new ArrayList<>(ammoHistory);
             history.get(max(0, history.size() - 3)).forEach((id, qty) -> counts.merge(id, qty, Long::sum));
         }
         return new Snapshot(counts);
@@ -2571,7 +2569,7 @@ class Snapshots {
 
     /** True when {@code varbitId} is one of the rune pouch slot varbits. */
     static boolean isPouchVarbit(int varbitId) {
-        return stream(RUNE_POUCH_SLOTS).anyMatch(slot -> slot[0] == varbitId || slot[1] == varbitId);
+        return stream(POUCH_SLOTS).anyMatch(slot -> slot[0] == varbitId || slot[1] == varbitId);
     }
 
     boolean hasBag(Map<Integer, Long> counts) {
@@ -2600,7 +2598,7 @@ class Snapshots {
                 long spent = max(0, required + amount(counts, ItemID.COAL) - amount(coalBefore, ItemID.COAL));
                 coalBag = spent <= coalBag ? coalBag - (int) spent : -1;
             }
-            ItemContainer bag = client.getItemContainer(INV);
+            var bag = client.getItemContainer(INV);
             if (coalBag >= 0 && coal > 0 && bag != null && stream(bag.getItems())
                     .anyMatch(item -> item != null && item.getId() == ItemID.COAL_BAG_OPEN))
                 coalBag = min(any(counts.keySet(), id -> id == ItemID.SKILLCAPE_SMITHING
@@ -2619,7 +2617,7 @@ class Snapshots {
                 tick = client.getTickCount();
         Map<Integer, Long> ammo = id > 0 && qty > 0 ? Map.of(canonical(id), (long) qty) : Map.of();
         if (tick != quiverTick) {
-            quiverTick = tick; quiverHistory.addLast(ammo); while (quiverHistory.size() > 6) quiverHistory.removeFirst();
+            quiverTick = tick; ammoHistory.addLast(ammo); while (ammoHistory.size() > 6) ammoHistory.removeFirst();
         }
         return ammo;
     }
@@ -2633,10 +2631,10 @@ class Snapshots {
     }
 
     /** An open bag or lit lantern is the same item as the closed or unlit one (d21; owner 1.2). */
-    static final Map<Integer, Integer> ONE_ITEM = new HashMap<>();
+    static final Map<Integer, Integer> ONE_ITEM = map();
 
     /** The open bags among them: a pickup may land in one instead of the inventory. */
-    static final Set<Integer> BAGS = new HashSet<>();
+    static final Set<Integer> BAGS = unique();
 
     static {
         for (var row : rows("item_states")) {
@@ -2769,7 +2767,7 @@ class Zones {
 
     /** Feed the current region id (0 or negative when unknown). */
     Signal onRegion(int region, boolean lms) {
-        boolean now = lms || Minigames.isNeutralZoneRegion(region);
+        boolean now = lms || Games.isNeutralZoneRegion(region);
         if (now) {
             boolean entered = !inside; inside = true; return entered ? Signal.ENTERED : Signal.INSIDE;
         }
@@ -2791,11 +2789,11 @@ class Zones {
  * tools/build_quest_items.py; tradeable and permanent reward versions stay tracked.
  */
 @UtilityClass
-class Catalogue {
-    final Set<Integer> MINIGAME = byId("minigame_items").keySet(),
-            QUESTS = byId("quest_items").keySet(), JUNK = byId("quest_junk").keySet();
+class Catalog {
+    final Set<Integer> MINIGAME = grid("minigame_items").keySet(),
+            QUESTS = grid("quest_items").keySet(), JUNK = grid("quest_junk").keySet();
 
-    boolean isMinigameOnly(int id) {
+    boolean minigameOnly(int id) {
         return MINIGAME.contains(id);
     }
 
@@ -2803,7 +2801,7 @@ class Catalogue {
         return QUESTS.contains(id);
     }
 
-    boolean isQuestJunk(int id) {
+    boolean questJunk(int id) {
         return JUNK.contains(id);
     }
 }
@@ -2814,7 +2812,7 @@ class Catalogue {
  * 2026-11-19: intentionally dropped gems would otherwise gain a phantom second leg).
  */
 class GemCarriers {
-    static final Set<Integer> IDS = new HashSet<>();
+    static final Set<Integer> IDS = unique();
 
     static {
         for (var row : rows("gem_containers"))
@@ -2829,13 +2827,13 @@ class GemCarriers {
  * pass {@link net.runelite.api.coords.WorldPoint#getRegionID()}.
  */
 @UtilityClass
-class Minigames {
+class Games {
     /**
      * Region id to kind: "lms" for Last Man Standing instances (not exhaustive; menu and chat stay
      * primary) and "neutral" for instances that store the player's gear on entry and restore it on
      * exit with no exit click (The Gauntlet and the Corrupted Gauntlet; see minigame-regions.tsv).
      */
-    final Map<Integer, String> KINDS = byId("minigame_regions");
+    final Map<Integer, String> KINDS = grid("minigame_regions");
 
     /** True inside an instance whose inventory changes are never profit or loss. */
     boolean isNeutralZoneRegion(int region) {
@@ -2876,7 +2874,7 @@ class Neutral {
     }
 
     private String match(String name, boolean minigame, int region) {
-        boolean lms = region >= 0 && Minigames.lmsRegion(region);
+        boolean lms = region >= 0 && Games.lmsRegion(region);
         for (var row : cached("neutral_transfers")) {
             if (row[0].startsWith("m") != minigame || row[0].endsWith(".lms") && !lms) continue;
             if (has(name, RULES.get(row[0]))) return text(row[3]);
@@ -2893,17 +2891,17 @@ class Neutral {
 @Singleton
 @RequiredArgsConstructor(onConstructor_ = @Inject)
 class ChargeIntake {
-    final Client client; final ItemLookup lookup;
-    final Settings config; final Engine engine;
+    final Client client; final Lookup lookup;
+    final Settings config; final Model engine;
 
     /** The single GP Manager valuation authority; null only in narrow synthetic tests. */
     final Prices valuation;
 
     /** Fractional component carry per variant+item so whole units book when they accrue. */
-    final Map<String, Long> chargeCarry = new HashMap<>();
+    final Map<String, Long> chargeCarry = map();
 
     /** Exact cumulative value per fractional component: units consumed and value already booked. */
-    final Map<String, long[]> valueCarry = new HashMap<>();
+    final Map<String, long[]> valueCarry = map();
 
     int lastCastTick = -1;
 
@@ -2913,14 +2911,14 @@ class ChargeIntake {
         lastCastGraphic;
 
     /** The player's spot anims at the last change, by id and start cycle. */
-    Set<Long> playingAnims = new HashSet<>();
+    Set<Long> playingAnims = unique();
 
     int attack = -1, blessing = -1;
 
     /** Learnable eye cast triggers: local graphics or animations proven by same-tick magic XP. */
-    final Set<Integer> eyeGraphics = new HashSet<>(),
+    final Set<Integer> eyeGraphics = unique(),
 
-        eyeAnimations = new HashSet<>();
+        eyeAnimations = unique();
     int eyeGraphic, eyeAnimation, eyeTick = -1, eyeWeapon; String eyeTarget;
 
     /** A melee hit awaiting its same-tick XP confirmation, so a login's first hit counts. */
@@ -2928,7 +2926,7 @@ class ChargeIntake {
 
     /** Eye charging mode per target identity: true when that staff's own line said runes, so
      * each cast then spends 2 death and 1 chaos. */
-    final Map<String, Boolean> runes = new HashMap<>();
+    final Map<String, Boolean> runes = map();
 
     /** A Check command has one physical target and a short inclusive client-tick window. */
     Note checkIntent() {
@@ -3268,7 +3266,7 @@ class ChargeIntake {
     }
 
     /** The Rub interface's six destination buttons; a click there is a teleport (owner 1.3.4). */
-    static final Set<Integer> ATES_DESTINATIONS = byId("ates_destinations").keySet();
+    static final Set<Integer> ATES_DESTINATIONS = grid("ates_destinations").keySet();
 
     /** A Rub-interface destination click; the event carries the packed component id. */
     static boolean isAtesDestination(MenuOptionClicked event) {
@@ -3719,7 +3717,7 @@ class ChargeIntake {
  */
 @AllArgsConstructor
 class Charges {
-    static final Map<String, Integer> DARTS = new LinkedHashMap<>();
+    static final Map<String, Integer> DARTS = linked();
 
     static {
         for (var row : rows("darts")) DARTS.put(row[0], parseInt(row[1]));
@@ -3763,7 +3761,7 @@ class Charges {
                 item.implemented = Boolean.parseBoolean(row[2]); item.family = row[3];
                 item.action = Verb.valueOf(row[4]); item.units = parseInt(row[5]);
                 if (!"-".equals(row[6])) {
-                    String[] check = row[6].split(" "); item.check = pattern(check[0]);
+                    var check = row[6].split(" "); item.check = pattern(check[0]);
                     item.countGroup = parseInt(check[1]); item.oneGroup = parseInt(check[2]);
                 }
                 item.graphics = ids(row[7]); item.animations = ids(row[8]); var recipe = linkedMap();
@@ -3771,7 +3769,7 @@ class Charges {
                     recipe.put(id(part), Long.parseLong(part.substring(0, part.indexOf('*'))));
                 item.recipe = unmodifiableMap(recipe);
                 if (!"-".equals(row[10])) {
-                    String[] fraction = row[10].split("[/*]");
+                    var fraction = row[10].split("[/*]");
                     item.fraction = new long[] {
                                 id(row[10]), Long.parseLong(fraction[0]), Long.parseLong(fraction[1])
                             };
@@ -3875,12 +3873,12 @@ class Charges {
                 return variant;
         }
         // A Check that names no weapon ("Your bow has…"): the first row sharing that wording.
-        return firstMatch(ALL, variant -> variant.check != null && variant.check.matcher(lower).matches());
+        return hit(ALL, variant -> variant.check != null && variant.check.matcher(lower).matches());
     }
 
     /** Resolve only exact supported menu-target names; menu evidence is identity only. */
     static Charge supportedForName(String title) {
-        String name = normalizeName(title); return name == null ? null : firstMatch(ALL, variant -> variant.implemented
+        String name = normalizeName(title); return name == null ? null : hit(ALL, variant -> variant.implemented
                         && (lower(variant.displayName, false).equals(name) || variant.aliases.contains(name)));
     }
 
@@ -3890,12 +3888,12 @@ class Charges {
      */
     static Charge namedVariant(String title) {
         String name = normalizeName(title);
-        return firstMatch(ALL, variant -> lower(variant.displayName, false).equals(name));
+        return hit(ALL, variant -> lower(variant.displayName, false).equals(name));
     }
 
     /** Resolve charged and uncharged item ids so a Check receipt can be tied to its menu target. */
     static Charge supported(int identifier) {
-        return firstMatch(ALL, variant -> contains(variant.itemIds, identifier));
+        return hit(ALL, variant -> contains(variant.itemIds, identifier));
     }
 
     /** The worn item's supported charge variant, or null when absent or unsupported. */
@@ -3959,7 +3957,7 @@ class Charges {
 
 /** A load target's candidate losses; only a measured Check can reconcile their quantities. */
 @AllArgsConstructor
-class LoadTarget {
+class Target {
     Charge variant; String targetIdentity;
     List<Flow> remaining, unknown;
 
@@ -3981,10 +3979,10 @@ class ChargeJournal {
     }
 
     /** Open receipts per weapon, oldest weapon first. */
-    final LinkedHashMap<String, List<Receipt>> entries = new LinkedHashMap<>();
+    final LinkedHashMap<String, List<Receipt>> entries = linked();
 
     /** Quantities evicted by the bound while their weapon's window is still open, per item. */
-    final Map<String, Map<Integer, Long>> evicted = new HashMap<>();
+    final Map<String, Map<Integer, Long>> evicted = map();
 
     int count;
 
@@ -4000,13 +3998,13 @@ class ChargeJournal {
         if (blank(id) || blank(target) || blank(identifier) || itemId <= 0 || quantity <= 0)
             return;
         String key = key(id, target);
-        entries.computeIfAbsent(key, ignored -> new ArrayList<>()).add(new Receipt(key, identifier, itemId, quantity));
+        entries.computeIfAbsent(key, ignored -> array()).add(new Receipt(key, identifier, itemId, quantity));
         count++;
         while (count > 512) {
             var first = entries.entrySet().iterator().next(); var gone = first.getValue().remove(0); count--;
             // The window is still open: remember the evicted quantity so the next measured
             // delta is not booked on top of an estimate that is no longer tracked here.
-            evicted.computeIfAbsent(gone.key, ignored -> new HashMap<>()).merge(gone.item, gone.remaining, Long::sum);
+            evicted.computeIfAbsent(gone.key, ignored -> map()).merge(gone.item, gone.remaining, Long::sum);
             if (first.getValue().isEmpty()) entries.remove(first.getKey());
         }
     }
@@ -4050,7 +4048,7 @@ class Delta {
     Charge variant; List<ComponentDelta> componentDeltas;
 
     /** Components the Check read at the same count as before: their estimates were overcounts. */
-    final Set<Integer> unchanged = new HashSet<>();
+    final Set<Integer> unchanged = unique();
 
     /** Explicit Check outcome; this enum is transient accounting evidence, never save data. */
     enum Check {
@@ -4111,7 +4109,7 @@ class ChargeReads {
      * One baseline per stable target identity, most recently read last: each weapon's last read,
      * which its next Check is measured against.
      */
-    LinkedHashMap<String, Baseline> baseline = new LinkedHashMap<>();
+    LinkedHashMap<String, Baseline> baseline = linked();
 
     /** One weapon's last exact read and its local observation time. */
     @Getter
@@ -4212,9 +4210,9 @@ class ChargeReads {
  * snapshot. Chest contents never become durable provenance. Invoked only under the engine monitor.
  */
 class Claims {
-    static final int[] KEY_ITEM_IDS = intColumn("loot_key_slots", 0),
+    static final int[] KEY_IDS = intColumn("loot_key_slots", 0),
         KEY_CONTAINER_IDS = intColumn("loot_key_slots", 1);
-    static final String LOOT_KEY_NOTE = msg("lootKey"); List<PendingClaim> claims = new ArrayList<>();
+    static final String KEY_NOTE = msg("lootKey"); List<PendingClaim> claims = array();
 
     /** The chest object click, armed for a few ticks. */
     Open open;
@@ -4222,14 +4220,14 @@ class Claims {
     /** A key loss seen while armed whose contents have not settled yet. */
     Open used;
 
-    Map<Integer, Long> keysAtDeath; int death;
-    boolean visible; Map<Integer, Map<Integer, Long>> contents = new HashMap<>();
+    Map<Integer, Long> heldKeys; int death;
+    boolean visible; Map<Integer, Map<Integer, Long>> contents = map();
 
     /**
      * Contents removed from each loot key's chest container, kept for a few ticks as claim
      * evidence.
      */
-    Map<Integer, Removed> removed = new HashMap<>();
+    Map<Integer, Removed> removed = map();
 
     /** A chest opened with one key type: the key, how many were used and the chest's name. */
     @AllArgsConstructor
@@ -4292,7 +4290,7 @@ class Claims {
     String consume(int key, long quantity) {
         String closed = null; long remaining = positive(quantity);
         for (int index = 0; index < claims.size() && remaining > 0; index++) {
-            var claim = claims.get(index); if (claim.itemOrKeyId != key) continue; long applied = min(remaining, claim.quantity());
+            var claim = claims.get(index); if (claim.item != key) continue; long applied = min(remaining, claim.quantity());
             remaining -= applied; closed = reduce(index, applied) ? claim.claimId() : null;
             index -= closed == null ? 0 : 1;
         }
@@ -4309,7 +4307,7 @@ class Claims {
     boolean reduce(int index, long quantity) {
         var claim = claims.get(index); long left = claim.quantity() - quantity;
         if (left > 0) {
-            claims.set(index, new PendingClaim(claim.claimId(), claim.itemOrKeyId, left, claim.createdAtEpochMillis()));
+            claims.set(index, new PendingClaim(claim.claimId(), claim.item, left, claim.createdAt()));
             return false;
         }
         claims.remove(index); return true;
@@ -4324,29 +4322,29 @@ class Claims {
 
     /** Created-at then claim id: equal timestamps never reorder across save and reload. */
     void sort() {
-        claims.sort(Comparator.comparingLong(PendingClaim::createdAtEpochMillis).thenComparing(PendingClaim::claimId));
+        claims.sort(Comparator.comparingLong(PendingClaim::createdAt).thenComparing(PendingClaim::claimId));
     }
 
     // -- Short-lived evidence --
     /** All transient evidence goes; the durable claims stay. */
     void clearEvidence() {
-        cancelChest(); keysAtDeath = null; death = 0; visible = false;
+        cancel(); heldKeys = null; death = 0; visible = false;
         contents.clear(); removed.clear();
     }
 
     synchronized void tick() {
         open = open == null || --open.ticks <= 0 ? null : open; used = used == null || --used.ticks <= 0 ? null : used;
-        if (death > 0 && --death == 0) keysAtDeath = null; removed.values().removeIf(removed -> --removed.ticks <= 0);
+        if (death > 0 && --death == 0) heldKeys = null; removed.values().removeIf(removed -> --removed.ticks <= 0);
     }
 
     /** Arms (or disarms) ordinary key-chest provenance from an actual chest object click. */
     synchronized boolean chestClick(String option, String target) {
-        var entry = rule("chest-open", Chests.normalize(option)) ? Chests.forChest(target) : null; used = null;
+        var entry = rule("chest-open", Chest.normalize(option)) ? Chest.forChest(target) : null; used = null;
         open = entry == null ? null : new Open(entry.keyItemId, 0, entry.chestName, 4);
         return open != null;
     }
 
-    void cancelChest() {
+    void cancel() {
         open = null; used = null;
     }
 
@@ -4357,7 +4355,7 @@ class Claims {
     Open matchChest(Map<Integer, Long> keyLosses, Map<Integer, Long> positiveContents, String sourceActivity) {
         boolean sourced = !blank(sourceActivity); var lost = positive(keyLosses);
         if (empty(positiveContents)) {
-            if (sourced) cancelChest();
+            if (sourced) cancel();
             else if (open != null && lost.size() == 1 && lost.containsKey(open.key)) {
                 // The key left before its contents: remember the use for a few ticks.
                 used = new Open(open.key, lost.get(open.key), open.chest, 4); open = null;
@@ -4369,9 +4367,9 @@ class Claims {
         if (!lost.isEmpty()) {
             var armed = or(open, used); var loss = lost.entrySet().iterator().next();
             if (lost.size() != 1 || armed != null && armed.key != loss.getKey()) {
-                cancelChest(); return null;
+                cancel(); return null;
             }
-            key = loss.getKey(); quantity = loss.getValue(); var entries = Chests.entriesForKey(key);
+            key = loss.getKey(); quantity = loss.getValue(); var entries = Chest.entriesForKey(key);
             name = open != null && open.key == key ? open.chest : entries.size() == 1 ? entries.get(0).chestName : null;
             used = null;
         } else if (used != null) {
@@ -4382,22 +4380,22 @@ class Claims {
             // relabel a later, unrelated key loss and contents change.
             open = null; return null;
         }
-        var sourceChest = sourced ? Chests.forChest(sourceActivity) : null;
+        var sourceChest = sourced ? Chest.forChest(sourceActivity) : null;
         if (sourced && (sourceChest == null || !name.equalsIgnoreCase(sourceChest.chestName))) {
-            cancelChest(); return null;
+            cancel(); return null;
         }
         if (open != null && open.key == key && open.chest != null && !open.chest.equalsIgnoreCase(name))
             return null;
-        cancelChest(); return new Open(key, quantity, name, 0);
+        cancel(); return new Open(key, quantity, name, 0);
     }
 
     synchronized void beginLocalDeath(Map<Integer, Long> keyInventory) {
-        var keys = keys(keyInventory); keysAtDeath = keys.isEmpty() ? null : keys;
-        death = keysAtDeath == null ? 0 : 8;
+        var keys = keys(keyInventory); heldKeys = keys.isEmpty() ? null : keys;
+        death = heldKeys == null ? 0 : 8;
     }
 
     boolean settlingDeath() {
-        return keysAtDeath != null && death > 0;
+        return heldKeys != null && death > 0;
     }
 
     synchronized void setLootChestVisible(boolean visible) {
@@ -4416,7 +4414,7 @@ class Claims {
         int index = keyIndex(keyItemId); if (!visible || index < 0 || contents == null) return; var next = cash(contents);
         var removed = minus(this.contents.put(index, next), next);
         if (!removed.isEmpty()) {
-            Removed evidence = this.removed.computeIfAbsent(index, key -> new Removed(new HashMap<>(), 0));
+            Removed evidence = this.removed.computeIfAbsent(index, key -> new Removed(map(), 0));
             removed.forEach((id, quantity) -> evidence.contents.merge(id, quantity, Safe::sum));
             evidence.ticks = 4;
         }
@@ -4440,7 +4438,7 @@ class Claims {
         int index = -1;
         for (var evidence : removed.entrySet()) {
             var claim = covers(evidence.getValue().contents, positiveFlows)
-                            ? onlyMatch(claims, pending -> pending.itemOrKeyId == keyItemId(evidence.getKey())) : null;
+                            ? onlyMatch(claims, pending -> pending.item == keyItemId(evidence.getKey())) : null;
             if (claim != null && claim.quantity() > 0) {
                 if (match != null) return null; match = claim; index = evidence.getKey();
             }
@@ -4457,11 +4455,11 @@ class Claims {
      * settlement, measured against the death snapshot.
      */
     void recordDeathLosses(List<Flow> settledFlows, Map<Integer, Long> currentKeyInventory) {
-        if (!settlingDeath()) return; var flowLosses = losses(settledFlows, Claims::lootKey);
-        var gone = minus(keysAtDeath, keys(currentKeyInventory));
-        for (int key : KEY_ITEM_IDS) {
+        if (!settlingDeath()) return; var flowLosses = losses(settledFlows, Claims::keyOf);
+        var gone = minus(heldKeys, keys(currentKeyInventory));
+        for (int key : KEY_IDS) {
             long pendingKeys = 0;
-            for (var claim : claims) pendingKeys += claim.itemOrKeyId == key ? claim.quantity() : 0;
+            for (var claim : claims) pendingKeys += claim.item == key ? claim.quantity() : 0;
             long matchedLoss = min(pendingKeys, min(amount(gone, key), amount(flowLosses, key)));
             if (matchedLoss > 0) {
                 consume(key, matchedLoss);
@@ -4469,28 +4467,28 @@ class Claims {
                 // Keep the bounded snapshot until each confirmed key loss is consumed or the
                 // game-tick window expires; an unrelated first batch must not make a later
                 // key-loss flow look like an ordinary cost.
-                take(keysAtDeath, key, matchedLoss);
+                take(heldKeys, key, matchedLoss);
             }
         }
-        if (keysAtDeath.isEmpty()) {
-            keysAtDeath = null; death = 0;
+        if (heldKeys.isEmpty()) {
+            heldKeys = null; death = 0;
         }
     }
 
     // -- Key identity --
-    static boolean lootKey(int id) {
+    static boolean keyOf(int id) {
         return keyIndex(id) >= 0;
     }
 
     static int keyIndex(int id) {
-        for (int index = 0; index < KEY_ITEM_IDS.length; index++)
-            if (KEY_ITEM_IDS[index] == id) return index;
+        for (int index = 0; index < KEY_IDS.length; index++)
+            if (KEY_IDS[index] == id) return index;
 
         return -1;
     }
 
     static int keyItemId(int index) {
-        return index < 0 || index >= KEY_ITEM_IDS.length ? -1 : KEY_ITEM_IDS[index];
+        return index < 0 || index >= KEY_IDS.length ? -1 : KEY_IDS[index];
     }
 
     static int keyContainerId(int index) {
@@ -4513,11 +4511,11 @@ class Claims {
     }
 
     static Map<Integer, Long> keys(ItemContainer inventory) {
-        return manifestFromContainer(inventory, id -> !lootKey(id));
+        return manifestFromContainer(inventory, id -> !keyOf(id));
     }
 
     static Map<Integer, Long> keys(Map<Integer, Long> counts) {
-        var keys = positive(counts); keys.keySet().removeIf(id -> !lootKey(id)); return keys;
+        var keys = positive(counts); keys.keySet().removeIf(id -> !keyOf(id)); return keys;
     }
 }
 
@@ -4603,7 +4601,7 @@ class Clues {
  * live acceptance must confirm consumption for those families.
  */
 @UtilityClass
-class Chests {
+class Chest {
     final List<Entry> ENTRIES = Copy.list(rows("key_chests"),
                     row -> new Entry(parseInt(row[0]), row[1], Boolean.parseBoolean(row[2])));
 
@@ -4614,7 +4612,7 @@ class Chests {
 
     /** First known chest association for an item, or {@code null} when not catalogued. */
     Entry forKey(int key) {
-        return firstMatch(ENTRIES, entry -> entry.keyItemId == key);
+        return hit(ENTRIES, entry -> entry.keyItemId == key);
     }
 
     /** Match an observed object target that contains one exact catalogue chest label. */
@@ -4653,11 +4651,11 @@ class Chests {
 class DeferredClaims {
     /** A key/chest claim or a pouch. */
     static boolean of(int id) {
-        return Chests.isDeferredKey(id) || POUCHES.contains(id);
+        return Chest.isDeferredKey(id) || POUCHES.contains(id);
     }
 
     /** Coin pouches and the Guardians of the Rift intricate pouch: contents book when opened. */
-    static final Set<Integer> POUCHES = byId("coin_pouches").keySet();
+    static final Set<Integer> POUCHES = grid("coin_pouches").keySet();
 }
 
 /**
@@ -4670,7 +4668,7 @@ class Rewards {
 
     /** True when this LT/event name is a reward chest / raid / clue pool — not floor loot. */
     static boolean isRewardChest(String raw) {
-        if (blank(raw)) return false; if (Chests.forChest(raw) != null) return true;
+        if (blank(raw)) return false; if (Chest.forChest(raw) != null) return true;
         String name = lower(raw); return any(RULES.values(), c -> has(name, c));
     }
 }
@@ -4679,8 +4677,8 @@ class Rewards {
 @Singleton
 @AllArgsConstructor(onConstructor_ = @Inject)
 class KeyManifest {
-    final Client client; final ItemLookup lookup;
-    final Engine engine;
+    final Client client; final Lookup lookup;
+    final Model engine;
 
     void poll() {
         if (client == null || engine == null) return;

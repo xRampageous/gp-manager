@@ -29,13 +29,13 @@ public class GeIdenticalRelistLoginTest
 
     static
     {
-        JsonCodec.bind(new com.google.gson.Gson());
+        Json.bind(new com.google.gson.Gson());
     }
 
     @Test
     public void identicalRelistSeenByTheLoginSeedDoesNotBackfillAnAwayCollection()
     {
-        Engine restored = soldThenRestored();
+        Model restored = soldThenRestored();
         Map<Integer, Slots.Slot> slots = new HashMap<>();
         slots.put(0, new Slots.Slot(0, SELLING, RUNE, 26, 0, 210, 0));
         restored.seedGeSlots(slots, tomorrow() + 2_000L, id -> "");
@@ -46,7 +46,7 @@ public class GeIdenticalRelistLoginTest
     @Test
     public void identicalRelistArrivingAfterAnEmptySeedDoesNotBackfillAnAwayCollection()
     {
-        Engine restored = soldThenRestored();
+        Model restored = soldThenRestored();
         Slots live = emptySeed(restored);
         noteGe(restored, live, 0, SELLING, RUNE, 26, 0, 210, 0, tomorrow() + 4_000L);
         assertAwayCollectionIgnored(restored);
@@ -57,14 +57,14 @@ public class GeIdenticalRelistLoginTest
     @Test
     public void theSameUnfinishedOfferStillResumesAtLogin()
     {
-        Engine engine = priced();
+        Model engine = priced();
         engine.startCustom("Trading", T0);
         engine.setBaseline(new Snapshot(inventory(COINS, 100_000L, RUNE, 26L)));
         Slots ledger = new Slots();
         noteGe(engine, ledger, 0, SELLING, RUNE, 26, 0, 210, 0, T0);
         settle(engine, inventory(COINS, 100_000L, RUNE, 0L), T0 + 200L);
         noteGe(engine, ledger, 0, SELLING, RUNE, 26, 10, 210, 2_100, T0 + 60_000L);
-        Engine restored = restore(engine);
+        Model restored = restore(engine);
         Map<Integer, Slots.Slot> slots = new HashMap<>();
         slots.put(0, new Slots.Slot(0, SELLING, RUNE, 26, 14, 210, 2_940));
         restored.seedGeSlots(slots, tomorrow() + 2_000L, id -> "");
@@ -81,9 +81,9 @@ public class GeIdenticalRelistLoginTest
     }
 
     /** Listed and fully sold while online; the coins were collected on another device. */
-    private static Engine soldThenRestored()
+    private static Model soldThenRestored()
     {
-        Engine engine = priced();
+        Model engine = priced();
         engine.startCustom("Trading", T0);
         engine.setBaseline(new Snapshot(inventory(COINS, 100_000L, RUNE, 26L)));
         Slots ledger = new Slots();
@@ -93,10 +93,10 @@ public class GeIdenticalRelistLoginTest
         return restore(engine);
     }
 
-    private static Engine restore(Engine engine)
+    private static Model restore(Model engine)
     {
         Save state = engine.savedState();
-        Engine restored = priced();
+        Model restored = priced();
         restored.restore(state, tomorrow());
         restored.resume(tomorrow(), Pause.IDLE, Pause.RECOVERY);
         Snapshot held = new Snapshot(inventory(COINS, 100_000L));
@@ -105,7 +105,7 @@ public class GeIdenticalRelistLoginTest
         return restored;
     }
 
-    private static Slots emptySeed(Engine restored)
+    private static Slots emptySeed(Model restored)
     {
         Slots live = new Slots();
         live.beginSeed();
@@ -122,7 +122,7 @@ public class GeIdenticalRelistLoginTest
     }
 
     /** The owner excludes claims made elsewhere, even when this client saw earlier fills. */
-    private static void assertAwayCollectionIgnored(Engine engine)
+    private static void assertAwayCollectionIgnored(Model engine)
     {
         engine.tickGe(tomorrow() + 20L * 60_000L);
         assertEquals("the away claim is not a new Market booking", 0,
@@ -130,14 +130,14 @@ public class GeIdenticalRelistLoginTest
         assertEquals(0L, engine.metrics(tomorrow() + 20L * 60_000L).net);
     }
 
-    private static int reviews(Engine engine)
+    private static int reviews(Model engine)
     {
         int count = 0;
-        for (Transaction row : engine.session().transactions()) if (ReviewRules.needsReview(row)) count++;
+        for (Transaction row : engine.session().transactions()) if (ReviewRules.inspect(row)) count++;
         return count;
     }
 
-    private static void noteGe(Engine engine, Slots ledger, int slot, GrandExchangeOfferState state,
+    private static void noteGe(Model engine, Slots ledger, int slot, GrandExchangeOfferState state,
         int itemId, int total, int traded, int price, int spent, long at)
     {
         Slots.Transition transition = ledger.observe(
@@ -145,7 +145,7 @@ public class GeIdenticalRelistLoginTest
         if (transition != null) engine.noteGeOffer(transition, "Nature rune", at);
     }
 
-    private static void settle(Engine engine, Map<Integer, Long> next, long now)
+    private static void settle(Model engine, Map<Integer, Long> next, long now)
     {
         engine.markDirty();
         Snapshot snapshot = new Snapshot(next);
@@ -159,14 +159,14 @@ public class GeIdenticalRelistLoginTest
         return map;
     }
 
-    private static Engine priced()
+    private static Model priced()
     {
         Settings config = new Settings()
         {
             @Override public int stabilizationTicks() { return 1; }
             @Override public boolean keepTransferAuditRows() { return true; }
         };
-        return new Engine(deltas ->
+        return new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             for (Map.Entry<Integer, Long> delta : deltas.entrySet())

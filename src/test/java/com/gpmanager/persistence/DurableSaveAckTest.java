@@ -69,7 +69,7 @@ public class DurableSaveAckTest
         final FlakyRepository repository;
         final List<Long> pauses = Collections.synchronizedList(new ArrayList<>());
         final PersistenceWriter writer;
-        final Engine engine = new Engine(d -> Collections.emptyList(), new TransactionClassifier(),
+        final Model engine = new Model(d -> Collections.emptyList(), new TransactionClassifier(),
             new Settings() {});
         volatile Identity who = ALICE;
         final Persistence coordinator;
@@ -104,7 +104,7 @@ public class DurableSaveAckTest
                     return who;
                 }
             };
-            JsonCodec.bind(new Gson());
+            Json.bind(new Gson());
         }
 
         void seed(String name)
@@ -302,8 +302,8 @@ public class DurableSaveAckTest
         CountDownLatch entered = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
         AtomicBoolean gate = new AtomicBoolean();
-        Engine engine = new Engine(d -> Collections.emptyList(), new TransactionClassifier(), new Settings() {});
-        JsonCodec.bind(new Gson());
+        Model engine = new Model(d -> Collections.emptyList(), new TransactionClassifier(), new Settings() {});
+        Json.bind(new Gson());
         FlakyRepository gated = new FlakyRepository(root)
         {
             @Override
@@ -571,7 +571,7 @@ public class DurableSaveAckTest
         };
         List<Long> pauses = Collections.synchronizedList(new ArrayList<>());
         PersistenceWriter writer = new PausingWriter(repository, pauses);
-        Engine engine = new Engine(d -> Collections.emptyList(), new TransactionClassifier(), new Settings() {});
+        Model engine = new Model(d -> Collections.emptyList(), new TransactionClassifier(), new Settings() {});
         Persistence coordinator = new Persistence(null, null, repository, writer, engine)
         {
             @Override
@@ -580,7 +580,7 @@ public class DurableSaveAckTest
                 return ALICE;
             }
         };
-        JsonCodec.bind(new Gson());
+        Json.bind(new Gson());
         try
         {
             assertTrue(coordinator.switchIdentity(ALICE, true));

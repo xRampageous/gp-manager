@@ -41,21 +41,21 @@ public class MovedTablesTest
         for (int id = ItemID.PICKPOCKET_COIN_POUCH_CITIZEN - 2; id <= ItemID.PICKPOCKET_COIN_POUCH_ELF + 2; id++)
         {
             boolean old = id >= ItemID.PICKPOCKET_COIN_POUCH_CITIZEN && id <= ItemID.PICKPOCKET_COIN_POUCH_ELF;
-            assertEquals(String.valueOf(id), old, GameData.byId("coin_pouches").keySet().contains(id));
+            assertEquals(String.valueOf(id), old, GameData.grid("coin_pouches").keySet().contains(id));
         }
         for (int id : new int[] {ItemID.PICKPOCKET_COIN_POUCH_VYRE, ItemID.PICKPOCKET_COIN_POUCH_VARLAMORE_WEALTHY,
             ItemID.PICKPOCKET_COIN_POUCH_PIRATE, ItemID.GOTR_INTRICATE_POUCH, ItemID.SOUL_WARS_SPOILS, 34791})
         {
             assertEquals(String.valueOf(id), true, DeferredClaims.of(id));
         }
-        assertEquals(24, GameData.byId("coin_pouches").keySet().size());
+        assertEquals(24, GameData.grid("coin_pouches").keySet().size());
     }
 
     @Test
     public void karamjaGlovesAreTheFourTiers()
     {
         assertEquals(Set.of(ItemID.ATJUN_GLOVES_EASY, ItemID.ATJUN_GLOVES_MED, ItemID.ATJUN_GLOVES_HARD,
-            ItemID.ATJUN_GLOVES_ELITE), GameData.byId("karamja_gloves").keySet());
+            ItemID.ATJUN_GLOVES_ELITE), GameData.grid("karamja_gloves").keySet());
     }
 
     @Test
@@ -74,13 +74,13 @@ public class MovedTablesTest
     @Test
     public void pendingLifecyclesAreTheFourBeforeRealized()
     {
-        var pending = EnumSet.of(MarketRows.Lifecycle.PENDING, MarketRows.Lifecycle.PARTIALLY_EXECUTED,
-            MarketRows.Lifecycle.EXECUTED_UNSETTLED, MarketRows.Lifecycle.PARTIALLY_REALIZED);
-        for (var lifecycle : MarketRows.Lifecycle.values())
+        var pending = EnumSet.of(Quotes.Lifecycle.PENDING, Quotes.Lifecycle.PARTIALLY_EXECUTED,
+            Quotes.Lifecycle.EXECUTED_UNSETTLED, Quotes.Lifecycle.PARTIALLY_REALIZED);
+        for (var lifecycle : Quotes.Lifecycle.values())
         {
-            assertEquals(lifecycle.name(), pending.contains(lifecycle), Ledger.isPending(lifecycle));
+            assertEquals(lifecycle.name(), pending.contains(lifecycle), Book.isPending(lifecycle));
         }
-        assertEquals(false, Ledger.isPending(null));
+        assertEquals(false, Book.isPending(null));
     }
 
     @Test
@@ -121,18 +121,18 @@ public class MovedTablesTest
             {"AMBIGUOUS", "Review", "Review", "Review", "Review", "Needs review", "Needs review"},
             {"UNAVAILABLE", "Pending", "Pending", "Detail unavailable", "Detail unavailable", "Unavailable", "Unavailable"}
         };
-        assertEquals(MarketRows.Lifecycle.values().length, expected.length);
+        assertEquals(Quotes.Lifecycle.values().length, expected.length);
         assertEquals("Pending", MarketText.stateWord(null));
         for (String[] words : expected)
             for (int side = 0; side < 2; side++)
             {
-                var row = new MarketRows.Row(new Offer(), null, null);
-                row.side = side == 0 ? Offer.Side.SELL : Offer.Side.BUY;
-                row.lifecycle = MarketRows.Lifecycle.valueOf(words[0]);
+                var row = new Quotes.Line(new Order(), null, null);
+                row.side = side == 0 ? Order.Side.SELL : Order.Side.BUY;
+                row.lifecycle = Quotes.Lifecycle.valueOf(words[0]);
                 row.offered = 12345;
                 row.filled = 6789;
                 assertEquals(words[0], words[1 + side], MarketText.stateWord(row));
-                assertEquals(words[0], words[3 + side], Meaning.lifecycleLabel(row));
+                assertEquals(words[0], words[3 + side], View.lifecycleLabel(row));
                 assertEquals(words[0], words[5 + side], MarketText.orderStateText(row));
                 String why = words[0].equals("CANCELLED_RETURNED") ? "canceled-returned"
                     : words[0].equals("AMBIGUOUS") ? "lifecycle-review"
@@ -150,7 +150,7 @@ public class MovedTablesTest
         for (String[] mapping : expected)
         {
             var category = Part.Category.valueOf(mapping[0]);
-            assertEquals(mapping[0], mapping[1], Meaning.tableFor(category).name());
+            assertEquals(mapping[0], mapping[1], View.tableFor(category).name());
             assertEquals(mapping[0], mapping[2], Kit.Tone.of(category).name());
         }
         assertEquals(Kit.Tone.DIM, Kit.Tone.of(null));
@@ -161,11 +161,11 @@ public class MovedTablesTest
     {
         assertEquals("[manual, currency proxy, RuneLite market, face value, high alchemy, Claim on open, no value, unpriced, unknown]",
             java.util.Arrays.toString(Quote.values()));
-        assertEquals("[Current Grind, Runs today, Recent Grind]", java.util.Arrays.toString(Ledger.Scope.values()));
-        assertEquals("[All, Supplies, Items, Charges]", java.util.Arrays.toString(Ledger.Cost.values()));
-        assertEquals("[Review, Corrected]", java.util.Arrays.toString(Ledger.Audit.values()));
+        assertEquals("[Current Grind, Runs today, Recent Grind]", java.util.Arrays.toString(Book.Scope.values()));
+        assertEquals("[All, Supplies, Items, Charges]", java.util.Arrays.toString(Book.Cost.values()));
+        assertEquals("[Review, Corrected]", java.util.Arrays.toString(Book.Audit.values()));
         var labels = new java.util.ArrayList<String>();
-        for (var table : Meaning.Table.values()) labels.add(table.label);
+        for (var table : View.Table.values()) labels.add(table.label);
         assertEquals(java.util.List.of("GAINS", "SUPPLY", "LOSS", "TRADE", "Review", "DEATH", "KILLS"), labels);
     }
 
@@ -174,7 +174,7 @@ public class MovedTablesTest
     {
         var expected = java.util.Map.of(Context.TRANSFER, "excluded-because", Context.LOOT, "matched-item-ids",
             Context.PK_LOOT, "matched-stock", Context.PK_DEATH, "inventory-equipment");
-        Engine engine = ReviewFixesTest.engine();
+        Model engine = ReviewFixesTest.engine();
         expected.forEach((context, key) -> {
             for (var type : Kind.values())
                 for (boolean counted : new boolean[] {false, true})

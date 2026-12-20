@@ -9,7 +9,7 @@ import org.junit.Test;
 import org.junit.Before;
 import org.junit.After;
 
-import static com.gpmanager.MilestoneTest.onEdt;
+import static com.gpmanager.MilestoneTest.edt;
 import static org.junit.Assert.*;
 
 /** Direct controls preserve the existing commands while bounding the narrow sidebar. */
@@ -20,8 +20,8 @@ public class DirectHeaderControlsTest {
     @After public void restoreClock() { Safe.clock = clock; }
 
     @Test public void liveHasNoCustomEnd() throws Exception {
-        onEdt(() -> {
-            Engine engine = TargetFreshStartTest.engine();
+        edt(() -> {
+            Model engine = TargetFreshStartTest.engine();
             LivePage page = MilestoneTest.page();
             for (int state = 0; state < 4; state++) {
                 if (state == 1) engine.startCustom("Zulrah", NOW);
@@ -39,11 +39,11 @@ public class DirectHeaderControlsTest {
     }
 
     @Test public void liveBadgesStillNavigateAndCollapseWhenCleared() throws Exception {
-        onEdt(() -> {
-            AtomicReference<Ledger.Entry> opened = new AtomicReference<>();
+        edt(() -> {
+            AtomicReference<Book.Entry> opened = new AtomicReference<>();
             LivePage.Actions actions = (LivePage.Actions) java.lang.reflect.Proxy.newProxyInstance(
                     LivePage.Actions.class.getClassLoader(), new Class<?>[]{LivePage.Actions.class}, (p,m,a) -> {
-                        if (m.getName().equals("openLedger")) opened.set((Ledger.Entry) a[0]);
+                        if (m.getName().equals("open")) opened.set((Book.Entry) a[0]);
                         return m.getReturnType() == boolean.class ? false : null;
                     });
             LivePage page = new LivePage(actions, id -> null);
@@ -69,13 +69,13 @@ public class DirectHeaderControlsTest {
     }
 
     @Test public void aLongHistoryScopeCannotCrowdSearchOrActions() throws Exception {
-        onEdt(() -> {
+        edt(() -> {
             Sidebar panel = panel();
             String name = "Wilderness Agility Course expedition with a very long saved history name";
-            panel.scope = new Ledger.Entry(Ledger.Scope.HISTORY, "history", name);
+            panel.scope = new Book.Entry(Book.Scope.HISTORY, "history", name);
             panel.shell.show(Shell.LEDGER);
             SidebarPanelProbe.refresh(panel);
-            LedgerPage page = panel.ledger;
+            BookPage page = panel.ledger;
             for (int width : new int[]{213, 225, 300, 213}) {
                 size(page.bar, width);
                 resize(page.scope);
@@ -97,11 +97,11 @@ public class DirectHeaderControlsTest {
     }
 
     @Test public void ledgerSearchAndCorrectionMenuSurviveResize() throws Exception {
-        onEdt(() -> {
+        edt(() -> {
             Sidebar panel = panel();
             panel.shell.show(Shell.LEDGER);
             SidebarPanelProbe.refresh(panel);
-            LedgerPage page = panel.ledger;
+            BookPage page = panel.ledger;
             find(page.bar, "Search").doClick();
             SidebarPanelProbe.refresh(panel);
             page.search.setText("blood rune");
@@ -118,7 +118,7 @@ public class DirectHeaderControlsTest {
     }
 
     @Test public void longRunningNamesKeepNetAndEndReadable() throws Exception {
-        onEdt(() -> {
+        edt(() -> {
             Sidebar panel = panel();
             String name = "Wilderness Agility Course & a long northern expedition";
             panel.engine.startCustom(name, NOW);
@@ -146,10 +146,10 @@ public class DirectHeaderControlsTest {
     }
 
     @Test public void aCurrentHeaderKeepsItsActionsAtEveryWidth() throws Exception {
-        onEdt(() -> {
+        edt(() -> {
             Sidebar panel = panel();
             Save.Plan saved = panel.engine.saveGrind("TEST", null, null, false);
-            panel.engine.startGrind("TEST", saved.id(), null, null, NOW);
+            panel.engine.launch("TEST", saved.id(), null, null, NOW);
             panel.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(panel);
             for (int width : new int[]{213, 225, 300}) {
@@ -179,7 +179,7 @@ public class DirectHeaderControlsTest {
     }
 
     @Test public void currentHeadersOpenTheSessionSheetForCustomAndFreePlay() throws Exception {
-        onEdt(() -> {
+        edt(() -> {
             Sidebar panel = panel();
             panel.engine.ensureSession(NOW - 60_000L);
             TargetFreshStartTest.coins(panel.engine, NOW - 30_000L, 200L);
@@ -223,7 +223,7 @@ public class DirectHeaderControlsTest {
     }
 
     @Test public void grindsRetainStartOpenLiveAndEndWhilePaused() throws Exception {
-        onEdt(() -> {
+        edt(() -> {
             Sidebar panel = panel();
             panel.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(panel);
@@ -235,7 +235,7 @@ public class DirectHeaderControlsTest {
             TargetFreshStartTest.coins(panel.engine, NOW + 1L, 500L);
             panel.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(panel);
-            String plan = panel.engine.session().grindId();
+            String plan = panel.engine.session().grind();
             java.awt.Component section = SidebarPanelProbe.grindsSection(panel, plan);
             assertNotNull("the live Grind has its own section", section);
             click(labelWithTooltip(section, "Zulrah"));

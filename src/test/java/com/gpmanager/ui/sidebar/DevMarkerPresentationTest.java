@@ -18,16 +18,16 @@ public class DevMarkerPresentationTest
     @Test
     public void developmentBadgeShowsVersionAndBuildIdentityAtRealWidth() throws Exception
     {
-        Sidebar panel = onEdt(() -> new Sidebar(PresentationLifecycleTest.engine(),
+        Sidebar panel = edt(() -> new Sidebar(PresentationLifecycleTest.engine(),
             PresentationLifecycleTest.config(), null, null, null));
-        onEdt(() ->
+        edt(() ->
         {
             DevBadge.apply(panel, BuildInfo.of("1.2.0", "1.2.0-dev", "105",
                 "2026-09-23T01:24:37Z", "2929696", "1.12.39", true));
             return null;
         });
 
-        JLabel badge = onEdt(() -> SidebarPanelProbe.buildBadge(panel));
+        JLabel badge = edt(() -> SidebarPanelProbe.buildBadge(panel));
         assertNotNull("development builds must identify themselves", badge);
         assertEquals("DEV \u00b7 1.2.0 \u00b7 01:24Z", badge.getText());
         assertNotNull(ShellProbe.badge(panel.shell));
@@ -44,9 +44,9 @@ public class DevMarkerPresentationTest
     @Test
     public void releaseBuildLeavesTheFooterCollapsed() throws Exception
     {
-        Sidebar panel = onEdt(() -> new Sidebar(PresentationLifecycleTest.engine(),
+        Sidebar panel = edt(() -> new Sidebar(PresentationLifecycleTest.engine(),
             PresentationLifecycleTest.config(), null, null, null));
-        onEdt(() ->
+        edt(() ->
         {
             DevBadge.apply(panel, BuildInfo.of("1.0.0", "1.0.0", "104",
                 "2026-09-23T01:24:37Z", "", "1.12.39", false));
@@ -60,15 +60,15 @@ public class DevMarkerPresentationTest
     @Test
     public void missingMetadataDegradesToTheBareDevelopmentMarker() throws Exception
     {
-        Sidebar panel = onEdt(() -> new Sidebar(PresentationLifecycleTest.engine(),
+        Sidebar panel = edt(() -> new Sidebar(PresentationLifecycleTest.engine(),
             PresentationLifecycleTest.config(), null, null, null));
-        onEdt(() ->
+        edt(() ->
         {
             DevBadge.apply(panel, null);
             return null;
         });
 
-        JLabel badge = onEdt(() -> SidebarPanelProbe.buildBadge(panel));
+        JLabel badge = edt(() -> SidebarPanelProbe.buildBadge(panel));
         assertNotNull("a broken optional resource must never hide the build", badge);
         assertEquals("DEV BUILD", badge.getText());
         assertTrue(badge.getToolTipText().contains("GP Manager Development Build"));
@@ -77,7 +77,7 @@ public class DevMarkerPresentationTest
     @Test
     public void buildBadgeNeverTouchesSessionTruth() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now);
         engine.session().addTransaction(new Transaction(
@@ -88,8 +88,8 @@ public class DevMarkerPresentationTest
         long net = engine.metrics(now + 2L).net;
         int receipts = engine.session().transactions().size();
 
-        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
-        onEdt(() ->
+        Sidebar panel = edt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
+        edt(() ->
         {
             DevBadge.apply(panel, BuildInfo.of("1.2.0", "1.2.0-dev", "105",
                 "2026-09-23T01:24:37Z", "2929696", "1.12.39", true));
@@ -102,7 +102,7 @@ public class DevMarkerPresentationTest
         assertEquals(receipts, engine.session().transactions().size());
     }
 
-    private static <T> T onEdt(java.util.concurrent.Callable<T> callable) throws Exception
+    private static <T> T edt(java.util.concurrent.Callable<T> callable) throws Exception
     {
         if (SwingUtilities.isEventDispatchThread()) return callable.call();
         AtomicReference<T> value = new AtomicReference<>();

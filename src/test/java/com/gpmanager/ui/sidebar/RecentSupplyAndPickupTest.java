@@ -37,7 +37,7 @@ public class RecentSupplyAndPickupTest {
         List<Live.Recent> rows = LiveProbe.recent(supplies(), null);
         assertEquals(5, rows.size());
         for (Live.Recent row : rows) {
-            assertTrue(row.name, row.cost == Ledger.Cost.SUPPLIES);
+            assertTrue(row.name, row.cost == Book.Cost.SUPPLIES);
             List<String> labels = page.rowOf(row).menu.stream().map(menu -> menu.label)
                 .collect(java.util.stream.Collectors.toList());
             assertTrue(row.name + " offers no hide action: " + labels,
@@ -50,8 +50,8 @@ public class RecentSupplyAndPickupTest {
      * listed because costs are never hidden. Net and the Ledger are unchanged.
      */
     @Test public void hiddenItemsListHidesTheGainAndLeavesTheSpendListed() {
-        RecentFilter filter = flow -> !ItemFilter.matches("Shark", flow.name);
-        Engine engine = PresentationLifecycleTest.engine(); engine.startCustom("Fishing", T0);
+        Filter filter = flow -> !ItemFilter.matches("Shark", flow.name);
+        Model engine = PresentationLifecycleTest.engine(); engine.startCustom("Fishing", T0);
         engine.session().addTransaction(item(Kind.GAIN, null, 385, "Shark", 2L, 900, T0 + 1L),
             2000, false);
         engine.session().addTransaction(item(Kind.CONSUMPTION, Verb.EAT, 385, "Shark", -1L,
@@ -62,7 +62,7 @@ public class RecentSupplyAndPickupTest {
         assertEquals("Shark", snapshot.recent.get(0).name);
         assertEquals(-900L, snapshot.recent.get(0).value);
         assertEquals(900L, snapshot.net);
-        Ledger ledger = Ledger.capture(engine, T0 + 100L, Ledger.Entry.current());
+        Book ledger = Book.capture(engine, T0 + 100L, Book.Entry.current());
         assertEquals(900L, ledger.net);
         assertEquals(1, ledger.income.groups.size());
         assertEquals(1, ledger.cost.groups.size());
@@ -82,7 +82,7 @@ public class RecentSupplyAndPickupTest {
     }
 
     @Test public void bloodRunePickupsShareOneRowAndRetainEveryReceiptAndCapturedPrice() {
-        Engine engine = PresentationLifecycleTest.engine(); engine.startCustom("Nechryael", T0);
+        Model engine = PresentationLifecycleTest.engine(); engine.startCustom("Nechryael", T0);
         Transaction inventory = item(Kind.GAIN, null, 565, "Blood rune", 200L, 344, T0 + 1L);
         Transaction axes = item(Kind.LOOT, null, 1359, "Rune axe", 10L, 7060, T0 + 2L);
         Transaction loot = item(Kind.LOOT, null, 565, "Blood rune", 120L, 344, T0 + 3L);
@@ -92,14 +92,14 @@ public class RecentSupplyAndPickupTest {
         for (Live.Recent row : live.recent) if (row.item == 565) runes.add(row);
         assertEquals("the screenshot's 200 and 120 become one row", 1, runes.size());
         assertEquals(320L, runes.get(0).quantity); assertEquals(110080L, runes.get(0).value);
-        Ledger.Detail detail = Ledger.capture(engine, T0 + 100L, LivePage.entryFor(runes.get(0))).detail;
+        Book.Detail detail = Book.capture(engine, T0 + 100L, LivePage.entryFor(runes.get(0))).detail;
         assertNotNull(detail); assertEquals(2, detail.entries.size());
         assertTrue(detail.group.containsTransaction(inventory.id()));
         assertTrue(detail.group.containsTransaction(loot.id()));
         assertEquals(180680L, live.net);
         assertEquals("grouping only: all original rows stay booked", 3, engine.session().transactions().size());
         assertEquals("the Ledger keeps the same item grouping", 2,
-            Ledger.capture(engine, T0 + 100L, Ledger.Entry.current()).income.groups.size());
+            Book.capture(engine, T0 + 100L, Book.Entry.current()).income.groups.size());
     }
 
     @Test public void aLaterQuoteDoesNotRepriceEarlierPickups() {

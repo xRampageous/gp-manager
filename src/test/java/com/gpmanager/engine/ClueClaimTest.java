@@ -57,7 +57,7 @@ public class ClueClaimTest
     };
 
     private final Map<Integer, Long> inventory = new HashMap<>();
-    private final Engine engine = new Engine(ModelProbe.valuation(CONFIG, ClueClaimTest::composition,
+    private final Model engine = new Model(ModelProbe.valuation(CONFIG, ClueClaimTest::composition,
         id -> id == PLATEBODY ? 38_000
             : id == ECLECTIC ? 20_000
             : id == EMPTY_JAR ? 290
@@ -185,7 +185,7 @@ public class ClueClaimTest
         int count = 0;
         for (Transaction transaction : engine.session().transactions())
         {
-            if (ReviewRules.needsReview(transaction))
+            if (ReviewRules.inspect(transaction))
             {
                 count++;
             }

@@ -29,11 +29,11 @@ public class FracturedArchiveReadinessTest {
     @After public void restoreClock() { Safe.clock=previous; }
 
     static class Probe extends GpManagerPlugin {
-        @Override boolean canIngest() { return true; }
+        @Override boolean ingest() { return true; }
         @Override void pulse() { }
     }
     static class Fixture {
-        Engine engine=ReviewFixesTest.engine();
+        Model engine=ReviewFixesTest.engine();
         int tick=100;
         boolean visible, hidden;
         Widget raidHud=(Widget)Proxy.newProxyInstance(Widget.class.getClassLoader(),new Class<?>[]{Widget.class},
@@ -52,7 +52,7 @@ public class FracturedArchiveReadinessTest {
                     "getTickCount".equals(m.getName())?tick:
                     "getItemContainer".equals(m.getName())&&((int)a[0])==InventoryID.TFA_CHESTS?chest:
                     "getWidget".equals(m.getName())&&a.length==1&&((int)a[0])==InterfaceID.TfaHud.UNIVERSE&&visible?raidHud:null);
-            plugin.lookup=new ItemLookup(null);
+            plugin.lookup=new Lookup(null);
             plugin.containers=new Snapshots(plugin.client,null);
             plugin.valuation=new Prices(plugin.config,id->null,(id,active)->100, id -> false, Prices.Economy.NORMAL);
             plugin.hud=new Builder(plugin.config,null);
@@ -86,7 +86,7 @@ public class FracturedArchiveReadinessTest {
         assertEquals(0,f.engine.metrics(T0).net);
         assertTrue(f.engine.session().transactions().isEmpty());
         assertEquals(1,f.plugin.hud.tray.entries().size());
-        assertEquals(Tray.State.PENDING,f.plugin.hud.tray.entries().get(0).state);
+        assertEquals(Panel.State.PENDING,f.plugin.hud.tray.entries().get(0).state);
         assertEquals(50,f.plugin.hud.tray.entries().get(0).quantity);
     }
     @Test public void inventoryClaimConsumesItsPreviewWithoutCountingTwice() {
@@ -95,7 +95,7 @@ public class FracturedArchiveReadinessTest {
         assertNotNull(receipt); f.plugin.transactionBooked(receipt,T0+600);
         assertEquals(5_000,f.engine.metrics(T0+600).net);
         assertEquals(1,f.plugin.hud.tray.entries().size());
-        assertEquals(Tray.State.CLAIMED,f.plugin.hud.tray.entries().get(0).state);
+        assertEquals(Panel.State.CLAIMED,f.plugin.hud.tray.entries().get(0).state);
         assertEquals(50,f.plugin.hud.tray.entries().get(0).quantity);
         assertNull(f.settle(Map.of(SHARD,50L)));
     }
@@ -128,7 +128,7 @@ public class FracturedArchiveReadinessTest {
     }
     @Test public void reloadingAnUnclaimedPreviewDoesNotCreateIncome() {
         Fixture f=new Fixture(); f.observe();
-        Engine restored=ReviewFixesTest.engine(); restored.restore(f.engine.savedState(),T0+600);
+        Model restored=ReviewFixesTest.engine(); restored.restore(f.engine.savedState(),T0+600);
         assertEquals(0,restored.metrics(T0+600).net);
         assertTrue(restored.session().transactions().isEmpty());
     }

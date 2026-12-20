@@ -19,7 +19,7 @@ public class DeathRowGroupingTest {
         return loss(fight, true, new Flow(1079, "Rune platelegs", -2, 37872, -75744),
                 new Flow(995, "Coins", -693, 1, -693));
     }
-    static Meaning.Result capture(Transaction... rows) {
+    static View.Result capture(Transaction... rows) {
         return SemanticProbe.capture(Arrays.asList(rows), List.of(), "", null);
     }
 
@@ -48,7 +48,7 @@ public class DeathRowGroupingTest {
         var unknown = loss("death:1", false, new Flow(999999, "Unknown", -1, 0, 0, Quote.UNPRICED));
         var groups = capture(bag("death:1"), unknown).groups;
         assertEquals(1, groups.size());
-        assertTrue(groups.get(0).incomplete());
+        assertTrue(groups.get(0).partial());
         assertEquals(-76437, groups.get(0).value);
     }
 

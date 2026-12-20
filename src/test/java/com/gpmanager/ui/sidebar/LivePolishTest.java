@@ -5,18 +5,18 @@ import java.util.ArrayList;
 import org.junit.Before;
 import org.junit.Test;
 
-import static com.gpmanager.MilestoneTest.onEdt;
+import static com.gpmanager.MilestoneTest.edt;
 import static com.gpmanager.TargetFreshStartTest.*;
 import static org.junit.Assert.*;
 
 /** Target resizing and account loading must never interrupt or expose another owner's Live view. */
 public class LivePolishTest {
     @Before public void bindJsonForProfileRestore() {
-        JsonCodec.bind(new com.google.gson.Gson());
+        Json.bind(new com.google.gson.Gson());
     }
 
     @Test public void runningTimeTargetSurvivesTightResizeWidths() throws Exception {
-        onEdt(() -> {
+        edt(() -> {
             LivePage page = MilestoneTest.page();
             Live snapshot = target(true, false);
             page.apply(snapshot);
@@ -32,7 +32,7 @@ public class LivePolishTest {
     }
 
     @Test public void everyTargetStateKeepsItsTooltipAcrossNormalAndNarrowWidths() throws Exception {
-        onEdt(() -> {
+        edt(() -> {
             for (boolean time : new boolean[]{true, false}) for (boolean reached : new boolean[]{false, true}) {
                 LivePage page = MilestoneTest.page();
                 Live snapshot = target(time, reached);
@@ -51,8 +51,8 @@ public class LivePolishTest {
     }
 
     @Test public void loadingHidesAllOldOwnerDetailsUntilTheNextSnapshot() throws Exception {
-        onEdt(() -> {
-            Engine engine = engine();
+        edt(() -> {
+            Model engine = engine();
             engine.ensureSession(10L);
             coins(engine, 11L, 500L);
             engine.setTargets(1_000L, null, 20L);
@@ -96,8 +96,8 @@ public class LivePolishTest {
     }
 
     @Test public void anEmptyProfileRestoresTheEmptyLiveView() throws Exception {
-        onEdt(() -> {
-            Engine engine = engine();
+        edt(() -> {
+            Model engine = engine();
             engine.startCustom("Old owner", 10L);
             coins(engine, 11L, 500L);
             Sidebar panel = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
@@ -117,9 +117,9 @@ public class LivePolishTest {
     }
 
     @Test public void loadingResetsRecentPagination() throws Exception {
-        onEdt(() -> {
+        edt(() -> {
             LivePage page = MilestoneTest.page();
-            var rows = new ArrayList<Table.Row>();
+            var rows = new ArrayList<Table.Line>();
             for (int i = 0; i < 20; i++) rows.add(TableRows.row("row-" + i, "Item " + i, "1", "+1", Kit.Tone.GAIN));
             for (Table table : new Table[]{page.recent}) {
                 table.setPageSize(5).setRows(rows);
@@ -133,8 +133,8 @@ public class LivePolishTest {
     }
 
     @Test public void switchingTabsDuringLoadingCannotRevealTheOldOwner() throws Exception {
-        onEdt(() -> {
-            Engine engine = engine();
+        edt(() -> {
+            Model engine = engine();
             engine.startCustom("Old owner", 10L);
             coins(engine, 11L, 500L);
             Sidebar panel = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
@@ -168,7 +168,7 @@ public class LivePolishTest {
     }
 
     static Live target(boolean time, boolean reached) {
-        Engine engine = engine();
+        Model engine = engine();
         engine.setTargets(time ? null : 1_000L, time ? 1_000L : null, 10L);
         if (!time && reached) coins(engine, 11L, 1_000L);
         return live(engine, time && reached ? 1_020L : 20L);

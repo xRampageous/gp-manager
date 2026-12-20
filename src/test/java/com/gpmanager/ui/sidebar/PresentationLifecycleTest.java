@@ -105,9 +105,9 @@ public class PresentationLifecycleTest
         };
     }
 
-    static Engine engine()
+    static Model engine()
     {
-        return new Engine(deltas ->
+        return new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             deltas.forEach((id, quantity) -> flows.add(new Flow(id, "Item " + id, quantity, 50, quantity * 50)));
@@ -115,7 +115,7 @@ public class PresentationLifecycleTest
         }, new TransactionClassifier(), config());
     }
 
-    static final class RecordingNavigation implements Nav.NavigationHost
+    static final class RecordingNavigation implements Nav.Host
     {
         final List<NavigationButton> adds = new ArrayList<>();
         final List<NavigationButton> removes = new ArrayList<>();

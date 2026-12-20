@@ -27,7 +27,7 @@ public class HudSemiCompactTest
                     : new Transaction(NOW, Kind.CONSUMPTION, Context.GENERIC, "Dropped", "General", true,
                         List.of(flow(1201, "Rune kiteshield", -1, (int) amounts[i])), Confidence.CONFIRMED, "fixture", null);
                 fixture.plugin.transactionBooked(transaction, NOW);
-                Frame.Row row = fixture.frame(NOW + 1000).rows.get(0);
+                Frame.Line row = fixture.frame(NOW + 1000).rows.get(0);
                 assertEquals((sign < 0 ? "−" : "") + expected[i] + " ×1", row.value);
                 assertEquals("", row.name);
                 assertNotNull(row.icon);
@@ -50,7 +50,7 @@ public class HudSemiCompactTest
     {
         var fixture = fixture(false, 225);
         fixture.book(41, NOW, 1201, "Rune kiteshield", 1, 31_799);
-        Frame.Row row = fixture.frame(NOW + 1000).rows.get(0);
+        Frame.Line row = fixture.frame(NOW + 1000).rows.get(0);
         assertEquals("an iconless row keeps its name", "Rune kiteshield ×1", row.name);
         assertEquals("and its signed value", "+31.7k", row.value);
     }
@@ -74,7 +74,7 @@ public class HudSemiCompactTest
     {
         var fixture = fixture(true, 120);
         fixture.book(41, NOW, 1201, "Stacked loot", 20_000, 499);
-        Frame.Row row = fixture.frame(NOW + 1000).rows.get(0);
+        Frame.Line row = fixture.frame(NOW + 1000).rows.get(0);
         assertEquals("9,980,000 ×20.0k", row.value);
         assertEquals("the narrow form keeps the row inside the tight width", "9.98M ×20.0k", row.narrow);
         render(fixture);

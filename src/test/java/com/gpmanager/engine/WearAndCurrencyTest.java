@@ -33,7 +33,7 @@ public class WearAndCurrencyTest
         HELM_75, 1_200_000, HELM_0, 60_000, KEY_HALF, 9_543, FLAKES, 20, FISH_BARREL, 0);
 
     private final Map<Integer, Long> inventory = new HashMap<>(Map.of(COINS, 1_000_000L, HELM, 1L, FLAKES, 6_000L));
-    private final Engine engine = new Engine(deltas ->
+    private final Model engine = new Model(deltas ->
     {
         List<Flow> flows = new ArrayList<>();
         deltas.forEach((id, quantity) -> flows.add(new Flow(id, NAMES.get(id), quantity, PRICES.get(id),
@@ -57,15 +57,15 @@ public class WearAndCurrencyTest
         change(HELM_100, -1L, HELM_75, 1L);
         change(HELM_75, -1L, HELM_0, 1L);
         assertEquals("wearing down books nothing", 0L, net());
-        assertTrue("and nothing waits in Review", engine.session().transactions().stream().noneMatch(ReviewRules::needsReview));
+        assertTrue("and nothing waits in Review", engine.session().transactions().stream().noneMatch(ReviewRules::inspect));
 
         engine.events.put(Inbox.DIALOGUE, 0, 1L, 4, null);
         Transaction repair = change(HELM_0, -1L, COINS, -100_000L, HELM, 1L);
         assertTrue(repair.counts());
         assertEquals("only the fee counts", -100_000L, net());
 
-        assertNull("an ordinary Barrows buy is not wear", Engine.piece(new Flow(COINS, "Coins", 1L, 1, 1L)));
-        assertEquals("dharok's helm", Engine.piece(new Flow(HELM_75, "Dharok's helm 75", 1L, 0, 0L)));
+        assertNull("an ordinary Barrows buy is not wear", Model.piece(new Flow(COINS, "Coins", 1L, 1, 1L)));
+        assertEquals("dharok's helm", Model.piece(new Flow(HELM_75, "Dharok's helm 75", 1L, 0, 0L)));
     }
 
     @Test
@@ -96,7 +96,7 @@ public class WearAndCurrencyTest
         assertEquals(1, loot.flows().size());
         assertEquals(HELM, loot.flows().get(0).item);
         assertEquals(1L, loot.flows().get(0).quantity);
-        assertTrue(engine.session().transactions().stream().noneMatch(ReviewRules::needsReview));
+        assertTrue(engine.session().transactions().stream().noneMatch(ReviewRules::inspect));
     }
 
     @Test
@@ -107,7 +107,7 @@ public class WearAndCurrencyTest
         Transaction bought = change(FLAKES, -6_000L, FISH_BARREL, 1L);
         assertSame(Kind.TRADE, bought.type());
         assertSame(Context.MARKET, bought.context());
-        assertTrue("not Review", !ReviewRules.needsReview(bought));
+        assertTrue("not Review", !ReviewRules.inspect(bought));
     }
 
     @Test
@@ -115,12 +115,12 @@ public class WearAndCurrencyTest
     {
         assertEquals("Sent to the bank by an imp-in-a-box", Neutral.storage("use dragon bones -> imp-in-a-box(2)"));
         assertEquals("Master scroll book", Neutral.storage("use teleport to house -> master scroll book"));
-        assertTrue("a loot sack is held at zero until opened", Verbs.isClaim("Hunters' loot sack (expert)"));
+        assertTrue("a loot sack is held at zero until opened", Words.isClaim("Hunters' loot sack (expert)"));
         for (String bag : new String[] {"Tiny port coin bag", "Port coin bag", "Large port reward bag", "Hallowed sack"})
         {
-            assertTrue(bag + " is held at zero until opened", Verbs.isClaim(bag));
+            assertTrue(bag + " is held at zero until opened", Words.isClaim(bag));
         }
-        assertTrue("an empty sack is no claim", !Verbs.isClaim("Empty sack"));
+        assertTrue("an empty sack is no claim", !Words.isClaim("Empty sack"));
         start();
         Transaction half = change(KEY_HALF, 1L);
         assertSame(Kind.GAIN, half.type());

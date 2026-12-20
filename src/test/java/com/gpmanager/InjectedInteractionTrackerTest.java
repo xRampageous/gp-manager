@@ -21,7 +21,7 @@ public class InjectedInteractionTrackerTest
     public void guiceBuildsAndReusesTheTrackerThatPublishesCombatTargets()
     {
         Settings config = new Settings() {};
-        Engine engine = new Engine(deltas -> Collections.emptyList(),
+        Model engine = new Model(deltas -> Collections.emptyList(),
             new TransactionClassifier(), config);
         engine.ensureSession(1L);
         Player local = proxy(Player.class, method -> null);
@@ -34,7 +34,7 @@ public class InjectedInteractionTrackerTest
             protected void configure()
             {
                 bind(Client.class).toInstance(client);
-                bind(Engine.class).toProvider(() -> engine);
+                bind(Model.class).toProvider(() -> engine);
                 bind(Settings.class).toInstance(config);
             }
         });

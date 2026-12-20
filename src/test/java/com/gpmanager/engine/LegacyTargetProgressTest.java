@@ -8,8 +8,8 @@ public class LegacyTargetProgressTest {
     private static final long HOUR = 3_600_000L;
     private static final long UNIT = 4_000_000_000_000_000_000L;
 
-    private static Engine negativeStart() {
-        JsonCodec.bind(new com.google.gson.Gson());
+    private static Model negativeStart() {
+        Json.bind(new com.google.gson.Gson());
         var engine = TargetFreshStartTest.engine();
         TargetFreshStartTest.coins(engine, 5, -100);
         engine.setTargets(100L, null, HOUR);
@@ -18,7 +18,7 @@ public class LegacyTargetProgressTest {
 
     @Test public void anOlderTargetMustRetainItsNegativeStartingNet() {
         var engine = negativeStart();
-        engine.session().sessionStartAt = null;
+        engine.session().startAt = null;
         TargetFreshStartTest.coins(engine, HOUR + 5, 50);
         var live = TargetFreshStartTest.live(engine, 2 * HOUR);
         assertEquals(-50, live.net);
@@ -27,7 +27,7 @@ public class LegacyTargetProgressTest {
 
     @Test public void theNegativeBaselineMustRemainUsableAfterReload() {
         var engine = negativeStart();
-        engine.session().sessionStartAt = null;
+        engine.session().startAt = null;
         TargetFreshStartTest.coins(engine, HOUR + 5, 50);
         var saved = Copy.copy(engine.savedState());
         var restored = TargetFreshStartTest.engine();
@@ -38,13 +38,13 @@ public class LegacyTargetProgressTest {
         assertEquals(50, live.goal.current);
     }
 
-    private static Engine overflowLoss(boolean oldWindow) {
-        JsonCodec.bind(new com.google.gson.Gson());
+    private static Model overflowLoss(boolean oldWindow) {
+        Json.bind(new com.google.gson.Gson());
         var engine = TargetFreshStartTest.engine();
         hugeReceipt(engine, 5, true);
         String first = engine.session().transactions().get(0).id();
         engine.setTargets(100L, null, HOUR);
-        if (oldWindow) engine.session().sessionStartAt = null;
+        if (oldWindow) engine.session().startAt = null;
         assertTrue(engine.correctEntries(List.of(first), Correction.IGNORE));
         hugeReceipt(engine, HOUR + 5, false);
         hugeReceipt(engine, HOUR + 6, false);
@@ -52,7 +52,7 @@ public class LegacyTargetProgressTest {
         return engine;
     }
 
-    private static void hugeReceipt(Engine engine, long at, boolean gain) {
+    private static void hugeReceipt(Model engine, long at, boolean gain) {
         var flow = new Flow(1203, "Iron dagger", gain ? 1 : -1, UNIT, gain ? UNIT : -UNIT,
                 Quote.MANUAL_OVERRIDE);
         engine.session().addTransaction(Tx.of(at, gain ? Kind.GAIN : Kind.CONSUMPTION,
@@ -69,7 +69,7 @@ public class LegacyTargetProgressTest {
     @Test public void resavingAnUnreachedLegacyTargetMustNotRestartIt() {
         var engine = overflowLoss(true);
         engine.setTargets(100L, null, 2 * HOUR);
-        assertNull("an unchanged unreached target keeps its existing window", engine.session().sessionStartAt);
+        assertNull("an unchanged unreached target keeps its existing window", engine.session().startAt);
         assertEquals(UNIT, engine.session().profitTargetSetNet.longValue());
     }
 

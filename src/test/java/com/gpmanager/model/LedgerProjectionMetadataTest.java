@@ -9,21 +9,21 @@ import static org.junit.Assert.*;
 
 /** The retained-detail hint depends on metadata, not the amount of money in a group. */
 public class LedgerProjectionMetadataTest {
-    private static boolean detailed(Collection<Meaning.Group> groups) {
-        return groups != null && FlowFilters.any(groups, Ledger::hasFinancialDetail);
+    private static boolean detailed(Collection<View.Group> groups) {
+        return groups != null && FlowFilters.any(groups, Book::hasFinancialDetail);
     }
 
     @Test public void everyTableFlagAndCoverageKeepsItsExistingEligibility() {
-        var tables = new java.util.ArrayList<Meaning.Table>(Arrays.asList(Meaning.Table.values()));
+        var tables = new java.util.ArrayList<View.Table>(Arrays.asList(View.Table.values()));
         tables.add(null);
-        var coverage = Arrays.asList(Meaning.Coverage.COMPLETE, Meaning.Coverage.INCOMPLETE, null);
+        var coverage = Arrays.asList(View.Coverage.COMPLETE, View.Coverage.INCOMPLETE, null);
         for (var table : tables) for (var known : coverage) for (int flags = 0; flags < 8; flags++) {
             boolean review = (flags & 1) != 0, neutral = (flags & 2) != 0, corrected = (flags & 4) != 0;
             var group = group(table, known, review, neutral, corrected);
             boolean expected = !review && !neutral && !corrected
-                    && (table == Meaning.Table.GAINS || table == Meaning.Table.COSTS_SUPPLIES
-                        || table == Meaning.Table.COSTS_LOSS
-                        || table == Meaning.Table.MARKET && known == Meaning.Coverage.COMPLETE);
+                    && (table == View.Table.GAINS || table == View.Table.COSTS_SUPPLIES
+                        || table == View.Table.COSTS_LOSS
+                        || table == View.Table.MARKET && known == View.Coverage.COMPLETE);
             assertEquals(table + "/" + known + "/" + flags, expected, detailed(List.of(group)));
         }
     }
@@ -31,8 +31,8 @@ public class LedgerProjectionMetadataTest {
     @Test public void mixedGroupsEmptyInputsAndExtremeAmountsRemainReadOnly() {
         assertFalse(detailed(null));
         assertFalse(detailed(List.of()));
-        var pending = group(Meaning.Table.MARKET, Meaning.Coverage.INCOMPLETE, false, false, false);
-        var counted = group(Meaning.Table.COSTS_LOSS, Meaning.Coverage.INCOMPLETE, false, false, false);
+        var pending = group(View.Table.MARKET, View.Coverage.INCOMPLETE, false, false, false);
+        var counted = group(View.Table.COSTS_LOSS, View.Coverage.INCOMPLETE, false, false, false);
         counted.positive = Long.MAX_VALUE; counted.negative = Long.MAX_VALUE;
         var groups = List.of(pending, counted);
         var gson = new Gson(); String before = gson.toJson(groups);
@@ -41,10 +41,10 @@ public class LedgerProjectionMetadataTest {
         assertEquals(before, gson.toJson(groups));
     }
 
-    private static Meaning.Group group(Meaning.Table table, Meaning.Coverage coverage,
+    private static View.Group group(View.Table table, View.Coverage coverage,
             boolean review, boolean neutral, boolean corrected) {
-        return new Meaning.Group("metadata-contract", 1, table, "Item", "", "", "", false,
-                1, 1, coverage, 1, false, false, neutral, table == Meaning.Table.MARKET,
+        return new View.Group("metadata-contract", 1, table, "Item", "", "", "", false,
+                1, 1, coverage, 1, false, false, neutral, table == View.Table.MARKET,
                 review, corrected, "", "receipt", "flow", 0);
     }
 }

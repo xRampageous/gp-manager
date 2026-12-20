@@ -62,12 +62,12 @@ public class BondSettlementTest {
         assertEquals(-357123,f.f.engine.metrics(f.f.at+1).net);
         var neutral=f.f.engine.session().transactions().stream()
             .filter(t->t.isTransfer()&&t.note().equals(GameData.msg("state.bond"))).findFirst().orElseThrow();
-        String prices=JsonCodec.gson().toJson(neutral.flows());
+        String prices=Json.gson().toJson(neutral.flows());
         var restored=ProductionRecipeTest.engine();
         restored.restore(Copy.copy(f.f.engine.savedState()),f.f.at);
-        assertEquals(prices,JsonCodec.gson().toJson(restored.session().lookup(neutral.id()).flows()));
+        assertEquals(prices,Json.gson().toJson(restored.session().lookup(neutral.id()).flows()));
         var fee=live.recent.stream().filter(row->row.value==-357123).findFirst().orElseThrow();
-        var ledger=Ledger.capture(f.f.engine,f.f.at+1,LivePage.entryFor(fee));
+        var ledger=Book.capture(f.f.engine,f.f.at+1,LivePage.entryFor(fee));
         assertEquals(live.net,ledger.detail.group.value);
     }
 
@@ -194,7 +194,7 @@ public class BondSettlementTest {
         assertEquals("buying a bond is neutral, like any Grand Exchange purchase",0,f.f.live().net);
         var pool=f.f.engine.basis.known(BondConversionTest.OLD);
         assertEquals(1,pool.availableQty);
-        assertEquals("the measured spend is the bond's cost",1_200_000,pool.availableBasisGp);
+        assertEquals("the measured spend is the bond's cost",1_200_000,pool.basis);
         assertFalse(f.reviewed());
     }
 
@@ -207,7 +207,7 @@ public class BondSettlementTest {
         var f=buy(); f.accept(); f.converted(442877);
         assertEquals("until the bond is used only the conversion fee counts",-357_123,f.f.live().net);
         assertEquals("what was paid moved to the tradeable bond",1_200_000,
-            f.f.engine.basis.known(BondConversionTest.NEW).availableBasisGp);
+            f.f.engine.basis.known(BondConversionTest.NEW).basis);
         f.f.plugin.onMenuOptionClicked(LootingBagMovementTest.menu("Redeem",MenuAction.CC_OP,null,
             "Old school bond"));
         f.inventory.remove(BondConversionTest.NEW); f.f.become(f.inventory);

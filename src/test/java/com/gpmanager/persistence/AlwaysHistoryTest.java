@@ -11,7 +11,7 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 import static com.gpmanager.GpManagerPluginProbe.set;
-import static com.gpmanager.SwingTestSupport.onEdt;
+import static com.gpmanager.SwingTestSupport.edt;
 import static org.junit.Assert.*;
 
 /** A stored false preference cannot hide history or suppress any production save path. */
@@ -42,8 +42,8 @@ public class AlwaysHistoryTest {
             h.plugin.persist();
             assertTrue(h.writer.flush(Duration.ofSeconds(5)));
             assertEquals(700, FixtureReads.currentSession(h.repository.load()).metrics(NOW + 2).net);
-            Sidebar panel = onEdt(() -> new Sidebar(h.engine, h.config, null, h.repository, h.disk));
-            onEdt(() -> { panel.mutate(() -> h.engine.session().rename("Edited here")); return null; });
+            Sidebar panel = edt(() -> new Sidebar(h.engine, h.config, null, h.repository, h.disk));
+            edt(() -> { panel.edit(() -> h.engine.session().rename("Edited here")); return null; });
             assertTrue(h.writer.flush(Duration.ofSeconds(5)));
             assertEquals("Edited here", FixtureReads.currentSession(h.repository.load()).name());
             assertEquals(700, FixtureReads.currentSession(h.repository.load()).metrics(NOW + 2).net);
@@ -61,21 +61,21 @@ public class AlwaysHistoryTest {
     }
 
     private static class Harness implements AutoCloseable {
-        final Engine engine = TargetFreshStartTest.engine();
+        final Model engine = TargetFreshStartTest.engine();
         final Repository repository;
         final PersistenceWriter writer;
         final Persistence disk;
         final GpManagerPlugin plugin;
         final Settings config;
         Harness(Path root) throws Exception {
-            Gson gson = new Gson(); JsonCodec.bind(gson);
+            Gson gson = new Gson(); Json.bind(gson);
             Settings defaults = new Settings() {};
             config = (Settings) Proxy.newProxyInstance(Settings.class.getClassLoader(),
                     new Class<?>[] {Settings.class}, (proxy, method, args) ->
                             method.getName().equals("persistHistory") ? false : method.invoke(defaults, args));
             repository = new Repository(gson, FilepathTestSupport.root(root), true);
             repository.bindIdentity(ALICE);
-            Engine seed = TargetFreshStartTest.engine();
+            Model seed = TargetFreshStartTest.engine();
             seed.session().rename("Saved earlier");
             TargetFreshStartTest.coins(seed, NOW, 500);
             assertTrue(repository.save(new Write(ALICE, repository.generation, 0, seed.exportState(), null)));

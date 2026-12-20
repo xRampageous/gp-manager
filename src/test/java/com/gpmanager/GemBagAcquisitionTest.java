@@ -105,7 +105,7 @@ public class GemBagAcquisitionTest {
                 assertEquals(gem, 20, harness.net());
                 assertEquals(1, harness.rows().size());
                 assertEquals(1, harness.rows().get(0).flows().get(0).quantity);
-                assertFalse(ReviewRules.needsReview(harness.rows().get(0)));
+                assertFalse(ReviewRules.inspect(harness.rows().get(0)));
             }
         }
     }

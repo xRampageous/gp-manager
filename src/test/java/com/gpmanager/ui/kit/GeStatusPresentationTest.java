@@ -9,7 +9,7 @@ import javax.swing.JComponent;
 import javax.swing.JLabel;
 import org.junit.Test;
 
-import static com.gpmanager.MilestoneTest.onEdt;
+import static com.gpmanager.MilestoneTest.edt;
 import static org.junit.Assert.*;
 
 /** GE state words need their full measured width, including retained Offering labels. */
@@ -19,12 +19,12 @@ public class GeStatusPresentationTest
 
     @Test public void everyGeStatusFitsBesideTheQuantityAndIconAtSidebarWidths() throws Exception
     {
-        onEdt(() ->
+        edt(() ->
         {
             for (int width : new int[]{213, 225, 300})
                 for (String state : STATES)
                 {
-                    Table.Row row = TableRows.row(state, "Rune kiteshield", "×20,000", state, Kit.Tone.DIM);
+                    Table.Line row = TableRows.row(state, "Rune kiteshield", "×20,000", state, Kit.Tone.DIM);
                     row.icon = new ImageIcon(new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB));
                     JComponent line = Table.rowComponent(row, Kit.ICON_ROW);
                     line.setSize(width - 2 * Kit.GAP, Kit.ICON_ROW);
@@ -43,7 +43,7 @@ public class GeStatusPresentationTest
 
     @Test public void ordinaryMoneyKeepsItsExistingColumnWidth() throws Exception
     {
-        onEdt(() ->
+        edt(() ->
         {
             JComponent line = Table.rowComponent(TableRows.row("money", "Rune kiteshield", "×1", "+31.7k", Kit.Tone.GAIN), Kit.ROW);
             line.setSize(213, Kit.ROW);
@@ -55,7 +55,7 @@ public class GeStatusPresentationTest
 
     static Table preview(int width)
     {
-        var rows = new ArrayList<Table.Row>();
+        var rows = new ArrayList<Table.Line>();
         for (String state : STATES) rows.add(TableRows.row(state, "Rune kiteshield", "×20,000", state, Kit.Tone.DIM));
         Table table = new Table("GE STATES").setRows(rows);
         table.setSize(width, Kit.HEADER + STATES.length * Kit.ROW);

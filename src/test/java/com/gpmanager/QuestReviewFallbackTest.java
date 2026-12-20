@@ -43,7 +43,7 @@ public class QuestReviewFallbackTest
     @Test
     public void trackedQuestGearMixedChangeStaysNeutral()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.setBaseline(new Snapshot(Map.of(COINS, 199L)));
         settle(engine, Map.of(AVA_ASSEMBLER, 1L));
 
@@ -55,7 +55,7 @@ public class QuestReviewFallbackTest
     @Test
     public void questJunkIsRecognisedBeyondTheExample()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.setBaseline(new Snapshot(Map.of(COINS, 100L)));
         settle(engine, Map.of(SHELL_COLLECTION, 1L));
 
@@ -66,7 +66,7 @@ public class QuestReviewFallbackTest
     @Test
     public void aScrambledCupBowlSwapCannotLeaveAnOrdinaryReview()
     {
-        Engine engine = engine();
+        Model engine = engine();
         int emptyCup = 1980, bowl = 1923, damianaTea = 30981;
         engine.setBaseline(new Snapshot(Map.of(emptyCup, 1L, damianaTea, 1L)));
         settle(engine, Map.of(bowl, 1L));
@@ -77,7 +77,7 @@ public class QuestReviewFallbackTest
     @Test
     public void anOrdinaryMixedChangeStillNeedsReview()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.setBaseline(new Snapshot(Map.of(COINS, 100L)));
         settle(engine, Map.of(ZULRAHS_SCALES, 1L));
 
@@ -87,13 +87,13 @@ public class QuestReviewFallbackTest
     @Test
     public void fallenFromGraceQuestJunkNeverBooks()
     {
-        Engine gain = engine();
+        Model gain = engine();
         gain.setBaseline(new Snapshot(Map.of(COINS, 1L)));
         settle(gain, Map.of(COINS, 1L, 34032, 1L));
         assertTrue(gain.getReviewRows().isEmpty());
         assertEquals(0L, gain.metrics(now + 1_000).net);
 
-        Engine loss = engine();
+        Model loss = engine();
         loss.setBaseline(new Snapshot(Map.of(COINS, 1L, 34055, 1L)));
         settle(loss, Map.of(COINS, 1L));
         assertTrue(loss.getReviewRows().isEmpty());
@@ -104,19 +104,19 @@ public class QuestReviewFallbackTest
     public void waspActivityRecipesAndDropsNeverBook()
     {
         int waspSting = 34779, killerSting = 34781, waspDart = 34787, killerDart = 34789, feather = 314;
-        Engine wasp = engine();
+        Model wasp = engine();
         wasp.setBaseline(new Snapshot(Map.of(waspSting, 10L, feather, 10L)));
         settle(wasp, Map.of(waspDart, 10L));
         assertTrue("wasp darts never Review", wasp.getReviewRows().isEmpty());
         assertEquals(0L, wasp.metrics(now + 1_000).net);
 
-        Engine killer = engine();
+        Model killer = engine();
         killer.setBaseline(new Snapshot(Map.of(killerSting, 10L, feather, 10L)));
         settle(killer, Map.of(killerDart, 10L));
         assertTrue("killer wasp darts never Review", killer.getReviewRows().isEmpty());
         assertEquals(0L, killer.metrics(now + 1_000).net);
 
-        Engine drop = engine();
+        Model drop = engine();
         drop.setBaseline(new Snapshot(Map.of(COINS, 1L)));
         settle(drop, Map.of(COINS, 1L, waspSting, 1L));
         assertTrue("wasp stings are non-economic junk", drop.getReviewRows().isEmpty());
@@ -126,13 +126,13 @@ public class QuestReviewFallbackTest
     @Test
     public void pureQuestJunkRowsNeverBook()
     {
-        Engine gain = engine();
+        Model gain = engine();
         gain.setBaseline(new Snapshot(Map.of(COINS, 1L)));
         settle(gain, Map.of(COINS, 1L, SHELL_COLLECTION, 1L));
         assertTrue(gain.getReviewRows().isEmpty());
         assertEquals(0L, gain.metrics(now + 1_000).net);
 
-        Engine loss = engine();
+        Model loss = engine();
         loss.setBaseline(new Snapshot(Map.of(COINS, 1L, SHELL_COLLECTION, 1L)));
         settle(loss, Map.of(COINS, 1L));
         assertTrue(loss.getReviewRows().isEmpty());
@@ -142,13 +142,13 @@ public class QuestReviewFallbackTest
     @Test
     public void saltCrustedLampPureGainAndLossNeverBook()
     {
-        Engine gain = engine();
+        Model gain = engine();
         gain.setBaseline(new Snapshot(Map.of(COINS, 1L)));
         settle(gain, Map.of(COINS, 1L, SALT_CRUSTED_LAMP, 1L));
         assertTrue(gain.getReviewRows().isEmpty());
         assertEquals(0L, gain.metrics(now + 1_000).net);
 
-        Engine loss = engine();
+        Model loss = engine();
         loss.setBaseline(new Snapshot(Map.of(COINS, 1L, SALT_CRUSTED_LAMP, 1L)));
         settle(loss, Map.of(COINS, 1L));
         assertTrue(loss.getReviewRows().isEmpty());
@@ -158,13 +158,13 @@ public class QuestReviewFallbackTest
     @Test
     public void aNewLeafAntiqueLampPureGainAndLossNeverBook()
     {
-        Engine gain = engine();
+        Model gain = engine();
         gain.setBaseline(new Snapshot(Map.of(COINS, 1L)));
         settle(gain, Map.of(COINS, 1L, ANL_LAMP, 1L));
         assertTrue(gain.getReviewRows().isEmpty());
         assertEquals(0L, gain.metrics(now + 1_000).net);
 
-        Engine loss = engine();
+        Model loss = engine();
         loss.setBaseline(new Snapshot(Map.of(COINS, 1L, ANL_LAMP, 1L)));
         settle(loss, Map.of(COINS, 1L));
         assertTrue(loss.getReviewRows().isEmpty());
@@ -174,7 +174,7 @@ public class QuestReviewFallbackTest
     @Test
     public void aNewLeafMixedStewBatchStaysNeutral()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.setBaseline(new Snapshot(Map.of(COINS, 199L)));
         settle(engine, Map.of(PERFECT_STEW, 1L));
 
@@ -186,7 +186,7 @@ public class QuestReviewFallbackTest
     @Test
     public void seedOfGrowthMixedChangeStaysNeutralViaQuestFallback()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.setBaseline(new Snapshot(Map.of(COINS, 199L)));
         settle(engine, Map.of(SEED_OF_GROWTH, 1L));
 
@@ -198,13 +198,13 @@ public class QuestReviewFallbackTest
     @Test
     public void christmasEventItemsNeverBook()
     {
-        Engine gain = engine();
+        Model gain = engine();
         gain.setBaseline(new Snapshot(Map.of(COINS, 1L)));
         settle(gain, Map.of(COINS, 1L, 35078, 1L, 35081, 1L));
         assertTrue("no Review", gain.getReviewRows().isEmpty());
         assertEquals(0L, gain.metrics(now + 1_000).net);
 
-        Engine loss = engine();
+        Model loss = engine();
         loss.setBaseline(new Snapshot(Map.of(COINS, 1L, 35080, 1L)));
         settle(loss, Map.of(COINS, 1L));
         assertTrue(loss.getReviewRows().isEmpty());
@@ -214,7 +214,7 @@ public class QuestReviewFallbackTest
     @Test
     public void deathOnTheIslePropsAndIdesBookNeverBook()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.setBaseline(new Snapshot(Map.of(COINS, 1L, PROP_SWORD, 1L,
                 BUTLER_TOP, 1L, BUTLER_TRAY, 1L, GROATS_BOOK, 1L, TEST_KEBAB, 1L)));
         settle(engine, Map.of(COINS, 1L));
@@ -225,7 +225,7 @@ public class QuestReviewFallbackTest
     @Test
     public void theCurrentDuckNeverBooksEvenWhenDismissed()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.setBaseline(new Snapshot(Map.of(COINS, 1L, CURRENT_DUCK, 1L)));
         settle(engine, Map.of(COINS, 1L));
         assertTrue(engine.getReviewRows().isEmpty());
@@ -235,7 +235,7 @@ public class QuestReviewFallbackTest
     @Test
     public void soggyOwnershipNotePlusRubiesBooksRubiesOnly()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.setBaseline(new Snapshot(Map.of()));
         settle(engine, Map.of(RUBY, 2L, SOGGY_NOTE, 1L));
 
@@ -254,21 +254,21 @@ public class QuestReviewFallbackTest
         assertEquals(PROCESSING, classifier.classify(PRODUCTION, mixedQuest));
     }
 
-    private Engine engine()
+    private Model engine()
     {
-        JsonCodec.bind(new com.google.gson.Gson());
+        Json.bind(new com.google.gson.Gson());
         var config = new Settings()
         {
             @Override public int stabilizationTicks() { return 0; }
         };
         var values = new Prices(config, this::definition, (id, active) -> price(id),
                 id -> false, Prices.Economy.NORMAL);
-        var engine = new Engine(values, classifier, config);
+        var engine = new Model(values, classifier, config);
         engine.startCustom("Quest", START);
         return engine;
     }
 
-    private void settle(Engine engine, Map<Integer, Long> contents)
+    private void settle(Model engine, Map<Integer, Long> contents)
     {
         engine.processIfDirty(new Snapshot(contents), now += 3_000, null);
         engine.processIfDirty(new Snapshot(contents), now += 600, null);

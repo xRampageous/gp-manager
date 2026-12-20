@@ -11,7 +11,7 @@ import static org.junit.Assert.assertTrue;
 
 public class SessionOwnershipTest
 {
-    private Engine engine(int historyLimit)
+    private Model engine(int historyLimit)
     {
         Settings config = new Settings()
         {
@@ -19,7 +19,7 @@ public class SessionOwnershipTest
             @Override public int maxHistorySessions() { return historyLimit; }
             @Override public boolean keepTransferAuditRows() { return true; }
         };
-        return new Engine(deltas ->
+        return new Model(deltas ->
             Collections.singletonList(new Flow(995, "Coins", deltas.get(995), 1, deltas.get(995))),
             new TransactionClassifier(), config);
     }
@@ -27,7 +27,7 @@ public class SessionOwnershipTest
     @Test
     public void customSessionSuspendsGeneralAndOwnsEachObservedTransaction()
     {
-        Engine engine = engine(10);
+        Model engine = engine(10);
         engine.ensureSession(0L);
         Session general = engine.freePlay();
         assertEquals("Overall", general.name());
@@ -56,7 +56,7 @@ public class SessionOwnershipTest
     @Test
     public void shutdownKeepsGeneralDurableAndRestoresItAsRecovery()
     {
-        Engine engine = engine(10);
+        Model engine = engine(10);
         engine.ensureSession(1_000L);
         String generalId = engine.freePlay().id();
 
@@ -65,7 +65,7 @@ public class SessionOwnershipTest
 
         assertEquals(generalId, saved.generalSession.id());
         assertEquals(0, saved.history().size());
-        Engine restored = engine(10);
+        Model restored = engine(10);
         restored.restore(saved, Safe.now());
         assertEquals(generalId, restored.session().id());
         assertEquals(Pause.RECOVERY, restored.session().pauseReason());
@@ -74,12 +74,12 @@ public class SessionOwnershipTest
     @Test
     public void aManualPauseSurvivesRestartAndTheGameplayResumeDoesNotLiftIt()
     {
-        Engine engine = engine(10);
+        Model engine = engine(10);
         engine.ensureSession(1_000L);
         engine.togglePause(2_000L);
         assertTrue(engine.session().paused);
 
-        Engine restored = engine(10);
+        Model restored = engine(10);
         restored.restore(engine.savedState(), Safe.now());
 
         assertEquals("a restart keeps who paused the run", Pause.MANUAL,
@@ -92,7 +92,7 @@ public class SessionOwnershipTest
     @Test
     public void startCreatesARunningGeneralOwnerWhenAutoStartWasDisabled()
     {
-        Engine engine = engine(10);
+        Model engine = engine(10);
 
         engine.togglePause(1_000L);
 
@@ -106,7 +106,7 @@ public class SessionOwnershipTest
     {
         for (Pause reason : new Pause[] {Pause.IDLE, Pause.MANUAL, Pause.RECOVERY})
         {
-            Engine engine = engine(10);
+            Model engine = engine(10);
             engine.ensureSession(1_000L);
             Session general = engine.freePlay();
             if (reason == Pause.IDLE) engine.session().pause(1_100L, Pause.IDLE);
@@ -131,7 +131,7 @@ public class SessionOwnershipTest
     @Test
     public void startingSecondCustomDoesNotArchiveTheFirst()
     {
-        Engine engine = engine(10);
+        Model engine = engine(10);
         engine.ensureSession(0L);
         engine.startCustom("First", 1L);
         String first = engine.session().id();
@@ -143,13 +143,13 @@ public class SessionOwnershipTest
     @Test
     public void idleGeneralPauseOwnerSurvivesCustomPersistenceAndFinish()
     {
-        Engine engine = engine(10);
+        Model engine = engine(10);
         engine.ensureSession(1_000L);
         engine.session().pause(1_100L, Pause.IDLE);
         engine.startCustom("Raid", 1_200L);
         Save saved = new Gson().fromJson(new Gson().toJson(engine.savedState()), Save.class);
 
-        Engine restored = engine(10);
+        Model restored = engine(10);
         restored.restore(saved, Safe.now());
         restored.finishCustom(1_300L);
 
@@ -161,14 +161,14 @@ public class SessionOwnershipTest
     @Test
     public void explicitOwnersSurviveRestartAndCustomRecoveryWithoutMerging()
     {
-        Engine engine = engine(10);
+        Model engine = engine(10);
         engine.ensureSession(1_000L);
         String generalId = engine.freePlay().id();
         engine.startCustom("Raid", 2_000L);
         String customId = engine.session().id();
 
         Save saved = new Gson().fromJson(new Gson().toJson(engine.savedState()), Save.class);
-        Engine restored = engine(10);
+        Model restored = engine(10);
         restored.restore(saved, Safe.now());
 
         assertEquals(generalId, restored.freePlay().id());
@@ -181,7 +181,7 @@ public class SessionOwnershipTest
     @Test
     public void pauseLogoutAndRetentionDoNotCreateASecondOwner()
     {
-        Engine engine = engine(2);
+        Model engine = engine(2);
         engine.ensureSession(1_000L);
         String generalId = engine.freePlay().id();
         engine.togglePause(2_000L);

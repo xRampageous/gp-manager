@@ -20,7 +20,7 @@ public class BankBoundaryBurialTest
     @Test
     public void recentBankEvidenceMustNotHideBurialAfterClosingBank()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.ensureSession(1000L);
         Snapshot bones = new Snapshot(Collections.singletonMap(526, 1L));
         engine.setBaseline(bones);
@@ -40,7 +40,7 @@ public class BankBoundaryBurialTest
     @Test
     public void pendingDepositStartedWhileBankOpenStillSettlesAsTransferAfterClose()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.ensureSession(1000L);
         Snapshot bones = new Snapshot(Collections.singletonMap(526, 1L));
         engine.setBaseline(bones);
@@ -60,7 +60,7 @@ public class BankBoundaryBurialTest
     @Test
     public void hardBankEvidenceThenIdleTickThenInventoryStillSettlesAsTransfer()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.ensureSession(1000L);
         Snapshot bones = new Snapshot(Collections.singletonMap(526, 1L));
         engine.setBaseline(bones);
@@ -78,7 +78,7 @@ public class BankBoundaryBurialTest
         assertEquals(0L, engine.metrics(3400L).cost);
     }
 
-    private static Engine engine()
+    private static Model engine()
     {
         Settings config = new Settings()
         {
@@ -94,7 +94,7 @@ public class BankBoundaryBurialTest
                 return true;
             }
         };
-        return new Engine(deltas ->
+        return new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             deltas.forEach((id, quantity) ->

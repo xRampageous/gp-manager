@@ -25,16 +25,16 @@ public class DismantleNeutralTest
         ItemID.AGS, 12_000_000, ItemID.GODWARS_GODSWORD_BLADE1_2_3, 1_000_000, ItemID.GODWARS_GODSWORD_HILT_ARMADYL, 10_500_000,
         ItemID.WILD_CAVE_BRACELET_UNCHARGED, 40_000, ItemID.WILD_CAVE_SHARD, 250);
 
-    private static Engine settle(int clicked, Map<Integer, Long> before, Map<Integer, Long> after)
+    private static Model settle(int clicked, Map<Integer, Long> before, Map<Integer, Long> after)
     {
         return settle(clicked, before, after, new Settings()
         {
         });
     }
 
-    private static Engine settle(int clicked, Map<Integer, Long> before, Map<Integer, Long> after, Settings config)
+    private static Model settle(int clicked, Map<Integer, Long> before, Map<Integer, Long> after, Settings config)
     {
-        Engine engine = new Engine(deltas ->
+        Model engine = new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             deltas.forEach((id, quantity) -> flows.add(new Flow(id, NAMES.get(id), quantity, PRICES.get(id),
@@ -46,7 +46,7 @@ public class DismantleNeutralTest
         engine.markDirty();
         if (clicked > 0)
         {
-            engine.dismantle(clicked);
+            engine.took(clicked);
         }
         for (int tick = 1; tick <= 5; tick++)
         {
@@ -61,7 +61,7 @@ public class DismantleNeutralTest
     @Test
     public void revertingACrystalToolCostsOnlyItsShards()
     {
-        Engine engine = settle(ItemID.CRYSTAL_HARPOON, HARPOON, PARTS);
+        Model engine = settle(ItemID.CRYSTAL_HARPOON, HARPOON, PARTS);
         List<Transaction> rows = engine.session().transactions();
         assertEquals(rows.toString(), 1, rows.size());
         Transaction shards = rows.get(0);
@@ -75,14 +75,14 @@ public class DismantleNeutralTest
     @Test
     public void withoutTheClickTheSameChangeStillNeedsReview()
     {
-        Engine engine = settle(-1, HARPOON, PARTS);
+        Model engine = settle(-1, HARPOON, PARTS);
         assertTrue(engine.session().transactions().stream().anyMatch(row -> row.original() == Kind.UNCERTAIN));
     }
 
     @Test
     public void dismantlingAGodswordBooksNothing()
     {
-        Engine engine = settle(ItemID.AGS, Map.of(ItemID.AGS, 1L), Map.of(ItemID.GODWARS_GODSWORD_BLADE1_2_3, 1L, ItemID.GODWARS_GODSWORD_HILT_ARMADYL, 1L));
+        Model engine = settle(ItemID.AGS, Map.of(ItemID.AGS, 1L), Map.of(ItemID.GODWARS_GODSWORD_BLADE1_2_3, 1L, ItemID.GODWARS_GODSWORD_HILT_ARMADYL, 1L));
         assertTrue(engine.session().transactions().toString(),
             engine.session().transactions().isEmpty());
         assertEquals(0L, engine.metrics(1_010_000L).net);
@@ -93,20 +93,20 @@ public class DismantleNeutralTest
     {
         // The parts (250 ether) are worth more than the item: the neutral parts rule would bury
         // the gain, so it settles like the same change without the click (Muse review 2026-10-12).
-        Engine engine = settle(ItemID.WILD_CAVE_BRACELET_UNCHARGED,
+        Model engine = settle(ItemID.WILD_CAVE_BRACELET_UNCHARGED,
             Map.of(ItemID.WILD_CAVE_BRACELET_UNCHARGED, 1L), Map.of(ItemID.WILD_CAVE_SHARD, 250L));
         List<Transaction> rows = engine.session().transactions();
         assertEquals(rows.toString(), 1, rows.size());
         assertEquals(Kind.UNCERTAIN, rows.get(0).original());
         assertFalse(rows.get(0).counts());
-        assertTrue(ReviewRules.needsReview(rows.get(0)));
+        assertTrue(ReviewRules.inspect(rows.get(0)));
         assertEquals(0L, engine.metrics(1_010_000L).net);
     }
 
     @Test
     public void aCountedUncertainSettingBooksTheBraceletConversion()
     {
-        Engine engine = settle(ItemID.WILD_CAVE_BRACELET_UNCHARGED,
+        Model engine = settle(ItemID.WILD_CAVE_BRACELET_UNCHARGED,
             Map.of(ItemID.WILD_CAVE_BRACELET_UNCHARGED, 1L), Map.of(ItemID.WILD_CAVE_SHARD, 250L),
             new Settings()
             {

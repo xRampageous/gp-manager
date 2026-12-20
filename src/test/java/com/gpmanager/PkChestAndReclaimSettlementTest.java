@@ -20,9 +20,9 @@ public class PkChestAndReclaimSettlementTest
         public boolean keepTransferAuditRows() { return true; }
     };
 
-    private Engine engine()
+    private Model engine()
     {
-        Engine engine = new Engine(deltas -> {
+        Model engine = new Model(deltas -> {
             List<Flow> flows = new ArrayList<>();
             deltas.forEach((id, qty) -> flows.add(new Flow(id, "Item " + id, qty,
                 id == 995 ? 1 : 100, qty * (id == 995 ? 1 : 100))));
@@ -33,9 +33,9 @@ public class PkChestAndReclaimSettlementTest
         return engine;
     }
 
-    private Engine orderedKeyEngine(boolean reverse)
+    private Model orderedKeyEngine(boolean reverse)
     {
-        Engine engine = new Engine(deltas -> {
+        Model engine = new Model(deltas -> {
             List<Flow> flows = new ArrayList<>();
             deltas.forEach((id, qty) -> flows.add(new Flow(id, "Item " + id, qty, 100,
                 qty * 100)));
@@ -51,7 +51,7 @@ public class PkChestAndReclaimSettlementTest
         return engine;
     }
 
-    private Transaction settle(Engine engine, int id, long qty, long now)
+    private Transaction settle(Model engine, int id, long qty, long now)
     {
         engine.markDirty();
         Snapshot snapshot = new Snapshot(Collections.singletonMap(id, qty));
@@ -59,7 +59,7 @@ public class PkChestAndReclaimSettlementTest
         return result != null ? result : engine.processIfDirty(snapshot, now + 1L, null);
     }
 
-    private Transaction settleSnapshot(Engine engine, Map<Integer, Long> quantities, long now)
+    private Transaction settleSnapshot(Model engine, Map<Integer, Long> quantities, long now)
     {
         engine.markDirty();
         Snapshot snapshot = new Snapshot(quantities);
@@ -72,7 +72,7 @@ public class PkChestAndReclaimSettlementTest
     {
         for (boolean pkFirst : new boolean[] {false, true})
         {
-            Engine engine = engine();
+            Model engine = engine();
             if (pkFirst) engine.markPkLoot(Collections.singletonMap(4151, 1L), 50, 1_100L);
             engine.markLoot(Collections.singletonMap(526, 1L), 50, "Loot from Goblin", "Goblin");
             if (!pkFirst) engine.markPkLoot(Collections.singletonMap(4151, 1L), 50, 1_100L);
@@ -85,8 +85,8 @@ public class PkChestAndReclaimSettlementTest
             Transaction pk = rows.stream().filter(t -> t.context() == Context.PK_LOOT).findFirst().get();
             assertEquals(Map.of(526, 1L), quantities(npc.flows()));
             assertEquals(Map.of(4151, 1L), quantities(pk.flows()));
-            assertEquals("Goblin", npc.activityName());
-            assertNotNull(pk.encounterId());
+            assertEquals("Goblin", npc.activity());
+            assertNotNull(pk.encounter());
             assertNull("the same measured snapshot cannot book again",
                 settleSnapshot(engine, Map.of(526, 1L, 4151, 1L), 2_200L));
         }
@@ -95,7 +95,7 @@ public class PkChestAndReclaimSettlementTest
     @Test
     public void sharedItemQuantitiesAndExtraGainsAreSplitWithoutDoubleCounting()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.markLoot(Map.of(526, 2L), 50, "Loot from Goblin", "Goblin");
         engine.markPkLoot(Map.of(526, 3L), 50, 1_100L);
         List<Transaction> published = new ArrayList<>();
@@ -117,7 +117,7 @@ public class PkChestAndReclaimSettlementTest
     @Test
     public void twoPlayerPickupsKeepTheirOwnEncountersAndPublishAfterBooking()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.markPkLoot(Map.of(4151, 1L), 50, 1_100L);
         engine.markPkLoot(Map.of(4151, 1L), 50, 1_200L);
         List<Transaction> published = new ArrayList<>();
@@ -133,14 +133,14 @@ public class PkChestAndReclaimSettlementTest
         Transaction last = engine.processIfDirty(snapshot, 1_601L, listener);
         assertNotNull(last);
         assertEquals(1, published.size());
-        assertNotEquals(last.encounterId(), published.get(0).encounterId());
+        assertNotEquals(last.encounter(), published.get(0).encounter());
         assertEquals(100L, last.autoNet());
         assertEquals(100L, published.get(0).autoNet());
         assertEquals(200L, pkRevenue(engine));
         assertEquals(2, engine.session().pk().kills);
     }
 
-    private Transaction createPendingKeyManifest(Engine engine, long now)
+    private Transaction createPendingKeyManifest(Model engine, long now)
     {
         int keyId = net.runelite.api.gameval.ItemID.WILDY_LOOT_KEY0;
         engine.markPkLoot(Collections.singletonMap(keyId, 1L), 50, now);
@@ -175,7 +175,7 @@ public class PkChestAndReclaimSettlementTest
 
     @Test public void partialPkPickupsAllCountWithOneEncounter()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.markPkLoot(Collections.singletonMap(526, 3L), 50, 1_100L);
         assertTrue(settle(engine, 526, 1L, 1_600L).counts());
         assertTrue("Second actual pickup must count", settle(engine, 526, 2L, 2_200L).counts());
@@ -188,7 +188,7 @@ public class PkChestAndReclaimSettlementTest
 
     @Test public void pendingLootChestCannotTurnBankWithdrawalIntoProfit()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.claims.setLootChestVisible(true);
         engine.markContext(Context.TRANSFER, 6, "Bank transfer");
         Transaction tx = settle(engine, 995, 10_000L, 1_600L);
@@ -198,7 +198,7 @@ public class PkChestAndReclaimSettlementTest
 
     @Test public void collectWithoutCoinsCannotConsumeSaleOrInventTax()
     {
-        Engine engine = engine();
+        Model engine = engine();
         // A cancelled offer returns items through the same Collect menu: no coin receipt means
         // no sale confirmation and no tax cost, and no synthetic tax path exists any more.
         engine.markContext(Context.MARKET, 10, "Collect");
@@ -214,7 +214,7 @@ public class PkChestAndReclaimSettlementTest
 
     @Test public void separateLootChestReceiptsEachCountWithoutReplayingSnapshots()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.markLoot(Collections.singletonMap(995, 1_000L), 50,
             "Loot from Wilderness loot chest", "Wilderness loot chest");
         assertTrue(settle(engine, 995, 500L, 1_600L).counts());
@@ -225,14 +225,14 @@ public class PkChestAndReclaimSettlementTest
 
     @Test public void pendingChestDoesNotRelabelUnrelatedHarvestAsPkLoot()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.claims.setLootChestVisible(true);
         assertEquals(Kind.GAIN, settle(engine, 1942, 1L, 1_600L).type());
     }
 
     @Test public void mixedPlayerLootDefersKeyItemButCountsOtherSettledLoot()
     {
-        Engine engine = engine();
+        Model engine = engine();
         int keyId = net.runelite.api.gameval.ItemID.WILDY_LOOT_KEY0;
         Map<Integer, Long> expected = new HashMap<>();
         expected.put(526, 1L);
@@ -260,7 +260,7 @@ public class PkChestAndReclaimSettlementTest
 
     @Test public void keyManifestClaimReceiptIsAttachedToRetainedOrdinarySettlement()
     {
-        Engine engine = engine();
+        Model engine = engine();
         int keyId = net.runelite.api.gameval.ItemID.WILDY_LOOT_KEY0;
         Transaction keyAudit = createPendingKeyManifest(engine, 1_100L);
 
@@ -277,7 +277,7 @@ public class PkChestAndReclaimSettlementTest
         saved.setPendingClaims(Collections.singletonList(new Save.PendingClaim(
             keyAudit.id(), keyId, 1L,
             1_100L)));
-        Engine reloaded = engine();
+        Model reloaded = engine();
         reloaded.restore(saved, 3_000L);
         assertTrue(reloaded.pendingClaims().isEmpty());
         assertEquals(engine.metrics(3_000L).net, reloaded.metrics(3_000L).net);
@@ -287,7 +287,7 @@ public class PkChestAndReclaimSettlementTest
 
     @Test public void partialKeyManifestReceiptKeepsTheClaimAcrossRestart()
     {
-        Engine engine = engine();
+        Model engine = engine();
         int keyId = net.runelite.api.gameval.ItemID.WILDY_LOOT_KEY0;
         engine.markPkLoot(Collections.singletonMap(keyId, 1L), 50, 1_100L);
         Transaction keyAudit = settleSnapshot(engine, Collections.singletonMap(keyId, 1L), 1_600L);
@@ -306,7 +306,7 @@ public class PkChestAndReclaimSettlementTest
         assertEquals(keyAudit.id(), engine.pendingClaims().get(0).claimId());
         assertEquals(100L, engine.metrics(3_200L).net);
 
-        Engine reloaded = engine();
+        Model reloaded = engine();
         reloaded.restore(engine.savedState(), 3_400L);
         assertEquals("the partly received claim survives restart untouched",
             1, reloaded.pendingClaims().size());
@@ -333,7 +333,7 @@ public class PkChestAndReclaimSettlementTest
         assertTrue(reloaded.pendingClaims().isEmpty());
         assertEquals(300L, reloaded.metrics(5_200L).net);
 
-        Engine afterClose = engine();
+        Model afterClose = engine();
         afterClose.restore(reloaded.savedState(), 5_800L);
         assertTrue("the settled claim never comes back", afterClose.pendingClaims().isEmpty());
         assertEquals(300L, afterClose.metrics(6_400L).net);
@@ -343,7 +343,7 @@ public class PkChestAndReclaimSettlementTest
 
     @Test public void stackedLootKeyClaimSettlesOneKeyPerManifestAcrossRestart()
     {
-        Engine engine = engine();
+        Model engine = engine();
         int keyId = net.runelite.api.gameval.ItemID.WILDY_LOOT_KEY0;
         Map<Integer, Long> threeKeys = Collections.singletonMap(keyId, 3L);
         engine.markPkLoot(threeKeys, 50, 1_100L);
@@ -362,7 +362,7 @@ public class PkChestAndReclaimSettlementTest
         assertEquals(2L, engine.pendingClaims().get(0).quantity());
         assertEquals(100L, engine.metrics(3_200L).net);
 
-        Engine reloaded = engine();
+        Model reloaded = engine();
         reloaded.restore(engine.savedState(), 3_400L);
         assertEquals(2L, reloaded.pendingClaims().get(0).quantity());
         reloaded.togglePause(3_500L);
@@ -396,7 +396,7 @@ public class PkChestAndReclaimSettlementTest
 
     @Test public void oneAuditRowWithTwoKeyTypesKeepsIndependentClaims()
     {
-        Engine engine = engine();
+        Model engine = engine();
         int firstKey = net.runelite.api.gameval.ItemID.WILDY_LOOT_KEY0;
         int secondKey = net.runelite.api.gameval.ItemID.WILDY_LOOT_KEY1;
         Map<Integer, Long> expected = new LinkedHashMap<>();
@@ -414,7 +414,7 @@ public class PkChestAndReclaimSettlementTest
         {
             assertEquals(1L, claim.quantity());
             assertNull("each key type owns a distinct claim id",
-                claimIdsByKey.put(claim.itemOrKeyId, claim.claimId()));
+                claimIdsByKey.put(claim.item, claim.claimId()));
         }
         assertEquals(audit.id() + "#1", claimIdsByKey.get(firstKey));
         assertEquals(audit.id() + "#2", claimIdsByKey.get(secondKey));
@@ -425,7 +425,7 @@ public class PkChestAndReclaimSettlementTest
 
         assertEquals("only the lost key's claim closes", 1, engine.pendingClaims().size());
         Save.PendingClaim survivor = engine.pendingClaims().get(0);
-        assertEquals(secondKey, survivor.itemOrKeyId);
+        assertEquals(secondKey, survivor.item);
         assertEquals(audit.id() + "#2", survivor.claimId());
         assertEquals(1L, survivor.quantity());
         assertEquals(0L, engine.metrics(2_800L).net);
@@ -439,11 +439,11 @@ public class PkChestAndReclaimSettlementTest
         expected.put(firstKey, 1L);
         expected.put(secondKey, 1L);
 
-        Engine forward = orderedKeyEngine(false);
+        Model forward = orderedKeyEngine(false);
         forward.markPkLoot(expected, 50, 1_100L);
         settleSnapshot(forward, expected, 1_600L);
 
-        Engine reverse = orderedKeyEngine(true);
+        Model reverse = orderedKeyEngine(true);
         reverse.markPkLoot(expected, 50, 1_100L);
         settleSnapshot(reverse, expected, 1_600L);
 
@@ -454,13 +454,13 @@ public class PkChestAndReclaimSettlementTest
         assertEquals("#2", forwardIds.get(secondKey));
     }
 
-    private static Map<Integer, String> claimSuffixes(Engine engine)
+    private static Map<Integer, String> claimSuffixes(Model engine)
     {
         Map<Integer, String> ids = new HashMap<>();
         for (Save.PendingClaim claim : engine.pendingClaims())
         {
             String id = claim.claimId();
-            ids.put(claim.itemOrKeyId, id.substring(id.indexOf('#')));
+            ids.put(claim.item, id.substring(id.indexOf('#')));
         }
         return ids;
     }
@@ -476,7 +476,7 @@ public class PkChestAndReclaimSettlementTest
 
     @Test public void transferClassificationCannotCommitKeyManifestClaimMetadata()
     {
-        Engine engine = engine();
+        Model engine = engine();
         int keyId = net.runelite.api.gameval.ItemID.WILDY_LOOT_KEY0;
         Transaction keyAudit = createPendingKeyManifest(engine, 1_100L);
         engine.bankOpened(6);
@@ -494,7 +494,7 @@ public class PkChestAndReclaimSettlementTest
 
     @Test public void queuedLootWithSameItemIdIsNotAttributedToKeyManifest()
     {
-        Engine engine = engine();
+        Model engine = engine();
         int keyId = net.runelite.api.gameval.ItemID.WILDY_LOOT_KEY0;
         Transaction keyAudit = createPendingKeyManifest(engine, 1_100L);
         engine.markLoot(Collections.singletonMap(526, 1L), 50,
@@ -514,7 +514,7 @@ public class PkChestAndReclaimSettlementTest
 
     @Test public void oneSourceMatchedItemIsRemovedBeforeResidualKeyClaimMatching()
     {
-        Engine engine = engine();
+        Model engine = engine();
         int keyId = net.runelite.api.gameval.ItemID.WILDY_LOOT_KEY0;
         Transaction keyAudit = createPendingKeyManifest(engine, 1_100L);
         engine.markLoot(Collections.singletonMap(526, 1L), 50,
@@ -531,7 +531,7 @@ public class PkChestAndReclaimSettlementTest
 
     @Test public void keyOnlyBankWithdrawalDoesNotOpenAPendingClaim()
     {
-        Engine engine = engine();
+        Model engine = engine();
         int keyId = net.runelite.api.gameval.ItemID.WILDY_LOOT_KEY0;
         engine.markContext(Context.TRANSFER, 6, "Bank transfer");
 
@@ -544,7 +544,7 @@ public class PkChestAndReclaimSettlementTest
 
     @Test public void deferredKeyTokenLossNeverBooksManifestOrTokenCost()
     {
-        Engine engine = engine();
+        Model engine = engine();
         int keyId = net.runelite.api.gameval.ItemID.WILDY_LOOT_KEY0;
         engine.setBaseline(new Snapshot(Collections.singletonMap(keyId, 1L)));
 
@@ -556,7 +556,7 @@ public class PkChestAndReclaimSettlementTest
 
     @Test public void pendingLocalDeathSnapshotClosesKeyLossAcrossSeparateSettles()
     {
-        Engine engine = engine();
+        Model engine = engine();
         int keyId = net.runelite.api.gameval.ItemID.WILDY_LOOT_KEY0;
         Transaction keyAudit = createPendingKeyManifest(engine, 1_100L);
         engine.claims.beginLocalDeath(Collections.singletonMap(keyId, 1L));
@@ -572,14 +572,14 @@ public class PkChestAndReclaimSettlementTest
 
     @Test public void quotedReclaimFeeDoesNotBookUnpaidCost() throws Exception
     {
-        Engine engine = engine();
+        Model engine = engine();
         plugin(engine).onChatMessage(chat("Reclaiming your items costs 10,000 coins."));
         assertEquals(0L, engine.metrics(2_000L).cost);
     }
 
     @Test public void reclaimFeeChatAndCoinLossCountOnce() throws Exception
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.setBaseline(new Snapshot(Collections.singletonMap(995, 20_000L)));
         GpManagerPlugin plugin = plugin(engine);
         plugin.onChatMessage(chat("You pay a fee of 10,000 coins to reclaim your items."));
@@ -599,7 +599,7 @@ public class PkChestAndReclaimSettlementTest
         return result;
     }
 
-    private GpManagerPlugin plugin(Engine engine) throws Exception
+    private GpManagerPlugin plugin(Model engine) throws Exception
     {
         GpManagerPlugin plugin = new GpManagerPluginProbe();
         set(plugin, "config", config);
@@ -618,12 +618,12 @@ public class PkChestAndReclaimSettlementTest
 
 
     /** Revenue of the receipts carrying a kill's id. */
-    private static long pkRevenue(Engine engine)
+    private static long pkRevenue(Model engine)
     {
         long revenue = 0L;
         for (Transaction transaction : engine.session().transactions())
         {
-            if (transaction.encounterId().startsWith(PkTally.KILL))
+            if (transaction.encounter().startsWith(Score.KILL))
             {
                 revenue += Accounting.transaction(transaction).income;
             }

@@ -39,7 +39,7 @@ public class CastWithPickupTest
     @Test
     public void aCastSettlingWithAPickupBooksAsItsOwnCast()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.startCustom("Nechryael", T0);
         Map<Integer, Long> held = new HashMap<>();
         held.put(560, 100L);
@@ -91,7 +91,7 @@ public class CastWithPickupTest
     @Test
     public void aPotionAndACastKeepTheirOwnSupplyReceipts()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.startCustom("Nechryael", T0);
         engine.setBaseline(new Snapshot(new HashMap<>(Map.of(
             562, 100L, 560, 100L, 555, 100L, 2434, 1L))));
@@ -113,7 +113,7 @@ public class CastWithPickupTest
     @Test
     public void aCastAndDartsSettlingWithLootAreSeparateSupplies()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.startCustom("Nechryael", T0);
         engine.setBaseline(new Snapshot(new HashMap<>(Map.of(
             562, 100L, 560, 100L, 555, 100L, 808, 100L))));
@@ -132,7 +132,7 @@ public class CastWithPickupTest
     @Test
     public void aRunePickupKeepsItsMeasuredGainAndCannotInventAWaterBlast()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.startCustom("Nechryael", T0);
         engine.setBaseline(new Snapshot(new HashMap<>(Map.of(562, 100L, 560, 100L, 555, 100L))));
         List<Transaction> booked = settle(engine, Map.of(562, 146L, 560, 98L, 555, 96L));
@@ -149,7 +149,7 @@ public class CastWithPickupTest
     @Test
     public void alchingAmmunitionKeepsTheInputWithItsUtilitySpell()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.startCustom("Alchemy", T0);
         engine.setBaseline(new Snapshot(new HashMap<>(Map.of(561, 100L, 554, 100L, 808, 100L))));
         engine.noteConsume(808, 10, false, Verb.CAST, Label.of("High Level Alchemy"));
@@ -164,7 +164,7 @@ public class CastWithPickupTest
     {
         for (boolean bank : new boolean[] {true, false})
         {
-            Engine engine = engine();
+            Model engine = engine();
             engine.startCustom("Nechryael", T0);
             engine.setBaseline(new Snapshot(new HashMap<>(Map.of(562, 100L, 560, 100L, 555, 100L))));
             if (bank) engine.markTransfer("Bank transfer", 10);
@@ -179,7 +179,7 @@ public class CastWithPickupTest
     public void elementalRunesTurningIntoCombinationRunesDoNotProveACast()
     {
         // The existing 20261013-014425 recording: no spell click or catalytic rune spend.
-        Engine engine = engine();
+        Model engine = engine();
         engine.startCustom("Rune changes", T0);
         engine.setBaseline(new Snapshot(new HashMap<>(Map.of(555, 100L))));
         List<Transaction> booked = settle(engine, Map.of(555, 78L, 4698, 24L));
@@ -187,7 +187,7 @@ public class CastWithPickupTest
         assertTrue(booked.stream().noneMatch(t -> t.action() == Verb.CAST));
     }
 
-    private static List<Transaction> settle(Engine engine, Map<Integer, Long> after)
+    private static List<Transaction> settle(Model engine, Map<Integer, Long> after)
     {
         engine.markDirty();
         List<Transaction> booked = new ArrayList<>();
@@ -208,7 +208,7 @@ public class CastWithPickupTest
                     CostKind.of(row, flow));
     }
 
-    private static Engine engine()
+    private static Model engine()
     {
         Settings config = new Settings()
         {
@@ -218,7 +218,7 @@ public class CastWithPickupTest
                 return 1;
             }
         };
-        return new Engine(deltas ->
+        return new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             for (Map.Entry<Integer, Long> delta : deltas.entrySet())

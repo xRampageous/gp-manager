@@ -29,7 +29,7 @@ public class ZulrahScaleChargeTest
     @Test
     public void theClickedHelmNamesTheRowAndALaterCheckBooksTheScalesUsed()
     {
-        Engine engine = HudBuilderTest.engine();
+        Model engine = HudBuilderTest.engine();
         ChargeIntake intake = new ChargeIntake(client(), null, HudBuilderTest.config(true), engine, null);
         intake.startCheck(Charges.Charge.SERPENTINE_HELM, "worn:helm", 10, 2);
         assertTrue(intake.observeCheck("Scales: 11,000 (100.0%)", 1_000L));

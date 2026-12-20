@@ -22,8 +22,8 @@ public class BondSixFixAccountingTest {
         var f=BondSettlementTest.buy(); f.accept(); f.converted(442877); return f;
     }
 
-    static Meaning.Result project(List<Transaction> rows) {
-        return Meaning.capture(rows,List.of(),Set.of(),null);
+    static View.Result project(List<Transaction> rows) {
+        return View.capture(rows,List.of(),Set.of(),null);
     }
 
     static Transaction gain(int id,long at) {

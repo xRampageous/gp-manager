@@ -3,30 +3,30 @@ package com.gpmanager;
 import org.junit.Test;
 import static com.gpmanager.TargetFreshStartTest.coins;
 import static com.gpmanager.TargetFreshStartTest.live;
-import static com.gpmanager.MilestoneTest.onEdt;
+import static com.gpmanager.MilestoneTest.edt;
 import static org.junit.Assert.*;
 
 /** Milestones reuse the HUD context; MilestoneExpiryTest covers the owner-thread countdown. */
 public class MilestoneHudTest {
     @Test public void aClosedSidebarStillPublishesTheReachedMilestone() throws Exception {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.ensureSession(now - 60_000L);
         engine.setMilestone(100_000L);
         coins(engine, now - 10_000L, 90_000L);
         Builder hud = new Builder(HudBuilderTest.config(false), null);
-        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
-        onEdt(() -> { panel.active = false; panel.bindHud(hud); panel.refreshNow(); return null; });
+        Sidebar panel = edt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
+        edt(() -> { panel.active = false; panel.bindHud(hud); panel.refreshNow(); return null; });
         assertEquals("", hud.current.context);
         coins(engine, now - 5_000L, 10_000L);
-        onEdt(() -> { panel.refreshNow(); return null; });
+        edt(() -> { panel.refreshNow(); return null; });
         assertEquals("Milestone reached · 100k", hud.current.context);
         assertEquals(Kit.Tone.GAIN.color, hud.current.contextColor);
         assertEquals("a milestone-only now surfaces as HUD goal progress", 1d, hud.current.progress, 0d);
     }
 
     @Test public void changingOwnersTargetsAndNetCannotLeaveAStaleReachedLine() {
-        Engine engine = TargetFreshStartTest.engine();
+        Model engine = TargetFreshStartTest.engine();
         coins(engine, 5L, 120_000L);
         engine.setMilestone(100_000L);
         Builder hud = new Builder(HudBuilderTest.config(false), null);
@@ -46,7 +46,7 @@ public class MilestoneHudTest {
     }
 
     @Test public void reviewReclaimAndHudVisibilityKeepTheirPriority() {
-        Engine engine = TargetFreshStartTest.engine();
+        Model engine = TargetFreshStartTest.engine();
         coins(engine, 5L, 100_000L); engine.setMilestone(100_000L);
         Live snapshot = live(engine, 10L);
         Builder hud = new Builder(HudBuilderTest.config(false), null);

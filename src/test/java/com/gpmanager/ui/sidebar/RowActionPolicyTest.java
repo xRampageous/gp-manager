@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 import org.junit.Test;
 
-import static com.gpmanager.MilestoneTest.onEdt;
+import static com.gpmanager.MilestoneTest.edt;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -21,9 +21,9 @@ public class RowActionPolicyTest
     @Test
     public void itemSupplyAndChargeRowsAgreeOnBothSurfaces() throws Exception
     {
-        Sidebar panel = onEdt(() ->
+        Sidebar panel = edt(() ->
         {
-            Engine engine = LiveCategoryLayoutTest.engine();
+            Model engine = LiveCategoryLayoutTest.engine();
             engine.session().addTransaction(item(T0 + 1_000L, 536, "Dragon bones", 2L, 3_000), 2_000, false);
             engine.session().addTransaction(supply(T0 + 2_000L, 24592, "Blighted anglerfish"), 2_000, false);
             engine.session().addTransaction(charge(T0 + 3_000L), 2_000, false);
@@ -45,19 +45,19 @@ public class RowActionPolicyTest
     @Test
     public void aCoinRowOffersNoIgnoreWhileAMarketRowOffersItOnBothSurfaces() throws Exception
     {
-        Sidebar panel = onEdt(() ->
+        Sidebar panel = edt(() ->
         {
-            var markets = new java.util.ArrayList<MarketRows.Row>();
-            Engine engine = new Engine(deltas -> List.of(), new TransactionClassifier(), new Settings() {})
+            var markets = new java.util.ArrayList<Quotes.Line>();
+            Model engine = new Model(deltas -> List.of(), new TransactionClassifier(), new Settings() {})
             {
-                @Override synchronized List<MarketRows.Row> marketRows() { return markets; }
+                @Override synchronized List<Quotes.Line> marketRows() { return markets; }
             };
             engine.ensureSession(0);
             engine.session().addTransaction(fee(T0 + 1_000L), 2_000, false);
             Transaction trade = Tx.of(T0 + 2_000L, Kind.GAIN, Context.MARKET, "", true,
                 List.of(new Flow(537, "Market test item", 2L, 200, 400)));
             engine.session().addTransaction(trade, 2_000, false);
-            MarketRows.Row offer = LiveCategoryLayoutTest.marketRow(engine);
+            Quotes.Line offer = LiveCategoryLayoutTest.marketRow(engine);
             offer.itemId = 537; offer.itemName = "Market test item"; offer.deal = trade.id();
             markets.add(offer);
             Sidebar created = SavedSessionTest.panel(engine);
@@ -75,15 +75,15 @@ public class RowActionPolicyTest
     @Test
     public void aNoReceiptMarketRowOffersIgnoreButNoBrokenRemove() throws Exception
     {
-        Sidebar panel = onEdt(() ->
+        Sidebar panel = edt(() ->
         {
-            var markets = new java.util.ArrayList<MarketRows.Row>();
-            Engine engine = new Engine(deltas -> List.of(), new TransactionClassifier(), new Settings() {})
+            var markets = new java.util.ArrayList<Quotes.Line>();
+            Model engine = new Model(deltas -> List.of(), new TransactionClassifier(), new Settings() {})
             {
-                @Override synchronized List<MarketRows.Row> marketRows() { return markets; }
+                @Override synchronized List<Quotes.Line> marketRows() { return markets; }
             };
             engine.ensureSession(0);
-            MarketRows.Row offer = LiveCategoryLayoutTest.marketRow(engine);
+            Quotes.Line offer = LiveCategoryLayoutTest.marketRow(engine);
             offer.itemId = 537; offer.itemName = "Market test item"; offer.deal = ""; offer.earlier = "";
             markets.add(offer);
             Sidebar created = SavedSessionTest.panel(engine);
@@ -91,9 +91,9 @@ public class RowActionPolicyTest
             SidebarPanelProbe.refresh(created);
             return created;
         });
-        onEdt(() ->
+        edt(() ->
         {
-            Meaning.Group group = panel.ledger.data.market.groups.stream()
+            View.Group group = panel.ledger.data.market.groups.stream()
                 .filter(candidate -> "Market test item".equals(candidate.name)).findFirst().orElseThrow();
             assertTrue("a no-receipt market row has no fake transaction ids: " + group.ids, group.ids.isEmpty());
             List<String> labels = panel.ledger.groupRow(group, Kit.Tone.MARKET).menu.stream()
@@ -115,9 +115,9 @@ public class RowActionPolicyTest
     @Test
     public void liveStillHidesAnItemButNotACoin() throws Exception
     {
-        Sidebar panel = onEdt(() ->
+        Sidebar panel = edt(() ->
         {
-            Engine engine = LiveCategoryLayoutTest.engine();
+            Model engine = LiveCategoryLayoutTest.engine();
             engine.session().addTransaction(item(T0 + 1_000L, 536, "Dragon bones", 1L, 3_000), 2_000, false);
             engine.session().addTransaction(fee(T0 + 2_000L), 2_000, false);
             Sidebar created = SavedSessionTest.panel(engine);
@@ -135,15 +135,15 @@ public class RowActionPolicyTest
 
     private static String ledgerIgnore(Sidebar panel, String name, boolean charge) throws Exception
     {
-        return onEdt(() ->
+        return edt(() ->
         {
-            for (Meaning.Group group : panel.ledger.data.cost.groups)
+            for (View.Group group : panel.ledger.data.cost.groups)
                 if (group.charge == charge && group.name.equals(name))
                     return ignoreLabel(panel.ledger.groupRow(group, Kit.Tone.SUPPLY).menu);
-            for (Meaning.Group group : panel.ledger.data.income.groups)
+            for (View.Group group : panel.ledger.data.income.groups)
                 if (group.charge == charge && group.name.equals(name))
                     return ignoreLabel(panel.ledger.groupRow(group, Kit.Tone.GAIN).menu);
-            for (Meaning.Group group : panel.ledger.data.market.groups)
+            for (View.Group group : panel.ledger.data.market.groups)
                 if (group.name.equals(name))
                     return ignoreLabel(panel.ledger.groupRow(group, Kit.Tone.MARKET).menu);
             throw new AssertionError("no Ledger group named " + name + " in "
@@ -153,9 +153,9 @@ public class RowActionPolicyTest
 
     private static String liveIgnore(Sidebar panel, String name) throws Exception
     {
-        return onEdt(() ->
+        return edt(() ->
         {
-            for (Table.Row row : panel.live.recent.rows)
+            for (Table.Line row : panel.live.recent.rows)
                 if (name.equals(stripped(row.name)))
                     return ignoreLabel(row.menu);
             throw new AssertionError("no Live row named " + name + " in "
@@ -165,7 +165,7 @@ public class RowActionPolicyTest
 
     private static List<String> liveLabels(Sidebar panel, String name) throws Exception
     {
-        return onEdt(() -> panel.live.recent.rows.stream().filter(row -> name.equals(stripped(row.name)))
+        return edt(() -> panel.live.recent.rows.stream().filter(row -> name.equals(stripped(row.name)))
             .findFirst().orElseThrow().menu.stream().map(menu -> menu.label).collect(Collectors.toList()));
     }
 

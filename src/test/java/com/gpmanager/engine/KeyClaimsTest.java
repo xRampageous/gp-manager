@@ -53,7 +53,7 @@ public class KeyClaimsTest
             assertEquals(index, Claims.keyIndex(keyIds[index]));
             assertEquals(keyIds[index], Claims.keyItemId(index));
             assertEquals(containerIds[index], Claims.keyContainerId(index));
-            assertTrue(Claims.lootKey(keyIds[index]));
+            assertTrue(Claims.keyOf(keyIds[index]));
         }
         assertEquals(-1, Claims.keyIndex(-1));
         assertEquals(-1, Claims.keyItemId(5));
@@ -108,9 +108,9 @@ public class KeyClaimsTest
 
         PendingClaim claim = find(claims, "audit-1");
         assertNotNull(claim);
-        assertEquals(ItemID.WILDY_LOOT_KEY2, claim.itemOrKeyId);
+        assertEquals(ItemID.WILDY_LOOT_KEY2, claim.item);
         assertEquals(1L, claim.quantity());
-        assertEquals(5_000L, claim.createdAtEpochMillis());
+        assertEquals(5_000L, claim.createdAt());
 
         Save state = new Save();
         claims.writeTo(state);
@@ -120,8 +120,8 @@ public class KeyClaimsTest
         restored.restore(reloaded, Collections.emptyList());
         PendingClaim persisted = find(restored, "audit-1");
         assertNotNull("a durable claim never expires on its own", persisted);
-        assertEquals(claim.itemOrKeyId, persisted.itemOrKeyId);
-        assertEquals(claim.createdAtEpochMillis(), persisted.createdAtEpochMillis());
+        assertEquals(claim.item, persisted.item);
+        assertEquals(claim.createdAt(), persisted.createdAt());
         assertEquals(Arrays.asList("claimId", "itemOrKeyId", "quantity",
             "createdAtEpochMillis"),
             new java.util.ArrayList<>(gson.toJsonTree(claim).getAsJsonObject().keySet()));
@@ -281,7 +281,7 @@ public class KeyClaimsTest
     @Test
     public void keyReceiptAuditNoteRemainsValueDeferred()
     {
-        assertEquals("Loot key received - value deferred", Claims.LOOT_KEY_NOTE);
+        assertEquals("Loot key received - value deferred", Claims.KEY_NOTE);
     }
 
     private static PendingClaim find(Claims claims, String claimId)
@@ -299,7 +299,7 @@ public class KeyClaimsTest
     private static Transaction keyAuditRow(int keyItemId, long quantity, Session session)
     {
         Transaction row = new Transaction(2_000L, Kind.ADJUSTMENT,
-            Context.PK_LOOT, Claims.LOOT_KEY_NOTE, "PKing", false,
+            Context.PK_LOOT, Claims.KEY_NOTE, "PKing", false,
             Collections.singletonList(new Flow(keyItemId, "Loot key", quantity, 0, 0L)),
             Confidence.LIKELY, "Deferred loot-key value", null);
         session.addTransaction(row, 2_000, false);

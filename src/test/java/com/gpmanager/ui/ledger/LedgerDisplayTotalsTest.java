@@ -21,7 +21,7 @@ public class LedgerDisplayTotalsTest {
         return row;
     }
 
-    private static Engine groupedSpells() {
+    private static Model groupedSpells() {
         var engine=ReviewFixesTest.engine();
         engine.startCustom("Grouped named spells",NOW);
         for(int index=0;index<5;index++)engine.session().addTransaction(peaches(NOW+index,List.of(
@@ -30,7 +30,7 @@ public class LedgerDisplayTotalsTest {
         return engine;
     }
 
-    private static Engine independent(long... values) {
+    private static Model independent(long... values) {
         var engine=ReviewFixesTest.engine();
         engine.startCustom("Independent values",NOW);
         for(int index=0;index<values.length;index++) {
@@ -42,10 +42,10 @@ public class LedgerDisplayTotalsTest {
         return engine;
     }
 
-    private static Engine market(long... values) {
-        var rows=new java.util.ArrayList<MarketRows.Row>();
-        var engine=new Engine(changes->List.of(),new TransactionClassifier(),new Settings(){}) {
-            @Override synchronized List<MarketRows.Row> marketRows(){return rows;}
+    private static Model market(long... values) {
+        var rows=new java.util.ArrayList<Quotes.Line>();
+        var engine=new Model(changes->List.of(),new TransactionClassifier(),new Settings(){}) {
+            @Override synchronized List<Quotes.Line> marketRows(){return rows;}
         };
         engine.startCustom("Realized results",NOW);
         for(int index=0;index<values.length;index++) {
@@ -64,16 +64,16 @@ public class LedgerDisplayTotalsTest {
     }
 
     private static String recentTotal(Live snapshot) throws Exception {
-        return SwingTestSupport.onEdt(()->{
+        return SwingTestSupport.edt(()->{
             var page=new LivePage(ReviewFixesTest.proxy(LivePage.Actions.class,Map.of()),id->null);
             page.apply(snapshot);
             return page.recent.total.getText();
         });
     }
 
-    private static String tradeTotal(Ledger data) throws Exception {
-        return SwingTestSupport.onEdt(()->{
-            var page=new LedgerPage(ReviewFixesTest.proxy(LedgerPage.Actions.class,Map.of()),id->null);
+    private static String tradeTotal(Book data) throws Exception {
+        return SwingTestSupport.edt(()->{
+            var page=new BookPage(ReviewFixesTest.proxy(BookPage.Actions.class,Map.of()),id->null);
             page.apply(data);
             return page.market.total.getText();
         });
@@ -113,17 +113,17 @@ public class LedgerDisplayTotalsTest {
         var older=peaches(NOW,List.of(priced(6883,"Peach",1,100),priced(561,"Nature rune",-2,5),priced(526,"Bones",-1,0)));
         var newer=peaches(NOW+1000,List.of(priced(6883,"Peach",1,10),priced(561,"Nature rune",-2,10),priced(526,"Bones",-1,0)));
         var result=SemanticProbe.capture(List.of(older,newer),List.of(),"",null);
-        long misplaced=result.groups.stream().filter(group->group.value>0&&group.table==Meaning.Table.COSTS_SUPPLIES)
+        long misplaced=result.groups.stream().filter(group->group.value>0&&group.table==View.Table.COSTS_SUPPLIES)
                 .mapToLong(group->group.value).sum();
         for(var group:result.groups)System.out.println("sign crossing group value="+group.value+" table="+group.table);
         assertEquals("opposite net signs need separate groups or a recomputed financial destination",0,misplaced);
     }
 
     @Test public void tradeOverviewSubtotalCannotWrapThreeKnownProfitsNegative() throws Exception {
-        SwingTestSupport.onEdt(()->{
-            var markets=new java.util.ArrayList<MarketRows.Row>();
-            var engine=new Engine(changes->List.of(),new TransactionClassifier(),new Settings(){}) {
-                @Override synchronized List<MarketRows.Row> marketRows(){return markets;}
+        SwingTestSupport.edt(()->{
+            var markets=new java.util.ArrayList<Quotes.Line>();
+            var engine=new Model(changes->List.of(),new TransactionClassifier(),new Settings(){}) {
+                @Override synchronized List<Quotes.Line> marketRows(){return markets;}
             };
             engine.startCustom("Large exchanges",NOW);
             int[] ids={555,556,557};String[] names={"Water rune","Air rune","Earth rune"};
@@ -138,8 +138,8 @@ public class LedgerDisplayTotalsTest {
                 market.cashGp=market.gain;market.basisUsed=0;
                 markets.add(market);
             }
-            var data=FixtureReads.ledger(engine,NOW+1000,Ledger.Entry.current());
-            var page=new LedgerPage(ReviewFixesTest.proxy(LedgerPage.Actions.class,Map.of()),id->null);
+            var data=FixtureReads.ledger(engine,NOW+1000,Book.Entry.current());
+            var page=new BookPage(ReviewFixesTest.proxy(BookPage.Actions.class,Map.of()),id->null);
             page.apply(data);
             System.out.println("market canonical="+engine.metrics(NOW+1000).net+" model="+data.market.total
                     +" displayed="+page.market.total.getText());
@@ -151,7 +151,7 @@ public class LedgerDisplayTotalsTest {
     }
 
     @Test public void recentSubtotalCannotWrapThreeKnownGainsNegative() throws Exception {
-        SwingTestSupport.onEdt(()->{
+        SwingTestSupport.edt(()->{
             var engine=ReviewFixesTest.engine();engine.startCustom("Large independent gains",NOW);
             int[] ids={555,556,557};String[] names={"Water rune","Air rune","Earth rune"};
             for(int index=0;index<3;index++)engine.session().addTransaction(Tx.of(NOW+index,
@@ -174,7 +174,7 @@ public class LedgerDisplayTotalsTest {
         assertEquals(1,projection.groups.size());
         assertEquals(0,engine.metrics(NOW+100).net);
         assertEquals(0,FixtureReads.summarize(projection.groups).net());
-        assertEquals(0,Ledger.tableData(projection.groups,false).total);
+        assertEquals(0,Book.tableData(projection.groups,false).total);
     }
 
     @Test public void recentKeepsGrossBucketsWhenAZeroNetGroupHasAnAdditionalGain() throws Exception {
@@ -185,7 +185,7 @@ public class LedgerDisplayTotalsTest {
         assertEquals(2,snapshot.recent.size());
         assertEquals(0,snapshot.net);
         assertEquals(Fmt.signed(0),recentTotal(snapshot));
-        var data=FixtureReads.ledger(engine,NOW+100,Ledger.Entry.current());
+        var data=FixtureReads.ledger(engine,NOW+100,Book.Entry.current());
         assertEquals(0,data.total.net());
         assertTrue(data.balanced);
     }
@@ -219,7 +219,7 @@ public class LedgerDisplayTotalsTest {
 
     @Test public void tradeNegativeSubtotalUsesTheCorrectCostMagnitude() throws Exception {
         var engine=market(-UNIT,-UNIT,-UNIT);
-        var data=FixtureReads.ledger(engine,NOW+100,Ledger.Entry.current());
+        var data=FixtureReads.ledger(engine,NOW+100,Book.Entry.current());
         assertEquals(-Long.MAX_VALUE,engine.metrics(NOW+100).net);
         assertEquals(-Long.MAX_VALUE,data.market.total);
         assertEquals(Fmt.signed(-Long.MAX_VALUE),tradeTotal(data));
@@ -229,7 +229,7 @@ public class LedgerDisplayTotalsTest {
         for(var values:new long[][]{{UNIT,UNIT,UNIT,-300},{-300,UNIT,UNIT,UNIT},
                 {-UNIT,-UNIT,-UNIT,300},{300,-UNIT,-UNIT,-UNIT}}) {
             var engine=market(values);
-            var data=FixtureReads.ledger(engine,NOW+100,Ledger.Entry.current());
+            var data=FixtureReads.ledger(engine,NOW+100,Book.Entry.current());
             assertEquals(engine.metrics(NOW+100).net,data.market.total);
             assertEquals(Fmt.signed(data.market.total),tradeTotal(data));
             assertEquals(data.net,data.total.net());
@@ -238,8 +238,8 @@ public class LedgerDisplayTotalsTest {
 
     @Test public void tradeSearchAndFocusedCategoryKeepOnlyTheirChosenRows() throws Exception {
         var engine=market(UNIT,UNIT,UNIT,-300);
-        for(var entry:List.of(Ledger.Entry.current().withSearch("Market item 1"),
-                Ledger.Entry.current().live(Meaning.Table.MARKET).withSearch("Market item 1"))) {
+        for(var entry:List.of(Book.Entry.current().withSearch("Market item 1"),
+                Book.Entry.current().live(View.Table.MARKET).withSearch("Market item 1"))) {
             var data=FixtureReads.ledger(engine,NOW+100,entry);
             assertEquals(1,data.market.groups.size());
             assertEquals(UNIT,data.market.total);
@@ -260,7 +260,7 @@ public class LedgerDisplayTotalsTest {
     @Test public void marketCashWithoutAKnownResultAddsNothingToRecent() throws Exception {
         var engine=market(0);
         var row=engine.marketRows().get(0);
-        row.coverage=MarketRows.Coverage.FULLY_UNKNOWN;
+        row.coverage=Quotes.Coverage.FULLY_UNKNOWN;
         row.gain=0;row.resultKnown=false;row.cashGp=500;
         var snapshot=Live.capture(engine,NOW+100,LiveContext.NONE);
         assertEquals(1,snapshot.recent.size());
@@ -277,9 +277,9 @@ public class LedgerDisplayTotalsTest {
                     priced(561,"Nature rune",-2,10),priced(526,"Bones",-1,0)));
             var result=SemanticProbe.capture(List.of(gain,cost),List.of(),"",null);
             assertEquals(2,result.groups.size());
-            assertEquals(90,result.groups.stream().filter(group->group.table==Meaning.Table.GAINS)
+            assertEquals(90,result.groups.stream().filter(group->group.table==View.Table.GAINS)
                     .mapToLong(group->group.value).sum());
-            assertEquals(-10,result.groups.stream().filter(group->group.table==Meaning.Table.COSTS_SUPPLIES)
+            assertEquals(-10,result.groups.stream().filter(group->group.table==View.Table.COSTS_SUPPLIES)
                     .mapToLong(group->group.value).sum());
             assertEquals(80,FixtureReads.summarize(result.groups).net());
             assertEquals(2,FixtureReads.summarize(result.groups).receipts);
@@ -295,7 +295,7 @@ public class LedgerDisplayTotalsTest {
         session.retainedCosts=300;
         session.compactedTransactionCount=1;
         long revision=engine.revision();
-        var data=FixtureReads.ledger(engine,NOW+100,Ledger.Entry.current());
+        var data=FixtureReads.ledger(engine,NOW+100,Book.Entry.current());
         assertEquals(Long.MAX_VALUE-320,engine.metrics(NOW+100).net);
         assertEquals(engine.metrics(NOW+100).net,data.net);
         assertTrue(data.compacted);

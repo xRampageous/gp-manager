@@ -85,7 +85,7 @@ public class CoalBagStockTest
         Snapshot before = state.capture();
         assertEquals(28L, before.quantity(ItemID.COAL));
 
-        Engine engine = engine();
+        Model engine = engine();
         engine.startCustom("Smithing", T0);
         engine.setBaseline(before);
         engine.markContext(Context.PRODUCTION, 6, "Smelting");
@@ -132,9 +132,9 @@ public class CoalBagStockTest
         assertEquals(9L, state.capture().quantity(ItemID.COAL));
     }
 
-    private static Engine engine()
+    private static Model engine()
     {
-        return new Engine(deltas ->
+        return new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             deltas.forEach((id, quantity) -> flows.add(new Flow(id, NAMES.getOrDefault(id, "Item"),

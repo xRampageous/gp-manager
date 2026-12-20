@@ -65,7 +65,7 @@ public class TrawlNetTest
         final Map<Integer, Integer> varbits = new HashMap<>(Map.of(VarbitID.SAILING_PLAYER_IS_ON_PLAYER_BOAT, 1,
             VarbitID.SAILING_SIDEPANEL_BOAT_TRAWLING_NET_0_DEPTH, 2));
         int tick = 100;
-        final Engine engine = HunterPouchReceiptTest.Fixture.engine();
+        final Model engine = HunterPouchReceiptTest.Fixture.engine();
         final ReviewFixesTest.Plugin plugin = ReviewFixesTest.plugin(engine, new int[] {100});
         final ItemContainer inventory = LootingBagMovementTest.proxy(ItemContainer.class, (method, args) -> {
             if (method.equals("contains")) return carried.contains((int) args[0]) || pack.containsKey((int) args[0]);
@@ -98,7 +98,7 @@ public class TrawlNetTest
             plugin.charges = new ChargeIntake(plugin.client, null, plugin.config, engine, null);
             plugin.activity = new ActivityDetector(plugin.config, engine);
             plugin.idle = new CharacterIdleTracker(null, new CharacterIdleModel());
-            plugin.lookup = new ItemLookup(null) {
+            plugin.lookup = new Lookup(null) {
                 @Override ItemComposition composition(int id)
                 {
                     return ReviewFixesTest.proxy(ItemComposition.class, Map.of("getName", NAMES.getOrDefault(id, "Item " + id)));

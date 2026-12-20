@@ -53,7 +53,7 @@ public class InboxMoneyTest
     @Test
     public void ownerFenceRetainsDurableGraveContinuityAndClearsTheInteraction()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.death.onPvmDeath(Map.of(BONES, 2L), false);
         engine.death.ticks = 10;
         engine.stored.put(BONES, 1L);
@@ -67,7 +67,7 @@ public class InboxMoneyTest
     @Test
     public void existingCoordinatorGenerationFencesAnAccountCycle()
     {
-        Engine engine = engine();
+        Model engine = engine();
         Persistence persistence = new Persistence(null, null, null, null, engine);
         persistence.owner = new Identity("A", 1);
         persistence.fence();
@@ -86,7 +86,7 @@ public class InboxMoneyTest
     @Test
     public void bagBooksOnlyThePrivateQuantityAndNeverTwice()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.markLoot(Map.of(BONES, 2L), 50, "Loot from Guard", "Guard");
         int[] tick = {11};
         Plugin plugin = plugin(engine, tick);
@@ -112,10 +112,10 @@ public class InboxMoneyTest
     @Test
     public void reservationKeepsTheFirstEncounterAheadOfTheSecond()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.loot(Map.of(BONES, 1L), 50, "first", "Guard", Context.LOOT, "one");
         engine.loot(Map.of(BONES, 1L), 50, "second", "Goblin", Context.LOOT, "two");
-        assertEquals(1L, engine.events.reserve(Inbox.PRIVATE_LOOT, BONES, 1L, Inbox.LOOT_RESERVE));
+        assertEquals(1L, engine.events.reserve(Inbox.PRIVATE_LOOT, BONES, 1L, Inbox.RESERVE));
         Match source = engine.consumeQueuedLoot(List.of(new Flow(BONES, "Bones", 1L, 100, 100L)));
         assertEquals("first", source.note);
         assertEquals("one", source.fight);
@@ -125,10 +125,10 @@ public class InboxMoneyTest
     @Test
     public void ordinaryPickupAlsoExhaustsPrivateProof()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.markLoot(Map.of(BONES, 1L), 6, "Loot from Guard", "Guard");
         engine.consumeQueuedLoot(List.of(new Flow(BONES, "Bones", 1L, 100, 100L)));
         assertFalse(FixtureReads.has(engine.events, Inbox.PRIVATE_LOOT, BONES));
-        assertEquals(0L, engine.events.reserve(Inbox.PRIVATE_LOOT, BONES, 1L, Inbox.LOOT_RESERVE));
+        assertEquals(0L, engine.events.reserve(Inbox.PRIVATE_LOOT, BONES, 1L, Inbox.RESERVE));
     }
 }

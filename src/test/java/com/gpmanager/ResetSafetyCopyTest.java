@@ -35,10 +35,10 @@ public class ResetSafetyCopyTest
         /** @param editDuringCopy rename the open session while each backup copy is written */
         Fixture(Path directory, boolean editDuringCopy)
         {
-            JsonCodec.bind(new Gson());
+            Json.bind(new Gson());
             repository = new Repository(new Gson(), FilepathTestSupport.root(directory), true);
             writer = new PersistenceWriter(repository);
-            Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(),
+            Model engine = new Model(deltas -> Collections.emptyList(), new TransactionClassifier(),
                 new Settings() {});
             persistence = new Persistence(null, null, repository, writer, engine)
             {
@@ -83,7 +83,7 @@ public class ResetSafetyCopyTest
 
     static Save read(Filepath backup) throws Exception
     {
-        return Repository.parseBackup(JsonCodec.gson(), backup);
+        return Repository.parseBackup(Json.gson(), backup);
     }
 
     @Test
@@ -140,8 +140,8 @@ public class ResetSafetyCopyTest
             assertEquals("Zulrah", kept.name());
             assertTrue("its favourite flag survives", kept.favorite);
 
-            assertEquals(1, persistence.engine.savedState().savedGrinds().size());
-            Save.Plan saved = persistence.engine.savedState().savedGrinds().get(0);
+            assertEquals(1, persistence.engine.savedState().plans().size());
+            Save.Plan saved = persistence.engine.savedState().plans().get(0);
             assertEquals("the saved payload keeps the same id", grind.id(), saved.id());
             assertEquals("Zulrah", saved.name());
 
@@ -152,8 +152,8 @@ public class ResetSafetyCopyTest
             reopened.bindIdentity(PROFILE);
             Save reloaded = reopened.load();
             assertNull("the reset clears the financial history on disk", reloaded.generalSession);
-            assertEquals(1, reloaded.savedGrinds().size());
-            Save.Plan reloadedGrind = reloaded.savedGrinds().get(0);
+            assertEquals(1, reloaded.plans().size());
+            Save.Plan reloadedGrind = reloaded.plans().get(0);
             assertEquals("the saved Grind survives a reload", grind.id(), reloadedGrind.id());
             assertEquals("Zulrah", reloadedGrind.name());
             assertTrue("its favourite flag survives a reload", reloadedGrind.favorite);
@@ -232,7 +232,7 @@ public class ResetSafetyCopyTest
                         Files.readString(FilepathTestSupport.path(backup)));
                 Save fresh = read(persistence.backups().get(0));
                 assertTrue(fresh.isSupportedSchema());
-                assertEquals(PROFILE.rsProfileKey, fresh.ownerKey);
+                assertEquals(PROFILE.profileKey, fresh.ownerKey);
                 assertEquals("Before reset", fresh.generalSession.name());
             }
         }
@@ -257,11 +257,11 @@ public class ResetSafetyCopyTest
     /** Owner 2026-11-21: an unusual profile key cannot make a backup filename throw. */
     @Test public void anUnusualProfileKeyStillWritesABackupUnderTheSanitizedFolder() throws Exception
     {
-        JsonCodec.bind(new Gson());
+        Json.bind(new Gson());
         Repository repository = new Repository(new Gson(),
             FilepathTestSupport.root(temporary.newFolder().toPath()), true);
         PersistenceWriter writer = new PersistenceWriter(repository);
-        Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(),
+        Model engine = new Model(deltas -> Collections.emptyList(), new TransactionClassifier(),
             new Settings() {});
         Persistence persistence = new Persistence(null, null, repository, writer, engine);
         Identity identity = new Identity("Bad/Key:Name*?", -1L);

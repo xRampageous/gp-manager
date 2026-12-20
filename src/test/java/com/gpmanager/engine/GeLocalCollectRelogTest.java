@@ -51,11 +51,11 @@ public class GeLocalCollectRelogTest {
     @Test public void everyReleasedSlotRecordStillSettlingSurvivesARestart() {
         var state = new Save();
         for (String id : new String[] {"first", "second"}) {
-            var record = new Offer();
-            record.offerId = id;
+            var record = new Order();
+            record.id = id;
             record.slot = -1;
-            record.placedAt = state.geCustody().size() + 1;
-            state.geCustody().add(record);
+            record.placed = state.custody().size() + 1;
+            state.custody().add(record);
         }
         var ledger = new Custody();
         ledger.restore(state);

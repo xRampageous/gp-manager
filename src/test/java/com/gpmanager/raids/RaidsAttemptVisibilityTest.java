@@ -10,9 +10,9 @@ public class RaidsAttemptVisibilityTest {
     static final int TOA = 2, TOB = 1, TFA = 3;
     static final long AT = ReviewFixesTest.T0;
 
-    static Sidebar panel(Engine engine) {return new RaidHistoryUiTest().panel(engine);}
+    static Sidebar panel(Model engine) {return new RaidHistoryUiTest().panel(engine);}
 
-    static List<String> keys(List<Table.Row> rows) {
+    static List<String> keys(List<Table.Line> rows) {
         var keys = new ArrayList<String>();
         for (var row : rows) keys.add(row.key);
         return keys;
@@ -25,12 +25,12 @@ public class RaidsAttemptVisibilityTest {
         fixture.engine.add(row, false); return row;
     }
 
-    static Raid.Run abandoned(Engine engine, int kind, long at) {
+    static Raid.Run abandoned(Model engine, int kind, long at) {
         var run = engine.raids.start(kind, "Normal", at, false); engine.raids.active = run;
         engine.raids.end(at + 600); return run;
     }
 
-    static Raid.Run paidFailure(Engine engine, int kind, long at, long fee) {
+    static Raid.Run paidFailure(Model engine, int kind, long at, long fee) {
         var run = engine.raids.start(kind, "Normal", at, false); engine.raids.active = run;
         engine.markPvmDeath(5, Map.of(4151, 1L), Map.of(), engine.events.owner);
         engine.raids.end(at + 600);
@@ -38,7 +38,7 @@ public class RaidsAttemptVisibilityTest {
         assertEquals(run.id, row.flows().get(0).raid); return run;
     }
 
-    static Raid.Run failed(Engine engine, int kind, long at) {
+    static Raid.Run failed(Model engine, int kind, long at) {
         var run = engine.raids.start(kind, "Normal", at, false); engine.raids.active = run;
         engine.raids.death(); run.failed = run.died = true; engine.raids.end(at + 600); return run;
     }

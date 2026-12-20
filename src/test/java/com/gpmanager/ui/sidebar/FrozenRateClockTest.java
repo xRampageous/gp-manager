@@ -9,23 +9,23 @@ import java.util.function.LongSupplier;
 import javax.swing.JCheckBox;
 import org.junit.*;
 
-import static com.gpmanager.MilestoneTest.onEdt;
+import static com.gpmanager.MilestoneTest.edt;
 import static com.gpmanager.TargetFreshStartTest.*;
 import static org.junit.Assert.*;
 
 /** A frozen clock is presentation metadata, independent of receipts and the canonical run clock. */
 public class FrozenRateClockTest {
     LongSupplier previous;
-    @Before public void setUp() { previous = Safe.clock; JsonCodec.bind(new Gson()); }
-    @After public void tearDown() { Safe.clock = previous; JsonCodec.bind(new Gson()); }
+    @Before public void setUp() { previous = Safe.clock; Json.bind(new Gson()); }
+    @After public void tearDown() { Safe.clock = previous; Json.bind(new Gson()); }
 
-    static void restart(Engine engine, long at, boolean save) {
+    static void restart(Model engine, long at, boolean save) {
         Safe.clock = () -> at;
         EngineProbe.restartRate(engine, at, save);
     }
 
     @Test public void restoreResumesTheFrozenTimeAndUsesCurrentNet() throws Exception {
-        onEdt(() -> {
+        edt(() -> {
             var engine = engine(); coins(engine, 5, 566_329);
             restart(engine, 19 * HOUR, true);
             assertEquals(0, live(engine, 19 * HOUR).elapsed);
@@ -42,7 +42,7 @@ public class FrozenRateClockTest {
     }
 
     @Test public void uncheckedRestartKeepsAnOlderBackupAndCheckedRestartReplacesIt() throws Exception {
-        onEdt(() -> {
+        edt(() -> {
             var engine = engine();
             restart(engine, 19 * HOUR, true);
             restart(engine, 20 * HOUR, false);
@@ -56,7 +56,7 @@ public class FrozenRateClockTest {
     }
 
     @Test public void noBackupRetainsTheOriginalTimeFallback() throws Exception {
-        onEdt(() -> {
+        edt(() -> {
             var engine = engine(); restart(engine, 19 * HOUR, false);
             RateClockRestoreTest.choose(engine, 20 * HOUR, "Restore time");
             assertEquals(20 * HOUR, live(engine, 20 * HOUR).elapsed);
@@ -65,7 +65,7 @@ public class FrozenRateClockTest {
     }
 
     @Test public void aFrozenBackupSurvivesRelogAndRestoringDoesNotCountPausesOrOfflineTime() throws Exception {
-        onEdt(() -> {
+        edt(() -> {
             var engine = engine(); restart(engine, 19 * HOUR, true);
             engine.togglePause(20 * HOUR);
             var loaded = RateRestartTest.load(new Gson().toJsonTree(engine.exportState()).getAsJsonObject(), 24 * HOUR);
@@ -85,19 +85,19 @@ public class FrozenRateClockTest {
     }
 
     @Test public void aSavedReceiptWindowRetainsARestoredClockLongerThanItsWallTime() throws Exception {
-        onEdt(() -> {
+        edt(() -> {
             var engine = engine(); coins(engine, 5, 1000);
             restart(engine, 19 * HOUR, true);
             engine.newLive(20 * HOUR); coins(engine, 20 * HOUR + 5, 200);
             RateClockRestoreTest.choose(engine, 21 * HOUR, "Restore time");
             var source = engine.session();
-            var id = EngineProbe.saveLiveSession(engine, source, source.sessionStartAt, 21 * HOUR);
+            var id = EngineProbe.saveLiveSession(engine, source, source.startAt, 21 * HOUR);
             var saved = engine.saved(id);
             assertEquals(19 * HOUR, saved.elapsed(22 * HOUR));
             assertEquals("the saved booking window keeps its actual start", 20 * HOUR, saved.startedAt);
             assertEquals(200, saved.metrics(22 * HOUR).net);
             assertEquals(1, saved.transactions().size());
-            assertEquals(Long.valueOf(20 * HOUR), source.sessionStartAt);
+            assertEquals(Long.valueOf(20 * HOUR), source.startAt);
             assertEquals(1200, Runs.allTime(engine, 21 * HOUR).net);
             var loaded = RateRestartTest.load(new Gson().toJsonTree(engine.exportState()).getAsJsonObject(), 22 * HOUR);
             assertEquals(19 * HOUR, loaded.saved(id).elapsed(22 * HOUR));
@@ -125,7 +125,7 @@ public class FrozenRateClockTest {
     }
 
     @Test public void malformedFrozenMarksFailClosedAndMissingFieldsKeepLegacyBehavior() throws Exception {
-        onEdt(() -> {
+        edt(() -> {
             var engine = engine(); EngineProbe.restartRate(engine, HOUR, true);
             var json = new Gson().toJsonTree(engine.exportState()).getAsJsonObject();
             var run = json.getAsJsonObject("generalSession");
@@ -147,12 +147,12 @@ public class FrozenRateClockTest {
     }
 
     @Test public void savingDoesNotSerializeOrBuildAFullLiveProjection() throws Exception {
-        onEdt(() -> {
+        edt(() -> {
             var engine = SavedSessionTest.window(); var source = engine.session();
-            JsonCodec.bind(new GsonBuilder().registerTypeAdapter(Session.class, (JsonSerializer<Session>) (s, t, c) -> {
+            Json.bind(new GsonBuilder().registerTypeAdapter(Session.class, (JsonSerializer<Session>) (s, t, c) -> {
                 throw new AssertionError("Save session must not serialize on the caller thread");
             }).create());
-            var copy = engine.saved(EngineProbe.saveLiveSession(engine, source, source.sessionStartAt, 2 * MINUTE));
+            var copy = engine.saved(EngineProbe.saveLiveSession(engine, source, source.startAt, 2 * MINUTE));
             assertEquals(500, copy.metrics(0).net);
             assertNotSame(source.transactions.get(1), copy.transactions.get(0));
             assertNotSame(source.transactions.get(1).flows.get(0), copy.transactions.get(0).flows.get(0));
@@ -161,16 +161,16 @@ public class FrozenRateClockTest {
     }
 
     @Test public void splitPreviewCopiesWithoutSerializationOrChangingTheOriginal() throws Exception {
-        onEdt(() -> {
+        edt(() -> {
             var engine = engine();
             var receipt = new Transaction(5, Kind.GAIN, Context.GENERIC, "", "Test", true,
                     java.util.List.of(new Flow(536, "Dragon bones", 3, 100, 300, Quote.GRAND_EXCHANGE)),
                     Confidence.CONFIRMED, "", null);
             engine.session().addTransaction(receipt, 2000, false);
-            JsonCodec.bind(new GsonBuilder().registerTypeAdapter(Transaction.class, (JsonSerializer<Transaction>) (s, t, c) -> {
+            Json.bind(new GsonBuilder().registerTypeAdapter(Transaction.class, (JsonSerializer<Transaction>) (s, t, c) -> {
                 throw new AssertionError("Split preview must not serialize on the caller thread");
             }).create());
-            var preview = Ledger.splitPreview(engine, receipt.id(), 536, 1, MINUTE);
+            var preview = Book.splitPreview(engine, receipt.id(), 536, 1, MINUTE);
             assertEquals(100, preview.afterNet); assertEquals(300, receipt.net());
             assertEquals(3, receipt.quantity(536, true)); assertEquals(300, engine.metrics(MINUTE).net);
             return null;
@@ -178,7 +178,7 @@ public class FrozenRateClockTest {
     }
 
     @Test public void recentUsesItsPreviousDarkBackgroundIncludingAfterHover() throws Exception {
-        onEdt(() -> {
+        edt(() -> {
             var panel = SavedSessionTest.panel(SavedSessionTest.window()); var recent = panel.live.recent;
             assertEquals(Kit.CARD, recent.getBackground());
             assertEquals(Kit.CARD, recent.header.getBackground());
@@ -193,15 +193,15 @@ public class FrozenRateClockTest {
     }
 
     @Test public void deleteUsesTheShortLabelAndCancelPreservesTheSavedCopy() throws Exception {
-        onEdt(() -> {
+        edt(() -> {
             var engine = SavedSessionTest.window(); var source = engine.session();
-            var id = EngineProbe.saveLiveSession(engine, source, source.sessionStartAt, 2 * MINUTE);
+            var id = EngineProbe.saveLiveSession(engine, source, source.startAt, 2 * MINUTE);
             var panel = SavedSessionTest.panel(engine);
-            new GrindsController(panel).deleteHistorical(id);
+            new Plans(panel).deleteHistorical(id);
             assertTrue(ShellProbe.sheetButtonTexts(panel.shell).contains("Delete"));
             assertFalse(ShellProbe.sheetButtonTexts(panel.shell).contains("Delete for good"));
             ShellProbe.pressSheet(panel.shell, "Cancel"); assertNotNull(engine.saved(id));
-            new GrindsController(panel).deleteHistorical(id); ShellProbe.pressSheet(panel.shell, "Delete");
+            new Plans(panel).deleteHistorical(id); ShellProbe.pressSheet(panel.shell, "Delete");
             assertNull(engine.saved(id)); assertEquals(1500, engine.metrics(2 * MINUTE).net);
             return null;
         });

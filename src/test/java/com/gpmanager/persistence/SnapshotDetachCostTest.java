@@ -37,7 +37,7 @@ public class SnapshotDetachCostTest
             session.addTransaction(tx, 100_000, false);
         }
 
-        Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), new Settings() {});
+        Model engine = new Model(deltas -> Collections.emptyList(), new TransactionClassifier(), new Settings() {});
         engine.general = session;
         engine.current = session;
         Repository repository = new Repository(gson,

@@ -29,7 +29,7 @@ public class DosePairingInvariantTest
         for (int i = 0; i < 2_000; i++)
         {
             Transaction transaction = generated(random, i);
-            Accounting.Amounts total = Accounting.transaction(transaction);
+            Accounting.Values total = Accounting.transaction(transaction);
             if (!total.included)
             {
                 continue;
@@ -39,7 +39,7 @@ public class DosePairingInvariantTest
             long raw = 0L;
             for (Flow flow : transaction.flows())
             {
-                Accounting.Amounts amounts = Accounting.flow(transaction, flow);
+                Accounting.Values amounts = Accounting.flow(transaction, flow);
                 revenue += amounts.income;
                 costs += amounts.cost;
                 raw += flow.value;
@@ -51,7 +51,7 @@ public class DosePairingInvariantTest
             {
                 assertEquals("Net stays the raw flow sum: " + where, raw, total.net());
             }
-            Accounting.CostSplit split = Accounting.costSplit(transaction);
+            Accounting.Split split = Accounting.costSplit(transaction);
             if (split.available)
             {
                 assertEquals("the split covers the costs: " + where, total.cost, split.supplies + split.other);

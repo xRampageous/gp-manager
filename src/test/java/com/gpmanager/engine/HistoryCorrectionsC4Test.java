@@ -26,10 +26,10 @@ public class HistoryCorrectionsC4Test
     private static final int SHARK = 385;
     private static final int COINS = 995;
 
-    private static Engine engine()
+    private static Model engine()
     {
-        JsonCodec.bind(new Gson());
-        return new Engine(changes ->
+        Json.bind(new Gson());
+        return new Model(changes ->
         {
             List<Flow> flows = new ArrayList<>();
             changes.forEach((id, quantity) -> flows.add(new Flow(id, "Item " + id, quantity, 100, quantity * 100)));
@@ -43,7 +43,7 @@ public class HistoryCorrectionsC4Test
         });
     }
 
-    private static Session run(Engine engine, String name)
+    private static Session run(Model engine, String name)
     {
         engine.startCustom(name, NOW);
         return engine.session();
@@ -70,15 +70,15 @@ public class HistoryCorrectionsC4Test
             new Flow(item, name, quantity, price, quantity * price, Quote.GRAND_EXCHANGE));
     }
 
-    private static Ledger ledger(Engine engine, Ledger.Scope scope, String id, String name)
+    private static Book ledger(Model engine, Book.Scope scope, String id, String name)
     {
-        return Ledger.capture(engine, NOW + 60_000L, new Ledger.Entry(scope, id, name));
+        return Book.capture(engine, NOW + 60_000L, new Book.Entry(scope, id, name));
     }
 
     @Test
     public void gainCostNeutralRemoveAndAteApplyToAFinishedRun()
     {
-        Engine engine = engine();
+        Model engine = engine();
         Session session = run(engine, "Vorkath");
         Transaction gain = gain(session, NOW + 1_000L, BONES, "Dragon bones", 2L, 1_000);
         Transaction madeGain = review(session, NOW + 2_000L, COINS, "Coins", 500L, 1);
@@ -106,7 +106,7 @@ public class HistoryCorrectionsC4Test
         assertEquals("the run total follows its corrected receipts", before - 4_000 + 500 - 750,
             engine.historyMetrics(id, NOW + 60_000L).net);
 
-        Ledger data = ledger(engine, Ledger.Scope.HISTORY, id, "Vorkath");
+        Book data = ledger(engine, Book.Scope.HISTORY, id, "Vorkath");
         assertFalse("a canonical finished run is editable", data.readonly);
         assertTrue("the Ate choice reads Ate",
             data.cost.groups.stream().anyMatch(group -> group.name.equals("Shark") && group.context.contains("Ate")));
@@ -117,7 +117,7 @@ public class HistoryCorrectionsC4Test
     @Test
     public void aFinishedRunSplitsAndUndoesAsOneChange()
     {
-        Engine engine = engine();
+        Model engine = engine();
         Session session = run(engine, "Vorkath");
         Transaction bones = gain(session, NOW + 1_000L, BONES, "Dragon bones", 4L, 1_000);
         String id = session.id();
@@ -137,12 +137,12 @@ public class HistoryCorrectionsC4Test
     @Test
     public void theBasisGuardRefusesAFencedFinishedReceipt()
     {
-        Engine engine = engine();
+        Model engine = engine();
         Session session = run(engine, "Vorkath");
         Transaction bones = gain(session, NOW + 1_000L, BONES, "Dragon bones", 4L, 1_000);
         String id = session.id();
         engine.finishCustom(NOW + 10_000L);
-        engine.basis.fenceRealized(BONES, NOW + 20_000L);
+        engine.basis.fenced(BONES, NOW + 20_000L);
         long before = engine.historyMetrics(id, NOW + 60_000L).net;
 
         assertFalse("a later realization fences the split",
@@ -161,7 +161,7 @@ public class HistoryCorrectionsC4Test
         session.close(NOW - DAY + 60_000L);
         Save state = new Save(null, null, Collections.singletonList(session));
         state.setTrackedBasis(null);
-        Engine engine = engine();
+        Model engine = engine();
         engine.restore(state, NOW);
         assertNotNull(engine.canonical(session.id()));
 
@@ -174,7 +174,7 @@ public class HistoryCorrectionsC4Test
     @Test
     public void aFinishedCorrectionSurvivesReloadAndKeepsItsUndo()
     {
-        Engine engine = engine();
+        Model engine = engine();
         Session session = run(engine, "Vorkath");
         Transaction bones = gain(session, NOW + 1_000L, BONES, "Dragon bones", 4L, 1_000);
         String id = session.id();
@@ -182,7 +182,7 @@ public class HistoryCorrectionsC4Test
         assertTrue(engine.splitItem(id, bones.id(), BONES, 2L, "Team share"));
 
         Save saved = Copy.copy(engine.savedState());
-        Engine restored = engine();
+        Model restored = engine();
         restored.restore(saved, NOW + 120_000L);
         Session copy = restored.canonical(id);
         assertNotNull(copy);
@@ -197,13 +197,13 @@ public class HistoryCorrectionsC4Test
     @Test
     public void aStaleDecisionPreviewNeverApplies()
     {
-        Engine engine = engine();
+        Model engine = engine();
         Session session = run(engine, "Vorkath");
         Transaction first = review(session, NOW + 1_000L, COINS, "Coins", 500L, 1);
         Transaction second = review(session, NOW + 2_000L, BONES, "Dragon bones", 1L, 1_000);
         String id = session.id();
         engine.finishCustom(NOW + 10_000L);
-        Engine.DecisionPreview preview = engine.previewDecision(id, Decision.GAIN, row -> row != null
+        Model.DecisionPreview preview = engine.previewDecision(id, Decision.GAIN, row -> row != null
             && row.transaction.equals(first.id()), NOW + 60_000L);
         assertEquals(1, preview.rowCount());
         assertEquals(500L, preview.netDelta);
@@ -216,13 +216,13 @@ public class HistoryCorrectionsC4Test
     @Test
     public void aFinishedRunsReviewRowsAreListedInItsLedger()
     {
-        Engine engine = engine();
+        Model engine = engine();
         Session session = run(engine, "Vorkath");
         review(session, NOW + 1_000L, COINS, "Coins", 500L, 1);
         String id = session.id();
         engine.finishCustom(NOW + 10_000L);
 
-        Ledger data = ledger(engine, Ledger.Scope.HISTORY, id, "Vorkath");
+        Book data = ledger(engine, Book.Scope.HISTORY, id, "Vorkath");
         assertFalse(data.readonly);
         assertEquals("the finished run's Review row is in its own Ledger", 1, data.review.total);
         assertEquals(1, data.review.rows.size());
@@ -232,13 +232,13 @@ public class HistoryCorrectionsC4Test
     @Test
     public void aFinishedReviewDecisionAppliesThroughItsPreviewAndUndoes()
     {
-        Engine engine = engine();
+        Model engine = engine();
         Session session = run(engine, "Vorkath");
         Transaction review = review(session, NOW + 1_000L, COINS, "Coins", 500L, 1);
         String id = session.id();
         engine.finishCustom(NOW + 10_000L);
 
-        Engine.DecisionPreview preview = engine.previewDecision(id, Decision.GAIN,
+        Model.DecisionPreview preview = engine.previewDecision(id, Decision.GAIN,
             row -> row != null && row.transaction.equals(review.id()), NOW + 60_000L);
         assertEquals(1, preview.rowCount());
         assertEquals(500L, preview.netDelta);
@@ -251,7 +251,7 @@ public class HistoryCorrectionsC4Test
     @Test
     public void aSessionIdNeverReachesAnotherRunsReceipt()
     {
-        Engine engine = engine();
+        Model engine = engine();
         Session first = run(engine, "First");
         Transaction firstRow = gain(first, NOW + 1_000L, BONES, "Dragon bones", 1L, 1_000);
         String firstId = first.id();
@@ -271,12 +271,12 @@ public class HistoryCorrectionsC4Test
     @Test
     public void aDeletedFinishedRunCannotBeCorrected()
     {
-        Engine engine = engine();
+        Model engine = engine();
         Session session = run(engine, "Vorkath");
         Transaction bones = gain(session, NOW + 1_000L, BONES, "Dragon bones", 2L, 1_000);
         String id = session.id();
         engine.finishCustom(NOW + 10_000L);
-        Engine.DecisionPreview preview = engine.previewDecision(id, Decision.GAIN, row -> true, NOW + 60_000L);
+        Model.DecisionPreview preview = engine.previewDecision(id, Decision.GAIN, row -> true, NOW + 60_000L);
         assertTrue(engine.deleteHistory(id));
 
         assertNull(engine.canonical(id));
@@ -287,7 +287,7 @@ public class HistoryCorrectionsC4Test
     @Test
     public void savedCopiesRaidsAndTheMixedTodayViewStayReadOnly()
     {
-        Engine engine = engine();
+        Model engine = engine();
         Session session = run(engine, "Vorkath");
         Transaction bones = gain(session, NOW + 1_000L, BONES, "Dragon bones", 2L, 1_000);
         String id = session.id();
@@ -295,17 +295,17 @@ public class HistoryCorrectionsC4Test
 
         Session copy = Copy.copy(engine.saved(id));
         engine.saved.add(new Save.Saved("saved:" + id, copy, Collections.emptyList()));
-        Ledger saved = ledger(engine, Ledger.Scope.HISTORY, "saved:" + id, "Saved copy");
+        Book saved = ledger(engine, Book.Scope.HISTORY, "saved:" + id, "Saved copy");
         assertTrue("a saved copy is frozen", saved.readonly);
         assertFalse(engine.correctEntries("saved:" + id, List.of(bones.id()), Correction.IGNORE, "Ledger correction"));
         assertEquals(Correction.AUTO, copy.lookup(bones.id()).fix());
 
-        Ledger today = ledger(engine, Ledger.Scope.TODAY, null, null);
+        Book today = ledger(engine, Book.Scope.TODAY, null, null);
         assertTrue("Runs today mixes owners and stays read-only", today.readonly);
         assertNull("a mixed view has one correction target",
-            Ledger.correctionScope(engine, new Ledger.Entry(Ledger.Scope.TODAY, null, null)));
+            Book.correctionScope(engine, new Book.Entry(Book.Scope.TODAY, null, null)));
 
-        Ledger raid = ledger(engine, Ledger.Scope.HISTORY, "raid:all", "Raid receipts");
+        Book raid = ledger(engine, Book.Scope.HISTORY, "raid:all", "Raid receipts");
         assertTrue("raid receipts are projections, never canonical sessions", raid.readonly);
         assertFalse(engine.correctEntries("raid:all", List.of(bones.id()), Correction.IGNORE, "Ledger correction"));
     }
@@ -313,17 +313,17 @@ public class HistoryCorrectionsC4Test
     @Test
     public void aNewerFormatAndATodayMixCannotBeEdited()
     {
-        Engine engine = engine();
+        Model engine = engine();
         Session session = run(engine, "Vorkath");
         gain(session, NOW + 1_000L, BONES, "Dragon bones", 2L, 1_000);
         Session finished = Copy.copy(session);
         finished.close(NOW + 10_000L);
         Save state = new Save(null, null, Collections.singletonList(finished));
-        state.setFormatVersion(Save.CURRENT_FORMAT_VERSION + 1);
+        state.setFormatVersion(Save.FORMAT + 1);
         engine.restore(state, NOW + 60_000L);
 
         assertTrue("a newer save format is display-only", engine.readOnly());
-        assertTrue(ledger(engine, Ledger.Scope.CURRENT_GRIND, null, null).readonly);
+        assertTrue(ledger(engine, Book.Scope.CURRENT_GRIND, null, null).readonly);
         assertFalse(engine.correctEntries(finished.id(), List.of(finished.transactions().get(0).id()),
             Correction.IGNORE, "Ledger correction"));
     }

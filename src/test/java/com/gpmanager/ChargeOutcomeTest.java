@@ -112,7 +112,7 @@ public class ChargeOutcomeTest
     public void aMeasuredLoadArmsTransferWithoutRequiringChargeWordingOrPrices()
     {
         Settings config = new Settings() {};
-        Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), config);
+        Model engine = new Model(deltas -> Collections.emptyList(), new TransactionClassifier(), config);
         engine.ensureSession(1_000L);
         Client client = (Client) Proxy.newProxyInstance(Client.class.getClassLoader(),
             new Class<?>[]{Client.class}, (proxy, method, args) ->
@@ -137,7 +137,7 @@ public class ChargeOutcomeTest
     public void aFreshStartLeavesEarlierEstimatesBookedButOutOfTheNextCheck()
     {
         Settings config = new Settings() {};
-        Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), config);
+        Model engine = new Model(deltas -> Collections.emptyList(), new TransactionClassifier(), config);
         engine.ensureSession(1_000L);
         Client client = (Client) Proxy.newProxyInstance(Client.class.getClassLoader(),
             new Class<?>[]{Client.class}, (proxy, method, args) ->

@@ -31,7 +31,7 @@ public class HudResetPresentationTest
 
         builder.resetPresentation();
 
-        Engine free = engine();
+        Model free = engine();
         free.ensureSession(NOW + 700_000L);
         Frame after = builder.update(Live.capture(free, NOW + 700_000L, null), f -> true,
             NOW + 700_000L);
@@ -47,7 +47,7 @@ public class HudResetPresentationTest
     {
         Settings config = config(true);
         Builder builder = new Builder(config, null);
-        Engine engine = engine();
+        Model engine = engine();
         engine.ensureSession(NOW);
         builder.tray.booked(receipt(NOW, Kind.LOOT, flow(11286, "Draconic visage", 1L, 2_500_000)), NOW, NOW);
         assertTrue("the running profile shows",

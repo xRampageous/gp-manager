@@ -12,13 +12,13 @@ public class GeDeviceCollectionTest {
     static final long START=1_000_000_000_000L;
 
     static class H {
-        Engine engine;
+        Model engine;
         final Slots slots=new Slots();
         Map<Integer,Long> inventory=new HashMap<>(Map.of(COINS,100_000L,RUNE,20L));
         long now=START;
         H() {
-            JsonCodec.bind(new com.google.gson.Gson());
-            engine=new Engine(delta->{
+            Json.bind(new com.google.gson.Gson());
+            engine=new Model(delta->{
                 var flows=new ArrayList<Flow>();
                 delta.forEach((id,q)->flows.add(new Flow(id,id==COINS?"Coins":"Nature rune",q,
                     id==COINS?1:210,q*(id==COINS?1:210),id==COINS?Quote.FACE_VALUE:Quote.GRAND_EXCHANGE)));
@@ -53,7 +53,7 @@ public class GeDeviceCollectionTest {
             engine.tickGe(now);
         }
         long trades(){return engine.session().transactions().stream().filter(t->t.type()==Kind.TRADE).count();}
-        long reviews(){return engine.session().transactions().stream().filter(ReviewRules::needsReview).count();}
+        long reviews(){return engine.session().transactions().stream().filter(ReviewRules::inspect).count();}
         long net(){return engine.metrics(now).net;}
         void absentLogin(int mode) {
             now+=100_000;
@@ -111,7 +111,7 @@ public class GeDeviceCollectionTest {
         assertTrue(h.engine.exchange.records().stream().anyMatch(r->r.deal.equals(id)&&r.done==4));
     }
     @Test public void awayClaimsNeverReturnReservedStockAsFreshKnownCoverage() {
-        H h=new H();var pool=h.engine.basis.pool(RUNE);pool.availableQty=10;pool.availableBasisGp=2100;pool.acquiredAt=START;
+        H h=new H();var pool=h.engine.basis.pool(RUNE);pool.availableQty=10;pool.basis=2100;pool.acquiredAt=START;
         h.listAndFill(10,10);assertEquals(0,pool.availableQty);h.absentLogin(0);
         assertEquals(0,pool.availableQty);assertTrue(pool.fencedAt>START);assertEquals(0,h.trades());
     }

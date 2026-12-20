@@ -22,7 +22,7 @@ import static org.junit.Assert.assertTrue;
 public class ShopPurchaseTest
 {
     static String tradedItems(Transaction row, Part part) {
-        var parts = Meaning.tradeParts(row, part);
+        var parts = View.tradeParts(row, part);
         return parts == null ? "" : parts[0]+" "+parts[1];
     }
 
@@ -37,7 +37,7 @@ public class ShopPurchaseTest
     private static final Map<Integer, Integer> PRICES = Map.of(COINS, 1, JAR, 290, PLATEBODY, 38_000, TOKKUL, 9);
 
     private final Map<Integer, Long> inventory = new HashMap<>(Map.of(COINS, 100_000L, PLATEBODY, 5L, TOKKUL, 100_000L));
-    private final Engine engine = new Engine(deltas ->
+    private final Model engine = new Model(deltas ->
     {
         List<Flow> flows = new ArrayList<>();
         deltas.forEach((id, quantity) ->
@@ -71,7 +71,7 @@ public class ShopPurchaseTest
         assertSame(Kind.TRADE, bought.type());
         assertEquals("Bought", bought.note());
         assertTrue(bought.counts());
-        assertFalse("not Review", ReviewRules.needsReview(bought));
+        assertFalse("not Review", ReviewRules.inspect(bought));
         assertEquals(-2L, engine.metrics(now + 1_000L).net);
     }
 
@@ -84,7 +84,7 @@ public class ShopPurchaseTest
         assertSame(Kind.TRADE, bought.type());
         assertEquals("Bought", bought.note());
         assertTrue(bought.counts());
-        assertFalse("not Review", ReviewRules.needsReview(bought));
+        assertFalse("not Review", ReviewRules.inspect(bought));
     }
 
     @Test
@@ -92,7 +92,7 @@ public class ShopPurchaseTest
     {
         start();
         assertTrue("without the shop window it stays Review",
-            ReviewRules.needsReview(change(PLATEBODY, -1L, COINS, 38_000L)));
+            ReviewRules.inspect(change(PLATEBODY, -1L, COINS, 38_000L)));
 
         engine.events.put(Inbox.DIALOGUE, 0, 1L, 4, null);
         Transaction sold = change(PLATEBODY, -1L, COINS, 38_000L);
@@ -100,7 +100,7 @@ public class ShopPurchaseTest
         assertSame(Context.MARKET, sold.context());
         assertEquals("Sold", sold.note());
         assertTrue(sold.counts());
-        assertFalse("not Review", ReviewRules.needsReview(sold));
+        assertFalse("not Review", ReviewRules.inspect(sold));
     }
 
     @Test
@@ -111,7 +111,7 @@ public class ShopPurchaseTest
         engine.markContext(Context.MARKET, 4, "buy 1 Impling jar");
         Transaction bought = change(COINS, -290L, JAR, 1L);
         assertSame(Kind.TRADE, bought.type());
-        assertEquals("a coin shop keeps its own verb", "Traded", Meaning.verbOf(bought));
+        assertEquals("a coin shop keeps its own verb", "Traded", View.verbOf(bought));
         assertEquals("Bought Impling jar",
             tradedItems(bought, contributionOf(bought, COINS)));
         assertEquals("Paid Coins ×290",
@@ -121,7 +121,7 @@ public class ShopPurchaseTest
         Transaction exchanged = change(TOKKUL, -14_550L, DEATH_RUNE, 50L);
         assertSame(Kind.TRADE, exchanged.type());
         assertEquals("a non-coin currency shop reads Exchanged", "Exchanged",
-            Meaning.verbOf(exchanged));
+            View.verbOf(exchanged));
         assertEquals("Bought Death rune ×50",
             tradedItems(exchanged, contributionOf(exchanged, TOKKUL)));
         assertEquals("Paid Tokkul ×14,550",
@@ -130,7 +130,7 @@ public class ShopPurchaseTest
         engine.markContext(Context.MARKET, 4, "sell 1 Rune platebody");
         Transaction sold = change(PLATEBODY, -1L, COINS, 380L);
         assertSame(Kind.TRADE, sold.type());
-        assertEquals("Traded", Meaning.verbOf(sold));
+        assertEquals("Traded", View.verbOf(sold));
         assertEquals("Sold Rune platebody",
             tradedItems(sold, contributionOf(sold, COINS)));
         assertEquals("Sold for Coins ×380",
@@ -143,15 +143,15 @@ public class ShopPurchaseTest
         start();
         // The sell click arms the shop's MARKET context; outside it the same change fails closed.
         assertTrue("without the click context it stays Review",
-            ReviewRules.needsReview(change(PLATEBODY, -1L, TOKKUL, 380L)));
+            ReviewRules.inspect(change(PLATEBODY, -1L, TOKKUL, 380L)));
 
         engine.markContext(Context.MARKET, 4, "sell 1 Rune platebody");
         Transaction sold = change(PLATEBODY, -1L, TOKKUL, 380L);
         assertSame(Kind.TRADE, sold.type());
         assertSame(Context.MARKET, sold.context());
-        assertEquals("a non-coin currency shop reads Exchanged", "Exchanged", Meaning.verbOf(sold));
+        assertEquals("a non-coin currency shop reads Exchanged", "Exchanged", View.verbOf(sold));
         assertTrue(sold.counts());
-        assertFalse("not Review", ReviewRules.needsReview(sold));
+        assertFalse("not Review", ReviewRules.inspect(sold));
     }
 
     private static Part contributionOf(Transaction transaction, int itemId)
@@ -168,7 +168,7 @@ public class ShopPurchaseTest
         engine.events.put(Inbox.DIALOGUE, 0, 1L, 4, null);
         Transaction mixed = change(PLATEBODY, -1L, COINS, 1_000L, JAR, 1L);
         assertTrue("coins plus another item is not a sale",
-            ReviewRules.needsReview(mixed));
+            ReviewRules.inspect(mixed));
     }
 
     @Test

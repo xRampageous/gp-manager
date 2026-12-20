@@ -25,7 +25,7 @@ public class ProfileBackupsTest
         Path root = temporary.newFolder().toPath();
         Repository repository = new Repository(new Gson(), FilepathTestSupport.root(root), true);
         PersistenceWriter writer = new PersistenceWriter(repository);
-        Engine engine = new Engine(d -> Collections.emptyList(),
+        Model engine = new Model(d -> Collections.emptyList(),
             new TransactionClassifier(), new Settings() {});
         Persistence coordinator = new Persistence(null, null, repository, writer, engine)
         {
@@ -33,7 +33,7 @@ public class ProfileBackupsTest
         };
         try
         {
-            JsonCodec.bind(new Gson());
+            Json.bind(new Gson());
             assertTrue(coordinator.switchIdentity(ALICE, true));
             engine.ensureSession(1_000L);
             engine.session().rename("Before restore");

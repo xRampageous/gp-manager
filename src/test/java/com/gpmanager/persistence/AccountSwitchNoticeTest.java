@@ -8,7 +8,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
-import static com.gpmanager.SwingTestSupport.onEdt;
+import static com.gpmanager.SwingTestSupport.edt;
 import static org.junit.Assert.*;
 
 /** Refusal must explain why the new account is fenced, without changing writer truth. */
@@ -60,9 +60,9 @@ public class AccountSwitchNoticeTest {
 
     @Test public void warningStaysVisibleWhileThePanelIsSuspended() throws Exception {
         try (Harness h = new Harness(temporary.newFolder().toPath())) {
-            Sidebar panel = onEdt(() -> new Sidebar(h.engine, new Settings() {}, null, h.repository, h.disk));
+            Sidebar panel = edt(() -> new Sidebar(h.engine, new Settings() {}, null, h.repository, h.disk));
             h.refuse();
-            onEdt(() -> {
+            edt(() -> {
                 panel.active = true;
                 panel.suspend();
                 panel.refreshNow();
@@ -122,13 +122,13 @@ public class AccountSwitchNoticeTest {
     }
 
     private static class Harness implements AutoCloseable {
-        final Engine engine = TargetFreshStartTest.engine();
+        final Model engine = TargetFreshStartTest.engine();
         final AtomicReference<Identity> current = new AtomicReference<>(ALICE);
         final Repository repository;
         final PersistenceWriter writer;
         final SwitchPersistence disk;
         Harness(Path root) {
-            Gson gson = new Gson(); JsonCodec.bind(gson);
+            Gson gson = new Gson(); Json.bind(gson);
             repository = new Repository(gson, FilepathTestSupport.root(root), true);
             writer = new PersistenceWriter(repository);
             disk = new SwitchPersistence();

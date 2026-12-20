@@ -25,7 +25,7 @@ public class SessionHistoryEngineTest
     public void restoredActiveSessionWaitsPausedForRecovery()
     {
         Session interrupted = session("Interrupted", Context.LOOT, Kind.LOOT, 100L);
-        Engine engine = engine();
+        Model engine = engine();
         engine.restore(new Save(interrupted, null, Collections.emptyList()), Safe.now());
 
         assertNotNull(engine.session());
@@ -42,7 +42,7 @@ public class SessionHistoryEngineTest
         Session trading = session("Flipping", Context.MARKET, Kind.TRADE, -200L);
         trading.close(3_600_000L);
 
-        Engine engine = engine();
+        Model engine = engine();
         engine.restore(new Save(null, null, Arrays.asList(pvm, skilling, trading)), 3_600_000L);
 
         engine.saved(pvm.id()).rename("Vorkath");
@@ -60,7 +60,7 @@ public class SessionHistoryEngineTest
         session.close(60_000L);
         Transaction transaction = session.transactions().get(0);
 
-        Engine engine = engine();
+        Model engine = engine();
         engine.restore(new Save(null, null, Collections.singletonList(session)), 60_000L);
         Metrics before = engine.historyMetrics(session.id(), 60_000L);
         assertEquals(-300L, before.net);
@@ -78,7 +78,7 @@ public class SessionHistoryEngineTest
         session.grind = true;
         session.close(60_000L);
 
-        Engine engine = engine();
+        Model engine = engine();
         engine.restore(new Save(null, null, Collections.singletonList(session)), 60_000L);
 
         Session retained = engine.saved(session.id());
@@ -95,7 +95,7 @@ public class SessionHistoryEngineTest
         Session skilling = sessionAt("Fletching", now - 10L * day, Context.PRODUCTION, Kind.PROCESSING, 500L);
         Session trading = sessionAt("Flipping", now - 40L * day, Context.MARKET, Kind.TRADE, -200L);
 
-        Engine engine = engine();
+        Model engine = engine();
         engine.restore(new Save(null, null, Arrays.asList(pvm, skilling, trading)), now);
 
         assertEquals("Vorkath", engine.history().get(0).name());
@@ -103,9 +103,9 @@ public class SessionHistoryEngineTest
 
     }
 
-    private static Engine engine()
+    private static Model engine()
     {
-        return new Engine(
+        return new Model(
             deltas -> Collections.emptyList(),
             new TransactionClassifier(),
             CONFIG);

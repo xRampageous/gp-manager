@@ -55,7 +55,7 @@ public class ToolChargeRowsTest
     @Test
     public void crystalToolShardsBookAtLoadAndTheirCheckBooksNothing()
     {
-        Engine engine = HudBuilderTest.engine();
+        Model engine = HudBuilderTest.engine();
         engine.ensureSession(T0);
         engine.setBaseline(new Snapshot(new HashMap<>(Map.of(SHARD, 500L))));
         engine.markChargeLoad(Charges.Charge.CRYSTAL_AXE, SHARD, "Crystal shard",
@@ -82,7 +82,7 @@ public class ToolChargeRowsTest
     @Test
     public void infernalToolLoadsBookForTheStoneAndForTheDragonTool()
     {
-        Engine engine = HudBuilderTest.engine();
+        Model engine = HudBuilderTest.engine();
         engine.ensureSession(T0);
         engine.setBaseline(new Snapshot(new HashMap<>(Map.of(STONE, 2L, ItemID.DRAGON_AXE, 1L))));
         engine.markChargeLoad(Charges.Charge.INFERNAL_AXE, STONE, "Smouldering stone",
@@ -111,7 +111,7 @@ public class ToolChargeRowsTest
     @Test
     public void echoCrystalsAndTheSlayerEnchantmentBookAtLoad()
     {
-        Engine engine = HudBuilderTest.engine();
+        Model engine = HudBuilderTest.engine();
         engine.ensureSession(T0);
         engine.setBaseline(new Snapshot(new HashMap<>(Map.of(ECHO, 1L, ENCHANT, 1L))));
         engine.markChargeLoad(Charges.Charge.ECHO_BOOTS, ECHO, "Echo crystal",
@@ -141,7 +141,7 @@ public class ToolChargeRowsTest
     public void boneStaffChaosLoadsAreNeutralAndACastSpendsOne()
     {
         // The load: chaos runes move into charges, so nothing is a cost (Uncharge refunds them).
-        Engine engine = HudBuilderTest.engine();
+        Model engine = HudBuilderTest.engine();
         engine.ensureSession(T0);
         engine.setBaseline(new Snapshot(new HashMap<>(Map.of(CHAOS, 500L))));
         engine.markChargeLoad(Charges.Charge.BONE_STAFF, CHAOS, "Chaos rune",
@@ -161,7 +161,7 @@ public class ToolChargeRowsTest
         // A cast books one chaos rune from the pinned cast animations.
         Prices valuation = ModelProbe.valuation(CONFIG, ToolChargeRowsTest::compositionOf,
             id -> id == CHAOS ? 100 : 0);
-        Engine castEngine = new Engine(ToolChargeRowsTest::flows, new TransactionClassifier(), CONFIG);
+        Model castEngine = new Model(ToolChargeRowsTest::flows, new TransactionClassifier(), CONFIG);
         castEngine.startCustom("Scurrius", T0);
         castEngine.setBaseline(new Snapshot(new HashMap<>()));
         ChargeIntake intake = new ChargeIntake(
@@ -177,7 +177,7 @@ public class ToolChargeRowsTest
     @Test
     public void boneStaffCheckMeasuresTheCasts()
     {
-        Engine engine = new Engine(ToolChargeRowsTest::flows, new TransactionClassifier(), CONFIG);
+        Model engine = new Model(ToolChargeRowsTest::flows, new TransactionClassifier(), CONFIG);
         String identity = ChargeIntake.weaponKey(
             InterfaceID.Inventory.ITEMS, 5, ItemID.RAT_BONE_STAFF, Charges.Charge.BONE_STAFF);
         Charges first = Charges.parse("Your bone staff has 900 charges.");
@@ -242,9 +242,9 @@ public class ToolChargeRowsTest
             });
     }
 
-    private static ItemLookup lookup()
+    private static Lookup lookup()
     {
-        return new ItemLookup(null)
+        return new Lookup(null)
         {
             @Override
             ItemComposition composition(int id)

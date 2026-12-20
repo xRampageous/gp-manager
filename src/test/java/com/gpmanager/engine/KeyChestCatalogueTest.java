@@ -11,9 +11,9 @@ import static org.junit.Assert.assertTrue;
 public class KeyChestCatalogueTest
 {
     /** Exact chest-name lookup, case-insensitive and whitespace-trimmed. */
-    private static Chests.Entry entryForChest(String chestName)
+    private static Chest.Entry entryForChest(String chestName)
     {
-        for (Chests.Entry entry : FixtureReads.entries())
+        for (Chest.Entry entry : FixtureReads.entries())
         {
             if (normalize(entry.getChestName()).equals(normalize(chestName)))
             {
@@ -26,7 +26,7 @@ public class KeyChestCatalogueTest
     /** True when the key's first mapped chest keeps the GE opportunity cost. */
     private static boolean isTradeableKey(int keyItemId)
     {
-        java.util.List<Chests.Entry> entries = Chests.entriesForKey(keyItemId);
+        java.util.List<Chest.Entry> entries = Chest.entriesForKey(keyItemId);
         return !entries.isEmpty() && entries.get(0).isTradeable();
     }
 
@@ -72,23 +72,23 @@ public class KeyChestCatalogueTest
         };
         for (int keyId : shadeKeys)
         {
-            assertTrue("Shade key " + keyId + " is deferred", Chests.isDeferredKey(keyId));
+            assertTrue("Shade key " + keyId + " is deferred", Chest.isDeferredKey(keyId));
             assertFalse("Shade key " + keyId + " is not tradeable", isTradeableKey(keyId));
-            assertEquals(1, Chests.entriesForKey(keyId).size());
+            assertEquals(1, Chest.entriesForKey(keyId).size());
         }
     }
 
     @Test public void unknownKeyAndTradeableKeysAreNeverDeferred()
     {
-        assertFalse(Chests.isDeferredKey(995));
-        assertFalse(Chests.isDeferredKey(ItemID.CRYSTAL_KEY));
-        assertFalse(Chests.isDeferredKey(ItemID.SLAYER_WILDERNESS_KEY));
+        assertFalse(Chest.isDeferredKey(995));
+        assertFalse(Chest.isDeferredKey(ItemID.CRYSTAL_KEY));
+        assertFalse(Chest.isDeferredKey(ItemID.SLAYER_WILDERNESS_KEY));
         assertTrue(isTradeableKey(ItemID.CRYSTAL_KEY));
     }
 
     private static void assertTradeable(int keyId, String chestName)
     {
-        Chests.Entry entry = entryForChest(chestName);
+        Chest.Entry entry = entryForChest(chestName);
         assertNotNull(chestName, entry);
         assertEquals(keyId, entry.getKeyItemId());
         assertTrue(chestName, entry.isTradeable());
@@ -97,7 +97,7 @@ public class KeyChestCatalogueTest
 
     private static void assertDeferred(int keyId, String chestName)
     {
-        Chests.Entry entry = entryForChest(chestName);
+        Chest.Entry entry = entryForChest(chestName);
         assertNotNull(chestName, entry);
         assertEquals(keyId, entry.getKeyItemId());
         assertFalse(chestName, entry.isTradeable());

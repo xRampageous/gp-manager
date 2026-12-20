@@ -5,26 +5,26 @@ import static org.junit.Assert.*;
 
 public class DataManagementEngineTest
 {
-    private Engine engine()
+    private Model engine()
     {
-        return new Engine(deltas -> java.util.Collections.emptyList(), new TransactionClassifier(), new Settings() {});
+        return new Model(deltas -> java.util.Collections.emptyList(), new TransactionClassifier(), new Settings() {});
     }
 
     @Test public void clearHistoryPreservesOwnersAndTargets()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.ensureSession(1L);
         engine.freePlay().setNetTarget(100L, 0, 0);
         engine.startCustom("Custom", 2L);
         engine.finishCustom(3L);
         assertTrue(engine.deleteHistory(engine.history().get(0).id()));
         assertEquals(0, engine.history().size());
-        assertEquals(Long.valueOf(100L), engine.freePlay().targetGp());
+        assertEquals(Long.valueOf(100L), engine.freePlay().goal());
     }
 
     @Test public void resetTrackingClearsOwnersHistoryAndTargetsLikeANewInstall()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.ensureSession(1L);
         engine.freePlay().setNetTarget(100L, 0, 0);
         engine.startCustom("Custom", 2L);
@@ -41,7 +41,7 @@ public class DataManagementEngineTest
     /** Owner 1.5.1: an old "?" item that now has a price (half a pie's share) takes it on login. */
     @Test public void oldUnpricedRowsTakeTheirPriceOnLogin()
     {
-        Engine engine = ReviewFixesTest.engine();
+        Model engine = ReviewFixesTest.engine();
         Transaction ate = new Transaction(5L, Kind.CONSUMPTION, Context.GENERIC, "", "General", true,
             new java.util.ArrayList<>(java.util.List.of(new Flow(7220, "Half a summer pie", -1L, 0, 0L, Quote.UNPRICED))),
             Confidence.LIKELY, "", null);
@@ -78,7 +78,7 @@ public class DataManagementEngineTest
             assertEquals(row.id(), copy.id());
             assertEquals(type, copy.type());
             assertEquals(counted, copy.counts());
-            assertEquals(!counted, ReviewRules.needsReview(copy));
+            assertEquals(!counted, ReviewRules.inspect(copy));
             long revision = engine.revision();
             engine.recheck();
             assertEquals("an unchanged retry is a no-op", revision, engine.revision());
@@ -89,7 +89,7 @@ public class DataManagementEngineTest
     /** Owner 1.5.1: the ACTIVE clock restarts GP/h and the clock; Net, Recent and the Ledger stay. */
     @Test public void restartingTheRateKeepsTheRun()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.ensureSession(0L);
         Session run = engine.freePlay();
         run.addTransaction(new Transaction(5L, Kind.GAIN, Context.GENERIC, "", "General", true,
@@ -114,14 +114,14 @@ public class DataManagementEngineTest
     /** Owner 2026-10-16 (after Coin Flow 1.9): only the Blast Furnace coffer's drain is a cost. */
     @Test public void blastFurnaceCofferChargesOnlyItsDrain()
     {
-        assertEquals("a tick's drain", 12L, Engine.cofferDrain(10_000, 9_988, 1));
-        assertEquals("a withdrawal is never drain", 0L, Engine.cofferDrain(10_000, 5_000, 1));
-        assertEquals("nor after standing idle", 0L, Engine.cofferDrain(30_000, 10_000, 1_000));
-        assertEquals("a deposit is never a cost", 0L, Engine.cofferDrain(5_000, 10_000, 1));
-        assertEquals("the first reading only sets the balance", 0L, Engine.cofferDrain(-1, 9_000, 1));
-        assertEquals("ten quiet ticks", 120L, Engine.cofferDrain(10_000, 9_880, 10));
+        assertEquals("a tick's drain", 12L, Model.cofferDrain(10_000, 9_988, 1));
+        assertEquals("a withdrawal is never drain", 0L, Model.cofferDrain(10_000, 5_000, 1));
+        assertEquals("nor after standing idle", 0L, Model.cofferDrain(30_000, 10_000, 1_000));
+        assertEquals("a deposit is never a cost", 0L, Model.cofferDrain(5_000, 10_000, 1));
+        assertEquals("the first reading only sets the balance", 0L, Model.cofferDrain(-1, 9_000, 1));
+        assertEquals("ten quiet ticks", 120L, Model.cofferDrain(10_000, 9_880, 10));
 
-        Engine engine = engine();
+        Model engine = engine();
         engine.ensureSession(1L);
         Transaction drain = engine.bookCofferDrain(1_200L, 2L);
         assertNotNull(drain);
@@ -133,7 +133,7 @@ public class DataManagementEngineTest
     /** Owner 2026-10-16 (after Coin Flow 1.9): hiding one dose hides the whole potion. */
     @Test public void hidingOneDoseHidesEveryDose()
     {
-        String hidden = Verbs.doseBase("Prayer potion(3)") + "*";
+        String hidden = Words.doseBase("Prayer potion(3)") + "*";
         for (String dose : new String[] {"Prayer potion(4)", "Prayer potion(1)"})
             assertTrue(dose, ItemFilter.ignored(hidden, dose));
         assertFalse(ItemFilter.ignored(hidden, "Super restore(4)"));

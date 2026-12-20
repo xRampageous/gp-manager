@@ -148,7 +148,7 @@ public class QuiverSupportTest {
             h.inventory.clear(); h.inventory.put(quiver[1],1L);
             h.engine.markDirty(); h.settle(); h.settle();
             assertEquals(0L,h.net());
-            assertTrue(h.rows().stream().noneMatch(ReviewRules::needsReview));
+            assertTrue(h.rows().stream().noneMatch(ReviewRules::inspect));
         }
     }
 
@@ -157,13 +157,13 @@ public class QuiverSupportTest {
         final Map<Integer, Item> worn = new LinkedHashMap<>();
         int ammo, tick = 10;
         final Client client;
-        final ItemLookup lookup;
+        final Lookup lookup;
         final Snapshots factory;
-        final Engine engine;
+        final Model engine;
         final ChargeIntake charges;
         final GpManagerPlugin plugin;
         Harness() throws Exception {
-            JsonCodec.bind(new com.google.gson.Gson());
+            Json.bind(new com.google.gson.Gson());
             client = (Client) Proxy.newProxyInstance(Client.class.getClassLoader(), new Class<?>[]{Client.class},
                 (p,m,a) -> {
                     switch (m.getName()) {
@@ -178,7 +178,7 @@ public class QuiverSupportTest {
                         default: return zero(m.getReturnType());
                     }
                 });
-            lookup = new ItemLookup(null) {
+            lookup = new Lookup(null) {
                 ItemComposition composition(int id) { return Harness.this.composition(id); }
                 List<ItemPrice> find(String query) {
                     List<ItemPrice> found = new ArrayList<>();
@@ -190,7 +190,7 @@ public class QuiverSupportTest {
             };
             factory = new Snapshots(client, lookup);
             Prices valuation = ModelProbe.valuation(CONFIG, this::composition, id -> 20);
-            engine = new Engine(deltas -> {
+            engine = new Model(deltas -> {
                 List<Flow> flows = new ArrayList<>();
                 deltas.forEach((id,q) -> flows.add(new Flow(id, name(id), q, 20, q*20, Quote.GRAND_EXCHANGE)));
                 return flows;

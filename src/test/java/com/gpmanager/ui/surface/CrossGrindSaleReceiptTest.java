@@ -35,7 +35,7 @@ public class CrossGrindSaleReceiptTest
 
     static
     {
-        JsonCodec.bind(new com.google.gson.Gson());
+        Json.bind(new com.google.gson.Gson());
     }
 
     @Test
@@ -57,19 +57,19 @@ public class CrossGrindSaleReceiptTest
         assertNotNull(settlement);
         assertTrue("counted in the collecting Grind", settlement.counts());
         assertTrue(grindB.transactions().contains(settlement));
-        assertFalse(ReviewRules.needsReview(settlement));
+        assertFalse(ReviewRules.inspect(settlement));
         assertEquals("Grind B pays exactly the proven tax", -TAX, fixture.engine.metrics(T0 + 11_000L).net);
 
-        MarketRows.Row row = fixture.row(SHARK);
+        Quotes.Line row = fixture.row(SHARK);
         assertEquals("the row follows its settlement's session", grindB.id(), row.scopeId);
         assertEquals("Grind A", row.listedDuring);
         List<String> lines = MarketText.humanLines(row, false);
         assertTrue("labelled with the listing Grind: " + lines, lines.contains("Listed during|Grind A"));
         assertTrue(lines.contains("Received|" + Fmt.exact(RECEIVED) + " gp"));
 
-        Ledger current = fixture.capture(Ledger.Scope.CURRENT_GRIND, null, null);
+        Book current = fixture.capture(Book.Scope.CURRENT_GRIND, null, null);
         assertEquals("the collecting Grind shows the sale once", 1, FixtureReads.receiptCount(current.market.groups));
-        Ledger origin = fixture.capture(Ledger.Scope.HISTORY, grindA, "Grind A");
+        Book origin = fixture.capture(Book.Scope.HISTORY, grindA, "Grind A");
         assertEquals("the closed origin Grind is not rewritten", 0, FixtureReads.receiptCount(origin.market.groups));
         assertEquals(0L, origin.net);
     }
@@ -86,7 +86,7 @@ public class CrossGrindSaleReceiptTest
         fixture.engine.setBaseline(new Snapshot(fixture.inventory));
         fixture.collectAlone(0, SHARK, RECEIVED, T0 + 10_000L);
 
-        MarketRows.Row row = fixture.row(SHARK);
+        Quotes.Line row = fixture.row(SHARK);
         assertEquals("Overall", row.listedDuring);
         assertTrue(MarketText.humanLines(row, false).contains("Listed during|Overall"));
     }
@@ -100,7 +100,7 @@ public class CrossGrindSaleReceiptTest
         fixture.placeAndSell(0, SHARK, QTY, GROSS, T0 + 1_000L);
         fixture.collectAlone(0, SHARK, RECEIVED, T0 + 10_000L);
 
-        MarketRows.Row row = fixture.row(SHARK);
+        Quotes.Line row = fixture.row(SHARK);
         assertEquals("", row.listedDuring);
         assertFalse(MarketText.humanLines(row, false).stream()
             .anyMatch(line -> line.startsWith("Listed during")));
@@ -108,13 +108,13 @@ public class CrossGrindSaleReceiptTest
 
     private static final class Fixture
     {
-        final Engine engine;
+        final Model engine;
         final Slots ledger = new Slots();
         final Map<Integer, Long> inventory = new HashMap<>();
 
         Fixture()
         {
-            engine = new Engine(deltas ->
+            engine = new Model(deltas ->
             {
                 List<Flow> flows = new ArrayList<>();
                 for (Map.Entry<Integer, Long> delta : deltas.entrySet())
@@ -174,9 +174,9 @@ public class CrossGrindSaleReceiptTest
             return null;
         }
 
-        MarketRows.Row row(int itemId)
+        Quotes.Line row(int itemId)
         {
-            for (MarketRows.Row row : engine.marketRows())
+            for (Quotes.Line row : engine.marketRows())
             {
                 if (row.itemId == itemId)
                 {
@@ -186,11 +186,11 @@ public class CrossGrindSaleReceiptTest
             throw new AssertionError("no market row for " + itemId);
         }
 
-        Ledger capture(Ledger.Scope scope, String historyId, String historyName)
+        Book capture(Book.Scope scope, String historyId, String historyName)
         {
-            return Ledger.capture(engine, T0 + 20_000L,
-                new Ledger.Entry(scope, historyId, historyName,
-                    Ledger.Cost.SUPPLIES, "", null, null, null, null));
+            return Book.capture(engine, T0 + 20_000L,
+                new Book.Entry(scope, historyId, historyName,
+                    Book.Cost.SUPPLIES, "", null, null, null, null));
         }
 
         private void offer(int slot, GrandExchangeOfferState state, int item, int total, int traded,

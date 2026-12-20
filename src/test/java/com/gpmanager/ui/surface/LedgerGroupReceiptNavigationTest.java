@@ -32,7 +32,7 @@ public class LedgerGroupReceiptNavigationTest
 
     static
     {
-        JsonCodec.bind(new com.google.gson.Gson());
+        Json.bind(new com.google.gson.Gson());
     }
 
     // ── market group → its receipts → one receipt opened under them ────────────────────────────────────────────────
@@ -42,13 +42,13 @@ public class LedgerGroupReceiptNavigationTest
     {
         Market market = new Market();
         market.sell(0, LAW, 5L, 122, 610L, 610L);
-        Ledger grouped = captureWithGroup(market, groupIdOf(market));
+        Book grouped = captureWithGroup(market, groupIdOf(market));
         assertTrue(grouped.detail.group.market);
 
         RecordingActions actions = new RecordingActions();
-        LedgerPage page = onEdt(() ->
+        BookPage page = edt(() ->
         {
-            LedgerPage created = new LedgerPage(actions, id -> null);
+            BookPage created = new BookPage(actions, id -> null);
             created.apply(grouped);
             return created;
         });
@@ -65,8 +65,8 @@ public class LedgerGroupReceiptNavigationTest
         assertFalse("the Market Result is never the primary row value",
             parts[2].equals(Fmt.exactSigned(5L) + " gp"));
 
-        Meaning.Receipt receipt = grouped.detail.entries.get(0);
-        onEdt(() ->
+        View.Receipt receipt = grouped.detail.entries.get(0);
+        edt(() ->
         {
             LedgerPageProbe.clickReceipt(page, receipt.transaction);
             return null;
@@ -82,27 +82,27 @@ public class LedgerGroupReceiptNavigationTest
     {
         Market market = new Market();
         market.sell(0, LAW, 5L, 122, 610L, 610L);
-        Ledger grouped = captureWithGroup(market, groupIdOf(market));
-        Meaning.Receipt receipt = grouped.detail.entries.get(0);
-        Ledger selected = Ledger.capture(market.engine, market.now + 1_000L,
-            new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null,
-                Ledger.Cost.SUPPLIES, "", receipt.transaction, receipt.id, null, null));
+        Book grouped = captureWithGroup(market, groupIdOf(market));
+        View.Receipt receipt = grouped.detail.entries.get(0);
+        Book selected = Book.capture(market.engine, market.now + 1_000L,
+            new Book.Entry(Book.Scope.CURRENT_GRIND, null, null,
+                Book.Cost.SUPPLIES, "", receipt.transaction, receipt.id, null, null));
         RecordingActions actions = new RecordingActions();
-        LedgerPage page = onEdt(() ->
+        BookPage page = edt(() ->
         {
-            LedgerPage created = new LedgerPage(actions, id -> null);
+            BookPage created = new BookPage(actions, id -> null);
             created.apply(selected);
             return created;
         });
         assertEquals("EXACT", LedgerPageProbe.drill(page));
-        onEdt(() ->
+        edt(() ->
         {
             LedgerPageProbe.clickReceipt(page, receipt.transaction);
             return null;
         });
         assertEquals("clicking the open receipt closes it, keeping its group",
             Arrays.asList(null, null, grouped.detail.group.id), Arrays.asList(actions.selections.get(0)));
-        onEdt(() ->
+        edt(() ->
         {
             LedgerPageProbe.back(page);
             return null;
@@ -116,11 +116,11 @@ public class LedgerGroupReceiptNavigationTest
     {
         Market market = new Market();
         market.sell(0, LAW, 5L, 122, 610L, 610L);
-        Ledger grouped = captureWithGroup(market, groupIdOf(market));
+        Book grouped = captureWithGroup(market, groupIdOf(market));
         RecordingActions actions = new RecordingActions();
-        LedgerPage page = onEdt(() ->
+        BookPage page = edt(() ->
         {
-            LedgerPage created = new LedgerPage(actions, id -> null);
+            BookPage created = new BookPage(actions, id -> null);
             created.apply(grouped);
             return created;
         });
@@ -138,16 +138,16 @@ public class LedgerGroupReceiptNavigationTest
     {
         Market market = new Market();
         market.sell(0, LAW, 5L, 122, 610L, 610L);
-        Ledger grouped = captureWithGroup(market, groupIdOf(market));
-        Meaning.Receipt receipt = grouped.detail.entries.get(0);
+        Book grouped = captureWithGroup(market, groupIdOf(market));
+        View.Receipt receipt = grouped.detail.entries.get(0);
 
-        Ledger deepLinked = Ledger.capture(market.engine, market.now + 1_000L,
-            new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null,
-                Ledger.Cost.SUPPLIES, "", receipt.transaction, receipt.id,
+        Book deepLinked = Book.capture(market.engine, market.now + 1_000L,
+            new Book.Entry(Book.Scope.CURRENT_GRIND, null, null,
+                Book.Cost.SUPPLIES, "", receipt.transaction, receipt.id,
                 grouped.detail.group.id, null));
         assertNotNull("the group detail resolves", deepLinked.detail);
         assertNotNull("the deep link resolves the exact receipt", deepLinked.detail.exact);
-        LedgerPage page = page(deepLinked);
+        BookPage page = page(deepLinked);
         assertEquals("EXACT", LedgerPageProbe.drill(page));
         assertTrue("the exact human receipt renders", LedgerPageProbe.detailTexts(page).contains("Received"));
     }
@@ -158,9 +158,9 @@ public class LedgerGroupReceiptNavigationTest
         Market market = new Market();
         market.sell(0, LAW, 5L, 122, 610L, 610L);
         String groupId = groupIdOf(market);
-        Ledger searched = Ledger.capture(market.engine, market.now + 1_000L,
-            new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null,
-                Ledger.Cost.SUPPLIES, "Law rune", null, null, groupId, null));
+        Book searched = Book.capture(market.engine, market.now + 1_000L,
+            new Book.Entry(Book.Scope.CURRENT_GRIND, null, null,
+                Book.Cost.SUPPLIES, "Law rune", null, null, groupId, null));
         assertNotNull(searched.detail);
         assertEquals(groupId, searched.detail.group.id);
     }
@@ -174,7 +174,7 @@ public class LedgerGroupReceiptNavigationTest
         Safe.clock = () -> T0 + 2000;
         try {
         for (int lootKinds : new int[]{1, 2}) {
-            Engine engine = new Engine(delta -> Collections.emptyList(), new TransactionClassifier(), new Settings() {});
+            Model engine = new Model(delta -> Collections.emptyList(), new TransactionClassifier(), new Settings() {});
             engine.ensureSession(T0);
             List<Flow> flows = new ArrayList<>();
             flows.add(new Flow(26651, "Loot key", -1, 0, 0, Quote.DEFERRED_CLAIM));
@@ -183,14 +183,14 @@ public class LedgerGroupReceiptNavigationTest
             Transaction receipt = Tx.of(T0 + 1000, Kind.PK_LOOT, Context.PK_LOOT, "Looted key", true, flows);
             engine.session().addTransaction(receipt, 2000, false);
             String before = new com.google.gson.Gson().toJson(engine.exportState());
-            Ledger overview = Ledger.capture(engine, T0 + 2000, Ledger.Entry.current());
+            Book overview = Book.capture(engine, T0 + 2000, Book.Entry.current());
             assertEquals(1, overview.income.groups.size());
-            Meaning.Group group = overview.income.groups.get(0);
+            View.Group group = overview.income.groups.get(0);
             assertEquals("Loot key", group.name);
             assertEquals(lootKinds == 1 ? 20_000 : 25_000, group.value);
-            Ledger detail = Ledger.capture(engine, T0 + 2000,
-                Ledger.Entry.current().withSelection(null, null, group.id));
-            LedgerPage page = page(detail);
+            Book detail = Book.capture(engine, T0 + 2000,
+                Book.Entry.current().withSelection(null, null, group.id));
+            BookPage page = page(detail);
             assertEquals(lootKinds, page.detailItems.rows.size());
             assertTrue("a single received item still has its item list", page.detailItems.getParent() == page.detail);
             assertTrue(page.detailItems.rows.stream().noneMatch(row -> row.name.equals("Loot key")));
@@ -203,14 +203,14 @@ public class LedgerGroupReceiptNavigationTest
     @Test
     public void anUnclaimedLootKeyStillOpensItsNeutralItem() throws Exception
     {
-        Engine engine = KillViewTest.nativeEngine();
+        Model engine = KillViewTest.nativeEngine();
         String encounter = engine.session().addEncounter(true);
         Transaction key = KillViewTest.key(engine, encounter, 26651);
-        Ledger.Entry query = Ledger.Entry.current().live(Meaning.Table.KILL);
-        Ledger overview = Ledger.capture(engine, T0 + 2000, query);
-        Meaning.Group group = overview.income.groups.get(0);
-        assertTrue(group.incomplete());
-        LedgerPage page = page(Ledger.capture(engine, T0 + 2000, query.withSelection(null, null, group.id)));
+        Book.Entry query = Book.Entry.current().live(View.Table.KILL);
+        Book overview = Book.capture(engine, T0 + 2000, query);
+        View.Group group = overview.income.groups.get(0);
+        assertTrue(group.partial());
+        BookPage page = page(Book.capture(engine, T0 + 2000, query.withSelection(null, null, group.id)));
         assertEquals(1, page.detailItems.rows.size());
         assertTrue(page.detailItems.rows.get(0).name.contains("Loot key"));
         assertFalse(key.counts());
@@ -221,7 +221,7 @@ public class LedgerGroupReceiptNavigationTest
     {
         Market market = new Market();
         market.sell(0, LAW, 5L, 122, 610L, 610L);
-        LedgerPage page = page(captureWithGroup(market, groupIdOf(market)));
+        BookPage page = page(captureWithGroup(market, groupIdOf(market)));
         List<String> texts = LedgerPageProbe.detailTexts(page);
 
         assertTrue("the trade count replaces resource-type noise: " + texts,
@@ -241,11 +241,11 @@ public class LedgerGroupReceiptNavigationTest
             Confidence.CONFIRMED, "", null);
         eat.setAction(Verb.EAT);
         market.engine.session().addTransaction(eat, 100, false);
-        Ledger base = Ledger.capture(market.engine, market.now + 1_000L,
-            Ledger.Entry.current());
-        Meaning.Group group = null;
+        Book base = Book.capture(market.engine, market.now + 1_000L,
+            Book.Entry.current());
+        View.Group group = null;
         List<String> names = new ArrayList<>();
-        for (Meaning.Group candidate : base.cost.groups)
+        for (View.Group candidate : base.cost.groups)
         {
             names.add(candidate.name + "/" + candidate.item + "/market=" + candidate.market
                 + "/receipts=" + candidate.count);
@@ -255,7 +255,7 @@ public class LedgerGroupReceiptNavigationTest
             }
         }
         assertNotNull("cost groups: " + names, group);
-        LedgerPage page = page(captureWithGroup(market, group.id));
+        BookPage page = page(captureWithGroup(market, group.id));
         List<String> texts = LedgerPageProbe.detailTexts(page);
         List<String> rows = LedgerPageProbe.detailReceiptRowTexts(page);
         assertTrue("action groups count their receipts: " + texts,
@@ -270,10 +270,10 @@ public class LedgerGroupReceiptNavigationTest
     {
         Market market = new Market();
         market.pendingSell(0, LAW, 200L, 122);
-        Ledger base = Ledger.capture(market.engine, market.now + 1_000L,
-            Ledger.Entry.current());
-        Meaning.Group group = null;
-        for (Meaning.Group candidate : base.market.groups)
+        Book base = Book.capture(market.engine, market.now + 1_000L,
+            Book.Entry.current());
+        View.Group group = null;
+        for (View.Group candidate : base.market.groups)
         {
             if (candidate.market)
             {
@@ -281,7 +281,7 @@ public class LedgerGroupReceiptNavigationTest
             }
         }
         assertNotNull(group);
-        LedgerPage page = page(captureWithGroup(market, group.id));
+        BookPage page = page(captureWithGroup(market, group.id));
         assertTrue(LedgerPageProbe.detailReceiptRowTexts(page).isEmpty());
         assertTrue(LedgerPageProbe.detailTexts(page).stream().anyMatch(text -> text.contains("No collected entries yet")));
         List<String> texts = LedgerPageProbe.detailTexts(page);
@@ -297,10 +297,10 @@ public class LedgerGroupReceiptNavigationTest
         Market market = new Market();
         Transaction first = gain(market, LAW, 1L, 121, market.now - 8_000L);
         Transaction second = gain(market, LAW, 2L, 121, market.now - 4_000L);
-        Ledger base = Ledger.capture(market.engine, market.now + 1_000L,
-            Ledger.Entry.current());
-        Meaning.Group group = null;
-        for (Meaning.Group candidate : base.income.groups)
+        Book base = Book.capture(market.engine, market.now + 1_000L,
+            Book.Entry.current());
+        View.Group group = null;
+        for (View.Group candidate : base.income.groups)
         {
             if (candidate.name.equals("Law rune"))
             {
@@ -308,17 +308,17 @@ public class LedgerGroupReceiptNavigationTest
             }
         }
         assertNotNull(group);
-        Ledger grouped = captureWithGroup(market, group.id);
+        Book grouped = captureWithGroup(market, group.id);
         RecordingActions actions = new RecordingActions();
-        LedgerPage page = onEdt(() ->
+        BookPage page = edt(() ->
         {
-            LedgerPage created = new LedgerPage(actions, id -> null);
+            BookPage created = new BookPage(actions, id -> null);
             created.apply(grouped);
             return created;
         });
         assertEquals("both retained receipts are listed", 2, LedgerPageProbe.detailReceiptRowTexts(page).size());
 
-        onEdt(() ->
+        edt(() ->
         {
             LedgerPageProbe.clickReceipt(page, second.id());
             return null;
@@ -336,9 +336,9 @@ public class LedgerGroupReceiptNavigationTest
         market.sell(0, LAW, 5L, 122, 610L, 610L);
         long netBefore = market.engine.metrics(market.now).net;
         long revisionBefore = market.engine.revision();
-        Ledger grouped = captureWithGroup(market, groupIdOf(market));
-        LedgerPage page = page(grouped);
-        onEdt(() ->
+        Book grouped = captureWithGroup(market, groupIdOf(market));
+        BookPage page = page(grouped);
+        edt(() ->
         {
             LedgerPageProbe.clickReceipt(page, grouped.detail.entries.get(0).transaction);
             LedgerPageProbe.back(page);
@@ -355,7 +355,7 @@ public class LedgerGroupReceiptNavigationTest
     @Test
     public void theDetailPagerSurvivesRefreshesAndClampsWhenRowsShrink() throws Exception
     {
-        Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(),
+        Model engine = new Model(deltas -> Collections.emptyList(), new TransactionClassifier(),
             new Settings() {});
         engine.startCustom("Vorkath", T0);
         for (int i = 0; i < 8; i++)
@@ -366,10 +366,10 @@ public class LedgerGroupReceiptNavigationTest
                 Confidence.CONFIRMED, "", null), 500, false);
         }
         String groupId = lootGroupId(engine);
-        LedgerPage page = page(lootCapture(engine, groupId));
+        BookPage page = page(lootCapture(engine, groupId));
 
         assertEquals("two pages of receipts", "1/2", page.receipts.counter.getText());
-        onEdt(() ->
+        edt(() ->
         {
             page.receipts.next.doClick();
             return null;
@@ -379,7 +379,7 @@ public class LedgerGroupReceiptNavigationTest
         page.apply(lootCapture(engine, groupId));
         assertEquals("a compatible refresh keeps the page", 1, page.receipts.page);
 
-        onEdt(() ->
+        edt(() ->
         {
             LedgerPageProbe.clickReceipt(page, page.data.detail.entries.get(5).transaction);
             return null;
@@ -387,7 +387,7 @@ public class LedgerGroupReceiptNavigationTest
         page.apply(lootCapture(engine, groupId));
         assertEquals("selecting a receipt keeps the list's page", 1, page.receipts.page);
 
-        Engine other = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(),
+        Model other = new Model(deltas -> Collections.emptyList(), new TransactionClassifier(),
             new Settings() {});
         other.startCustom("Zulrah", T0);
         other.session().addTransaction(new Transaction(T0 + 10_000L, Kind.LOOT, Context.LOOT, "", "Zulrah",
@@ -397,13 +397,13 @@ public class LedgerGroupReceiptNavigationTest
         assertEquals("a different group starts at the first page", 0, page.receipts.page);
 
         page.apply(lootCapture(engine, groupId));
-        onEdt(() ->
+        edt(() ->
         {
             page.receipts.next.doClick();
             return null;
         });
         assertEquals(1, page.receipts.page);
-        onEdt(() ->
+        edt(() ->
         {
             page.resetOwner();
             return null;
@@ -411,7 +411,7 @@ public class LedgerGroupReceiptNavigationTest
         assertEquals("an account reset starts clean", 0, page.receipts.page);
 
         page.apply(lootCapture(engine, groupId));
-        onEdt(() ->
+        edt(() ->
         {
             page.receipts.next.doClick();
             return null;
@@ -422,17 +422,17 @@ public class LedgerGroupReceiptNavigationTest
         assertEquals("shrunken rows clamp the page", 0, page.receipts.page);
     }
 
-    private static String lootGroupId(Engine engine)
+    private static String lootGroupId(Model engine)
     {
-        Ledger data = Ledger.capture(engine, T0 + 30_000L, Ledger.Entry.current());
+        Book data = Book.capture(engine, T0 + 30_000L, Book.Entry.current());
         assertFalse("the loot group exists", data.income.groups.isEmpty());
         return data.income.groups.get(0).id;
     }
 
-    private static Ledger lootCapture(Engine engine, String groupId)
+    private static Book lootCapture(Model engine, String groupId)
     {
-        Ledger data = Ledger.capture(engine, T0 + 30_000L,
-            new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null, Ledger.Cost.ALL, "", null, null,
+        Book data = Book.capture(engine, T0 + 30_000L,
+            new Book.Entry(Book.Scope.CURRENT_GRIND, null, null, Book.Cost.ALL, "", null, null,
                 groupId, null));
         assertNotNull("the group detail exists", data.detail);
         return data;
@@ -453,10 +453,10 @@ public class LedgerGroupReceiptNavigationTest
 
     private static String groupIdOf(Market market)
     {
-        Ledger data = Ledger.capture(market.engine, market.now + 1_000L,
-            Ledger.Entry.current());
-        Meaning.Group group = null;
-        for (Meaning.Group candidate : data.market.groups)
+        Book data = Book.capture(market.engine, market.now + 1_000L,
+            Book.Entry.current());
+        View.Group group = null;
+        for (View.Group candidate : data.market.groups)
         {
             if (candidate.market)
             {
@@ -467,20 +467,20 @@ public class LedgerGroupReceiptNavigationTest
         return group.id;
     }
 
-    private static Ledger captureWithGroup(Market market, String groupId)
+    private static Book captureWithGroup(Market market, String groupId)
     {
-        Ledger data = Ledger.capture(market.engine, market.now + 1_000L,
-            new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null,
-                Ledger.Cost.SUPPLIES, "", null, null, groupId, null));
+        Book data = Book.capture(market.engine, market.now + 1_000L,
+            new Book.Entry(Book.Scope.CURRENT_GRIND, null, null,
+                Book.Cost.SUPPLIES, "", null, null, groupId, null));
         assertNotNull(data.detail);
         return data;
     }
 
-    private static LedgerPage page(Ledger data) throws Exception
+    private static BookPage page(Book data) throws Exception
     {
-        return onEdt(() ->
+        return edt(() ->
         {
-            LedgerPage created = new LedgerPage(new RecordingActions(), id -> null);
+            BookPage created = new BookPage(new RecordingActions(), id -> null);
             created.apply(data);
             return created;
         });
@@ -507,7 +507,7 @@ public class LedgerGroupReceiptNavigationTest
         return false;
     }
 
-    private static <T> T onEdt(java.util.concurrent.Callable<T> callable) throws Exception
+    private static <T> T edt(java.util.concurrent.Callable<T> callable) throws Exception
     {
         if (javax.swing.SwingUtilities.isEventDispatchThread())
         {
@@ -529,24 +529,24 @@ public class LedgerGroupReceiptNavigationTest
         return value.get();
     }
 
-    private static final class RecordingActions implements LedgerPage.Actions
+    private static final class RecordingActions implements BookPage.Actions
     {
         final List<String[]> selections = new ArrayList<>();
 
         @Override public void openScopeMenu(javax.swing.JComponent anchor) { }
-        @Override public void costViewChanged(Ledger.Cost view) { }
+        @Override public void costViewChanged(Book.Cost view) { }
         @Override public void searchChanged(String text) { }
-        @Override public Ledger.Preview preview(String id,
+        @Override public Book.Preview preview(String id,
             Correction fix)
         {
             return null;
         }
-        @Override public LedgerPage.CorrectionOutcome correct(String id,
+        @Override public BookPage.CorrectionOutcome correct(String id,
             Correction fix, long previewRevision)
         {
-            return LedgerPage.CorrectionOutcome.REFUSED;
+            return BookPage.CorrectionOutcome.REFUSED;
         }
-        @Override public void split(String id, java.util.function.BiConsumer<long[], Ledger.Preview> previewed) { }
+        @Override public void split(String id, java.util.function.BiConsumer<long[], Book.Preview> previewed) { }
         @Override public void undoEdit() { }
         @Override public void refresh() { }
         @Override public void select(String transactionId, String contribId,
@@ -559,14 +559,14 @@ public class LedgerGroupReceiptNavigationTest
     private static final class Market
     {
         final int[] quote = {121};
-        final Engine engine;
+        final Model engine;
         final Slots ledger = new Slots();
         final Map<Integer, Long> inventory = new HashMap<>();
         long now = T0;
 
         Market()
         {
-            engine = new Engine(deltas ->
+            engine = new Model(deltas ->
             {
                 List<Flow> flows = new ArrayList<>();
                 for (Map.Entry<Integer, Long> delta : deltas.entrySet())

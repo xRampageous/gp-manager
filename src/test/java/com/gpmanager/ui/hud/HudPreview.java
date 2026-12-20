@@ -28,7 +28,7 @@ public final class HudPreview
         long now = Safe.now();
         compactRows(out, now);
         emptyAndFiltered(out, now);
-        Engine free = HudBuilderTest.engine();
+        Model free = HudBuilderTest.engine();
         free.ensureSession(now - 61_000L);
         free.session().addTransaction(receipt(now - 1_000L, Kind.LOOT,
             flow(995, "Coins", 100_000L, 1)), 2_000, false);
@@ -47,7 +47,7 @@ public final class HudPreview
             @Override
             public boolean reducedMotion() { return true; }
         };
-        Engine engine = new Engine(deltas ->
+        Model engine = new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             deltas.forEach((id, quantity) -> flows.add(new Flow(id, "Item " + id, quantity, 50, quantity * 50)));
@@ -57,7 +57,7 @@ public final class HudPreview
         engine.session().setNetTarget(5_000_000L, 0, 0);
 
         Builder builder = new Builder(config, HudPreview::icon);
-        Tray tray = builder.tray;
+        Panel tray = builder.tray;
         builder.update(Live.capture(engine, now - 3_000L, null), f -> true, now - 3_000L);
         add(engine, tray, now - 1_500L, flow(22124, "Superior dragon bones", 2L, 21_920));
         add(engine, tray, now - 1_000L, flow(11286, "Draconic visage", 1L, 3_425_000));
@@ -71,7 +71,7 @@ public final class HudPreview
         canvas(out, "hud-loot.png", builder, config, 520, 260);
 
         // A looted Theatre of Blood: KC: 15, the scythe and rune loot (owner live 2026-10-13).
-        Engine raid = new Engine(deltas ->
+        Model raid = new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             deltas.forEach((id, quantity) -> flows.add(new Flow(id, "Item " + id, quantity, 50, quantity * 50)));
@@ -79,7 +79,7 @@ public final class HudPreview
         }, new TransactionClassifier(), config);
         raid.startCustom("Theatre of Blood", now - 2_100_000L);
         Builder raidBuilder = new Builder(config, HudPreview::icon);
-        Tray raidTray = raidBuilder.tray;
+        Panel raidTray = raidBuilder.tray;
         raidBuilder.update(Live.capture(raid, now - 1_200L, null), f -> true, now - 1_200L);
         for (int i = 0; i < 15; i++)
         {
@@ -107,7 +107,7 @@ public final class HudPreview
         ImageIO.write(rest, "png", new File(out, "hud-rest.png"));
 
         // A time target in its final seconds: the countdown warns (owner live 2026-10-13).
-        Engine timed = new Engine(deltas ->
+        Model timed = new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             deltas.forEach((id, quantity) -> flows.add(new Flow(id, "Item " + id, quantity, 50, quantity * 50)));
@@ -150,7 +150,7 @@ public final class HudPreview
             @Override
             public boolean reducedMotion() { return true; }
         };
-        Engine engine = HudBuilderTest.engine();
+        Model engine = HudBuilderTest.engine();
         engine.ensureSession(now - 533_000L);
         Builder builder = new Builder(config, HudPreview::icon);
         builder.update(Live.capture(engine, now, null), f -> true, now);
@@ -195,7 +195,7 @@ public final class HudPreview
         ImageIO.write(image.getSubimage(0, 0, size.width + 16, size.height + 16), "png", new File(out, name));
     }
 
-    private static void add(Engine engine, Tray tray, long at, Flow item)
+    private static void add(Model engine, Panel tray, long at, Flow item)
     {
         engine.session().addTransaction(receipt(at, Kind.LOOT, item), 2_000, false);
         tray.booked(receipt(at, Kind.LOOT, item), at, at);

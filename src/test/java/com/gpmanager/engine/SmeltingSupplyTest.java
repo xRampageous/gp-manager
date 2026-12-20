@@ -19,7 +19,7 @@ public class SmeltingSupplyTest
     @Test
     public void aFailedSmeltInsideTheRunIsASupplyAndNeverReview()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.startCustom("Smithing", T0);
         Map<Integer, Long> held = new HashMap<>();
         held.put(IRON_ORE, 7L);
@@ -31,9 +31,9 @@ public class SmeltingSupplyTest
         Transaction failed = settle(engine, held, T0 + 600L);
 
         assertNotNull(failed);
-        assertFalse("a failed smelt is not a Review decision", ReviewRules.needsReview(failed));
+        assertFalse("a failed smelt is not a Review decision", ReviewRules.inspect(failed));
         assertEquals("the ore it used is a supply", CostKind.SUPPLIES, CostKind.of(failed, failed.flows().get(0)));
-        assertEquals("the run's first receipt names its skill before any XP", "Smithing", failed.activityName());
+        assertEquals("the run's first receipt names its skill before any XP", "Smithing", failed.activity());
     }
 
     @Test
@@ -47,7 +47,7 @@ public class SmeltingSupplyTest
     @Test
     public void anOreGoneWithoutAnyRunStaysALoss()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.startCustom("Smithing", T0);
         Map<Integer, Long> held = new HashMap<>();
         held.put(IRON_ORE, 7L);
@@ -59,7 +59,7 @@ public class SmeltingSupplyTest
         assertEquals(CostKind.LOSS, CostKind.of(gone, gone.flows().get(0)));
     }
 
-    private static Transaction settle(Engine engine, Map<Integer, Long> held, long now)
+    private static Transaction settle(Model engine, Map<Integer, Long> held, long now)
     {
         engine.markDirty();
         Transaction result = null;
@@ -74,7 +74,7 @@ public class SmeltingSupplyTest
         return result;
     }
 
-    private static Engine engine()
+    private static Model engine()
     {
         Settings config = new Settings()
         {
@@ -84,7 +84,7 @@ public class SmeltingSupplyTest
                 return 1;
             }
         };
-        return new Engine(deltas ->
+        return new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             for (Map.Entry<Integer, Long> delta : deltas.entrySet())

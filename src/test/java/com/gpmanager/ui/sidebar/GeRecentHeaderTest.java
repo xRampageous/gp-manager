@@ -31,7 +31,7 @@ public class GeRecentHeaderTest {
     }
 
     @Test public void geOffersLiveInRecentHeaderWhileKeysKeepTheirOriginalHome() throws Exception {
-        SwingTestSupport.onEdt(()->{
+        SwingTestSupport.edt(()->{
             var page=page();var snapshot=offers();snapshot.keys=1;
             page.apply(snapshot);
             assertNotNull("open offers need a header icon",page.recent.picker);
@@ -48,7 +48,7 @@ public class GeRecentHeaderTest {
     }
 
     @Test public void unchangedOffersRetainTheSameButtonAndHoverText() throws Exception {
-        SwingTestSupport.onEdt(()->{
+        SwingTestSupport.edt(()->{
             var page=page();var snapshot=offers();page.apply(snapshot);
             JComponent before=page.recent.picker;
             assertNotNull(before);
@@ -60,11 +60,11 @@ public class GeRecentHeaderTest {
     }
 
     @Test public void aFoldedRecentTableKeepsTheOfferShortcutAndItsNavigation() throws Exception {
-        SwingTestSupport.onEdt(()->{
-            var opened=new AtomicReference<Ledger.Entry>();
+        SwingTestSupport.edt(()->{
+            var opened=new AtomicReference<Book.Entry>();
             var actions=(LivePage.Actions)java.lang.reflect.Proxy.newProxyInstance(LivePage.Actions.class.getClassLoader(),
                     new Class<?>[]{LivePage.Actions.class},(proxy,method,args)->{
-                        if(method.getName().equals("openLedger"))opened.set((Ledger.Entry)args[0]);
+                        if(method.getName().equals("open"))opened.set((Book.Entry)args[0]);
                         return method.getReturnType()==boolean.class?false:null;
                     });
             var page=new LivePage(actions,id->null);page.apply(offers());
@@ -74,13 +74,13 @@ public class GeRecentHeaderTest {
             assertFalse(page.recent.body.isVisible());
             ((JButton)page.recent.picker).doClick();
             assertNotNull(opened.get());
-            assertEquals(Ledger.Scope.CURRENT_GRIND,opened.get().scope);
+            assertEquals(Book.Scope.CURRENT_GRIND,opened.get().scope);
             return null;
         });
     }
 
     @Test public void clearingOffersRemovesTheHeaderIconWithoutRemovingKeys() throws Exception {
-        SwingTestSupport.onEdt(()->{
+        SwingTestSupport.edt(()->{
             var page=page();var snapshot=offers();snapshot.keys=1;page.apply(snapshot);
             assertNotNull(page.recent.picker);
             snapshot.pendingMarket=0;snapshot.recent=List.of();page.apply(snapshot);
@@ -92,7 +92,7 @@ public class GeRecentHeaderTest {
     }
 
     @Test public void headerFitsIconTitleAndValueAtEverySupportedWidth() throws Exception {
-        SwingTestSupport.onEdt(()->{
+        SwingTestSupport.edt(()->{
             var page=page();page.apply(offers());
             assertNotNull(page.recent.picker);
             page.recent.setTitle("RECENT · 30").setTotal(Fmt.signed(999_999_999L),Kit.Tone.GAIN);

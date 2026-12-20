@@ -12,7 +12,7 @@ public class SaveEncodingOwnershipTest {
 
     @org.junit.Test public void manualBackupEncodingReleasesEngineAndKeepsItsDetachedSnapshot() throws Exception {
         Gson plain = new Gson();
-        Engine engine = TargetFreshStartTest.engine();
+        Model engine = TargetFreshStartTest.engine();
         engine.profile = "rsprofile.backup-probe";
         engine.session().rename("Before backup");
         TargetFreshStartTest.coins(engine, 1L, 500L);
@@ -27,7 +27,7 @@ public class SaveEncodingOwnershipTest {
                     } catch (InterruptedException ex) { throw new JsonIOException(ex); }
                     return plain.toJsonTree(value);
                 }).create();
-        JsonCodec.bind(gson);
+        Json.bind(gson);
         Path directory = temporary.newFolder("backup-encoding-").toPath();
         Repository repository = new Repository(gson, FilepathTestSupport.root(directory), false);
         Persistence disk = new Persistence(null, null, repository, new PersistenceWriter(repository, null), engine);
@@ -52,13 +52,13 @@ public class SaveEncodingOwnershipTest {
             release.countDown();
             workers.shutdown();
             org.junit.Assert.assertTrue(workers.awaitTermination(5, TimeUnit.SECONDS));
-            JsonCodec.bind(plain);
+            Json.bind(plain);
         }
     }
 
     @org.junit.Test public void blockedEncodingDoesNotHoldTheEngineOrDelayAnotherCapture() throws Exception {
-        Gson plain=new Gson();JsonCodec.bind(plain);
-        Engine engine=TargetFreshStartTest.engine();
+        Gson plain=new Gson();Json.bind(plain);
+        Model engine=TargetFreshStartTest.engine();
         TargetFreshStartTest.coins(engine,1L,500L);
         CountDownLatch entered=new CountDownLatch(1),release=new CountDownLatch(1);
         AtomicBoolean first=new AtomicBoolean(true);

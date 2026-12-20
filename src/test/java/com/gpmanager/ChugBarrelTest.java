@@ -37,10 +37,10 @@ public class ChugBarrelTest
     public void aChugIsOneDrankRowOfOneDoseOfEachPotion()
     {
         Prices valuation = ModelProbe.valuation(CONFIG, ChugBarrelTest::composition, id -> id == BREW ? 2_400 : id == RESTORE ? 3_600 : 0);
-        Engine engine = new Engine(valuation, new TransactionClassifier(), CONFIG);
+        Model engine = new Model(valuation, new TransactionClassifier(), CONFIG);
         engine.startCustom("Chug", 1_000_000L);
         engine.setBaseline(new Snapshot(new HashMap<>()));
-        ChargeIntake intake = new ChargeIntake(null, new ItemLookup(null)
+        ChargeIntake intake = new ChargeIntake(null, new Lookup(null)
         {
             @Override
             List<ItemPrice> find(String name)
@@ -90,7 +90,7 @@ public class ChugBarrelTest
     {
         // Owner recording 2026-10-09: the runes used to charge the staff are not returned.
         Prices valuation = ModelProbe.valuation(CONFIG, ChugBarrelTest::composition, id -> id == 561 ? 138 : 0);
-        Engine engine = new Engine(valuation, new TransactionClassifier(), CONFIG);
+        Model engine = new Model(valuation, new TransactionClassifier(), CONFIG);
         engine.startCustom("Alching", 1_000_000L);
         engine.setBaseline(new Snapshot(new HashMap<>()));
         java.util.regex.Matcher line = GameData.pattern("bru").matcher("You remove 1000 charges from your staff, leaving it empty.");
@@ -110,7 +110,7 @@ public class ChugBarrelTest
             net.runelite.api.ChatMessageType.PRIVATECHAT, net.runelite.api.ChatMessageType.MESBOX})
         {
             Prices valuation = ModelProbe.valuation(CONFIG, ChugBarrelTest::composition, id -> id == 561 ? 138 : 0);
-            Engine engine = new Engine(valuation, new TransactionClassifier(), CONFIG);
+            Model engine = new Model(valuation, new TransactionClassifier(), CONFIG);
             engine.startCustom("Alching", 1_000_000L);
             GpManagerPlugin plugin = new GpManagerPluginProbe();
             GpManagerPluginProbe.set(plugin, "config", CONFIG);

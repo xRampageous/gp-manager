@@ -11,7 +11,7 @@ public class CustodyHandoffDecisionTest {
     private static final int ITEM = 1203;
 
     private static final class Fixture {
-        final Engine engine = knownEngine();
+        final Model engine = knownEngine();
         final Transaction acquisition;
         final Transaction review;
 
@@ -25,12 +25,12 @@ public class CustodyHandoffDecisionTest {
                     List.of(new Flow(ITEM, "Iron dagger", units + spare, price, (units + spare) * price, source)));
             engine.session().addTransaction(acquisition, 2000, false);
             var reserved = engine.basis.reserve(ITEM, units);
-            var record = new Offer("handoff-sale", 0, Offer.Side.SELL, ITEM, "Iron dagger",
+            var record = new Order("handoff-sale", 0, Order.Side.SELL, ITEM, "Iron dagger",
                     units, 150, NOW + 2, engine.session().id());
             record.captured = units;
             record.filled = filled;
             record.spent = filled * 150;
-            record.basisUnitPrice = price;
+            record.price = price;
             record.basisSource = source;
             record.basisAt = NOW + 3;
             record.stockQty = reserved.trackedQty;
@@ -44,9 +44,9 @@ public class CustodyHandoffDecisionTest {
         }
     }
 
-    private static Engine knownEngine() {
-        JsonCodec.bind(new Gson());
-        return new Engine(changes -> {
+    private static Model knownEngine() {
+        Json.bind(new Gson());
+        return new Model(changes -> {
             var flows = new ArrayList<Flow>();
             changes.forEach((id, quantity) -> flows.add(new Flow(id, "Iron dagger", quantity,
                     100, quantity * 100, Quote.GRAND_EXCHANGE)));
@@ -66,7 +66,7 @@ public class CustodyHandoffDecisionTest {
             assertEquals(before + (decision == Correction.REVENUE ? 250 : -250),
                     f.engine.metrics(NOW + 20).net);
             assertEquals(0, f.engine.basis.known(ITEM).availableQty);
-            assertEquals(0, f.engine.basis.known(ITEM).availableBasisGp);
+            assertEquals(0, f.engine.basis.known(ITEM).basis);
             assertFalse(f.review.handoffHeld);
             assertFalse("a physical sink cannot be silently reversed", f.engine.undoEdit());
         }
@@ -76,7 +76,7 @@ public class CustodyHandoffDecisionTest {
         var f = new Fixture(2, 1, 100, Quote.GRAND_EXCHANGE);
         assertTrue(FixtureReads.correct(f.engine, f.review.id(), Correction.COST, "Owner decision"));
         assertEquals(0, f.engine.basis.known(ITEM).availableQty);
-        assertEquals(0, f.engine.basis.known(ITEM).availableBasisGp);
+        assertEquals(0, f.engine.basis.known(ITEM).basis);
     }
 
     @Test public void unknownAndKnownZeroHandoffsNeverInventCoverage() {
@@ -84,7 +84,7 @@ public class CustodyHandoffDecisionTest {
             var f = new Fixture(1, 1, 0, source);
             assertTrue(FixtureReads.correct(f.engine, f.review.id(), Correction.REVENUE, "Owner decision"));
             assertEquals(0, f.engine.basis.known(ITEM).availableQty);
-            assertEquals(0, f.engine.basis.known(ITEM).availableBasisGp);
+            assertEquals(0, f.engine.basis.known(ITEM).basis);
         }
     }
 
@@ -124,7 +124,7 @@ public class CustodyHandoffDecisionTest {
 
     @Test public void anotherCapturedSaleAtTheSameTimeStillBlocksTheDecision() {
         var f = new Fixture(1, 1, 100, Quote.GRAND_EXCHANGE);
-        var next = new Offer("later-sale", 1, Offer.Side.SELL, ITEM, "Iron dagger", 1, 150,
+        var next = new Order("later-sale", 1, Order.Side.SELL, ITEM, "Iron dagger", 1, 150,
                 f.review.timestamp, f.engine.session().id());
         next.captured = 1;
         next.basisAt = f.review.timestamp;
@@ -134,7 +134,7 @@ public class CustodyHandoffDecisionTest {
 
     @Test public void aHandoffCannotReplaceAnAlreadyExistingFenceAtTheSameTime() {
         var f = new Fixture(1, 1, 100, Quote.GRAND_EXCHANGE);
-        f.engine.basis.fenceRealized(ITEM, f.review.timestamp);
+        f.engine.basis.fenced(ITEM, f.review.timestamp);
         assertFalse(f.engine.session().canCorrect(f.review, Correction.REVENUE));
     }
 
@@ -167,7 +167,7 @@ public class CustodyHandoffDecisionTest {
         assertTrue(restored.session().canCorrect(review, Correction.COST));
         assertTrue(FixtureReads.correct(restored, review.id(), Correction.COST, "Owner decision"));
         assertEquals(0, restored.basis.known(ITEM).availableQty);
-        assertEquals(0, restored.basis.known(ITEM).availableBasisGp);
+        assertEquals(0, restored.basis.known(ITEM).basis);
     }
 
     @Test public void oldSavesWithoutDecisionIdentityKeepTheirOriginalFence() {
@@ -198,11 +198,11 @@ public class CustodyHandoffDecisionTest {
             var f = new Fixture(1, 1, 100, Quote.GRAND_EXCHANGE, 1);
             var reserved = f.engine.basis.reserve(ITEM, 1);
             assertEquals("the second independently captured share is known", 100, reserved.basisGp);
-            var record = new Offer("second-handoff", 1, Offer.Side.SELL, ITEM, "Iron dagger",
+            var record = new Order("second-handoff", 1, Order.Side.SELL, ITEM, "Iron dagger",
                     1, 150, NOW + 11, f.engine.session().id());
             record.captured = record.filled = 1;
             record.spent = 150;
-            record.basisUnitPrice = 100;
+            record.price = 100;
             record.basisSource = Quote.GRAND_EXCHANGE;
             record.basisAt = NOW + 11;
             record.stockQty = reserved.trackedQty;
@@ -222,7 +222,7 @@ public class CustodyHandoffDecisionTest {
             assertEquals("unrelated free stock survives both decisions", 1,
                     f.engine.basis.known(ITEM).availableQty);
             assertEquals("unrelated free stock survives both decisions", 50,
-                    f.engine.basis.known(ITEM).availableBasisGp);
+                    f.engine.basis.known(ITEM).basis);
         }
     }
 

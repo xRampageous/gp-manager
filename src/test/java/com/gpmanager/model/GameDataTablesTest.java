@@ -39,11 +39,11 @@ public class GameDataTablesTest
             ItemID.IRON_INCENDIARY_CANNONBALL, ItemID.STEEL_INCENDIARY_CANNONBALL,
             ItemID.MITHRIL_INCENDIARY_CANNONBALL, ItemID.ADAMANT_INCENDIARY_CANNONBALL,
             ItemID.RUNE_INCENDIARY_CANNONBALL, ItemID.DRAGON_INCENDIARY_CANNONBALL);
-        assertEquals(expected, GameData.byId("sail_cannonballs").keySet());
-        for (int id : expected) assertTrue(Engine.cannonball(id));
-        assertTrue(Engine.cannonball(ItemID.MCANNONBALL));
-        assertTrue(Engine.cannonball(ItemID.GRANITE_CANNONBALL));
-        assertFalse(Engine.cannonball(ItemID.ASCENSION_BOLTS));
+        assertEquals(expected, GameData.grid("sail_cannonballs").keySet());
+        for (int id : expected) assertTrue(Model.ball(id));
+        assertTrue(Model.ball(ItemID.MCANNONBALL));
+        assertTrue(Model.ball(ItemID.GRANITE_CANNONBALL));
+        assertFalse(Model.ball(ItemID.ASCENSION_BOLTS));
     }
 
     @Test
@@ -309,7 +309,7 @@ public class GameDataTablesTest
     {
         for (int id = -1; id < MAX_ID; id++)
         {
-            assertEquals("item " + id, GE_TAX_EXEMPT.contains(id), GeTaxRule.EXEMPT_IDS.contains(id));
+            assertEquals("item " + id, GE_TAX_EXEMPT.contains(id), Tax.EXEMPT_IDS.contains(id));
         }
     }
 
@@ -326,7 +326,7 @@ public class GameDataTablesTest
     public void keyChestEntriesKeepTheirOrder()
     {
         List<String> loaded = new ArrayList<>();
-        for (Chests.Entry entry : FixtureReads.entries())
+        for (Chest.Entry entry : FixtureReads.entries())
         {
             loaded.add(entry.getKeyItemId() + "|" + entry.getChestName() + "|" + entry.isTradeable());
         }
@@ -348,9 +348,9 @@ public class GameDataTablesTest
     {
         for (int region = -1; region < MAX_ID; region++)
         {
-            assertEquals("lms " + region, LMS_REGIONS.contains(region), Minigames.lmsRegion(region));
+            assertEquals("lms " + region, LMS_REGIONS.contains(region), Games.lmsRegion(region));
             assertEquals("neutral " + region, NEUTRAL_ZONE_REGIONS.contains(region),
-                Minigames.isNeutralZoneRegion(region));
+                Games.isNeutralZoneRegion(region));
         }
     }
 
@@ -525,7 +525,7 @@ public class GameDataTablesTest
     @Test public void bondQuoteUsesTheNativeAcceptAndRightHandChildIds() {
         assertArrayEquals(new int[]{net.runelite.api.gameval.InterfaceID.BondConvert.ACCEPT,
             net.runelite.api.gameval.InterfaceID.BondConvert.RIGHT,7,12,
-            net.runelite.api.gameval.InterfaceID.BondConvert.CANCEL},GpManagerPlugin.BOND_WIDGETS);
+            net.runelite.api.gameval.InterfaceID.BondConvert.CANCEL},GpManagerPlugin.BOND_IDS);
     }
 
     /** Literal chains moved from code to menu_rules.tsv (2026-11-02) keep their exact matches. */
@@ -577,7 +577,7 @@ public class GameDataTablesTest
     {
         assertEquals(Set.of("drink", "eat", "~bury", "~scatter", "offer", "cast", "break", "chat eat", "chat drink",
             "chat offer", "supplies", "vessel", "rune", "claim", "mlm-loot", "ingredient", "food", "ate-food",
-            "inedible", "partial"), Verbs.RULES.keySet());
+            "inedible", "partial"), Words.RULES.keySet());
         List<String> loaded = new ArrayList<>();
         for (String[] row : GameData.rows("action_rules"))
         {
@@ -588,15 +588,15 @@ public class GameDataTablesTest
             "cast|CAST", "break|CAST", "chat eat|EAT", "chat drink|DRINK", "chat offer|OFFER"), loaded);
         // A chat confirmation names its own verb ("You eat the chicken."), so a bite that lands
         // after the menu clicks lapse still books Ate, not a bare Used (owner 2026-10-12).
-        assertEquals(Verb.EAT, Verbs.verbOf("You eat the chicken."));
-        assertEquals(Verb.DRINK, Verbs.verbOf("You drink the prayer potion."));
-        assertEquals(Verb.BURY, Verbs.verbOf("You bury the bones."));
-        assertEquals(Verb.OFFER, Verbs.verbOf("You offer the bones."));
-        assertTrue(Verbs.isClaim("Soft clay pack"));
-        assertTrue(Verbs.isClaim("Bag full of gems"));
-        assertFalse(Verbs.isClaim("Soft clay"));
-        assertFalse(Verbs.isClaim("Gem bag"));
-        assertFalse(Verbs.isClaim("Soft clay backpack"));
+        assertEquals(Verb.EAT, Words.verbOf("You eat the chicken."));
+        assertEquals(Verb.DRINK, Words.verbOf("You drink the prayer potion."));
+        assertEquals(Verb.BURY, Words.verbOf("You bury the bones."));
+        assertEquals(Verb.OFFER, Words.verbOf("You offer the bones."));
+        assertTrue(Words.isClaim("Soft clay pack"));
+        assertTrue(Words.isClaim("Bag full of gems"));
+        assertFalse(Words.isClaim("Soft clay"));
+        assertFalse(Words.isClaim("Gem bag"));
+        assertFalse(Words.isClaim("Soft clay backpack"));
         assertEquals(GameData.msg("light-tend"), GameData.pattern("light-tend").pattern());
         assertEquals(GameData.msg("pizza-pie"), GameData.pattern("pizza-pie").pattern());
         assertEquals(".*(pizza|cake|pie).*", GameData.pattern("pizza-cake-pie").pattern());
@@ -683,14 +683,14 @@ public class GameDataTablesTest
             String[] row=pouch.get(i);
             for (int column=0;column<2;column++) {
                 int value=net.runelite.api.gameval.VarbitID.class.getField(row[column+2]).getInt(null);
-                assertEquals(value,Snapshots.RUNE_POUCH_SLOTS[i][column]);
+                assertEquals(value,Snapshots.POUCH_SLOTS[i][column]);
                 assertEquals(value,Integer.parseInt(row[column]));
             }
         }
         List<String[]> keys=GameData.rows("loot_key_slots"); assertEquals(5,keys.size());
         for (int i=0;i<keys.size();i++) {
             String[] row=keys.get(i);
-            assertEquals(ItemID.class.getField(row[2]).getInt(null),Claims.KEY_ITEM_IDS[i]);
+            assertEquals(ItemID.class.getField(row[2]).getInt(null),Claims.KEY_IDS[i]);
             assertEquals(net.runelite.api.gameval.InventoryID.class.getField(row[3]).getInt(null),Claims.KEY_CONTAINER_IDS[i]);
         }
     }
@@ -738,11 +738,11 @@ public class GameDataTablesTest
 
     /** Cached table rows must never leak mutable lookup collections to callers. */
     @Test public void lookupHelpersReturnIndependentCollections() {
-        var first = GameData.byId("set_items");
+        var first = GameData.grid("set_items");
         assertFalse(first.isEmpty());
         int key = first.keySet().iterator().next();
         first.remove(key);
-        assertTrue(GameData.byId("set_items").containsKey(key));
+        assertTrue(GameData.grid("set_items").containsKey(key));
         var names = GameData.names("set_items");
         names.clear();
         assertFalse(GameData.names("set_items").isEmpty());

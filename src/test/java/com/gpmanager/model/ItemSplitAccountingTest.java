@@ -13,7 +13,7 @@ public class ItemSplitAccountingTest
     public void applyItemSplitKeepsPersonalShareAndRecordsUndoableCorrection()
     {
         Session session = new Session("Split", 0L, Mode.GENERAL);
-        long priceCapturedAt = 1_725_000_000_123L;
+        long priceAt = 1_725_000_000_123L;
         Transaction loot = Tx.of(
             1_000L,
             Kind.LOOT,
@@ -21,23 +21,23 @@ public class ItemSplitAccountingTest
             "Loot from Corp",
             true,
             Collections.singletonList(new Flow(995, "Coins", 10, 1, 10,
-                Quote.FACE_VALUE, priceCapturedAt)));
+                Quote.FACE_VALUE, priceAt)));
         session.addTransaction(loot, 50, false);
 
         assertEquals(10L, session.metrics(2_000L).net);
         assertTrue(session.splitItem(loot.id(), 995, 4L, "team"));
         assertEquals(4L, session.metrics(4_000L).net);
-        assertEquals(priceCapturedAt, loot.flows().get(0).pricedAt());
+        assertEquals(priceAt, loot.flows().get(0).pricedAt());
         assertTrue(Splits.splitReason(loot.explanation()));
         assertTrue(Splits.splitReason(loot.correctionReason()));
         assertEquals(1, ModelProbe.activeCorrections(session).size());
         assertTrue(ModelProbe.activeCorrections(session).get(0).changes().get(0).hasFlowSnapshot());
-        assertEquals(priceCapturedAt,
+        assertEquals(priceAt,
             ModelProbe.activeCorrections(session).get(0).changes().get(0).flowSnapshot().get(0).pricedAt());
 
         assertTrue(session.undoEdit());
         assertEquals(10L, session.metrics(6_000L).net);
-        assertEquals(priceCapturedAt, loot.flows().get(0).pricedAt());
+        assertEquals(priceAt, loot.flows().get(0).pricedAt());
         assertFalse(Splits.splitReason(loot.explanation()));
     }
 

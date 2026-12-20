@@ -15,21 +15,21 @@ import net.runelite.client.game.ItemClient;
 import net.runelite.client.game.ItemManager;
 import org.junit.*;
 import static org.junit.Assert.*;
-import static com.gpmanager.MilestoneTest.onEdt;
+import static com.gpmanager.MilestoneTest.edt;
 import static com.gpmanager.LiveCategoryLayoutTest.*;
 
 public class CategoryToggleTest {
     java.util.function.LongSupplier clock;
     @Before public void clock() { clock=Safe.clock; Safe.clock=()->NOW; }
     @After public void restore() { Safe.clock=clock; }
-    static final Meaning.Table[] CATEGORIES={Meaning.Table.GAINS,Meaning.Table.COSTS_SUPPLIES,Meaning.Table.COSTS_LOSS,Meaning.Table.MARKET,Meaning.Table.valueOf("DEATH")};
+    static final View.Table[] CATEGORIES={View.Table.GAINS,View.Table.COSTS_SUPPLIES,View.Table.COSTS_LOSS,View.Table.MARKET,View.Table.valueOf("DEATH")};
     static Sidebar panel() {
         var engine=engine();for(int i=0;i<40;i++)gain(engine,i,1000+i);
         engine.session().addTransaction(SavedSessionTest.trade(5000),2000,false);
         var panel=SavedSessionTest.panel(engine);
         panel.bindPvp(()->new Risk(true,false,false,0));SidebarPanelProbe.refresh(panel);return panel;
     }
-    static JButton find(LedgerPage page) {
+    static JButton find(BookPage page) {
         var found=find(page.bar);return found!=null?found:Objects.requireNonNull(find(page.body));
     }
     static JButton find(Container root) {
@@ -39,11 +39,11 @@ public class CategoryToggleTest {
         }
         return null;
     }
-    static Table table(LedgerPage page,Meaning.Table category) {
-        return category==Meaning.Table.GAINS?page.income:category==Meaning.Table.MARKET?page.market:page.cost;
+    static Table table(BookPage page,View.Table category) {
+        return category==View.Table.GAINS?page.income:category==View.Table.MARKET?page.market:page.cost;
     }
     @Test public void everyCategoryTogglesBackWithoutChangingBookings() throws Exception {
-        onEdt(()->{
+        edt(()->{
             var panel=panel();String before=new Gson().toJson(panel.engine.exportState());
             for(var category:CATEGORIES) {
                 open(panel,category.label);assertEquals(category,panel.category.table);
@@ -54,7 +54,7 @@ public class CategoryToggleTest {
         });
     }
     @Test public void switchingCategoriesResetsThePagerAndKeepsSearchInLedger() throws Exception {
-        onEdt(()->{
+        edt(()->{
             var panel=panel();open(panel,"GAINS");var page=focused(panel);page.income.showPage(2);
             for(var category:CATEGORIES) {
                 if(panel.category.table==category) continue;
@@ -66,7 +66,7 @@ public class CategoryToggleTest {
         });
     }
     @Test public void liveCategoriesHaveNoSearchAndKeepTheirPager() throws Exception {
-        onEdt(()->{
+        edt(()->{
             var panel=panel();open(panel,"GAINS");var page=focused(panel);
             assertFalse(page.bar.isVisible());assertNull(page.bar.getParent());assertNull(find(panel.live.body));
             assertNull(page.search.getParent());assertSame(page.income.right,page.income.next.getParent());
@@ -76,7 +76,7 @@ public class CategoryToggleTest {
         });
     }
     @Test public void detailHasNoSearchAndTheCategoryCanStillCloseIt() throws Exception {
-        onEdt(()->{
+        edt(()->{
             var panel=panel();open(panel,"GAINS");var page=focused(panel);page.income.rows.get(0).open.run();SidebarPanelProbe.refresh(panel);
             assertNotNull(page.data.detail);assertNull(find(panel.live.body));assertNull(page.search.getParent());
             open(panel,"GAINS");assertNull(panel.category);assertTrue(panel.live.recent.isVisible());
@@ -84,7 +84,7 @@ public class CategoryToggleTest {
         });
     }
     @Test public void categoryTitleTotalAndPagerFitNarrowHeaders() throws Exception {
-        onEdt(()->{
+        edt(()->{
             var panel=panel();open(panel,"GAINS");var page=focused(panel);var table=page.income;
             for(int width:new int[]{213,225,300}) {
                 DirectHeaderControlsTest.size(table,width-12);
@@ -99,7 +99,7 @@ public class CategoryToggleTest {
         });
     }
     @Test public void aRecentRowOpensItsDetailInPlaceWithABackLink() throws Exception {
-        onEdt(()->{
+        edt(()->{
             var panel=panel();var row=panel.live.recent.rows.stream().filter(r->r.name.startsWith("Item ")).findFirst().orElseThrow();
             row.open.run();SidebarPanelProbe.refresh(panel);
             assertNotNull(panel.category);assertNull(panel.category.table);
@@ -112,7 +112,7 @@ public class CategoryToggleTest {
         });
     }
     @Test public void ordinaryLedgerKeepsItsScopeSearchAndActions() throws Exception {
-        onEdt(()->{
+        edt(()->{
             var panel=panel();panel.shell.show(Shell.LEDGER);SidebarPanelProbe.refresh(panel);var page=panel.ledger;
             assertTrue(page.bar.isVisible());assertTrue(page.scope.isVisible());assertTrue(page.more.isVisible());
             assertEquals("Search",find(page).getText());assertNull(find(page).getIcon());
@@ -124,7 +124,7 @@ public class CategoryToggleTest {
      * proxied client supplies the real manager's compositions, so the wiring is exercised end to end.
      */
     @Test public void theLiveCategoryPageFollowsTheLiveEatAction() throws Exception {
-        onEdt(()->{
+        edt(()->{
             var engine=engine();for(int i=0;i<3;i++)gain(engine,i,1000+i);
             var items=itemManager(Map.of(
                 10136,composition("Rainbow fish","Eat","Drop"),
@@ -162,10 +162,10 @@ public class CategoryToggleTest {
         try {
             for(int width:new int[]{213,225,300}) for(var category:CATEGORIES)
                 preview(out,width,category,false);
-            preview(out,225,Meaning.Table.GAINS,true);
+            preview(out,225,View.Table.GAINS,true);
         } finally {Safe.clock=previous;}
     }
-    static void preview(java.io.File out,int width,Meaning.Table category,boolean detail) throws java.io.IOException {
+    static void preview(java.io.File out,int width,View.Table category,boolean detail) throws java.io.IOException {
         var panel=panel();var frame=new JFrame("GP Manager offline category preview");
         frame.setUndecorated(true);
         frame.setFocusableWindowState(false);frame.setLocation(-10_000,-10_000);

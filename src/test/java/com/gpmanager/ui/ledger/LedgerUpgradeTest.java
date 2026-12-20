@@ -3,7 +3,7 @@ import java.util.Collections;
 import java.util.List;
 import javax.annotation.Nullable;
 import org.junit.Test;
-import static com.gpmanager.MilestoneTest.onEdt;
+import static com.gpmanager.MilestoneTest.edt;
 import static org.junit.Assert.*;
 
 /** The 1.8.0 Ledger upgrade: rows carry their unit economics. */
@@ -21,36 +21,36 @@ public class LedgerUpgradeTest {
         return booked(at, Kind.CONSUMPTION, itemId, name, -quantity, price);
     }
 
-    static final class Noop implements LedgerPage.Actions {
+    static final class Noop implements BookPage.Actions {
         @Override public void openScopeMenu(javax.swing.JComponent anchor) { }
-        @Override public void costViewChanged(Ledger.Cost view) { }
+        @Override public void costViewChanged(Book.Cost view) { }
         @Override public void searchChanged(String text) { }
-        @Override public Ledger.Preview preview(String id, Correction decision) { return null; }
-        @Override public LedgerPage.CorrectionOutcome correct(String id, Correction decision, long revision) { return LedgerPage.CorrectionOutcome.REFUSED; }
-        @Override public void split(String id, java.util.function.BiConsumer<long[], Ledger.Preview> previewed) { }
+        @Override public Book.Preview preview(String id, Correction decision) { return null; }
+        @Override public BookPage.CorrectionOutcome correct(String id, Correction decision, long revision) { return BookPage.CorrectionOutcome.REFUSED; }
+        @Override public void split(String id, java.util.function.BiConsumer<long[], Book.Preview> previewed) { }
         @Override public void undoEdit() { }
         @Override public void refresh() { }
         public void select(@Nullable String identifier, @Nullable String id, @Nullable String group) { }
     }
 
-    static LedgerPage page(Engine engine, long at) throws Exception {
-        return onEdt(() -> {
-            LedgerPage created = new LedgerPage(new Noop(), id -> null);
-            created.apply(Ledger.capture(engine, at, Ledger.Entry.current()));
+    static BookPage page(Model engine, long at) throws Exception {
+        return edt(() -> {
+            BookPage created = new BookPage(new Noop(), id -> null);
+            created.apply(Book.capture(engine, at, Book.Entry.current()));
             return created;
         });
     }
 
     @Test public void groupRowsCarryTheirCapturedAverage() throws Exception {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", T0);
         engine.session().addTransaction(booked(T0 + 1_000L, Kind.LOOT, 536, "Dragon bones", 5, 2_000), 2_000, false);
-        LedgerPage page = page(engine, T0 + 5_000L);
+        BookPage page = page(engine, T0 + 5_000L);
         String tip = page.income.rows.get(0).tip;
         assertTrue("the captured average rides the row: " + tip, tip.contains("avg +2,000 gp"));
 
         engine.session().addTransaction(booked(T0 + 8_000L, Kind.LOOT, 1753, "Green dragonhide", 1, 1_500), 2_000, false);
-        LedgerPage two = page(engine, T0 + 9_000L);
+        BookPage two = page(engine, T0 + 9_000L);
         String single = two.income.rows.stream().filter(row -> row.name.equals("Green dragonhide"))
             .findFirst().orElseThrow().tip;
         assertFalse("a single unit never averages: " + single, single.contains("avg"));

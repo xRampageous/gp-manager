@@ -18,7 +18,7 @@ public class LootingBagMovementTest {
         final Map<Integer, Long> pack = new HashMap<>();
         int bag = ItemID.LOOTING_BAG_OPEN, tick = 100;
         Widget selected;
-        final Engine engine;
+        final Model engine;
         final GpManagerPluginProbe plugin = new GpManagerPluginProbe();
         final ItemContainer inventory = proxy(ItemContainer.class, (method,args) -> {
             if (method.equals("contains")) return (int)args[0] == bag || pack.containsKey((int)args[0]);
@@ -29,7 +29,7 @@ public class LootingBagMovementTest {
             return null;
         });
         Fixture() { this(ReviewFixesTest.engine()); }
-        Fixture(Engine engine) {
+        Fixture(Model engine) {
             this.engine = engine;
             plugin.client = proxy(Client.class, (method,args) -> {
                 if (method.equals("getItemContainer")) return (int)args[0]==InventoryID.INV?inventory:null;

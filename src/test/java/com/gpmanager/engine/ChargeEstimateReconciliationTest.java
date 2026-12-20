@@ -14,7 +14,7 @@ public class ChargeEstimateReconciliationTest
     @Test
     public void estimatedUsageBooksLikelyCostAndKeepsComponentJournal()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.ensureSession(T0);
 
         Transaction receipt = engine.bookEstimatedCharge("slot-a", "seas",
@@ -35,7 +35,7 @@ public class ChargeEstimateReconciliationTest
     @Test
     public void checkShrinksEstimatesAtCapturedPricesAndBooksOnlyMeasuredRemainder()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.ensureSession(T0);
         Transaction estimate = engine.bookEstimatedCharge("slot-a", "seas",
             Verb.CAST, flows(
@@ -73,7 +73,7 @@ public class ChargeEstimateReconciliationTest
     @Test
     public void manualCorrectionSurvivesReconciliationWithoutRepricing()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.ensureSession(T0);
         Transaction estimate = engine.bookEstimatedCharge("slot-a", "seas",
             Verb.CAST, Collections.singletonList(flow(ItemID.DEATHRUNE, "Death rune", -3L, 100)),
@@ -95,7 +95,7 @@ public class ChargeEstimateReconciliationTest
     @Test
     public void estimatesCannotReconcileAcrossSessions()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.ensureSession(T0);
         Transaction old = engine.bookEstimatedCharge("slot-a", "seas",
             Verb.CAST, Collections.singletonList(flow(ItemID.DEATHRUNE, "Death rune", -2L, 100)),
@@ -118,7 +118,7 @@ public class ChargeEstimateReconciliationTest
     @Test
     public void lifecycleResetClearsTransientEstimates()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.ensureSession(T0);
         engine.bookEstimatedCharge("slot-a", "seas", Verb.CAST,
             Collections.singletonList(flow(ItemID.DEATHRUNE, "Death rune", -1L, 100)), T0 + 1L);
@@ -142,9 +142,9 @@ public class ChargeEstimateReconciliationTest
             journal.receipts("s2", "target", 20718).size());
     }
 
-    private static Engine engine()
+    private static Model engine()
     {
-        return new Engine(deltas -> Collections.emptyList(),
+        return new Model(deltas -> Collections.emptyList(),
             new TransactionClassifier(), new Settings() {});
     }
 

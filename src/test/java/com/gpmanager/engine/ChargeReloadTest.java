@@ -43,9 +43,9 @@ public class ChargeReloadTest
     }
 
     /** A Checked pipe holding 100 darts, then {@code shots} shots of one dart each. */
-    private Engine fired(int shots)
+    private Model fired(int shots)
     {
-        Engine engine = new Engine(valuator, new TransactionClassifier(), CONFIG);
+        Model engine = new Model(valuator, new TransactionClassifier(), CONFIG);
         engine.ensureSession(1_000L);
         engine.setBaseline(FixtureReads.empty());
         engine.observeCheck(read(100), PIPE, 1_000L);
@@ -57,7 +57,7 @@ public class ChargeReloadTest
         return engine;
     }
 
-    private static void settle(Engine engine, long darts, long firstTick)
+    private static void settle(Model engine, long darts, long firstTick)
     {
         Snapshot snapshot = new Snapshot(Collections.singletonMap(DART, darts));
         engine.markDirty();
@@ -68,7 +68,7 @@ public class ChargeReloadTest
     }
 
     /** Runs a measured Check the way ChargeIntake does: book the spend, then close the window. */
-    private static void check(Engine engine, long darts, long now)
+    private static void check(Model engine, long darts, long now)
     {
         Delta delta = engine.observeCheck(read(darts), PIPE, now);
         assertEquals(Delta.Check.SPEND, delta.result);
@@ -86,7 +86,7 @@ public class ChargeReloadTest
     @Test
     public void pickedUpDartsReloadedBeforeACheckStaySpentOnce()
     {
-        Engine engine = fired(10);
+        Model engine = fired(10);
         settle(engine, 5L, 2_000L);
         assertEquals("5 picked back up", 50L, engine.metrics(5_000L).cost);
 
@@ -101,7 +101,7 @@ public class ChargeReloadTest
     @Test
     public void anExactTopUpStillBooksWhatWasFired()
     {
-        Engine engine = fired(5);
+        Model engine = fired(5);
         // Five fresh darts already in the pack (not the fired ones) top the pipe back up.
         engine.setBaseline(new Snapshot(Collections.singletonMap(DART, 5L)));
         assertTrue(engine.markChargeLoad(Charges.Charge.BLOWPIPE, DART, "Iron dart", PIPE, 20));
@@ -116,7 +116,7 @@ public class ChargeReloadTest
     {
         // Twelve shots; eight of the fired darts are picked up and go straight back into the pipe,
         // so the pack never changes and the next Check reads only four fewer.
-        Engine engine = fired(12);
+        Model engine = fired(12);
         assertEquals("before a Check every shot is an estimate", 120L, engine.metrics(2_000L).cost);
         check(engine, 96L, 10_000L);
         assertEquals("the Check measures 4 darts lost", 40L, engine.metrics(11_000L).cost);
@@ -125,7 +125,7 @@ public class ChargeReloadTest
     @Test
     public void dartsPickedUpIntoThePipeShrinkTheShotAndTheCheckAgrees()
     {
-        Engine engine = fired(12);
+        Model engine = fired(12);
         engine.pickUpIntoPipe(DART, 8L, 5_000L);
         assertEquals("8 of the 12 fired darts went back into the pipe", 40L,
             engine.metrics(6_000L).cost);
@@ -136,7 +136,7 @@ public class ChargeReloadTest
     @Test
     public void aPipePickupWithNoFiredDartsLeftChangesNothing()
     {
-        Engine engine = fired(2);
+        Model engine = fired(2);
         engine.pickUpIntoPipe(DART, 8L, 5_000L);
         assertEquals("only the 2 fired darts can come back", 0L, engine.metrics(6_000L).cost);
     }

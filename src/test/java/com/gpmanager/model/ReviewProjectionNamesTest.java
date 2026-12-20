@@ -12,10 +12,10 @@ public class ReviewProjectionNamesTest {
                 new Flow(2, "Needle", 1, 7, 7, Quote.GRAND_EXCHANGE));
         var transaction = transaction(flows); var gson = new Gson();
         String before = gson.toJson(transaction);
-        var row = Engine.reviewRow(new Session(), transaction);
+        var row = Model.reviewRow(new Session(), transaction);
         assertEquals(List.of("", "Needle"), row.items);
-        assertTrue(Ledger.matchesSearch(row, "nEeDlE"));
-        assertFalse(Ledger.matchesSearch(row, "Absent item"));
+        assertTrue(Book.matchesSearch(row, "nEeDlE"));
+        assertFalse(Book.matchesSearch(row, "Absent item"));
         assertEquals(1_000, row.at);
         assertEquals(transaction.autoNet(), row.value);
         try {
@@ -29,10 +29,10 @@ public class ReviewProjectionNamesTest {
     @Test public void aReceiptWithoutFlowsKeepsItsNoteAndAgeFallback() {
         var transaction = transaction(List.of());
         transaction.note = "Unpriced receipt";
-        var row = Engine.reviewRow(new Session(), transaction);
+        var row = Model.reviewRow(new Session(), transaction);
         assertEquals(List.of("Unpriced receipt"), row.items);
         assertEquals(1_000, row.at);
-        assertTrue(Ledger.matchesSearch(row, "unpriced receipt"));
+        assertTrue(Book.matchesSearch(row, "unpriced receipt"));
         assertEquals(transaction.autoNet(), row.value);
     }
 

@@ -1,6 +1,6 @@
 package com.gpmanager;
 
-import com.gpmanager.Meaning.Receipt;
+import com.gpmanager.View.Receipt;
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -13,7 +13,7 @@ public final class LedgerPageProbe
 {
 
     /** The page's current read model. */
-    public static Ledger data(LedgerPage page)
+    public static Book data(BookPage page)
     {
         return page.data;
     }
@@ -22,14 +22,14 @@ public final class LedgerPageProbe
     }
 
     /** OVERVIEW, RECEIPTS (a group's list) or EXACT (a receipt selected under it). */
-    public static String drill(LedgerPage p)
+    public static String drill(BookPage p)
     {
         return p.data == null || p.data.detail == null || p.detail.getComponentCount() == 0 ? "OVERVIEW"
             : p.data.detail.exact != null ? "EXACT" : "RECEIPTS";
     }
 
     /** The selected receipt's Correct ▾ menu labels, in order. */
-    public static List<String> correctMenu(LedgerPage p)
+    public static List<String> correctMenu(BookPage p)
     {
         if (p.data == null || p.data.detail == null || p.data.detail.exact == null)
         {
@@ -39,7 +39,7 @@ public final class LedgerPageProbe
     }
 
     /** Runs one entry of the selected receipt's Correct ▾ menu. */
-    public static void chooseCorrection(LedgerPage p, String label)
+    public static void chooseCorrection(BookPage p, String label)
     {
         Runnable action = p.correctActions(p.data.detail.exact).get(label);
         if (action != null)
@@ -52,7 +52,7 @@ public final class LedgerPageProbe
      * The one effective Net contribution of a booked settlement, as the old proof worded it;
      * {@code corrected} is the receipt's own correction state, as the Ledger passes it.
      */
-    public static String netContributionText(MarketRows.Row market, boolean corrected)
+    public static String netContributionText(Quotes.Line market, boolean corrected)
     {
         if (!market.resultKnown)
         {
@@ -66,7 +66,7 @@ public final class LedgerPageProbe
         {
             return Fmt.exactSigned(market.gain) + " gp · GE tax";
         }
-        boolean knownResult = market.coverage != MarketRows.Coverage.FULLY_UNKNOWN
+        boolean knownResult = market.coverage != Quotes.Coverage.FULLY_UNKNOWN
             || market.manualResult;
         return knownResult && market.done > 0L
             ? Fmt.exactSigned(market.gain) + " gp · Result"
@@ -85,7 +85,7 @@ public final class LedgerPageProbe
     public static long receiptPrimary(Receipt receipt)
     {
         var market = receipt.market;
-        return !MarketText.realized(receipt) ? 0 : MarketText.settlementCash(market, market.side == Offer.Side.SELL);
+        return !MarketText.realized(receipt) ? 0 : MarketText.settlementCash(market, market.side == Order.Side.SELL);
     }
 
     /** One rendered Market receipt row as "title|sub|value". */
@@ -98,22 +98,22 @@ public final class LedgerPageProbe
     }
 
 
-    public static List<String> overviewRows(LedgerPage p, LedgerPageProbe.FinancialTable table)
+    public static List<String> overviewRows(BookPage p, LedgerPageProbe.FinancialTable table)
     {
         return p.data == null || p.data.detail != null ? Collections.emptyList() : TableRows.names(axd(p, table));
     }
 
-    public static String overviewPageLabel(LedgerPage p, LedgerPageProbe.FinancialTable table)
+    public static String overviewPageLabel(BookPage p, LedgerPageProbe.FinancialTable table)
     {
         return p.data == null || p.data.detail != null ? "" : TableRows.pageText(axd(p, table));
     }
 
-    public static void toggleTable(LedgerPage p, LedgerPageProbe.FinancialTable table)
+    public static void toggleTable(BookPage p, LedgerPageProbe.FinancialTable table)
     {
         axd(p, table).setFolded(!axd(p, table).isFolded());
     }
 
-    public static void toggleCorrected(LedgerPage p)
+    public static void toggleCorrected(BookPage p)
     {
         p.corrections = !p.corrections;
         if (p.data != null)
@@ -122,7 +122,7 @@ public final class LedgerPageProbe
         }
     }
 
-    public static void clickReceipt(LedgerPage p, String transactionId)
+    public static void clickReceipt(BookPage p, String transactionId)
     {
         if (p.data == null || p.data.detail == null)
         {
@@ -150,7 +150,7 @@ public final class LedgerPageProbe
         }
     }
 
-    public static List<String> receiptCardTransactionIds(LedgerPage p)
+    public static List<String> receiptCardTransactionIds(BookPage p)
     {
         List<String> ids = new ArrayList<>();
         if (!"OVERVIEW".equals(drill(p)))
@@ -176,14 +176,14 @@ public final class LedgerPageProbe
         return ids;
     }
 
-    public static List<String> detailReceiptRowTexts(LedgerPage p)
+    public static List<String> detailReceiptRowTexts(BookPage p)
     {
         List<String> texts = new ArrayList<>();
         if ("OVERVIEW".equals(drill(p)))
         {
             return texts;
         }
-        Meaning.Group group = p.data.detail.group;
+        View.Group group = p.data.detail.group;
         if (group.market)
         {
             for (Receipt receipt : p.data.detail.entries)
@@ -195,18 +195,18 @@ public final class LedgerPageProbe
         for (LedgerDetailProbe.Card card : LedgerDetailProbe.cards(group))
         {
             texts.add(group.name + "|" + card.summaryText() + "|"
-                + (card.incomplete ? "—" : Fmt.exactSigned(card.value) + " gp"));
+                + (card.partial ? "—" : Fmt.exactSigned(card.value) + " gp"));
         }
         return texts;
     }
 
     /** The detail's one Back: straight to the Ledger overview. */
-    public static void back(LedgerPage p)
+    public static void back(BookPage p)
     {
         p.actions.select(null, null, null);
     }
 
-    public static void preview(LedgerPage p, Ledger.Preview preview, Correction fix)
+    public static void preview(BookPage p, Book.Preview preview, Correction fix)
     {
         p.preview = preview;
         p.pendingCorrection = fix;
@@ -214,14 +214,14 @@ public final class LedgerPageProbe
             : p.data.detail.exact.transaction;
     }
 
-    public static void select(LedgerPage p, String transactionId)
+    public static void select(BookPage p, String transactionId)
     {
         p.actions.select(transactionId == null || transactionId.isEmpty() ? null : transactionId, null, null);
     }
 
-    public static String marketRowSemantics(LedgerPage p, String groupId)
+    public static String marketRowSemantics(BookPage p, String groupId)
     {
-        for (Meaning.Group group : p.data == null ? Collections.<Meaning.Group>emptyList()
+        for (View.Group group : p.data == null ? Collections.<View.Group>emptyList()
             : p.data.market.groups)
         {
             if (group.id.equals(groupId))
@@ -232,34 +232,34 @@ public final class LedgerPageProbe
         return "";
     }
 
-    public static JPopupMenu reviewMenu(LedgerPage p, Pending row)
+    public static JPopupMenu reviewMenu(BookPage p, Pending row)
     {
         JPopupMenu menu = new JPopupMenu();
         for (Decision decision : Decision.values())
         {
             if (row.decisions.contains(decision))
             {
-                menu.add(Kit.item(LedgerPage.reviewLabel(decision), () -> p.actions.decide(row.transaction, decision)));
+                menu.add(Kit.item(BookPage.reviewLabel(decision), () -> p.actions.decide(row.transaction, decision)));
             }
         }
         return menu;
     }
 
-    public static List<String> detailTexts(LedgerPage p)
+    public static List<String> detailTexts(BookPage p)
     {
         List<String> texts = new ArrayList<>();
         walk(p.detail, texts, false);
         return texts;
     }
 
-    public static List<String> detailTooltips(LedgerPage p)
+    public static List<String> detailTooltips(BookPage p)
     {
         List<String> tips = new ArrayList<>();
         walk(p.detail, tips, true);
         return tips;
     }
     public enum FinancialTable { GAINS, COSTS, MARKET }
-    private static Table axd(LedgerPage p, FinancialTable table) {
+    private static Table axd(BookPage p, FinancialTable table) {
         return table == FinancialTable.GAINS ? p.income : table == FinancialTable.MARKET ? p.market : p.cost;
     }
 

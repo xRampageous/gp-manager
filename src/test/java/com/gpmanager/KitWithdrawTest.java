@@ -21,9 +21,9 @@ public class KitWithdrawTest
             new Class<?>[]{ItemContainer.class}, (proxy, method, args) -> "getItems".equals(method.getName()) ? items : null);
     }
 
-    static Engine withdraw(int kitEvents)
+    static Model withdraw(int kitEvents)
     {
-        Engine engine = HudBuilderTest.engine();
+        Model engine = HudBuilderTest.engine();
         engine.ensureSession(1_000_000L);
         engine.setBaseline(new Snapshot(new HashMap<>()));
         GpManagerPlugin plugin = new GpManagerPlugin();
@@ -47,7 +47,7 @@ public class KitWithdrawTest
     @Test
     public void takingAHarpoonOutOfTheTackleBoxIsNotLoot()
     {
-        Engine engine = withdraw(2);
+        Model engine = withdraw(2);
         assertEquals(0L, engine.metrics(1_010_000L).net);
         assertTrue(engine.session().transactions().toString(),
             engine.session().transactions().stream().noneMatch(Transaction::counts));

@@ -96,7 +96,7 @@ public class HudSizingTest
         Builder builder = new Builder(config, null);
         Hud overlay = new Hud(builder, config);
         builder.interaction("Ancient Wyvern of the Long Tail", true);
-        Engine engine = HudBuilderTest.engine();
+        Model engine = HudBuilderTest.engine();
         engine.startCustom("Vorkath", NOW);
         builder.update(Live.capture(engine, NOW + 11_000L, null),
             f -> true, NOW + 11_000L);
@@ -119,7 +119,7 @@ public class HudSizingTest
                 @Override
                 public Size hudTextSize() { return textSize; }
             };
-            Engine engine = HudBuilderTest.engine();
+            Model engine = HudBuilderTest.engine();
             engine.ensureSession(NOW);
             Builder builder = new Builder(config, null);
             Frame snapshot = builder.update(Live.capture(engine, NOW + 533_000L, null),

@@ -22,13 +22,13 @@ public class ManualPauseDeathReclaimTest
 
     static
     {
-        JsonCodec.bind(new com.google.gson.Gson());
+        Json.bind(new com.google.gson.Gson());
     }
 
     @Test
     public void reclaimAfterADeathDuringAManualPauseIsNotIncome()
     {
-        Engine engine = new Engine(valuator(), new TransactionClassifier(), config());
+        Model engine = new Model(valuator(), new TransactionClassifier(), config());
         engine.ensureSession(1_000L);
         Snapshot gear = new Snapshot(inventory(WHIP, 1L));
         engine.setBaseline(gear);
@@ -58,7 +58,7 @@ public class ManualPauseDeathReclaimTest
     @Test
     public void reclaimAfterAnUnpausedDeathStaysNeutral()
     {
-        Engine engine = new Engine(valuator(), new TransactionClassifier(), config());
+        Model engine = new Model(valuator(), new TransactionClassifier(), config());
         engine.ensureSession(1_000L);
         Snapshot gear = new Snapshot(inventory(WHIP, 1L));
         engine.setBaseline(gear);

@@ -38,14 +38,14 @@ public class AllRaidLedgerTest {
         assertEquals(3000,net());assertEquals(1,f.engine.savedSession("raid:all").session.transactions().size());
     }
     @Test public void prunedPerKindAggregateIsIncluded() {
-        f.engine.session().compactedRaids=new HashMap<>();
-        f.engine.session().compactedRaids.put("0",new long[]{9000,1000});
+        f.engine.session().raids=new HashMap<>();
+        f.engine.session().raids.put("0",new long[]{9000,1000});
         f.engine.changed();assertEquals(8000,net());
     }
     @Test public void allViewIsReadOnlyAndCached() {
         loot(2,10);assertSame(f.engine.savedSession("raid:all"),f.engine.savedSession("raid:all"));
-        var entry=Ledger.Entry.current().withScope(Ledger.Scope.HISTORY,"raid:all","All raids");
-        assertTrue(Ledger.readOnly(f.engine, entry));assertNotNull(Ledger.capture(f.engine,f.now(),entry));
+        var entry=Book.Entry.current().withScope(Book.Scope.HISTORY,"raid:all","All raids");
+        assertTrue(Book.readOnly(f.engine, entry));assertNotNull(Book.capture(f.engine,f.now(),entry));
     }
     @Test public void allViewDoesNotBecomeAnotherCanonicalOrSavedSession() {
         loot(2,10);int before=f.engine.sessions().size();net();

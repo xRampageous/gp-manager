@@ -4,11 +4,11 @@ import java.awt.*;
 import javax.swing.*;
 import org.junit.Test;
 import static org.junit.Assert.*;
-import static com.gpmanager.MilestoneTest.onEdt;
+import static com.gpmanager.MilestoneTest.edt;
 
 public class LiveStatusPillTest {
     @Test public void statusesOccupyTheRightPillAndNamesStayOnOneRow() throws Exception {
-        onEdt(() -> {
+        edt(() -> {
             LivePage page = MilestoneTest.page();
             Live snapshot = TargetFreshStartTest.live(TargetFreshStartTest.engine(), 20L);
             snapshot.activityLabel = "Wilderness Agility Course";
@@ -59,7 +59,7 @@ public class LiveStatusPillTest {
     }
 
     @Test public void pillColoursFollowVisibleStatusAndResetAcrossTransitions() throws Exception {
-        onEdt(() -> {
+        edt(() -> {
             LivePage page = MilestoneTest.page();
             Live snapshot = TargetFreshStartTest.live(TargetFreshStartTest.engine(), 20L);
             snapshot.warming = true;
@@ -94,7 +94,7 @@ public class LiveStatusPillTest {
     }
 
     @Test public void resumingAndCompleteUseGreenWhileAnUnknownStateUsesTheDefault() throws Exception {
-        onEdt(() -> {
+        edt(() -> {
             LivePage page = MilestoneTest.page();
             Live snapshot = TargetFreshStartTest.live(TargetFreshStartTest.engine(), 20L);
             snapshot.present = false;
@@ -111,7 +111,7 @@ public class LiveStatusPillTest {
     }
 
     @Test public void onlyLeftClickTogglesTheStatusDotAndDisabledDotsDoNothing() throws Exception {
-        onEdt(() -> {
+        edt(() -> {
             Hero hero = new Hero();
             int[] toggles = {0};
             hero.status(Kit.Tone.GAIN.color, "", "", "", () -> toggles[0]++);
@@ -129,9 +129,9 @@ public class LiveStatusPillTest {
     }
 
     @Test public void countsRemainSeparateFromTheActivityInConditionalContent() throws Exception {
-        onEdt(() -> {
+        edt(() -> {
             LivePage page = MilestoneTest.page();
-            Engine engine = TargetFreshStartTest.engine();
+            Model engine = TargetFreshStartTest.engine();
             Live snapshot = TargetFreshStartTest.live(engine, 20L);
             snapshot.reviews = 2;
             snapshot.keys = 1;
@@ -145,7 +145,7 @@ public class LiveStatusPillTest {
     }
 
     @Test public void normalTrackingAndLogoutKeepTheirExistingStatusRules() throws Exception {
-        onEdt(() -> {
+        edt(() -> {
             LivePage page = MilestoneTest.page();
             Live snapshot = TargetFreshStartTest.live(TargetFreshStartTest.engine(),20L);
             page.apply(snapshot); assertEquals("", page.hero.word.getText()); assertFalse(page.hero.word.isVisible());

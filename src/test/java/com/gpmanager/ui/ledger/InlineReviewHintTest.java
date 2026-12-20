@@ -8,22 +8,22 @@ import static org.junit.Assert.*;
 public class InlineReviewHintTest {
     private static final long NOW = ReviewFixesTest.T0 + 1000;
 
-    private static Transaction book(Engine engine, Kind type, boolean counted, Flow... flows) {
+    private static Transaction book(Model engine, Kind type, boolean counted, Flow... flows) {
         var row = Tx.of(NOW, type, Context.GENERIC, "", counted, List.of(flows));
         row.confidence = type == Kind.UNCERTAIN ? Confidence.UNCERTAIN : Confidence.CONFIRMED;
         engine.session().addTransaction(row, 2000, false);
         return row;
     }
 
-    private static void matchesApplied(Engine engine, Transaction target, Correction fix, long expected) {
+    private static void matchesApplied(Model engine, Transaction target, Correction fix, long expected) {
         var untouched = book(engine, Kind.UNCERTAIN, false, new Flow(4, "Other review", 1, 400, 400));
-        String saved = JsonCodec.gson().toJson(engine.session());
+        String saved = Json.gson().toJson(engine.session());
         long revision = engine.revision();
-        var row = Engine.reviewRow(engine.session(), target);
+        var row = Model.reviewRow(engine.session(), target);
         var nets = engine.reviewNets(target.id());
-        String hint = LedgerPage.netPreview(row, nets);
+        String hint = BookPage.netPreview(row, nets);
         assertEquals("reading a hint must not edit receipts, quotes, history or Undo", saved,
-                JsonCodec.gson().toJson(engine.session()));
+                Json.gson().toJson(engine.session()));
         assertEquals("reading a hint must not advance the revision", revision, engine.revision());
         assertTrue("the supported selected decision applies", engine.correctEntries(List.of(target.id()), fix));
         assertEquals("canonical applied Net", expected, engine.metrics(NOW).net);
@@ -94,9 +94,9 @@ public class InlineReviewHintTest {
     @Test public void unpricedRowsHaveNoForecast() {
         var engine = ReviewFixesTest.engine();
         var target = book(engine, Kind.UNCERTAIN, false, new Flow(2, "Unknown price", 1, 0, 0));
-        var row = Engine.reviewRow(engine.session(), target);
+        var row = Model.reviewRow(engine.session(), target);
         assertTrue(engine.reviewNets(target.id()).isEmpty());
-        assertEquals("", LedgerPage.netPreview(row, engine.reviewNets(target.id())));
+        assertEquals("", BookPage.netPreview(row, engine.reviewNets(target.id())));
     }
 
     @Test public void anOldRunCannotForecastAgainstTheNewRun() {
@@ -110,7 +110,7 @@ public class InlineReviewHintTest {
     @Test public void onlyAllowedChoicesRenderAndAnExactZeroStillRenders() {
         var row = new Pending("id", "run", NOW, List.of(), 200, "why",
                 java.util.EnumSet.of(Decision.COST));
-        assertEquals("If counted as a loss: Net " + Fmt.signed(0), LedgerPage.netPreview(row,
+        assertEquals("If counted as a loss: Net " + Fmt.signed(0), BookPage.netPreview(row,
                 java.util.Map.of(Decision.GAIN, 400L, Decision.COST, 0L)));
     }
 
@@ -122,19 +122,19 @@ public class InlineReviewHintTest {
         var storage = new Persistence(null, null, null, null, engine) {
             @Override Status saveStatus() { return Status.neverSaved(); }
         };
-        var panel = SwingTestSupport.onEdt(() -> new Sidebar(engine, new Settings() {},
+        var panel = SwingTestSupport.edt(() -> new Sidebar(engine, new Settings() {},
                 null, null, storage));
-        var row = Engine.reviewRow(engine.session(), target);
-        String saved = JsonCodec.gson().toJson(engine.session());
+        var row = Model.reviewRow(engine.session(), target);
+        String saved = Json.gson().toJson(engine.session());
         long revision = engine.revision();
-        String hint = SwingTestSupport.onEdt(() -> {
-            var page = new LedgerPage(new LedgerController(panel), id -> null);
+        String hint = SwingTestSupport.edt(() -> {
+            var page = new BookPage(new Control(panel), id -> null);
             var detail = page.decisionPanel(row);
             return ((javax.swing.JLabel) detail.getComponent(1)).getText();
         });
         assertTrue(hint, hint.contains("Net +900"));
         assertTrue(hint, hint.contains("Net +100"));
-        assertEquals(saved, JsonCodec.gson().toJson(engine.session()));
+        assertEquals(saved, Json.gson().toJson(engine.session()));
         assertEquals(revision, engine.revision());
     }
 }

@@ -53,16 +53,16 @@ public class RewardPackOpeningTest {
                 (id,active) -> id == reward ? 50 : id == 561 ? 100 : 0,
                 id -> Prices.hasUnsupportedMapping(ItemMapping.map(id)), Prices.Economy.NORMAL);
     }
-    private Engine engine() {
-        JsonCodec.bind(new com.google.gson.Gson());
-        var engine = new Engine(values(),new TransactionClassifier(),new Settings(){
+    private Model engine() {
+        Json.bind(new com.google.gson.Gson());
+        var engine = new Model(values(),new TransactionClassifier(),new Settings(){
             @Override public int stabilizationTicks(){return 0;}
         });
         engine.startCustom("Reward pack",now);
         engine.setBaseline(new Snapshot(Map.of()));
         return engine;
     }
-    private Transaction settle(Engine engine, Map<Integer,Long> held) {
+    private Transaction settle(Model engine, Map<Integer,Long> held) {
         now += 3000;
         engine.processIfDirty(new Snapshot(held),now,null);
         engine.processIfDirty(new Snapshot(held),now + 600,null);
@@ -80,7 +80,7 @@ public class RewardPackOpeningTest {
         var opened = settle(engine,Map.of(reward,(long)quantity));
         System.out.println("pack="+pack+" before="+ha+" actualAfter="+engine.metrics(now+1000).net
                 +" expectedAfter="+quantity*50L+" opening="+opened.type());
-        assertFalse("opening a paid reward pack must not require a decision",ReviewRules.needsReview(opened));
+        assertFalse("opening a paid reward pack must not require a decision",ReviewRules.inspect(opened));
         assertEquals(quantity*50L,engine.metrics(now+1000).net);
     }
     @Test public void theReviewMustNotChangePackOrCurrencyValuationPolicy() {
@@ -98,7 +98,7 @@ public class RewardPackOpeningTest {
         engine.markContext(Context.MARKET,4,"sell 1 "+name);
         var sale=settle(engine,Map.of(currency,1L));
         assertEquals(Kind.TRADE,sale.type());
-        assertEquals("Traded",Meaning.verbOf(sale));
+        assertEquals("Traded",View.verbOf(sale));
         assertEquals("the pack leaves at its own HA; the currency receipt never books",-ha,engine.metrics(now+1000).net);
     }
 }

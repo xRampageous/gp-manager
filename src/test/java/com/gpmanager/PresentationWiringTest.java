@@ -43,7 +43,7 @@ public class PresentationWiringTest
     {
         GpManagerPlugin plugin = new GpManagerPlugin();
         Sidebar panel = panel(plugin);
-        Engine engine = (Engine) get(plugin, "engine");
+        Model engine = (Model) get(plugin, "engine");
         engine.ensureSession(1L);
         Session session = engine.session();
         long revision = engine.revision();
@@ -79,7 +79,7 @@ public class PresentationWiringTest
     private static Sidebar panel(GpManagerPlugin plugin) throws Exception
     {
         Settings config = new Settings() {};
-        Engine engine = new Engine(deltas -> Collections.emptyList(),
+        Model engine = new Model(deltas -> Collections.emptyList(),
             new TransactionClassifier(), config);
         Sidebar[] panel = new Sidebar[1];
         SwingUtilities.invokeAndWait(() -> panel[0] = new Sidebar(engine, config, null, null, null));

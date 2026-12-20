@@ -13,7 +13,7 @@ import static org.junit.Assert.*;
 public class SessionSummaryTest
 {
     LongSupplier clock;
-    @Before public void setUp() { clock = Safe.clock; JsonCodec.bind(new Gson()); }
+    @Before public void setUp() { clock = Safe.clock; Json.bind(new Gson()); }
     @After public void tearDown() { Safe.clock = clock; }
 
     @Test public void supplyTooltipShowsTheUncappedShareOfBookedGains()
@@ -41,7 +41,7 @@ public class SessionSummaryTest
 
     @Test public void summariesKeepUnavailableCostSplitsUnsplit()
     {
-        String text = GrindsController.summary("Old run", 50, 100, 50, -1, -1, false, MINUTE);
+        String text = Plans.summary("Old run", 50, 100, 50, -1, -1, false, MINUTE);
         assertTrue(text.contains("Costs: 50 gp"));
         assertFalse(text.contains("Supplies:"));
         assertFalse(text.contains("Losses:"));

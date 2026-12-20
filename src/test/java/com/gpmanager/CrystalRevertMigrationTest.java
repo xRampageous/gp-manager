@@ -25,7 +25,7 @@ public class CrystalRevertMigrationTest {
                 Confidence.UNCERTAIN, "Mixed gains and costs had no confirmed context; counted by configuration.", null);
     }
 
-    static Engine engine() {
+    static Model engine() {
         var engine = ProductionRecipeTest.engine();
         engine.valuation = deltas -> {
             var flows = new ArrayList<Flow>();
@@ -35,7 +35,7 @@ public class CrystalRevertMigrationTest {
         return engine;
     }
 
-    static List<Transaction> shardRows(Engine engine) {
+    static List<Transaction> shardRows(Model engine) {
         var rows = new ArrayList<Transaction>();
         for (var row : engine.session().transactions())
             if ("Dismantled Crystal felling axe".equals(row.note())) rows.add(row);
@@ -50,7 +50,7 @@ public class CrystalRevertMigrationTest {
         engine.recheck();
 
         assertEquals(Correction.AUTO, row.fix());
-        assertTrue(ReviewRules.needsReview(row));
+        assertTrue(ReviewRules.inspect(row));
         assertEquals(before, engine.metrics(T0 + 1000).net);
         assertTrue(shardRows(engine).isEmpty());
         assertTrue(engine.session().correctionHistory.isEmpty());
@@ -67,7 +67,7 @@ public class CrystalRevertMigrationTest {
 
         for (var row : List.of(noSeed, twoAxes, extraLoss)) {
             assertEquals(Correction.AUTO, row.fix());
-            assertTrue(ReviewRules.needsReview(row));
+            assertTrue(ReviewRules.inspect(row));
         }
         assertTrue(shardRows(engine).isEmpty());
     }

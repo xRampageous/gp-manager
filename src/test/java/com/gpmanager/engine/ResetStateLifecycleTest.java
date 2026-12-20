@@ -26,14 +26,14 @@ public class ResetStateLifecycleTest
 {
     private static final int OAK_LOGS = 1521;
 
-    private static Engine engine(AtomicBoolean autoStart)
+    private static Model engine(AtomicBoolean autoStart)
     {
         Settings config = new Settings()
         {
             @Override public boolean autoStartSession() { return autoStart.get(); }
             @Override public int stabilizationTicks() { return 0; }
         };
-        return new Engine(deltas ->
+        return new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             for (Map.Entry<Integer, Long> e : deltas.entrySet())
@@ -44,9 +44,9 @@ public class ResetStateLifecycleTest
         }, new TransactionClassifier(), config);
     }
 
-    private static Engine resetEngine(AtomicBoolean autoStart)
+    private static Model resetEngine(AtomicBoolean autoStart)
     {
-        Engine engine = engine(autoStart);
+        Model engine = engine(autoStart);
         engine.ensureSession(1_000L);
         engine.setBaseline(new Snapshot(new HashMap<>()));
         engine.session().addTransaction(Tx.of(1_500L, Kind.GAIN,
@@ -59,7 +59,7 @@ public class ResetStateLifecycleTest
     @Test
     public void resetLeavesANewInstall()
     {
-        Engine engine = resetEngine(new AtomicBoolean(true));
+        Model engine = resetEngine(new AtomicBoolean(true));
         assertNull("no session until play or Start", engine.session());
         assertNull(engine.freePlay());
         assertEquals("no history survives", 0, engine.history().size());
@@ -71,7 +71,7 @@ public class ResetStateLifecycleTest
     @Test
     public void startAfterResetBeginsTrackingOnce()
     {
-        Engine engine = resetEngine(new AtomicBoolean(false));
+        Model engine = resetEngine(new AtomicBoolean(false));
         engine.togglePause(3_000L);
         assertNotNull("Start creates Free play", engine.session());
         assertFalse("and it runs, never born paused", engine.session().paused);
@@ -84,7 +84,7 @@ public class ResetStateLifecycleTest
     @Test
     public void genuineActivityStartsTrackingOnceAndThenBooks()
     {
-        Engine engine = resetEngine(new AtomicBoolean(true));
+        Model engine = resetEngine(new AtomicBoolean(true));
         assertTrue(engine.autoStart(3_000L));
         assertFalse("already running: no duplicate start", engine.autoStart(3_100L));
 
@@ -102,7 +102,7 @@ public class ResetStateLifecycleTest
     @Test
     public void passiveResetWorkNeverStartsTracking()
     {
-        Engine engine = resetEngine(new AtomicBoolean(true));
+        Model engine = resetEngine(new AtomicBoolean(true));
         engine.beginPriming();
         Snapshot unchanged = new Snapshot(new HashMap<>());
         for (int tick = 0; tick < 20; tick++)
@@ -116,7 +116,7 @@ public class ResetStateLifecycleTest
 
         Save committed = engine.savedState();
         assertTrue(committed.history().isEmpty());
-        Engine reloaded = engine(new AtomicBoolean(true));
+        Model reloaded = engine(new AtomicBoolean(true));
         reloaded.restore(new Gson().fromJson(new Gson().toJson(committed), Save.class), 16_000L);
         assertNull("a reload of the reset profile is still a new install", reloaded.session());
         assertEquals(0L, reloaded.metrics(3_600_000L).net);
@@ -126,7 +126,7 @@ public class ResetStateLifecycleTest
     public void activityStartHonoursAutomaticTracking()
     {
         AtomicBoolean autoStart = new AtomicBoolean(false);
-        Engine engine = resetEngine(autoStart);
+        Model engine = resetEngine(autoStart);
         assertFalse("Automatic tracking off: activity cannot start", engine.autoStart(3_000L));
         assertNull(engine.session());
         autoStart.set(true);

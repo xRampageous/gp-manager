@@ -76,7 +76,7 @@ public class PkTallyTest
         session.attachToEncounter(clue.id(), "loot:Reward casket", false);
 
         assertEquals(0L, session.bestKill());
-        assertEquals("", clue.encounterId());
+        assertEquals("", clue.encounter());
         assertEquals(1, session.pk().deaths);
         assertEquals(-1, session.pk().streak);
     }

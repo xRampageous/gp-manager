@@ -35,7 +35,7 @@ public class TrackedBasisKnownCoverageTest
 
     static
     {
-        JsonCodec.bind(new com.google.gson.Gson());
+        Json.bind(new com.google.gson.Gson());
     }
 
     // ---- fully unknown liquidation ----------------------------------------------------------
@@ -56,14 +56,14 @@ public class TrackedBasisKnownCoverageTest
         assertEquals("no known coverage is invented", 0L, EngineProbe.knownCoverageQty(h.engine, LOGS));
         assertEquals(0L, EngineProbe.knownCoverageBasisGp(h.engine, LOGS));
 
-        MarketRows.Row row = h.rows().get(0);
+        Quotes.Line row = h.rows().get(0);
         assertEquals(5L, row.done);
         assertEquals("known coverage absent", 0L, MarketFacts.trackedQtyConsumed(MarketFacts.record(h.engine, row)));
         assertEquals(5L, MarketFacts.unknownQtyRealized(MarketFacts.record(h.engine, row)));
         assertEquals(0L, MarketFacts.knownProceedsGp(MarketFacts.record(h.engine, row)));
         assertEquals("received cash is liquidation evidence", 790L, MarketFacts.unknownLiquidationGp(MarketFacts.record(h.engine, row)));
         assertEquals(790L, Math.abs(row.cashGp));
-        assertEquals(MarketRows.Coverage.FULLY_UNKNOWN, row.coverage);
+        assertEquals(Quotes.Coverage.FULLY_UNKNOWN, row.coverage);
         assertEquals("frozen gross reference 5 x 159", 795L, MarketFacts.grossGeReferenceGp(MarketFacts.record(h.engine, row)));
 
         Transaction settlement = h.ajs(row.deal);
@@ -82,8 +82,8 @@ public class TrackedBasisKnownCoverageTest
         h.sell(0, LOGS, 5L, 159, 790L);
 
         assertEquals("known zero basis legitimately realizes the proceeds", 790L, h.net());
-        MarketRows.Row row = h.rows().get(0);
-        assertEquals(MarketRows.Coverage.FULLY_KNOWN, row.coverage);
+        Quotes.Line row = h.rows().get(0);
+        assertEquals(Quotes.Coverage.FULLY_KNOWN, row.coverage);
         assertEquals(5L, MarketFacts.trackedQtyConsumed(MarketFacts.record(h.engine, row)));
         assertEquals(0L, MarketFacts.unknownQtyRealized(MarketFacts.record(h.engine, row)));
         assertEquals(790L, MarketFacts.knownProceedsGp(MarketFacts.record(h.engine, row)));
@@ -114,8 +114,8 @@ public class TrackedBasisKnownCoverageTest
         h.sell(0, LOGS, 5L, 159, 790L);
 
         assertEquals("earlier counted value plus sale result", 775L + 15L, h.net());
-        MarketRows.Row row = h.rows().get(0);
-        assertEquals(MarketRows.Coverage.FULLY_KNOWN, row.coverage);
+        Quotes.Line row = h.rows().get(0);
+        assertEquals(Quotes.Coverage.FULLY_KNOWN, row.coverage);
         assertEquals(775L, row.basisUsed);
         assertEquals(790L, MarketFacts.knownProceedsGp(MarketFacts.record(h.engine, row)));
         assertEquals(15L, row.gain);
@@ -148,8 +148,8 @@ public class TrackedBasisKnownCoverageTest
         h.settle(with(h.inventory, COINS, 1_001_000L));
 
         assertEquals("only the known portion contributes", 380L + 20L, h.net());
-        MarketRows.Row row = h.rows().get(0);
-        assertEquals(MarketRows.Coverage.PARTIALLY_KNOWN, row.coverage);
+        Quotes.Line row = h.rows().get(0);
+        assertEquals(Quotes.Coverage.PARTIALLY_KNOWN, row.coverage);
         assertEquals(4L, MarketFacts.trackedQtyConsumed(MarketFacts.record(h.engine, row)));
         assertEquals(6L, MarketFacts.unknownQtyRealized(MarketFacts.record(h.engine, row)));
         assertEquals(380L, row.basisUsed);
@@ -170,10 +170,10 @@ public class TrackedBasisKnownCoverageTest
         h.sell(1, LOGS, 5L, 170, 850L);
 
         assertEquals("proven trading profit", 150L, h.net());
-        MarketRows.Row row = h.rows().stream()
-            .filter(candidate -> candidate.side == Offer.Side.SELL)
+        Quotes.Line row = h.rows().stream()
+            .filter(candidate -> candidate.side == Order.Side.SELL)
             .findFirst().orElseThrow(AssertionError::new);
-        assertEquals(MarketRows.Coverage.FULLY_KNOWN, row.coverage);
+        assertEquals(Quotes.Coverage.FULLY_KNOWN, row.coverage);
         assertEquals(700L, row.basisUsed);
         assertEquals(150L, row.gain);
     }
@@ -229,7 +229,7 @@ public class TrackedBasisKnownCoverageTest
         h.settle(with(h.inventory, LOGS, 60L));
         assertEquals("cancelling A returns its unused known reservation exactly", 60L,
             EngineProbe.availableQty(h.engine, LOGS));
-        assertEquals(6_000L, EngineProbe.availableBasisGp(h.engine, LOGS));
+        assertEquals(6_000L, EngineProbe.basis(h.engine, LOGS));
         assertEquals(40L, EngineProbe.reservedQty(h.engine, LOGS));
         assertEquals(4_000L, EngineProbe.reservedBasisGp(h.engine, LOGS));
     }
@@ -258,7 +258,7 @@ public class TrackedBasisKnownCoverageTest
         h.offer(0, CANCELLED_SELL, LOGS, 200, 30, 100, 3_000);
         h.settle(with(h.inventory, LOGS, 170L));
         assertEquals("the unrealized reservation returns", 70L, EngineProbe.availableQty(h.engine, LOGS));
-        assertEquals(7_000L, EngineProbe.availableBasisGp(h.engine, LOGS));
+        assertEquals(7_000L, EngineProbe.basis(h.engine, LOGS));
         assertEquals("no unknown unit ever enters the known pool", 70L,
             EngineProbe.knownCoverageQty(h.engine, LOGS));
     }
@@ -296,7 +296,7 @@ public class TrackedBasisKnownCoverageTest
 
         Save state = h.engine.savedState();
         assertEquals(110, state.schemaVersion);
-        Engine restarted = engine(new int[] {100});
+        Model restarted = engine(new int[] {100});
         restarted.restore(state, h.now);
         restarted.setBaseline(new Snapshot(with(h.inventory, LOGS, 0L)));
         restarted.session().resume(h.now);
@@ -305,7 +305,7 @@ public class TrackedBasisKnownCoverageTest
 
         assertEquals("available coverage survives restart", 40L, EngineProbe.knownCoverageQty(restarted, LOGS)
             - EngineProbe.reservedQty(restarted, LOGS));
-        assertEquals(4_000L, EngineProbe.availableBasisGp(restarted, LOGS));
+        assertEquals(4_000L, EngineProbe.basis(restarted, LOGS));
         assertEquals("the open reservation survives restart", 60L,
             EngineProbe.reservedQty(restarted, LOGS));
         assertEquals(6_000L, EngineProbe.reservedBasisGp(restarted, LOGS));
@@ -324,7 +324,7 @@ public class TrackedBasisKnownCoverageTest
         }
         assertEquals("cancelling after restart releases the exact reservation", 100L,
             EngineProbe.knownCoverageQty(restarted, LOGS));
-        assertEquals(10_000L, EngineProbe.availableBasisGp(restarted, LOGS));
+        assertEquals(10_000L, EngineProbe.basis(restarted, LOGS));
         assertEquals(0L, EngineProbe.reservedQty(restarted, LOGS));
     }
 
@@ -338,7 +338,7 @@ public class TrackedBasisKnownCoverageTest
         legacy.setSchemaVersion(105);
         legacy.setTrackedBasis(null);
 
-        Engine migrated = engine(new int[] {159});
+        Model migrated = engine(new int[] {159});
         migrated.restore(legacy, h.now + 1_000L);
 
         assertEquals("no bank or history backfill", 0L, EngineProbe.knownCoverageQty(migrated, LOGS));
@@ -381,7 +381,7 @@ public class TrackedBasisKnownCoverageTest
     private static final class Harness
     {
         final int[] quote;
-        final Engine engine;
+        final Model engine;
         final Slots ledger = new Slots();
         long now = T0;
         Map<Integer, Long> inventory = new HashMap<>();
@@ -503,7 +503,7 @@ public class TrackedBasisKnownCoverageTest
             return engine.metrics(now).net;
         }
 
-        List<MarketRows.Row> rows()
+        List<Quotes.Line> rows()
         {
             return engine.marketRows();
         }
@@ -544,14 +544,14 @@ public class TrackedBasisKnownCoverageTest
         return map;
     }
 
-    private static Engine engine(int[] quote)
+    private static Model engine(int[] quote)
     {
         Settings config = new Settings()
         {
             @Override public int stabilizationTicks() { return 0; }
             @Override public boolean keepTransferAuditRows() { return true; }
         };
-        return new Engine(deltas ->
+        return new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             for (Map.Entry<Integer, Long> delta : deltas.entrySet())

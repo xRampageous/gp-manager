@@ -144,7 +144,7 @@ public class AccountUiCompletionTest
     {
         final AtomicInteger resets = new AtomicInteger();
 
-        RecordingPanel(Engine engine, Persistence disk)
+        RecordingPanel(Model engine, Persistence disk)
         {
             super(engine, PresentationLifecycleTest.config(), null, null, disk);
         }
@@ -161,18 +161,18 @@ public class AccountUiCompletionTest
         final Identity original = new Identity("first", 1L);
         final Persistence disk;
         RecordingPanel panel;
-        GrindsController controller;
+        Plans controller;
 
         Fixture() throws Exception
         {
-            Engine engine = PresentationLifecycleTest.engine();
+            Model engine = PresentationLifecycleTest.engine();
             disk = new Persistence(null, null, null, null, engine);
             disk.owner = original;
             disk.worker = worker;
             SwingUtilities.invokeAndWait(() ->
             {
                 panel = new RecordingPanel(engine, disk);
-                controller = new GrindsController(panel);
+                controller = new Plans(panel);
             });
         }
 

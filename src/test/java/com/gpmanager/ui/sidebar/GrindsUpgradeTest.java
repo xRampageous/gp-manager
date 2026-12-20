@@ -3,7 +3,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import org.junit.Test;
-import static com.gpmanager.MilestoneTest.onEdt;
+import static com.gpmanager.MilestoneTest.edt;
 import static org.junit.Assert.*;
 
 /**
@@ -16,20 +16,20 @@ public class GrindsUpgradeTest {
                 Collections.singletonList(new Flow(itemId, name, quantity, unitPrice, value)), Confidence.LIKELY, "test", null);
     }
 
-    static Sidebar panel(Engine engine) throws Exception {
-        return onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
+    static Sidebar panel(Model engine) throws Exception {
+        return edt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
     }
 
     @Test public void theLiveSectionComparesToTheSameGrindsLastRun() throws Exception {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis() - 10L * 3_600_000L;
-        engine.startGrind("Vorkath", null, null, null, now);
+        engine.launch("Vorkath", null, null, null, now);
         engine.session().addTransaction(booked(now + 1_000L, "Dragon bones", 536, 1, 2_000_000, 2_000_000L), 2_000, false);
         engine.finishCustom(now + 3_600_000L);
-        engine.startGrind("Vorkath", null, null, null, now + 8_000_000L);
+        engine.launch("Vorkath", null, null, null, now + 8_000_000L);
         engine.session().addTransaction(booked(now + 8_001_000L, "Dragon bones", 536, 1, 2_300_000, 2_300_000L), 2_000, false);
         Sidebar view = panel(engine);
-        onEdt(() -> {
+        edt(() -> {
             view.shell.show(Shell.GRINDS);
             view.refreshNow();
             String tip = GrindsTrimContractTest.header(view).getToolTipText();
@@ -37,11 +37,11 @@ public class GrindsUpgradeTest {
             assertTrue("the live header names the gap to the last run: " + tip, tip.contains("vs last +300k"));
             return null;
         });
-        Engine single = PresentationLifecycleTest.engine();
-        single.startGrind("Muspah", null, null, null, System.currentTimeMillis() - 60_000L);
+        Model single = PresentationLifecycleTest.engine();
+        single.launch("Muspah", null, null, null, System.currentTimeMillis() - 60_000L);
         single.session().addTransaction(booked(System.currentTimeMillis() - 30_000L, "Snake hide", 538, 1, 500_000, 500_000L), 2_000, false);
         Sidebar first = panel(single);
-        onEdt(() -> {
+        edt(() -> {
             first.shell.show(Shell.GRINDS);
             first.refreshNow();
             String tip = GrindsTrimContractTest.header(first).getToolTipText();
@@ -51,17 +51,17 @@ public class GrindsUpgradeTest {
     }
 
     @Test public void theAllTimeCardNamesItsBestRunAndItsBestRate() throws Exception {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis() - 10L * 3_600_000L;
         // The best Net run is Vorkath's; the best hourly rate is Zulrah's shorter run.
-        engine.startGrind("Vorkath", null, null, null, now);
+        engine.launch("Vorkath", null, null, null, now);
         engine.session().addTransaction(booked(now + 1_000L, "Dragon bones", 536, 1, 4_200_000, 4_200_000L), 2_000, false);
         engine.finishCustom(now + 2L * 3_600_000L);
-        engine.startGrind("Zulrah", null, null, null, now + 3L * 3_600_000L);
+        engine.launch("Zulrah", null, null, null, now + 3L * 3_600_000L);
         engine.session().addTransaction(booked(now + 3L * 3_600_000L + 1_000L, "Snake hide", 538, 1, 1_300_000, 1_300_000L), 2_000, false);
         engine.finishCustom(now + 3L * 3_600_000L + 1_800_000L);
         Sidebar view = panel(engine);
-        onEdt(() -> {
+        edt(() -> {
             view.shell.show(Shell.GRINDS);
             view.refreshNow();
             var labels = new ArrayList<String>();
@@ -72,7 +72,7 @@ public class GrindsUpgradeTest {
             return null;
         });
         Sidebar fresh = panel(PresentationLifecycleTest.engine());
-        onEdt(() -> {
+        edt(() -> {
             fresh.shell.show(Shell.GRINDS);
             fresh.refreshNow();
             var labels = new ArrayList<String>();

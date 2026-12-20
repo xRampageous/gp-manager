@@ -16,11 +16,11 @@ import static org.junit.Assert.assertTrue;
  */
 public class MarketSettlementProjectionTest
 {
-    private static Offer sell(long offered, long captured, long filled, long spent,
+    private static Order sell(long offered, long captured, long filled, long spent,
         long settled, long settledExecution, long settledCash, long realized)
     {
-        Offer record = new Offer("offer-" + offered + "-" + filled, 0,
-            Offer.Side.SELL, 561, "Nature rune", offered, 7L, 1_000L, "session-a");
+        Order record = new Order("offer-" + offered + "-" + filled, 0,
+            Order.Side.SELL, 561, "Nature rune", offered, 7L, 1_000L, "session-a");
         record.setCaptured(captured);
         record.setFilled(filled);
         record.setSpent(spent);
@@ -28,7 +28,7 @@ public class MarketSettlementProjectionTest
         record.setExecution(settledExecution);
         record.setCash(settledCash);
         record.setGain(realized);
-        record.setBasisUnitPrice(6L);
+        record.setPrice(6L);
         record.setBasisSource(Quote.GRAND_EXCHANGE);
         record.setBasisAt(1_000L);
         return record;
@@ -37,11 +37,11 @@ public class MarketSettlementProjectionTest
     @Test
     public void pendingExecutionEdgeIsNeverRealized()
     {
-        Offer record = sell(10, 10, 10, 70, 0, 0, 0, 0);
+        Order record = sell(10, 10, 10, 70, 0, 0, 0, 0);
         record.setState("SOLD");
-        MarketRows.Row row = MarketFacts.row(record);
+        Quotes.Line row = MarketFacts.row(record);
 
-        assertEquals(MarketRows.Lifecycle.EXECUTED_UNSETTLED, row.lifecycle);
+        assertEquals(Quotes.Lifecycle.EXECUTED_UNSETTLED, row.lifecycle);
         assertEquals(0L, row.gain);
         assertFalse(row.realized());
     }
@@ -49,11 +49,11 @@ public class MarketSettlementProjectionTest
     @Test
     public void settlementAdjustmentAndRealizedResultAreExact()
     {
-        Offer record = sell(10, 10, 10, 70, 10, 70, 69, 9);
+        Order record = sell(10, 10, 10, 70, 10, 70, 69, 9);
         record.setState("SOLD");
-        MarketRows.Row row = MarketFacts.row(record);
+        Quotes.Line row = MarketFacts.row(record);
 
-        assertEquals(MarketRows.Lifecycle.REALIZED, row.lifecycle);
+        assertEquals(Quotes.Lifecycle.REALIZED, row.lifecycle);
         assertEquals(60L, MarketFacts.basisValueGp(record));
         assertEquals(69L, row.cashGp);
         assertEquals(-1L, row.adjustGp);
@@ -66,9 +66,9 @@ public class MarketSettlementProjectionTest
     {
         Transaction real = replaySettlement();
         Transaction old = neutralReplaySettlement();
-        Offer record = lawSell("offer-a", real.id());
+        Order record = lawSell("offer-a", real.id());
         record.setDeal(old.id());
-        var row = MarketRows.rows(List.of(record), id -> id.equals(real.id()) ? real : old, null).get(0);
+        var row = Quotes.rows(List.of(record), id -> id.equals(real.id()) ? real : old, null).get(0);
 
         assertEquals(-2_000L, row.gain);
     }
@@ -80,7 +80,7 @@ public class MarketSettlementProjectionTest
         Transaction old = neutralReplaySettlement();
 
         assertNotEquals(real.autoNet(), old.autoNet());
-        assertEquals(Meaning.settlementFingerprint(real, 563), Meaning.settlementFingerprint(old, 563));
+        assertEquals(View.settlementFingerprint(real, 563), View.settlementFingerprint(old, 563));
     }
 
     @Test
@@ -88,11 +88,11 @@ public class MarketSettlementProjectionTest
     {
         Transaction real = replaySettlement();
         Transaction old = neutralReplaySettlement();
-        Offer record = lawSell("offer-a", real.id());
+        Order record = lawSell("offer-a", real.id());
         record.setDeal(old.id());
         var row = MarketFacts.row(record);
 
-        var captured = Meaning.capture(List.of(real, old), List.of(row), Set.of("session-a"), null);
+        var captured = View.capture(List.of(real, old), List.of(row), Set.of("session-a"), null);
 
         assertEquals(1, captured.groups.get(0).entries.size());
     }
@@ -112,7 +112,7 @@ public class MarketSettlementProjectionTest
         Transaction second = replaySettlement();
 
         assertNotEquals(first.id(), second.id());
-        assertEquals(Meaning.settlementFingerprint(first, 563), Meaning.settlementFingerprint(second, 563));
+        assertEquals(View.settlementFingerprint(first, 563), View.settlementFingerprint(second, 563));
     }
 
     @Test
@@ -120,19 +120,19 @@ public class MarketSettlementProjectionTest
     {
         Transaction first = replaySettlement();
         Transaction second = replaySettlement();
-        var rows = MarketRows.rows(List.of(lawSell("offer-a", first.id()), lawSell("offer-b", second.id())),
+        var rows = Quotes.rows(List.of(lawSell("offer-a", first.id()), lawSell("offer-b", second.id())),
             id -> id.equals(first.id()) ? first : second, null);
 
-        var captured = Meaning.capture(List.of(first, second), rows, Set.of("session-a"), null);
+        var captured = View.capture(List.of(first, second), rows, Set.of("session-a"), null);
 
         assertEquals("two offers are two bookings", 2, captured.groups.get(0).entries.size());
         assertEquals(2_000L, captured.groups.get(0).quantity);
         assertEquals(-4_000L, captured.groups.get(0).value);
     }
 
-    private static Offer lawSell(String offerId, String deal)
+    private static Order lawSell(String id, String deal)
     {
-        Offer record = new Offer(offerId, 0, Offer.Side.SELL, 563, "Law rune", 1_000, 119L,
+        Order record = new Order(id, 0, Order.Side.SELL, 563, "Law rune", 1_000, 119L,
             1_000L, "session-a");
         record.setCaptured(1_000); record.setFilled(1_000); record.setSpent(119_000);
         record.setDone(1_000); record.setExecution(119_000);
@@ -152,10 +152,10 @@ public class MarketSettlementProjectionTest
     @Test
     public void duplicateSettlementIdsAreListedOnce()
     {
-        Offer record = sell(1_000, 1_000, 1_000, 0, 1_000, 119_000, 119_000, 0);
+        Order record = sell(1_000, 1_000, 1_000, 0, 1_000, 119_000, 119_000, 0);
         record.setDeal("s1");
         record.setDeal("s1");
-        MarketRows.Row row = MarketFacts.row(record);
+        Quotes.Line row = MarketFacts.row(record);
 
         assertEquals(1, row.receiptIds().size());
         assertEquals("s1", row.receiptIds().get(0));
@@ -166,11 +166,11 @@ public class MarketSettlementProjectionTest
     @Test
     public void repeatedEarlierSettlementIsDeduped()
     {
-        Offer record = sell(1_000, 1_000, 1_000, 0, 1_000, 119_000, 119_000, 0);
+        Order record = sell(1_000, 1_000, 1_000, 0, 1_000, 119_000, 119_000, 0);
         record.setDeal("s1");
         record.setDeal("s2");
         record.setDeal("s1");
-        MarketRows.Row row = MarketFacts.row(record);
+        Quotes.Line row = MarketFacts.row(record);
 
         assertEquals(2, row.receiptIds().size());
         assertEquals("s1", row.receiptIds().get(0));
@@ -180,11 +180,11 @@ public class MarketSettlementProjectionTest
     @Test
     public void partiallyRealizedCountsOnlySettledQuantity()
     {
-        Offer record = sell(100, 100, 100, 700, 40, 280, 280, 40);
+        Order record = sell(100, 100, 100, 700, 40, 280, 280, 40);
         record.setState("SELLING");
-        MarketRows.Row row = MarketFacts.row(record);
+        Quotes.Line row = MarketFacts.row(record);
 
-        assertEquals(MarketRows.Lifecycle.PARTIALLY_REALIZED, row.lifecycle);
+        assertEquals(Quotes.Lifecycle.PARTIALLY_REALIZED, row.lifecycle);
         assertEquals(40L, row.done);
         assertEquals(40L, row.gain);
     }
@@ -192,26 +192,26 @@ public class MarketSettlementProjectionTest
     @Test
     public void cancellingBeforeAnyFillIsCancelledReturned()
     {
-        Offer record = sell(100, 100, 0, 0, 0, 0, 0, 0);
+        Order record = sell(100, 100, 0, 0, 0, 0, 0, 0);
         record.setState("CANCELLED_SELL");
         record.setReturned(100L);
-        MarketRows.Row row = MarketFacts.row(record);
+        Quotes.Line row = MarketFacts.row(record);
 
-        assertEquals(MarketRows.Lifecycle.CANCELLED_RETURNED, row.lifecycle);
+        assertEquals(Quotes.Lifecycle.CANCELLED_RETURNED, row.lifecycle);
     }
 
     @Test
     public void ambiguousAndLegacyFailClosed()
     {
-        Offer ambiguous = sell(10, 10, 10, 70, 0, 0, 0, 0);
+        Order ambiguous = sell(10, 10, 10, 70, 0, 0, 0, 0);
         ambiguous.setQuantityModified(true);
-        assertEquals(MarketRows.Lifecycle.AMBIGUOUS,
-            MarketRows.lifecycleOf(ambiguous));
+        assertEquals(Quotes.Lifecycle.AMBIGUOUS,
+            Quotes.lifecycleOf(ambiguous));
 
-        Offer legacy = sell(10, 0, 4, 28, 0, 0, 0, 0);
-        legacy.setConfidence(Offer.Trust.LEGACY_UNBASED);
-        assertEquals(MarketRows.Lifecycle.UNAVAILABLE,
-            MarketRows.lifecycleOf(legacy));
+        Order legacy = sell(10, 0, 4, 28, 0, 0, 0, 0);
+        legacy.setConfidence(Order.Trust.LEGACY_UNBASED);
+        assertEquals(Quotes.Lifecycle.UNAVAILABLE,
+            Quotes.lifecycleOf(legacy));
         assertEquals("unknown basis is never presented as a value", -1L,
             MarketFacts.basisValueGp(legacy));
     }
@@ -219,29 +219,29 @@ public class MarketSettlementProjectionTest
     @Test
     public void anOpenOfferAfterARelogIsStillPending()
     {
-        Offer record = sell(10, 10, 0, 0, 0, 0, 0, 0);
+        Order record = sell(10, 10, 0, 0, 0, 0, 0, 0);
         record.setState("SELLING");
-        assertEquals(MarketRows.Lifecycle.PENDING,
-            MarketRows.lifecycleOf(record));
+        assertEquals(Quotes.Lifecycle.PENDING,
+            Quotes.lifecycleOf(record));
     }
 
     @Test
     public void rowsAreReadOnlyAndEmptyInputsAreSafe()
     {
-        assertTrue(MarketRows.rows(Collections.emptyList(), null, null).isEmpty());
-        assertTrue(MarketRows.rows(null, null, null).isEmpty());
+        assertTrue(Quotes.rows(Collections.emptyList(), null, null).isEmpty());
+        assertTrue(Quotes.rows(null, null, null).isEmpty());
     }
 
     @Test
     public void aSaleWhoseReceiptWasCompactedIsHistoryNotReview()
     {
-        Offer record = sell(10, 10, 10, 70, 10, 70, 69, 9);
+        Order record = sell(10, 10, 10, 70, 10, 70, 69, 9);
         record.setState("SOLD");
         record.setDeal("compacted-receipt");
-        MarketRows.Row row = MarketRows.rows(Collections.singletonList(record), id -> null, null).get(0);
+        Quotes.Line row = Quotes.rows(Collections.singletonList(record), id -> null, null).get(0);
         assertTrue(row.realized());
         assertFalse("its money is already in the retained totals; nothing to decide",
-            Meaning.marketUnit(row, Collections.emptyList()).review);
+            View.marketUnit(row, Collections.emptyList()).review);
     }
 
     @Test
@@ -251,18 +251,18 @@ public class MarketSettlementProjectionTest
             List.of(new Flow(561, "Nature rune", -10L, 7L, -70L, Quote.GRAND_EXCHANGE),
                 new Flow(995, "Coins", 70L, 1L, 70L, Quote.FACE_VALUE)),
             Confidence.UNCERTAIN, "quarantined", null);
-        Offer record = sell(10, 10, 10, 70, 10, 70, 70, 0);
+        Order record = sell(10, 10, 10, 70, 10, 70, 70, 0);
         record.setState("SOLD");
         record.setCollectionAmbiguous(true);
         record.setDeal(review.id());
-        List<MarketRows.Row> rows = MarketRows.rows(List.of(record),
+        List<Quotes.Line> rows = Quotes.rows(List.of(record),
             id -> id.equals(review.id()) ? review : null, null);
-        var before = Meaning.capture(List.of(review), rows, Set.of("session-a"), null);
+        var before = View.capture(List.of(review), rows, Set.of("session-a"), null);
         assertEquals(1, before.groups.size());
         assertTrue("the quarantined sale starts in Review", before.groups.get(0).review);
 
         review.applyCorrection(Correction.IGNORE, "Ledger correction");
-        var after = Meaning.capture(List.of(review), rows, Set.of("session-a"), null);
+        var after = View.capture(List.of(review), rows, Set.of("session-a"), null);
         assertTrue("removing the receipt retires the custody Review row", after.groups.isEmpty());
     }
 }

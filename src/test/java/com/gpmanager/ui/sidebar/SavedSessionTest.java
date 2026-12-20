@@ -6,23 +6,23 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
-import static com.gpmanager.MilestoneTest.onEdt;
+import static com.gpmanager.MilestoneTest.edt;
 import static com.gpmanager.TargetFreshStartTest.*;
 import static org.junit.Assert.*;
 
 /** Optional saved Live sessions never become another owner of counted money. */
 public class SavedSessionTest {
     LongSupplier clock;
-    @Before public void setUp() { clock = Safe.clock; JsonCodec.bind(new Gson()); }
+    @Before public void setUp() { clock = Safe.clock; Json.bind(new Gson()); }
     @After public void tearDown() { Safe.clock = clock; }
 
     @Test public void laterBookingsCorrectionsAndWholeRunViewsCannotChangeTheSavedCopy() throws Exception {
-        onEdt(() -> {
-            Engine engine = window();
+        edt(() -> {
+            Model engine = window();
             coins(engine, MINUTE + 10L, -100L);
             Session source = engine.session();
             String cost = source.transactions().get(2).id();
-            String id = EngineProbe.saveLiveSession(engine, source, source.sessionStartAt, 2L * MINUTE);
+            String id = EngineProbe.saveLiveSession(engine, source, source.startAt, 2L * MINUTE);
             Session saved = engine.saved(id);
             assertEquals(400L, saved.metrics(0L).net);
             assertNotSame(source.transactions().get(1), saved.transactions().get(0));
@@ -33,7 +33,7 @@ public class SavedSessionTest {
             assertEquals(400L, saved.metrics(3L * MINUTE).net);
             assertEquals(MINUTE, saved.elapsed(3L * MINUTE));
             FixtureReads.LedgerView ledger = FixtureReads.ledger(engine, 3L * MINUTE,
-                    new Ledger.Entry(Ledger.Scope.HISTORY, id, saved.name()));
+                    new Book.Entry(Book.Scope.HISTORY, id, saved.name()));
             assertEquals(400L, ledger.net);
             assertTrue(ledger.balanced);
             assertEquals(2_100L, Runs.allTime(engine, 3L * MINUTE).net);
@@ -42,17 +42,17 @@ public class SavedSessionTest {
     }
 
     @Test public void aLinkedSavedCopyKeepsItsGrindAfterReloadEvenIfTheTransientFlagIsCleared() throws Exception {
-        onEdt(() -> {
-            Engine engine = engine();
+        edt(() -> {
+            Model engine = engine();
             engine.ensureSession(0L);
             Save.Plan plan = engine.saveGrind("Test", null, null, false);
-            engine.startGrind("Test", plan.id(), null, null, 5L);
+            engine.launch("Test", plan.id(), null, null, 5L);
             coins(engine, 6L, 1_700L);
             String id = EngineProbe.saveLiveSession(engine, engine.session(), null, 2L * MINUTE);
             engine.savedSession(id).session.grind = false;
             Gson gson = new Gson();
             Save disk = gson.fromJson(gson.toJson(engine.exportState()), Save.class);
-            Engine loaded = engine();
+            Model loaded = engine();
             loaded.restoreProfile("linked-saved", disk, 3L * MINUTE);
             Runs data = Runs.capture(loaded, 3L * MINUTE);
             Runs.Activity linked = SidebarPanelProbe.activity(data, plan.id());
@@ -68,13 +68,13 @@ public class SavedSessionTest {
     }
 
     @Test public void aSavedFreePlaySessionStaysFreePlayAfterReload() throws Exception {
-        onEdt(() -> {
-            Engine engine = window();
-            String id = EngineProbe.saveLiveSession(engine, engine.session(), engine.session().sessionStartAt, 2L * MINUTE);
+        edt(() -> {
+            Model engine = window();
+            String id = EngineProbe.saveLiveSession(engine, engine.session(), engine.session().startAt, 2L * MINUTE);
             engine.savedSession(id).session.grind = false;
             Gson gson = new Gson();
             Save disk = gson.fromJson(gson.toJson(engine.exportState()), Save.class);
-            Engine loaded = engine();
+            Model loaded = engine();
             loaded.restoreProfile("free-saved", disk, 3L * MINUTE);
             Runs data = Runs.capture(loaded, 3L * MINUTE);
             assertTrue("the copy stays Free play",
@@ -86,8 +86,8 @@ public class SavedSessionTest {
     }
 
     @Test public void anUnlinkedCustomSavedCopyStaysOtherAfterReload() throws Exception {
-        onEdt(() -> {
-            Engine engine = engine();
+        edt(() -> {
+            Model engine = engine();
             engine.ensureSession(0L);
             engine.startCustom("Ad hoc", 5L);
             coins(engine, 6L, 900L);
@@ -95,7 +95,7 @@ public class SavedSessionTest {
             assertTrue("the unlinked custom starts as a Grind", engine.saved(id).grind);
             Gson gson = new Gson();
             Save disk = gson.fromJson(gson.toJson(engine.exportState()), Save.class);
-            Engine loaded = engine();
+            Model loaded = engine();
             loaded.restoreProfile("other-saved", disk, 3L * MINUTE);
             assertTrue("reload preserves the custom flag", loaded.saved(id).grind);
             Runs data = Runs.capture(loaded, 3L * MINUTE);
@@ -110,8 +110,8 @@ public class SavedSessionTest {
     }
 
     @Test public void aFreePlaySessionNamedTestStaysFreePlay() throws Exception {
-        onEdt(() -> {
-            Engine engine = engine();
+        edt(() -> {
+            Model engine = engine();
             engine.ensureSession(0L);
             engine.session().rename("Test");
             coins(engine, 6L, 300L);
@@ -126,9 +126,9 @@ public class SavedSessionTest {
     }
 
     @Test public void aSavedFreePlayCopyIsNamedSession() throws Exception {
-        onEdt(() -> {
-            Engine engine = window();
-            String id = EngineProbe.saveLiveSession(engine, engine.session(), engine.session().sessionStartAt, 2L * MINUTE);
+        edt(() -> {
+            Model engine = window();
+            String id = EngineProbe.saveLiveSession(engine, engine.session(), engine.session().startAt, 2L * MINUTE);
             assertEquals("Session", engine.saved(id).name());
             Runs data = Runs.capture(engine, 2L * MINUTE);
             assertTrue("PREVIOUS rows use Session",
@@ -138,7 +138,7 @@ public class SavedSessionTest {
 
             Save.Plan plan = engine.saveGrind("Test", null, null, false);
             engine.showWholeRun();
-            engine.startGrind("Test", plan.id(), null, null, 4L * MINUTE);
+            engine.launch("Test", plan.id(), null, null, 4L * MINUTE);
             coins(engine, 5L * MINUTE, 700L);
             String linked = EngineProbe.saveLiveSession(engine, engine.session(), null, 6L * MINUTE);
             engine.savedSession(linked).session.grind = false;
@@ -146,7 +146,7 @@ public class SavedSessionTest {
 
             Gson gson = new Gson();
             Save disk = gson.fromJson(gson.toJson(engine.exportState()), Save.class);
-            Engine loaded = engine();
+            Model loaded = engine();
             loaded.restoreProfile("session-name", disk, 7L * MINUTE);
             assertEquals("an older copy migrates to Session", "Session", loaded.saved(id).name());
             assertFalse("the linked guard fixture has no transient Grind flag",
@@ -159,18 +159,18 @@ public class SavedSessionTest {
     }
 
     @Test public void savedEntriesRoundTripAndStayWithTheirProfile() throws Exception {
-        onEdt(() -> {
-            Engine engine = window();
+        edt(() -> {
+            Model engine = window();
             Session source = engine.session();
-            String id = EngineProbe.saveLiveSession(engine, source, source.sessionStartAt, 2L * MINUTE);
+            String id = EngineProbe.saveLiveSession(engine, source, source.startAt, 2L * MINUTE);
             Gson gson = new Gson();
             Save disk = gson.fromJson(gson.toJson(engine.exportState()), Save.class);
-            Engine loaded = engine();
+            Model loaded = engine();
             loaded.restoreProfile("saved-owner", disk, 3L * MINUTE);
             assertEquals(500L, loaded.saved(id).metrics(0L).net);
             assertEquals(1_500L, Runs.allTime(loaded, 3L * MINUTE).net);
             assertTrue(FixtureReads.ledger(loaded, 3L * MINUTE,
-                    new Ledger.Entry(Ledger.Scope.HISTORY, id, "Saved")).balanced);
+                    new Book.Entry(Book.Scope.HISTORY, id, "Saved")).balanced);
             loaded.restoreProfile("another-owner", new Save(), 4L * MINUTE);
             assertTrue(loaded.saved.isEmpty());
             assertNull(loaded.saved(id));
@@ -181,11 +181,11 @@ public class SavedSessionTest {
     }
 
     @Test public void restoredCopiesCleanNullRowsAndFlowsWithoutChangingValidReceipts() throws Exception {
-        onEdt(() -> {
-            Engine original = window();
+        edt(() -> {
+            Model original = window();
             Session source = original.session();
-            String id = EngineProbe.saveLiveSession(original, source, source.sessionStartAt, 2L * MINUTE);
-            Gson gson = JsonCodec.gson();
+            String id = EngineProbe.saveLiveSession(original, source, source.startAt, 2L * MINUTE);
+            Gson gson = Json.gson();
             String canonical = gson.toJson(source.transactions());
             String receipt = gson.toJson(original.saved(id).transactions().get(0));
             var json = gson.toJsonTree(original.exportState()).getAsJsonObject();
@@ -194,11 +194,11 @@ public class SavedSessionTest {
             var rows = saved.getAsJsonArray("transactions");
             rows.add(com.google.gson.JsonNull.INSTANCE);
             rows.get(0).getAsJsonObject().getAsJsonArray("flows").add(com.google.gson.JsonNull.INSTANCE);
-            Engine loaded = engine();
+            Model loaded = engine();
             loaded.restoreProfile("copy-cleanup", gson.fromJson(json, Save.class), 3L * MINUTE);
             Session copy = loaded.saved(id);
             FixtureReads.LedgerView ledger = FixtureReads.ledger(loaded, 3L * MINUTE,
-                    new Ledger.Entry(Ledger.Scope.HISTORY, id, copy.name()));
+                    new Book.Entry(Book.Scope.HISTORY, id, copy.name()));
             assertTrue(ledger.readonly);
             assertTrue(ledger.balanced);
             assertEquals(500L, ledger.net);
@@ -206,11 +206,11 @@ public class SavedSessionTest {
             assertEquals(receipt, gson.toJson(copy.transactions().get(0)));
             assertEquals(canonical, gson.toJson(loaded.session().transactions()));
             assertEquals(1_500L, Runs.allTime(loaded, 3L * MINUTE).net);
-            Engine reloaded = engine();
+            Model reloaded = engine();
             reloaded.restoreProfile("copy-cleanup", loaded.exportState(), 4L * MINUTE);
             assertEquals(receipt, gson.toJson(reloaded.saved(id).transactions().get(0)));
             assertEquals(500L, FixtureReads.ledger(reloaded, 4L * MINUTE,
-                    new Ledger.Entry(Ledger.Scope.HISTORY, id, copy.name())).net);
+                    new Book.Entry(Book.Scope.HISTORY, id, copy.name())).net);
             reloaded.restoreProfile("other-owner", new Save(), 5L * MINUTE);
             assertNull(reloaded.saved(id));
             assertEquals(0L, Runs.allTime(reloaded, 5L * MINUTE).net);
@@ -219,11 +219,11 @@ public class SavedSessionTest {
     }
 
     @Test public void restoredCopiesWithMissingFlowsKeepTheirBookedAmounts() throws Exception {
-        onEdt(() -> {
-            Engine original = window();
+        edt(() -> {
+            Model original = window();
             Session source = original.session();
-            String id = EngineProbe.saveLiveSession(original, source, source.sessionStartAt, 2L * MINUTE);
-            Gson gson = JsonCodec.gson();
+            String id = EngineProbe.saveLiveSession(original, source, source.startAt, 2L * MINUTE);
+            Gson gson = Json.gson();
             String canonical = gson.toJson(source.transactions());
             String receiptId = original.saved(id).transactions().get(0).id();
             for (boolean explicitNull : new boolean[]{false, true}) {
@@ -232,7 +232,7 @@ public class SavedSessionTest {
                         .getAsJsonObject("session").getAsJsonArray("transactions").get(0).getAsJsonObject();
                 if (explicitNull) receipt.add("flows", com.google.gson.JsonNull.INSTANCE);
                 else receipt.remove("flows");
-                Engine loaded = engine();
+                Model loaded = engine();
                 loaded.restoreProfile("missing-copy-flows", gson.fromJson(json, Save.class), 3L * MINUTE);
                 Session copy = loaded.saved(id);
                 assertEquals(500L, copy.metrics(3L * MINUTE).net);
@@ -242,7 +242,7 @@ public class SavedSessionTest {
                 assertEquals(500L, row.revenue());
                 assertEquals(0L, row.costs());
                 FixtureReads.LedgerView ledger = FixtureReads.ledger(loaded, 3L * MINUTE,
-                        new Ledger.Entry(Ledger.Scope.HISTORY, id, copy.name()));
+                        new Book.Entry(Book.Scope.HISTORY, id, copy.name()));
                 assertTrue(ledger.readonly);
                 assertTrue(ledger.balanced);
                 assertEquals(500L, ledger.net);
@@ -254,16 +254,16 @@ public class SavedSessionTest {
     }
 
     @Test public void deletingACopyKeepsCanonicalBookingsAndProfileResetClearsCopies() throws Exception {
-        onEdt(() -> {
-            Engine engine = window();
+        edt(() -> {
+            Model engine = window();
             Session source = engine.session();
-            String id = EngineProbe.saveLiveSession(engine, source, source.sessionStartAt, 2L * MINUTE);
+            String id = EngineProbe.saveLiveSession(engine, source, source.startAt, 2L * MINUTE);
             assertTrue(engine.deleteHistory(id));
             assertNull(engine.saved(id));
             assertEquals(1_500L, engine.metrics(2L * MINUTE).net);
             assertEquals(2, source.transactions().size());
             assertFalse(engine.deleteHistory(id));
-            EngineProbe.saveLiveSession(engine, source, source.sessionStartAt, 2L * MINUTE);
+            EngineProbe.saveLiveSession(engine, source, source.startAt, 2L * MINUTE);
             engine.resetData(3L * MINUTE);
             assertTrue(engine.saved.isEmpty());
             return null;
@@ -271,21 +271,21 @@ public class SavedSessionTest {
     }
 
     @Test public void targetPauseAndRateRestartAreFrozenWithoutMutatingTheRunningTarget() throws Exception {
-        onEdt(() -> {
-            Engine engine = engine();
+        edt(() -> {
+            Model engine = engine();
             engine.setTargets(10_000L, HOUR, MINUTE);
             coins(engine, MINUTE + 5L, 500L);
             engine.togglePause(2L * MINUTE);
             Session source = engine.session();
             Live before = live(engine, 3L * MINUTE);
-            String id = EngineProbe.saveLiveSession(engine, source, source.sessionStartAt, 3L * MINUTE);
+            String id = EngineProbe.saveLiveSession(engine, source, source.startAt, 3L * MINUTE);
             assertEquals(MINUTE, engine.saved(id).elapsed(10L * MINUTE));
             assertEquals(before.goal.current, live(engine, 3L * MINUTE).goal.current);
             assertEquals(before.goal.remaining, live(engine, 3L * MINUTE).goal.remaining);
             assertTrue(source.paused);
             engine.togglePause(3L * MINUTE);
             EngineProbe.restartRate(engine, 4L * MINUTE, true);
-            String rateId = EngineProbe.saveLiveSession(engine, source, source.sessionStartAt, 5L * MINUTE);
+            String rateId = EngineProbe.saveLiveSession(engine, source, source.startAt, 5L * MINUTE);
             assertEquals(MINUTE, engine.saved(rateId).elapsed(10L * MINUTE));
             assertEquals(30_000L, engine.saved(rateId).metrics(0L).rate);
             assertEquals(500L, Runs.allTime(engine, 5L * MINUTE).net);
@@ -294,8 +294,8 @@ public class SavedSessionTest {
     }
 
     @Test public void repeatedCopiesStayBoundedAndDoNotAffectGrindBestsOrAllTime() throws Exception {
-        onEdt(() -> {
-            Engine engine = new Engine(deltas -> java.util.Collections.emptyList(), new TransactionClassifier(),
+        edt(() -> {
+            Model engine = new Model(deltas -> java.util.Collections.emptyList(), new TransactionClassifier(),
                     new Settings() { public int maxHistorySessions() { return 1; } });
             engine.startCustom("Vorkath", 0L);
             coins(engine, 5L, 500L);
@@ -316,8 +316,8 @@ public class SavedSessionTest {
     }
 
     @Test public void legacyAndMalformedOptionalListsCannotBecomeCanonicalHistory() throws Exception {
-        onEdt(() -> {
-            Engine engine = engine();
+        edt(() -> {
+            Model engine = engine();
             Save state = engine.exportState();
             assertNull(state.savedSessions);
             state.savedSessions = java.util.Arrays.asList(null,
@@ -330,11 +330,11 @@ public class SavedSessionTest {
     }
 
     @Test public void marketSnapshotsKeepOnlyTheirOwnSettlementsAndFreezeTheRecordedContext() throws Exception {
-        onEdt(() -> {
-            var markets = new java.util.ArrayList<MarketRows.Row>();
-            Engine engine = new Engine(deltas -> java.util.List.of(), new TransactionClassifier(),
+        edt(() -> {
+            var markets = new java.util.ArrayList<Quotes.Line>();
+            Model engine = new Model(deltas -> java.util.List.of(), new TransactionClassifier(),
                     new Settings() {}) {
-                @Override synchronized java.util.List<MarketRows.Row> marketRows() { return markets; }
+                @Override synchronized java.util.List<Quotes.Line> marketRows() { return markets; }
             };
             engine.ensureSession(0L);
             Session source = engine.session();
@@ -343,14 +343,14 @@ public class SavedSessionTest {
             engine.newLive(MINUTE);
             Transaction selected = trade(MINUTE + 5L);
             source.addTransaction(selected, 2000, false);
-            MarketRows.Row row = new Gson().fromJson("{}", MarketRows.Row.class);
+            Quotes.Line row = new Gson().fromJson("{}", Quotes.Line.class);
             row.scopeId = source.id();
             row.presentationId = "offer";
             row.itemId = 536;
             row.itemName = "Dragon bones";
-            row.side = Offer.Side.SELL;
-            row.coverage = MarketRows.Coverage.FULLY_KNOWN;
-            row.lifecycle = MarketRows.Lifecycle.REALIZED;
+            row.side = Order.Side.SELL;
+            row.coverage = Quotes.Coverage.FULLY_KNOWN;
+            row.lifecycle = Quotes.Lifecycle.REALIZED;
             row.resultKnown = true;
             row.gain = 200L;
             row.cashGp = 400L;
@@ -361,7 +361,7 @@ public class SavedSessionTest {
             row.deal = selected.id();
             row.earlier = " " + earlier.id();
             markets.add(row);
-            String id = EngineProbe.saveLiveSession(engine, source, source.sessionStartAt, 2L * MINUTE);
+            String id = EngineProbe.saveLiveSession(engine, source, source.startAt, 2L * MINUTE);
             Save.Saved saved = engine.savedSession(id);
             assertNotSame(row, saved.market.get(0));
             assertEquals("offer context retains its captured lifetime result", 200L,
@@ -379,7 +379,7 @@ public class SavedSessionTest {
             row.gain = 999L;
             row.itemName = "later live context";
             FixtureReads.LedgerView ledger = FixtureReads.ledger(engine, 3L * MINUTE,
-                    new Ledger.Entry(Ledger.Scope.HISTORY, id, "Saved"));
+                    new Book.Entry(Book.Scope.HISTORY, id, "Saved"));
             assertEquals(100L, ledger.net);
             assertTrue(ledger.balanced);
             assertEquals("Dragon bones", saved.market.get(0).itemName);
@@ -388,12 +388,12 @@ public class SavedSessionTest {
     }
 
     @Test public void normalAndQuickPersistenceSnapshotsKeepSavedBookingsAlongsideCanonicalHistory() throws Exception {
-        onEdt(() -> {
-            Engine engine = window();
+        edt(() -> {
+            Model engine = window();
             Session source = engine.session();
-            String id = EngineProbe.saveLiveSession(engine, source, source.sessionStartAt, 2L * MINUTE);
-            engine.startFreePlayOver(3L * MINUTE);
-            FixtureReads.ledger(engine, 3L * MINUTE, new Ledger.Entry(Ledger.Scope.HISTORY, id, "Saved"));
+            String id = EngineProbe.saveLiveSession(engine, source, source.startAt, 2L * MINUTE);
+            engine.freshStart(3L * MINUTE);
+            FixtureReads.ledger(engine, 3L * MINUTE, new Book.Entry(Book.Scope.HISTORY, id, "Saved"));
             Gson gson = new Gson();
             Repository repository = new Repository(gson);
             Persistence persistence = new Persistence(null, null, repository, null, engine);
@@ -402,7 +402,7 @@ public class SavedSessionTest {
                 assertEquals(1, saved.savedSessions.size());
                 assertEquals(id, saved.savedSessions.get(0).id);
                 assertEquals(500L, saved.savedSessions.get(0).session.metrics(0L).net);
-                Engine loaded = engine();
+                Model loaded = engine();
                 loaded.restoreProfile("writer-owner", saved, 4L * MINUTE);
                 assertEquals(500L, loaded.saved(id).metrics(0L).net);
                 assertEquals(1_500L, Runs.allTime(loaded, 4L * MINUTE).net);
@@ -418,15 +418,15 @@ public class SavedSessionTest {
                 Confidence.CONFIRMED, "", null);
     }
 
-    static Engine window() {
-        Engine engine = engine();
+    static Model window() {
+        Model engine = engine();
         coins(engine, 5L, 1_000L);
         engine.newLive(MINUTE);
         coins(engine, MINUTE + 5L, 500L);
         return engine;
     }
 
-    static Sidebar panel(Engine engine) {
+    static Sidebar panel(Model engine) {
         Safe.clock = () -> 2L * MINUTE;
         Sidebar panel = RateRestartTest.panel(engine);
         panel.active = true;

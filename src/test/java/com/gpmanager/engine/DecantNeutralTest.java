@@ -22,7 +22,7 @@ public class DecantNeutralTest
     private static final Map<Integer, Integer> PRICES = Map.of(PRAYER_4, 9_800, PRAYER_3, 7_400, PRAYER_2, 4_900,
         PRAYER_1, 2_500, VIAL, 3);
 
-    private static Engine engine(boolean auditRows)
+    private static Model engine(boolean auditRows)
     {
         Settings config = new Settings()
         {
@@ -38,7 +38,7 @@ public class DecantNeutralTest
                 return auditRows;
             }
         };
-        return new Engine(deltas ->
+        return new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             deltas.forEach((id, quantity) -> flows.add(new Flow(id, NAMES.get(id), quantity, PRICES.get(id),
@@ -47,9 +47,9 @@ public class DecantNeutralTest
         }, new TransactionClassifier(), config);
     }
 
-    private static Engine settle(boolean auditRows, Map<Integer, Long> before, Map<Integer, Long> after)
+    private static Model settle(boolean auditRows, Map<Integer, Long> before, Map<Integer, Long> after)
     {
-        Engine engine = engine(auditRows);
+        Model engine = engine(auditRows);
         engine.ensureSession(1_000_000L);
         engine.setBaseline(new Snapshot(new HashMap<>(before)));
         engine.markDirty();
@@ -63,7 +63,7 @@ public class DecantNeutralTest
     @Test
     public void combiningByHandBooksNothingAndNeedsNoReview()
     {
-        Engine engine = settle(false, Map.of(PRAYER_3, 1L, PRAYER_1, 1L), Map.of(PRAYER_4, 1L, VIAL, 1L));
+        Model engine = settle(false, Map.of(PRAYER_3, 1L, PRAYER_1, 1L), Map.of(PRAYER_4, 1L, VIAL, 1L));
         assertEquals("no money moved", 0L, engine.metrics(1_010_000L).net);
         assertTrue("no Review row: " + engine.session().transactions(),
             engine.session().transactions().isEmpty());
@@ -72,7 +72,7 @@ public class DecantNeutralTest
     @Test
     public void aDecantIsANeutralTransferInTheAudit()
     {
-        Engine engine = settle(true, Map.of(PRAYER_2, 2L), Map.of(PRAYER_4, 1L));
+        Model engine = settle(true, Map.of(PRAYER_2, 2L), Map.of(PRAYER_4, 1L));
         List<Transaction> rows = engine.session().transactions();
         assertEquals(rows.toString(), 1, rows.size());
         Transaction decant = rows.get(0);

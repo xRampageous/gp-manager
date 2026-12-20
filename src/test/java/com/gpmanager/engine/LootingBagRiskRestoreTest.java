@@ -10,9 +10,9 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class LootingBagRiskRestoreTest {
-    @org.junit.Before public void bindJson() {JsonCodec.bind(new Gson());}
+    @org.junit.Before public void bindJson() {Json.bind(new Gson());}
     @Test public void rememberedContentsAndUnseenRewardsSurviveLoginWithoutBookingAgain() throws Exception {
-        Engine engine = TargetFreshStartTest.engine();
+        Model engine = TargetFreshStartTest.engine();
         engine.contents.put(562,100L); engine.bag.put(562,20L);
         long net=engine.metrics(20L).net;
         Gson gson=new Gson();
@@ -25,7 +25,7 @@ public class LootingBagRiskRestoreTest {
         assertEquals("an observed empty bag supersedes old contents",Map.of(),bag(engine,true,new Item[0]));
     }
     @Test public void anotherAccountAndAResetCannotInheritTheBag() throws Exception {
-        Engine engine=TargetFreshStartTest.engine();
+        Model engine=TargetFreshStartTest.engine();
         engine.contents.put(562,100L);
         Save saved=engine.savedState();
         engine.restoreProfile("other",new Save(),30L);
@@ -36,7 +36,7 @@ public class LootingBagRiskRestoreTest {
         assertTrue(bag(engine,true,null).isEmpty());
     }
     @Test public void aFreshContainerAndRewardEachContributeOnce() throws Exception {
-        Engine engine=TargetFreshStartTest.engine();
+        Model engine=TargetFreshStartTest.engine();
         engine.contents.put(562,100L);engine.bag.put(562,20L);
         assertEquals(Map.of(562,120L),bag(engine,true,new Item[]{new Item(562,100)}));
         engine.bag.clear();
@@ -44,7 +44,7 @@ public class LootingBagRiskRestoreTest {
         engine.restoreProfile("same",engine.savedState(),50L);
         assertEquals(Map.of(562,120L),bag(engine,true,null));
     }
-    static Map<Integer,Long> bag(Engine engine,boolean carried,Item[] contents) throws Exception {
+    static Map<Integer,Long> bag(Model engine,boolean carried,Item[] contents) throws Exception {
         GpManagerPlugin plugin=new GpManagerPlugin();
         ItemContainer pack=proxy(ItemContainer.class,(method,args)-> {
             if(method.equals("contains"))return carried && (int)args[0]==ItemID.LOOTING_BAG;

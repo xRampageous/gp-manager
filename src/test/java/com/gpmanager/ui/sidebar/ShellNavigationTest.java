@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.Test;
 
-import static com.gpmanager.SwingTestSupport.onEdt;
+import static com.gpmanager.SwingTestSupport.edt;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -17,7 +17,7 @@ public class ShellNavigationTest
     @Test
     public void navigationHasExactlyTheThreeFinalLabelsWithoutDecorativeGlyphs() throws Exception
     {
-        Sidebar panel = onEdt(() -> new Sidebar(PresentationLifecycleTest.engine(),
+        Sidebar panel = edt(() -> new Sidebar(PresentationLifecycleTest.engine(),
             PresentationLifecycleTest.config(), null, null, null));
         Shell shell = panel.shell;
         assertEquals(3, ShellProbe.tabLabels(shell).length);
@@ -34,7 +34,7 @@ public class ShellNavigationTest
     @Test
     public void ledgerPlaceholderIsReplacedByTheRealAuditSurface() throws Exception
     {
-        Sidebar panel = onEdt(() -> new Sidebar(PresentationLifecycleTest.engine(),
+        Sidebar panel = edt(() -> new Sidebar(PresentationLifecycleTest.engine(),
             PresentationLifecycleTest.config(), null, null, null));
         panel.shell.show(Shell.LEDGER);
         java.util.List<String> labels = new java.util.ArrayList<>();
@@ -45,17 +45,17 @@ public class ShellNavigationTest
     @Test
     public void notificationShowsOneMessageAndDismissesOnDemand() throws Exception
     {
-        Sidebar panel = onEdt(() -> new Sidebar(PresentationLifecycleTest.engine(),
+        Sidebar panel = edt(() -> new Sidebar(PresentationLifecycleTest.engine(),
             PresentationLifecycleTest.config(), null, null, null));
         Shell shell = panel.shell;
-        onEdt(() ->
+        edt(() ->
         {
             shell.notify("Exported Vorkath", "vorkath.csv", false, null, null);
             shell.notify("Backup failed", "disk full", true, null, null);
             return null;
         });
         assertEquals("only the latest message shows", "Backup failed \u00b7 disk full", ShellProbe.noticeText(shell));
-        onEdt(() ->
+        edt(() ->
         {
             shell.dismiss();
             return null;
@@ -66,11 +66,11 @@ public class ShellNavigationTest
     @Test
     public void flatRunsStayInsideGrindsAndAddNoTab() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         Save.Plan plan = engine.saveGrind("Vorkath", null, null, false);
-        Sidebar panel = onEdt(() -> new Sidebar(engine,
+        Sidebar panel = edt(() -> new Sidebar(engine,
             PresentationLifecycleTest.config(), null, null, null));
-        onEdt(() ->
+        edt(() ->
         {
             panel.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(panel);
@@ -118,7 +118,7 @@ public class ShellNavigationTest
     @Test
     public void everyPageIsSelectableAndTheShellReturnsToLive() throws Exception
     {
-        Sidebar panel = onEdt(() -> new Sidebar(PresentationLifecycleTest.engine(),
+        Sidebar panel = edt(() -> new Sidebar(PresentationLifecycleTest.engine(),
             PresentationLifecycleTest.config(), null, null, null));
         Shell shell = panel.shell;
 

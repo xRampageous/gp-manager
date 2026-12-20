@@ -40,7 +40,7 @@ public class TentacleWornOutTest
     @Test
     public void aUsedUpTentacleBooksTheWhipAsALossWithoutReview()
     {
-        Engine engine = new Engine(valuator, new TransactionClassifier(), CONFIG);
+        Model engine = new Model(valuator, new TransactionClassifier(), CONFIG);
         engine.ensureSession(1_000L);
         engine.setBaseline(snapshot(ItemID.ABYSSAL_TENTACLE));
         Transaction row = settle(engine, snapshot(ItemID.KRAKEN_TENTACLE), 1_600L);
@@ -56,7 +56,7 @@ public class TentacleWornOutTest
     @Test
     public void aTentacleLeavingWithoutItsKrakenTentacleIsNotThisRow()
     {
-        Engine engine = new Engine(valuator, new TransactionClassifier(), CONFIG);
+        Model engine = new Model(valuator, new TransactionClassifier(), CONFIG);
         engine.ensureSession(1_000L);
         engine.setBaseline(snapshot(ItemID.ABYSSAL_TENTACLE));
         Transaction row = settle(engine, FixtureReads.empty(), 1_600L);
@@ -69,7 +69,7 @@ public class TentacleWornOutTest
         return new Snapshot(Collections.singletonMap(itemId, 1L));
     }
 
-    private static Transaction settle(Engine engine, Snapshot snapshot, long firstTick)
+    private static Transaction settle(Model engine, Snapshot snapshot, long firstTick)
     {
         Transaction row = null;
         for (long t = firstTick; row == null && t < firstTick + 6_000L; t += 600L) row = engine.processIfDirty(snapshot, t, null);

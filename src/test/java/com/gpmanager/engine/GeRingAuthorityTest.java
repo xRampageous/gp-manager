@@ -31,7 +31,7 @@ public class GeRingAuthorityTest
 
     static
     {
-        JsonCodec.bind(new com.google.gson.Gson());
+        Json.bind(new com.google.gson.Gson());
     }
 
     @Test
@@ -47,7 +47,7 @@ public class GeRingAuthorityTest
         assertEquals("the reserve never changes Net", 0L, h.net());
         for (Transaction transaction : h.transactions())
         {
-            assertFalse("no Review row", ReviewRules.needsReview(transaction));
+            assertFalse("no Review row", ReviewRules.inspect(transaction));
             assertFalse("the reserve is uncounted", transaction.counts());
         }
 
@@ -148,7 +148,7 @@ public class GeRingAuthorityTest
     private static final class Harness
     {
         final int[] quote;
-        final Engine engine;
+        final Model engine;
         final Slots ledger = new Slots();
         long now = T0;
         Map<Integer, Long> inventory = new HashMap<>();
@@ -238,7 +238,7 @@ public class GeRingAuthorityTest
             int reviews = 0;
             for (Transaction transaction : transactions())
             {
-                if (ReviewRules.needsReview(transaction))
+                if (ReviewRules.inspect(transaction))
                 {
                     reviews++;
                 }
@@ -287,14 +287,14 @@ public class GeRingAuthorityTest
         return map;
     }
 
-    private static Engine engine(int[] quote)
+    private static Model engine(int[] quote)
     {
         Settings config = new Settings()
         {
             @Override public int stabilizationTicks() { return 0; }
             @Override public boolean keepTransferAuditRows() { return true; }
         };
-        return new Engine(deltas ->
+        return new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             for (Map.Entry<Integer, Long> delta : deltas.entrySet())

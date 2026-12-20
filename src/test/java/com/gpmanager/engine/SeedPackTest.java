@@ -38,15 +38,15 @@ public class SeedPackTest
     @Test
     public void thePackIsAClaimUntilTakenFrom()
     {
-        assertTrue(Verbs.isClaim("Seed pack"));
+        assertTrue(Words.isClaim("Seed pack"));
         assertTrue("the Bounty supply crate is the same shape",
-            Verbs.isClaim("Bounty supply crate (anglerfish)"));
+            Words.isClaim("Bounty supply crate (anglerfish)"));
     }
 
     @Test
     public void everyTakeCountsItsSeedsWithoutReview()
     {
-        Engine engine = new Engine(valuator, new TransactionClassifier(), CONFIG);
+        Model engine = new Model(valuator, new TransactionClassifier(), CONFIG);
         engine.ensureSession(1_000L);
         engine.setBaseline(snapshot(1L, 0L));
         assertEquals(Kind.GAIN, settle(engine, snapshot(1L, 1L), 1_600L).type());
@@ -64,7 +64,7 @@ public class SeedPackTest
         return new Snapshot(held);
     }
 
-    private static Transaction settle(Engine engine, Snapshot snapshot, long firstTick)
+    private static Transaction settle(Model engine, Snapshot snapshot, long firstTick)
     {
         Transaction row = null;
         for (long t = firstTick; row == null && t < firstTick + 4_000L; t += 600L)

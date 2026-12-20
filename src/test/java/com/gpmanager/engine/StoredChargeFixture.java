@@ -9,9 +9,9 @@ import net.runelite.api.gameval.InventoryID;
 /** Shared offline charge/death fixtures; prices are synthetic, not live quotes. */
 final class StoredChargeFixture {
     static final long NOW = ReviewFixesTest.T0;
-    static Engine engine() {
-        JsonCodec.bind(new Gson());
-        Engine engine = new Engine(delta -> {
+    static Model engine() {
+        Json.bind(new Gson());
+        Model engine = new Model(delta -> {
             var flows = new ArrayList<Flow>();
             delta.forEach((id, quantity) -> {
                 long price = id == 995 ? 1 : id == 13204 ? 1000 : 100;
@@ -49,12 +49,12 @@ final class StoredChargeFixture {
         return factory(inventory, Map.of(varbit, charges)).capture(true, false);
     }
 
-    static void settle(Engine engine, Snapshot next, long at) {
+    static void settle(Model engine, Snapshot next, long at) {
         engine.markDirty();
         for (int tick = 0; tick < 8; tick++) engine.processIfDirty(next, at + tick * 600L, null);
     }
 
-    static long reviews(Engine engine) {
-        return engine.session().transactions().stream().filter(ReviewRules::needsReview).count();
+    static long reviews(Model engine) {
+        return engine.session().transactions().stream().filter(ReviewRules::inspect).count();
     }
 }

@@ -25,7 +25,7 @@ public class MilestoneTest
     @Test
     public void itCountsAllOfFreePlayWhileATargetCountsFresh()
     {
-        Engine engine = TargetFreshStartTest.engine();
+        Model engine = TargetFreshStartTest.engine();
         coins(engine, 5L, 400_000_000L);
         assertTrue(engine.setMilestone(1_000_000_000L));
         engine.setTargets(5_000_000L, null, HOUR);
@@ -41,19 +41,19 @@ public class MilestoneTest
     @Test
     public void aGrindLeavesItAloneAndCannotSetIt()
     {
-        Engine engine = TargetFreshStartTest.engine();
+        Model engine = TargetFreshStartTest.engine();
         engine.setMilestone(1_000_000_000L);
         engine.startCustom("Vorkath", HOUR);
         assertNull(live(engine, HOUR).milestone);
         assertFalse(engine.setMilestone(5_000_000_000L));
-        assertEquals(Long.valueOf(1_000_000_000L), engine.freePlay().milestoneGp);
+        assertEquals(Long.valueOf(1_000_000_000L), engine.freePlay().milestone);
     }
 
     /** The HUD+ per-run line measures the whole run, so a target start never moves it. */
     @Test
     public void aTargetStartLeavesTheHudNetBaseWhole()
     {
-        Engine engine = TargetFreshStartTest.engine();
+        Model engine = TargetFreshStartTest.engine();
         coins(engine, 5L, 1_000L);
         Builder builder = new Builder(HudBuilderTest.config(false), null);
         builder.update(live(engine, 10L), f -> true, 10L);
@@ -67,12 +67,12 @@ public class MilestoneTest
     @Test
     public void theTargetsSheetOffersItInFreePlayOnly() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         engine.ensureSession(System.currentTimeMillis());
-        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
+        Sidebar panel = edt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
         Shell shell = panel.shell;
-        GrindsController grinds = new GrindsController(panel);
-        assertTrue("a milestone pick", onEdt(() ->
+        Plans grinds = new Plans(panel);
+        assertTrue("a milestone pick", edt(() ->
         {
             grinds.openTargets();
             assertEquals("Set a Target", ShellProbe.sheetTitle(shell));
@@ -80,19 +80,19 @@ public class MilestoneTest
             ShellProbe.pressSheet(shell, "Save");
             return picked;
         }));
-        assertEquals(Long.valueOf(5_000_000_000L), engine.freePlay().milestoneGp);
-        assertNull("a milestone alone sets no target", engine.session().targetGp());
-        assertNull(engine.session().sessionStartAt);
+        assertEquals(Long.valueOf(5_000_000_000L), engine.freePlay().milestone);
+        assertNull("a milestone alone sets no target", engine.session().goal());
+        assertNull(engine.session().startAt);
 
         engine.startCustom("Vorkath", System.currentTimeMillis());
-        assertFalse("no milestone in a Grind", onEdt(() ->
+        assertFalse("no milestone in a Grind", edt(() ->
         {
             grinds.openTargets();
             return ShellProbe.pressSheetText(shell, "5b");
         }));
     }
 
-    static <T> T onEdt(java.util.concurrent.Callable<T> callable) throws Exception
+    static <T> T edt(java.util.concurrent.Callable<T> callable) throws Exception
     {
         java.util.concurrent.atomic.AtomicReference<T> result = new java.util.concurrent.atomic.AtomicReference<>();
         java.util.concurrent.atomic.AtomicReference<Exception> failure = new java.util.concurrent.atomic.AtomicReference<>();
@@ -118,17 +118,17 @@ public class MilestoneTest
     @Test
     public void underTheNetLiveSaysWhatTheRunHolds() throws Exception
     {
-        Engine engine = TargetFreshStartTest.engine();
+        Model engine = TargetFreshStartTest.engine();
         coins(engine, 5L, 420_000_000L);
         LivePage page = page();
-        assertFalse("the whole run needs no total line", onEdt(() ->
+        assertFalse("the whole run needs no total line", edt(() ->
         {
             page.apply(live(engine, HOUR));
             return page.total.isVisible();
         }));
         engine.setTargets(5_000_000L, null, HOUR);
         Live live = live(engine, HOUR);
-        assertEquals("Free play " + Fmt.signed(420_000_000L), onEdt(() ->
+        assertEquals("Free play " + Fmt.signed(420_000_000L), edt(() ->
         {
             page.apply(live);
             return page.total.isVisible() ? page.total.getText() : "";
@@ -140,7 +140,7 @@ public class MilestoneTest
     @Test
     public void aMilestoneAloneDerivesAWholeRunGoalEvenBehindAWindow()
     {
-        Engine engine = TargetFreshStartTest.engine();
+        Model engine = TargetFreshStartTest.engine();
         coins(engine, 5L, 1_000L);
         engine.newLive(HOUR);
         coins(engine, HOUR + 5L, 500L);
@@ -162,19 +162,19 @@ public class MilestoneTest
     @Test
     public void aMilestoneOnlyGoalSurvivesSaveAndReloadByDerivation()
     {
-        JsonCodec.bind(new com.google.gson.Gson());
-        Engine engine = TargetFreshStartTest.engine();
+        Json.bind(new com.google.gson.Gson());
+        Model engine = TargetFreshStartTest.engine();
         coins(engine, 5L, 400_000_000L);
         engine.setMilestone(1_000_000_000L);
         assertEquals(1_000_000_000L, live(engine, HOUR).goal.target);
         String json = new com.google.gson.Gson().toJson(engine.savedState());
         Save state = new com.google.gson.Gson().fromJson(json, Save.class);
         state.savedAtEpochMillis = HOUR;
-        Engine restored = TargetFreshStartTest.engine();
+        Model restored = TargetFreshStartTest.engine();
         restored.restoreProfile("milestone-roundtrip", state, HOUR);
-        assertEquals(Long.valueOf(1_000_000_000L), restored.freePlay().milestoneGp);
-        assertNull("still no top target after reload", restored.session().targetGp());
-        assertNull(restored.session().sessionStartAt);
+        assertEquals(Long.valueOf(1_000_000_000L), restored.freePlay().milestone);
+        assertNull("still no top target after reload", restored.session().goal());
+        assertNull(restored.session().startAt);
         Live live = live(restored, HOUR);
         assertNotNull("the goal re-derives after reload", live.goal);
         assertEquals(1_000_000_000L, live.goal.target);
@@ -184,10 +184,10 @@ public class MilestoneTest
     @Test
     public void aFactoryResetClearsIt()
     {
-        Engine engine = TargetFreshStartTest.engine();
+        Model engine = TargetFreshStartTest.engine();
         engine.setMilestone(1_000_000_000L);
         engine.resetData(HOUR);
         engine.ensureSession(HOUR);
-        assertNull(engine.freePlay().milestoneGp);
+        assertNull(engine.freePlay().milestone);
     }
 }

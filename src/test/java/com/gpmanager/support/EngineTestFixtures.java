@@ -46,18 +46,18 @@ public final class EngineTestFixtures
         };
     }
 
-    public static Engine engine()
+    public static Model engine()
     {
         return engine(config());
     }
 
-    public static Engine engine(Settings config)
+    public static Model engine(Settings config)
     {
         if (!FixtureReads.isBound())
         {
-            JsonCodec.bind(new Gson());
+            Json.bind(new Gson());
         }
-        return new Engine(valuator(), new TransactionClassifier(), config);
+        return new Model(valuator(), new TransactionClassifier(), config);
     }
 
     /** A fresh inventory map, retaining the existing paired-value fixture contract. */

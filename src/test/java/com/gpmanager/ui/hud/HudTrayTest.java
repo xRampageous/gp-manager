@@ -28,7 +28,7 @@ public class HudTrayTest
     @Test
     public void eatingAndDrinkingNeverRideTheTray()
     {
-        Tray tray = new Tray();
+        Panel tray = new Panel();
         tray.booked(receipt(T0, Kind.CONSUMPTION, flow(2434, "Prayer potion(4)", -1L, 9_800),
             flow(139, "Prayer potion(3)", 1L, 7_300)), T0, T0);
         Transaction wine = receipt(T0 + 600L, Kind.CONSUMPTION, flow(1993, "Jug of wine", -1L, 5),
@@ -47,7 +47,7 @@ public class HudTrayTest
     @Test
     public void expiryDropsLootButKeepsKills()
     {
-        Tray tray = new Tray();
+        Panel tray = new Panel();
         tray.kill("Guard");
         tray.booked(receipt(T0, Kind.LOOT, flow(526, "Bones", 1L, 90)), T0, T0);
         assertFalse(tray.entries().isEmpty());
@@ -61,11 +61,11 @@ public class HudTrayTest
     public void spawnsNeverBreakTheKillCount()
     {
         // The plugin never passes a spawn on: no header, engage or kill (owner: "Death spawn ×6").
-        assertTrue(Tray.minion("Death spawn"));
-        assertTrue(Tray.minion(" death SPAWN "));
-        assertFalse(Tray.minion("Greater Nechryael"));
-        assertFalse(Tray.minion(null));
-        Tray tray = new Tray();
+        assertTrue(Panel.minion("Death spawn"));
+        assertTrue(Panel.minion(" death SPAWN "));
+        assertFalse(Panel.minion("Greater Nechryael"));
+        assertFalse(Panel.minion(null));
+        Panel tray = new Panel();
         tray.kill("Greater Nechryael");
         tray.kill("Greater Nechryael");
         tray.kill("Greater Nechryael");
@@ -79,18 +79,18 @@ public class HudTrayTest
     @Test
     public void aDropReadsDroppedAndAHiddenDropStaysHidden()
     {
-        Tray tray = new Tray();
+        Panel tray = new Panel();
         Transaction drop = new Transaction(T0, Kind.CONSUMPTION, Context.GENERIC,
             "Dropped", "Vorkath", true, Arrays.asList(flow(526, "Bones", -1L, 90)),
             Confidence.CONFIRMED, "fixture", null);
         tray.booked(drop, T0, T0);
         assertEquals("Dropped", tray.label());
-        Tray.Entry bones = tray.entries().get(0);
-        assertEquals(Tray.State.LOST, bones.state);
+        Panel.Entry bones = tray.entries().get(0);
+        assertEquals(Panel.State.LOST, bones.state);
         LiveContext hideCheap = new LiveContext(false, null, 1_000L, Risk.NONE, "", false, "", false);
         assertFalse("below the minimum shown value, the dropped Bones stay hidden",
             hideCheap.flowVisible(new Flow(bones.item, bones.name, bones.quantity, bones.unitPrice, bones.value)));
-        Tray looting = new Tray();
+        Panel looting = new Panel();
         looting.booked(receipt(T0, Kind.LOOT, flow(536, "Dragon bones", 1L, 2_000)), T0, T0);
         looting.booked(drop, T0 + 600L, T0 + 600L);
         assertEquals("a drop mid-trip keeps the loot beside it", 2, looting.entries().size());
@@ -100,11 +100,11 @@ public class HudTrayTest
     @Test
     public void aPickupShowsExactlyOnce()
     {
-        Tray tray = new Tray();
+        Panel tray = new Panel();
         tray.booked(receipt(T0 + 600L, Kind.LOOT, flow(536, "Dragon bones", 2L, 2_000)), T0 + 600L, T0 + 600L);
-        List<Tray.Entry> entries = tray.entries();
+        List<Panel.Entry> entries = tray.entries();
         assertEquals("the pickup shows exactly once", 1, entries.size());
-        assertEquals(Tray.State.RECEIVED, entries.get(0).state);
+        assertEquals(Panel.State.RECEIVED, entries.get(0).state);
         assertEquals(2L, entries.get(0).quantity);
         assertEquals(4_000L, entries.get(0).value);
     }
@@ -112,12 +112,12 @@ public class HudTrayTest
     @Test
     public void aRowThatGrowsMovesToTheTop()
     {
-        Tray tray = new Tray();
+        Panel tray = new Panel();
         tray.booked(receipt(T0, Kind.LOOT, flow(536, "Dragon bones", 1L, 2_000)), T0, T0);
         tray.booked(receipt(T0 + 1L, Kind.LOOT, flow(1753, "Green dragonhide", 1L, 1_500)), T0 + 1L, T0 + 1L);
         tray.booked(receipt(T0 + 2L, Kind.LOOT, flow(536, "Dragon bones", 1L, 2_000)), T0 + 2L, T0 + 2L);
 
-        List<Tray.Entry> entries = tray.entries();
+        List<Panel.Entry> entries = tray.entries();
         // Owner 1.2: the newest loot is always on top, more of an item included.
         assertEquals("the row that last grew leads", "Dragon bones", entries.get(0).name);
         assertEquals("Green dragonhide", entries.get(1).name);
@@ -128,17 +128,17 @@ public class HudTrayTest
     @Test
     public void aClaimedRewardLeadsAndKeepsItsFadeIdentity()
     {
-        Tray tray = new Tray();
+        Panel tray = new Panel();
         tray.observed(995, "Coins", 5_000L, 1L, T0);
-        assertEquals(Tray.State.PENDING, tray.entries().get(0).state);
+        assertEquals(Panel.State.PENDING, tray.entries().get(0).state);
 
         tray.booked(receipt(T0 + 1L, Kind.LOOT, flow(1753, "Green dragonhide", 1L, 1_500)), T0 + 1L, T0 + 1L);
         tray.booked(receipt(T0 + 2L, Kind.GAIN, flow(995, "Coins", 5_000L, 1)), T0 + 2L, T0 + 2L);
 
-        List<Tray.Entry> entries = tray.entries();
+        List<Panel.Entry> entries = tray.entries();
         assertEquals(2, entries.size());
         assertEquals("the claim is the newest loot (owner 1.2)", "Coins", entries.get(0).name);
-        assertEquals(Tray.State.CLAIMED, entries.get(0).state);
+        assertEquals(Panel.State.CLAIMED, entries.get(0).state);
         assertEquals("the row keeps its first-seen identity", T0, entries.get(0).born);
         assertEquals(5_000L, entries.get(0).quantity);
     }
@@ -146,17 +146,17 @@ public class HudTrayTest
     @Test
     public void pendingRewardsBecomeClaimed()
     {
-        Tray tray = new Tray();
+        Panel tray = new Panel();
         tray.observed(995, "Coins", 5_000L, 1L, T0);
         tray.booked(receipt(T0 + 600L, Kind.GAIN, flow(995, "Coins", 5_000L, 1)), T0 + 600L, T0 + 600L);
         assertEquals(1, tray.entries().size());
-        assertEquals(Tray.State.CLAIMED, tray.entries().get(0).state);
+        assertEquals(Panel.State.CLAIMED, tray.entries().get(0).state);
     }
 
     @Test
     public void routineUseNeverRidesButRoutineDropsDo()
     {
-        Tray tray = new Tray();
+        Panel tray = new Panel();
         tray.booked(receipt(T0, Kind.LOOT, flow(560, "Death rune", 50L, 200),
             flow(11212, "Dragon arrow", 20L, 900)), T0, T0);
         assertEquals("a rune or ammo pickup is a drop like any other", 2, tray.entries().size());
@@ -171,7 +171,7 @@ public class HudTrayTest
     @Test
     public void aDropOfTenMillionLightsGoldAndOneLessDoesNot()
     {
-        Tray tray = new Tray();
+        Panel tray = new Panel();
         tray.booked(receipt(T0, Kind.LOOT, flow(1, "Almost", 1L, 9_999_999)), T0, T0);
         assertFalse(tray.entries().get(0).gold);
 
@@ -182,13 +182,13 @@ public class HudTrayTest
     @Test
     public void deathsDropsAndDestroysAreLostButOtherItemUseIsNot()
     {
-        Tray tray = new Tray();
+        Panel tray = new Panel();
         tray.booked(receipt(T0, Kind.CONSUMPTION, flow(8013, "Teleport to house", -1L, 553)), T0, T0);
         assertFalse("a teleport tab broken is routine use", !tray.entries.isEmpty());
         Transaction dropped = receipt(T0, Kind.CONSUMPTION, flow(536, "Dragon bones", -1L, 2_000));
         dropped.note = "Dropped";
         tray.booked(dropped, T0, T0);
-        assertEquals(Tray.State.LOST, tray.entries().get(0).state);
+        assertEquals(Panel.State.LOST, tray.entries().get(0).state);
     }
 
 
@@ -197,7 +197,7 @@ public class HudTrayTest
     @Test
     public void anotherNpcsLootJoinsTheSameRunTray()
     {
-        Tray tray = new Tray();
+        Panel tray = new Panel();
         tray.kill("Guard");
         tray.booked(receipt(T0 + 600L, Kind.LOOT, flow(995, "Coins", 30L, 1)), T0 + 600L, T0 + 600L);
         tray.kill("Guard");
@@ -214,7 +214,7 @@ public class HudTrayTest
     @Test
     public void aNewNpcsFirstKillNeverWipesTheTray()
     {
-        Tray tray = new Tray();
+        Panel tray = new Panel();
         tray.kill("Skeleton");
         tray.booked(receipt(T0 + 600L, Kind.LOOT, flow(526, "Bones", 1L, 50)), T0 + 600L, T0 + 600L);
         assertEquals("the heading names the run's work, never the NPC", "Looted", tray.label());
@@ -230,7 +230,7 @@ public class HudTrayTest
     @Test
     public void anotherNpcsLeftoverLootRidesTheRunTray()
     {
-        Tray tray = new Tray();
+        Panel tray = new Panel();
         tray.kill("Skeleton");
         tray.booked(npcLoot(T0 + 600L, "Guard", flow(995, "Coins", 30L, 1)), T0 + 600L, T0 + 600L);
         assertEquals("the Guard's coins, picked up late, are run money", 1, tray.entries().size());
@@ -242,7 +242,7 @@ public class HudTrayTest
     @Test
     public void theHeadingSaysWhatTheStreakDid()
     {
-        Tray tray = new Tray();
+        Panel tray = new Panel();
         tray.booked(receipt(T0, Kind.LOOT, flow(536, "Dragon bones", 1L, 2_000)), T0, T0);
         assertEquals("Looted", tray.label());
 
@@ -265,7 +265,7 @@ public class HudTrayTest
     @Test
     public void aKillNeverOpensTheTrayOnlyItsLootDoes()
     {
-        Tray tray = new Tray();
+        Panel tray = new Panel();
         tray.kill("Guard");
         tray.booked(receipt(T0 + 600L, Kind.LOOT, flow(995, "Coins", 30L, 1)), T0 + 600L, T0 + 600L);
         assertFalse("folded after the stay", open(tray, T0 + 600L + STAY));
@@ -279,7 +279,7 @@ public class HudTrayTest
     @Test
     public void foldingHidesTheTrayButNeverEndsTheRun()
     {
-        Tray tray = new Tray();
+        Panel tray = new Panel();
         tray.booked(receipt(T0, Kind.LOOT, flow(536, "Dragon bones", 1L, 2_000)), T0, T0);
         assertTrue(open(tray, T0 + 1_000L));
         assertFalse("folds after the stay", open(tray, T0 + STAY));
@@ -297,7 +297,7 @@ public class HudTrayTest
     @Test
     public void aRunsFirstItemBookedBeforeItsSkillXpStaysInTheRun()
     {
-        Tray tray = new Tray();
+        Panel tray = new Panel();
         for (int i = 0; i < 3; i++)
         {
             Transaction bar = Tx.of(T0 + i * 3_000L, null, Kind.PROCESSING, Context.PRODUCTION, "Smithing",
@@ -313,7 +313,7 @@ public class HudTrayTest
     public void theFirstItemAfterAnotherSkillStaysOnTheRun()
     {
         // From the mine to the furnace: the ore stays beside the bars on one run tray.
-        Tray tray = new Tray();
+        Panel tray = new Panel();
         tray.booked(Tx.of(T0, null, Kind.GAIN, Context.GENERIC, "", "Mining", true,
             Arrays.asList(flow(440, "Iron ore", 1L, 72))), T0, T0);
         for (int i = 1; i <= 3; i++)
@@ -335,7 +335,7 @@ public class HudTrayTest
             {"Fishing", "Fished", "Raw lobster"}, {"Smithing", "Smithed", "Iron dagger"}};
         for (String[] run : runs)
         {
-            Tray tray = new Tray();
+            Panel tray = new Panel();
             for (int i = 0; i < 3; i++)
             {
                 long at = T0 + i * 4_000L;
@@ -351,11 +351,11 @@ public class HudTrayTest
     @Test
     public void aDeathReadsLostAndATradeKeepsNoSkillVerb()
     {
-        Tray tray = new Tray();
+        Panel tray = new Panel();
         tray.booked(receipt(T0, Kind.PK_DEATH_LOSS, flow(4151, "Abyssal whip", -1L, 1_500_000)), T0, T0);
         assertEquals("Lost", tray.label());
 
-        Tray market = new Tray();
+        Panel market = new Panel();
         market.xp("Smithing", T0);
         market.booked(Tx.of(T0 + 600L, null, Kind.TRADE, Context.MARKET, "Grand Exchange", "Market", true,
             Arrays.asList(flow(1359, "Rune axe", 1L, 7_000))), T0 + 600L, T0 + 600L);
@@ -365,7 +365,7 @@ public class HudTrayTest
     @Test
     public void combatXpNeverNamesTheTray()
     {
-        Tray tray = new Tray();
+        Panel tray = new Panel();
         tray.xp("Strength", T0);
         tray.xp("Magic", T0);
         tray.booked(Tx.of(T0 + 600L, null, Kind.GAIN, Context.GENERIC, "", "General", true,
@@ -376,7 +376,7 @@ public class HudTrayTest
     @Test
     public void anotherKindOfWorkRenamesTheTrayButKeepsEveryRow()
     {
-        Tray streak = new Tray();
+        Panel streak = new Panel();
         streak.booked(receipt(T0, Kind.LOOT, flow(536, "Dragon bones", 1L, 2_000)), T0, T0);
         Transaction ore = Tx.of(T0 + 1_000L, null, Kind.GAIN, Context.GENERIC,
             "", "Mining", true, Arrays.asList(flow(436, "Copper ore", 1L, 50)));
@@ -384,7 +384,7 @@ public class HudTrayTest
         assertEquals("the ore joins the loot on the run tray", 2, streak.entries().size());
         assertEquals("Mined", streak.label());
 
-        Tray session = new Tray();
+        Panel session = new Panel();
         session.kill("Guard");
         session.booked(receipt(T0, Kind.LOOT, flow(536, "Dragon bones", 1L, 2_000)), T0, T0);
         session.kill("Man");
@@ -396,7 +396,7 @@ public class HudTrayTest
     @Test
     public void switchingTargetsAccumulatesOneRunTray()
     {
-        Tray tray = new Tray();
+        Panel tray = new Panel();
         tray.kill("Guard");
         tray.booked(npcLoot(T0 + 600L, "Guard", flow(995, "Coins", 30L, 1)), T0 + 600L, T0 + 600L);
         int runTrip = tray.tripId();
@@ -425,7 +425,7 @@ public class HudTrayTest
     public void aGrandExchangeBuyReadsTraded()
     {
         // Owner 2026-10-09: a collected GE buy is no loot.
-        Tray tray = new Tray();
+        Panel tray = new Panel();
         tray.booked(Tx.of(1_000L, Kind.TRADE, Context.MARKET, "Bought", true, java.util.List.of(
             new Flow(22372, "Bryophyta's essence", 1L, 4_940_000, 4_940_000L),
             new Flow(995, "Coins", -4_940_000L, 1, -4_940_000L))), 1_000L, 1_000L);
@@ -433,7 +433,7 @@ public class HudTrayTest
         assertEquals("the item bought, at what it cost", 4_940_000L, tray.entries().get(0).value);
 
         // A sale rides as the item sold with the coins it brought; the coins get no row of their own.
-        Tray sale = new Tray();
+        Panel sale = new Panel();
         sale.booked(Tx.of(2_000L, Kind.TRADE, Context.MARKET, "Sold", true, java.util.List.of(
             new Flow(21820, "Revenant ether", -1_927L, 174, -335_298L),
             new Flow(995, "Coins", 329_517L, 1, 329_517L))), 2_000L, 2_000L);
@@ -448,14 +448,14 @@ public class HudTrayTest
     @Test
     public void aShopExchangeReadsExchanged()
     {
-        Tray tray = new Tray();
+        Panel tray = new Panel();
         tray.booked(Tx.of(1_000L, Kind.TRADE, Context.MARKET, "buy 50 Death rune", true,
             java.util.List.of(
                 new Flow(560, "Death rune", 50L, 201, 10_050L),
                 new Flow(6529, "Tokkul", -14_550L, 9, -130_950L))), 1_000L, 1_000L);
         assertEquals("Exchanged", tray.label());
 
-        Tray coins = new Tray();
+        Panel coins = new Panel();
         coins.booked(Tx.of(2_000L, Kind.TRADE, Context.MARKET, "buy 1 Impling jar", true,
             java.util.List.of(
                 new Flow(11260, "Impling jar", 1L, 290, 290L),
@@ -463,7 +463,7 @@ public class HudTrayTest
         assertEquals("a coin shop stays Traded", "Traded", coins.label());
     }
 
-    private static boolean open(Tray tray, long now)
+    private static boolean open(Panel tray, long now)
     {
         return tray.entries().stream().anyMatch(entry -> now - entry.seen < STAY);
     }

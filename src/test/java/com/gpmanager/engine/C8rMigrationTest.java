@@ -22,7 +22,7 @@ public class C8rMigrationTest
 
     static
     {
-        JsonCodec.bind(new Gson());
+        Json.bind(new Gson());
     }
 
     private static Settings config()

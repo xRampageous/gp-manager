@@ -11,15 +11,15 @@ import static net.runelite.api.gameval.ItemID.LOGS;
 public class ReviewHintEligibilityTest {
     private static final long NOW = 1_000_000_000_000L;
 
-    private static Engine engine() {
-        JsonCodec.bind(new com.google.gson.Gson());
-        var engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), new Settings() {});
+    private static Model engine() {
+        Json.bind(new com.google.gson.Gson());
+        var engine = new Model(deltas -> Collections.emptyList(), new TransactionClassifier(), new Settings() {});
         engine.startCustom("Review eligibility", NOW);
         engine.setBaseline(new Snapshot(Map.of(995, 1_000_000L)));
         return engine;
     }
 
-    private static Transaction book(Engine engine, long at, long quantity, int unit, boolean counted, boolean review) {
+    private static Transaction book(Model engine, long at, long quantity, int unit, boolean counted, boolean review) {
         var row = new Transaction(at, review ? Kind.UNCERTAIN
                         : quantity > 0 ? Kind.GAIN : Kind.CONSUMPTION,
                 Context.GENERIC, "", "Review eligibility", counted,
@@ -29,28 +29,28 @@ public class ReviewHintEligibilityTest {
         return row;
     }
 
-    private static Map<Decision, Long> readOnly(Engine engine, Transaction review) {
-        String saved = JsonCodec.gson().toJson(engine.session());
+    private static Map<Decision, Long> readOnly(Model engine, Transaction review) {
+        String saved = Json.gson().toJson(engine.session());
         long revision = engine.revision();
         long quantity = EngineProbe.knownCoverageQty(engine, LOGS);
         long basis = EngineProbe.knownCoverageBasisGp(engine, LOGS);
         var nets = engine.reviewNets(review.id());
         assertEquals("eligibility reads must preserve receipts, history and Undo", saved,
-                JsonCodec.gson().toJson(engine.session()));
+                Json.gson().toJson(engine.session()));
         assertEquals(revision, engine.revision());
         assertEquals(quantity, EngineProbe.knownCoverageQty(engine, LOGS));
         assertEquals(basis, EngineProbe.knownCoverageBasisGp(engine, LOGS));
         return nets;
     }
 
-    private static Map<Decision, Long> refused(Engine engine, Transaction review, Decision decision) {
-        String saved = JsonCodec.gson().toJson(engine.session());
+    private static Map<Decision, Long> refused(Model engine, Transaction review, Decision decision) {
+        String saved = Json.gson().toJson(engine.session());
         long revision = engine.revision();
         var nets = readOnly(engine, review);
-        assertNull(Ledger.preview(engine, review.id(), decision.fix, NOW));
+        assertNull(Book.preview(engine, review.id(), decision.fix, NOW));
         assertFalse("the existing guard must continue refusing this correction",
                 engine.correctEntries(List.of(review.id()), decision.fix));
-        assertEquals(saved, JsonCodec.gson().toJson(engine.session()));
+        assertEquals(saved, Json.gson().toJson(engine.session()));
         assertEquals(revision, engine.revision());
         assertFalse("a refused " + decision + " must have no forecast: " + nets, nets.containsKey(decision));
         return nets;
@@ -65,7 +65,7 @@ public class ReviewHintEligibilityTest {
         var nets = refused(engine, review, decision);
         assertEquals(2000, engine.metrics(NOW).net);
         assertEquals("neither financial choice is eligible in this state", "",
-                LedgerPage.netPreview(Engine.reviewRow(engine.session(), review), nets));
+                BookPage.netPreview(Model.reviewRow(engine.session(), review), nets));
     }
 
     @Test public void delayedReviewOmitsRefusedCost() { delayed(Decision.COST); }
@@ -79,7 +79,7 @@ public class ReviewHintEligibilityTest {
         var nets = refused(engine, review, Decision.COST);
         assertEquals(Long.valueOf(600), nets.get(Decision.GAIN));
         assertEquals("If counted as a gain: Net " + Fmt.signed(600),
-                LedgerPage.netPreview(Engine.reviewRow(engine.session(), review), nets));
+                BookPage.netPreview(Model.reviewRow(engine.session(), review), nets));
         assertTrue(engine.correctEntries(List.of(review.id()), Correction.REVENUE));
         assertEquals(nets.get(Decision.GAIN).longValue(), engine.metrics(NOW).net);
         assertEquals(6, EngineProbe.knownCoverageQty(engine, LOGS));

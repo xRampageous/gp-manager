@@ -26,7 +26,7 @@ public class LegacyGraveRepairTest
     @Test
     public void genuineNpcLootBeforeALaterGraveKeepsItsBookedIncome()
     {
-        Engine engine = ReviewFixesTest.engine();
+        Model engine = ReviewFixesTest.engine();
         var session = engine.session();
         var loot = loot(T0 + 1_000L, WHIP, "Abyssal whip", VALUE);
         session.addTransaction(loot, 2_000, false);
@@ -44,7 +44,7 @@ public class LegacyGraveRepairTest
     @Test
     public void genuineNpcLootAfterAnEarlierGraveKeepsItsBookedIncome()
     {
-        Engine engine = ReviewFixesTest.engine();
+        Model engine = ReviewFixesTest.engine();
         var session = engine.session();
         session.addTransaction(grave(T0 + 1_000L, WHIP, "Abyssal whip", VALUE), 2_000, false);
         var loot = loot(T0 + 30L * MINUTE, WHIP, "Abyssal whip", VALUE);
@@ -61,7 +61,7 @@ public class LegacyGraveRepairTest
     @Test
     public void aFreshPvpDeathKeepsItsOffsetAfterRecheckAndReload()
     {
-        Engine engine = ReviewFixesTest.engine();
+        Model engine = ReviewFixesTest.engine();
         var session = engine.session();
         var loot = loot(T0 + 1_000L, WHIP, "Abyssal whip", VALUE);
         session.addTransaction(loot, 2_000, false);
@@ -86,7 +86,7 @@ public class LegacyGraveRepairTest
     @Test
     public void genuineRaidPkAndChestProceedsStayCounted()
     {
-        Engine engine = ReviewFixesTest.engine();
+        Model engine = ReviewFixesTest.engine();
         var session = engine.session();
         var raid = loot(T0 + 1_000L, TWISTED_BOW, "Twisted bow", 1_000_000L);
         var pk = pkLoot(T0 + 2_000L, AVA, "Ava's accumulator", 12L);
@@ -111,7 +111,7 @@ public class LegacyGraveRepairTest
     @Test
     public void anActualNeutralRecoveryStillBooksNoIncome()
     {
-        Engine engine = ReviewFixesTest.engine();
+        Model engine = ReviewFixesTest.engine();
         var session = engine.session();
         session.addTransaction(grave(T0 + 1_000L, WHIP, "Abyssal whip", VALUE), 2_000, false);
         session.addTransaction(recovery(T0 + 2_000L, WHIP, "Abyssal whip", VALUE), 2_000, false);
@@ -126,7 +126,7 @@ public class LegacyGraveRepairTest
     @Test
     public void deathFeeAccountingRemainsIntact()
     {
-        Engine engine = ReviewFixesTest.engine();
+        Model engine = ReviewFixesTest.engine();
         engine.bookDeathFee(500_000L, null, T0 + 1_000L);
         assertEquals(-500_000L, engine.metrics(T0 + 2_000L).net);
 
@@ -135,14 +135,14 @@ public class LegacyGraveRepairTest
         assertEquals(-500_000L, engine.metrics(T0 + 3_000L).net);
         assertEquals("the observed fee stays one counted row", 1,
                 engine.session().transactions().stream()
-                        .filter(row -> "Death reclaim".equals(row.activityName()) && row.type() == Kind.CONSUMPTION)
+                        .filter(row -> "Death reclaim".equals(row.activity()) && row.type() == Kind.CONSUMPTION)
                         .count());
     }
 
     @Test
     public void ambiguousHistoricalGainsWaitForExplicitCorrection()
     {
-        Engine engine = ReviewFixesTest.engine();
+        Model engine = ReviewFixesTest.engine();
         var session = engine.session();
         session.addTransaction(grave(T0 + 1_000L, WHIP, "Abyssal whip", VALUE), 2_000, false);
         var ambiguous = gain(T0 + 2_000L, WHIP, "Abyssal whip", VALUE);
@@ -165,7 +165,7 @@ public class LegacyGraveRepairTest
     @Test
     public void ownerDecisionsAndOriginalPricesSurviveRecheck()
     {
-        Engine engine = ReviewFixesTest.engine();
+        Model engine = ReviewFixesTest.engine();
         var session = engine.session();
         var legacyIgnored = gain(T0 + 1_000L, WHIP, "Abyssal whip", VALUE);
         session.addTransaction(legacyIgnored, 2_000, false);
@@ -184,7 +184,7 @@ public class LegacyGraveRepairTest
     @Test
     public void repeatedRecheckAndReloadRemainStable()
     {
-        Engine engine = ReviewFixesTest.engine();
+        Model engine = ReviewFixesTest.engine();
         var session = engine.session();
         var loot = loot(T0 + 1_000L, WHIP, "Abyssal whip", VALUE);
         session.addTransaction(loot, 2_000, false);

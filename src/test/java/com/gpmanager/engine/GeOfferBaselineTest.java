@@ -42,13 +42,13 @@ public class GeOfferBaselineTest
     }
 
     /** The slot's newest lifecycle. */
-    private Offer record(int slot)
+    private Order record(int slot)
     {
-        Offer newest = null;
-        for (Offer record : custody.records())
+        Order newest = null;
+        for (Order record : custody.records())
         {
             if (record.slot == slot && (newest == null
-                || record.getPlacedAt() >= newest.getPlacedAt()))
+                || record.getPlaced() >= newest.getPlaced()))
             {
                 newest = record;
             }
@@ -92,7 +92,7 @@ public class GeOfferBaselineTest
 
         step(snap(0, BUYING, 10, 10, 2, 7, 14));
         assertEquals("backwards counters are never a fill", 6L, record(0).getFilled());
-        assertEquals(Offer.Trust.AMBIGUOUS, record(0).getConfidence());
+        assertEquals(Order.Trust.AMBIGUOUS, record(0).getConfidence());
 
         // Later progress counts from the desynced baseline, not the old one.
         step(snap(0, BUYING, 10, 10, 5, 7, 35));
@@ -107,7 +107,7 @@ public class GeOfferBaselineTest
 
         step(snap(0, SELLING, 10, 10, 2, 7, 20));
         assertEquals(14L, record(0).getSpent());
-        assertEquals(Offer.Trust.AMBIGUOUS, record(0).getConfidence());
+        assertEquals(Order.Trust.AMBIGUOUS, record(0).getConfidence());
         assertFalse(record(0).fillTaxExact);
     }
 
@@ -127,15 +127,15 @@ public class GeOfferBaselineTest
     public void priceOnlyModifyKeepsTheLifecycleAndQuantityModifyFlags()
     {
         step(snap(0, SELLING, 10, 100, 0, 7, 0));
-        String placed = record(0).getOfferId();
+        String placed = record(0).getId();
 
         step(snap(0, SELLING, 10, 100, 0, 8, 0));
-        assertEquals("a price Modify keeps the lifecycle", placed, record(0).getOfferId());
-        assertEquals(8L, record(0).getListedPrice());
+        assertEquals("a price Modify keeps the lifecycle", placed, record(0).getId());
+        assertEquals(8L, record(0).getListed());
         assertFalse(record(0).quantityModified);
 
         step(snap(0, SELLING, 10, 150, 0, 8, 0));
-        assertEquals(placed, record(0).getOfferId());
+        assertEquals(placed, record(0).getId());
         assertEquals(150L, record(0).getOffered());
         assertTrue(record(0).quantityModified);
 
@@ -149,12 +149,12 @@ public class GeOfferBaselineTest
     {
         step(snap(0, SELLING, 10, 5, 0, 7, 0));
         step(snap(0, SOLD, 10, 5, 5, 7, 35));
-        Offer first = record(0);
+        Order first = record(0);
         step(snap(0, EMPTY, 0, 0, 0, 0, 0));
         assertTrue(first.cleared);
 
         step(snap(0, SELLING, 10, 5, 0, 7, 0));
-        assertNotEquals(first.getOfferId(), record(0).getOfferId());
+        assertNotEquals(first.getId(), record(0).getId());
         assertEquals("a repeat offer starts from zero progress", 0L, record(0).getFilled());
     }
 
@@ -163,13 +163,13 @@ public class GeOfferBaselineTest
     {
         step(snap(0, SELLING, 10, 5, 0, 7, 0));
         step(snap(0, SELLING, 10, 5, 3, 7, 21));
-        Offer old = record(0);
+        Order old = record(0);
 
         step(snap(0, SELLING, 11, 5, 3, 7, 21));
         assertFalse("the replaced lifecycle is handed off", custody.records().contains(old));
-        Offer replacement = record(0);
+        Order replacement = record(0);
         assertEquals(11, replacement.itemId);
-        assertEquals("the replacement is quarantined", Offer.Trust.AMBIGUOUS,
+        assertEquals("the replacement is quarantined", Order.Trust.AMBIGUOUS,
             replacement.getConfidence());
         assertEquals(3L, replacement.getFilled());
     }
@@ -195,7 +195,7 @@ public class GeOfferBaselineTest
         offers.observe(snap(0, SELLING, 10, 100, 40, 7, 280));
 
         step(snap(0, SELLING, 10, 100, 45, 7, 315));
-        assertEquals(Offer.Trust.LEGACY_UNBASED, record(0).getConfidence());
+        assertEquals(Order.Trust.LEGACY_UNBASED, record(0).getConfidence());
         assertEquals(0L, record(0).getFilled());
     }
 }

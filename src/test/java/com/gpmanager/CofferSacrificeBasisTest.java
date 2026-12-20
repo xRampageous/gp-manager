@@ -11,15 +11,15 @@ public class CofferSacrificeBasisTest
     private static final int ITEM = 4321;
     private static final long T0 = 1_700_000_000_000L;
 
-    private Engine engine() { return ReviewFixesTest.engine(); }
+    private Model engine() { return ReviewFixesTest.engine(); }
 
-    private void gain(Engine engine, long at, long value) {
+    private void gain(Model engine, long at, long value) {
         var row = Tx.of(at, Kind.GAIN, Context.GENERIC, "Bought", true,
             List.of(new Flow(ITEM, "Item", 1, value, value, Quote.GRAND_EXCHANGE)));
         engine.session().addTransaction(row, 0, false);
     }
 
-    private void sacrifice(Engine engine, long at, String note) {
+    private void sacrifice(Model engine, long at, String note) {
         var row = Tx.of(at, Kind.TRANSFER, Context.GENERIC, note, false,
             List.of(new Flow(ITEM, "Item", -1, 0, 0, Quote.GRAND_EXCHANGE)));
         engine.session().addTransaction(row, 0, false);
@@ -27,7 +27,7 @@ public class CofferSacrificeBasisTest
 
     @Test public void cofferSacrificeReleasesBasisSoRebuyUsesOnlyNewBasis()
     {
-        Engine engine = engine();
+        Model engine = engine();
         gain(engine, T0 + 1, 100);
         assertEquals(1, EngineProbe.knownCoverageQty(engine, ITEM));
         assertEquals(100, EngineProbe.knownCoverageBasisGp(engine, ITEM));
@@ -43,7 +43,7 @@ public class CofferSacrificeBasisTest
 
     @Test public void cofferSacrificeBooksNoMoneyRow()
     {
-        Engine engine = engine();
+        Model engine = engine();
         gain(engine, T0 + 1, 100);
         sacrifice(engine, T0 + 2, "Death's coffer");
         Transaction row = engine.session().transactions().get(engine.session().transactions().size() - 1);
@@ -54,7 +54,7 @@ public class CofferSacrificeBasisTest
 
     @Test public void ordinaryTransferDoesNotDepleteBasis()
     {
-        Engine engine = engine();
+        Model engine = engine();
         gain(engine, T0 + 1, 100);
         sacrifice(engine, T0 + 2, "Bank transfer");
         assertEquals(1, EngineProbe.knownCoverageQty(engine, ITEM));
@@ -63,7 +63,7 @@ public class CofferSacrificeBasisTest
 
     @Test public void cofferSacrificeWithNoBasisIsHarmless()
     {
-        Engine engine = engine();
+        Model engine = engine();
         sacrifice(engine, T0 + 1, "Death's coffer");
         assertEquals(0, EngineProbe.knownCoverageQty(engine, ITEM));
         assertEquals(0, EngineProbe.knownCoverageBasisGp(engine, ITEM));
@@ -71,7 +71,7 @@ public class CofferSacrificeBasisTest
 
     @Test public void partialStackSacrificeReleasesOnlyItsShare()
     {
-        Engine engine = engine();
+        Model engine = engine();
         var row = Tx.of(T0 + 1, Kind.GAIN, Context.GENERIC, "Bought", true,
             List.of(new Flow(ITEM, "Item", 2, 100, 200, Quote.GRAND_EXCHANGE)));
         engine.session().addTransaction(row, 0, false);
@@ -89,7 +89,7 @@ public class CofferSacrificeBasisTest
 
     @Test public void productionSettleKeepsTheSinkRowWithoutTheAuditSetting()
     {
-        Engine engine = engine();
+        Model engine = engine();
         gain(engine, T0 + 1, 100);
         engine.setBaseline(new Snapshot(Map.of(ITEM, 1L)));
         engine.markTransfer("Death's coffer", 6);

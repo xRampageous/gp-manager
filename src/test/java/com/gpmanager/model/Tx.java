@@ -22,9 +22,9 @@ public final class Tx
     }
 
     public static Transaction of(long at, Long activeElapsedMillis, Kind type,
-        Context context, String note, String activityName, boolean counted, List<Flow> flows)
+        Context context, String note, String activity, boolean counted, List<Flow> flows)
     {
-        return new Transaction(at, type, context, note, activityName, counted, flows,
+        return new Transaction(at, type, context, note, activity, counted, flows,
             Confidence.LIKELY, "Automatically classified from a stable inventory/equipment change.",
             null);
     }

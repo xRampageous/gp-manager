@@ -22,7 +22,7 @@ public class GrindsAllTimeCardTest
         vorkathAgain.close(HOUR);
         Session freePlay = session("Free play", 200_000L, false);
 
-        Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(),
+        Model engine = new Model(deltas -> Collections.emptyList(), new TransactionClassifier(),
             new Settings()
             {
             });
@@ -37,7 +37,7 @@ public class GrindsAllTimeCardTest
     @Test
     public void emptyProfileHasNoBests()
     {
-        Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(),
+        Model engine = new Model(deltas -> Collections.emptyList(), new TransactionClassifier(),
             new Settings()
             {
             });

@@ -20,18 +20,18 @@ public class StartFreePlayOverTest
     @Test
     public void theOldRunMovesToHistoryWithEveryRow()
     {
-        Engine engine = TargetFreshStartTest.engine();
+        Model engine = TargetFreshStartTest.engine();
         Session before = engine.freePlay();
         coins(engine, 5L, 1_000L);
         coins(engine, 10L, 500L);
         engine.setMilestone(1_000_000_000L);
         before.pause(HOUR - 1L, Pause.MANUAL);
 
-        assertTrue(engine.startFreePlayOver(HOUR));
+        assertTrue(engine.freshStart(HOUR));
         Session kept = engine.history().get(0);
         assertSame("the run is kept, not deleted", before, kept);
         assertEquals("Free play", kept.name());
-        assertTrue(kept.isClosed());
+        assertTrue(kept.finish());
         assertEquals(2, kept.transactions().size());
         assertEquals(1_500L, kept.metrics(HOUR).net);
 
@@ -39,7 +39,7 @@ public class StartFreePlayOverTest
         assertNotSame(before, fresh);
         assertSame(fresh, engine.session());
         assertTrue("the new Free play starts at zero", fresh.transactions().isEmpty());
-        assertEquals("the milestone counts the new run", Long.valueOf(1_000_000_000L), fresh.milestoneGp);
+        assertEquals("the milestone counts the new run", Long.valueOf(1_000_000_000L), fresh.milestone);
         assertSame("a manual pause holds", Pause.MANUAL, fresh.pauseReason());
         assertEquals(0L, TargetFreshStartTest.live(engine, HOUR + 1L).run);
     }
@@ -48,25 +48,25 @@ public class StartFreePlayOverTest
     @Test
     public void restoreSwapsAndSwapsBack()
     {
-        Engine engine = TargetFreshStartTest.engine();
+        Model engine = TargetFreshStartTest.engine();
         Session first = engine.freePlay();
         coins(engine, 5L, 1_000L);
         engine.setMilestone(1_000_000_000L);
         long firstActive = first.elapsed(HOUR);
-        assertTrue(engine.startFreePlayOver(HOUR));
+        assertTrue(engine.freshStart(HOUR));
         Session second = engine.freePlay();
         coins(engine, HOUR + 5L, 300L);
 
         assertTrue(engine.restoreFreePlay(first.id(), 2 * HOUR));
         assertSame("the old run is Free play again", first, engine.freePlay());
         assertSame(first, engine.session());
-        assertFalse(first.isClosed());
+        assertFalse(first.finish());
         assertEquals("every row came back", 1, first.transactions().size());
         assertEquals("its active time is unchanged", firstActive, first.elapsed(2 * HOUR));
         assertEquals(1_000L, TargetFreshStartTest.live(engine, 2 * HOUR).run);
-        assertEquals(Long.valueOf(1_000_000_000L), first.milestoneGp);
+        assertEquals(Long.valueOf(1_000_000_000L), first.milestone);
         assertSame("the current run waits in history", second, engine.history().get(0));
-        assertTrue(second.isClosed());
+        assertTrue(second.finish());
 
         assertTrue("and swaps back", engine.restoreFreePlay(second.id(), 3 * HOUR));
         assertSame(second, engine.freePlay());
@@ -76,14 +76,14 @@ public class StartFreePlayOverTest
 
     @Test
     public void restoreClearsTheWindowAndKeepsTheTarget() {
-        Engine engine = TargetFreshStartTest.engine();
+        Model engine = TargetFreshStartTest.engine();
         coins(engine, 5L, 1_000L);
         engine.setTargets(5_000_000L, null, HOUR);
         coins(engine, HOUR + 5L, 500L);
-        assertTrue(engine.startFreePlayOver(2 * HOUR));
+        assertTrue(engine.freshStart(2 * HOUR));
         Session old = engine.history().get(0);
         assertTrue(engine.restoreFreePlay(old.id(), 3 * HOUR));
-        assertNull("Restore clears the old session window", engine.freePlay().sessionStartAt);
+        assertNull("Restore clears the old session window", engine.freePlay().startAt);
         var live = TargetFreshStartTest.live(engine, 3 * HOUR);
         assertFalse("Live is not fresh", live.fresh);
         assertEquals(1_500L, live.net);
@@ -92,20 +92,20 @@ public class StartFreePlayOverTest
 
     @Test
     public void savedCopiesCannotBeRestored() {
-        Engine engine = TargetFreshStartTest.engine();
+        Model engine = TargetFreshStartTest.engine();
         coins(engine, 5L, 1_000L);
         engine.newLive(HOUR);
-        String saved = EngineProbe.saveLiveSession(engine, engine.session(), engine.session().sessionStartAt, HOUR);
+        String saved = EngineProbe.saveLiveSession(engine, engine.session(), engine.session().startAt, HOUR);
         assertFalse("a read-only copy is not history", engine.restoreFreePlay(saved, 2 * HOUR));
     }
 
     @Test
     public void anEmptyCurrentRunIsDroppedAndGrindsCannotBeRestored()
     {
-        Engine engine = TargetFreshStartTest.engine();
+        Model engine = TargetFreshStartTest.engine();
         Session first = engine.freePlay();
         coins(engine, 5L, 1_000L);
-        engine.startFreePlayOver(HOUR);
+        engine.freshStart(HOUR);
         assertTrue(engine.restoreFreePlay(first.id(), 2 * HOUR));
         assertTrue("an empty Free play is not kept", engine.history().isEmpty());
 
@@ -119,9 +119,9 @@ public class StartFreePlayOverTest
     @Test
     public void grindsListsFreePlayApart()
     {
-        Engine engine = TargetFreshStartTest.engine();
+        Model engine = TargetFreshStartTest.engine();
         coins(engine, 5L, 1_000L);
-        engine.startFreePlayOver(HOUR);
+        engine.freshStart(HOUR);
         engine.startCustom("Vorkath", HOUR);
         engine.finishCustom(2 * HOUR);
         Runs data = Runs.capture(engine, 2 * HOUR);
@@ -136,14 +136,14 @@ public class StartFreePlayOverTest
     @Test
     public void aPastFreePlayRowOffersRestore() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.ensureSession(now - HOUR);
         Session old = engine.freePlay();
         coins(engine, now - 60_000L, 1_000L);
-        engine.startFreePlayOver(now - 30_000L);
-        Sidebar panel = MilestoneTest.onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
-        java.util.List<String> labels = MilestoneTest.onEdt(() ->
+        engine.freshStart(now - 30_000L);
+        Sidebar panel = MilestoneTest.edt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
+        java.util.List<String> labels = MilestoneTest.edt(() ->
         {
             panel.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(panel);
@@ -157,14 +157,14 @@ public class StartFreePlayOverTest
     @Test
     public void notDuringAGrind() throws Exception
     {
-        Engine engine = TargetFreshStartTest.engine();
+        Model engine = TargetFreshStartTest.engine();
         engine.startCustom("Vorkath", HOUR);
-        assertFalse(engine.startFreePlayOver(HOUR + 1L));
+        assertFalse(engine.freshStart(HOUR + 1L));
 
-        Engine panelEngine = PresentationLifecycleTest.engine();
+        Model panelEngine = PresentationLifecycleTest.engine();
         panelEngine.startCustom("Vorkath", System.currentTimeMillis());
-        Sidebar panel = MilestoneTest.onEdt(() -> new Sidebar(panelEngine, PresentationLifecycleTest.config(), null, null, null));
-        javax.swing.JPopupMenu menu = MilestoneTest.onEdt(() -> new GrindsController(panel).dataMenu());
+        Sidebar panel = MilestoneTest.edt(() -> new Sidebar(panelEngine, PresentationLifecycleTest.config(), null, null, null));
+        javax.swing.JPopupMenu menu = MilestoneTest.edt(() -> new Plans(panel).dataMenu());
         boolean enabled = true;
         for (java.awt.Component item : menu.getComponents())
             if (item instanceof javax.swing.JMenuItem && ((javax.swing.JMenuItem) item).getText().startsWith("Fresh start"))

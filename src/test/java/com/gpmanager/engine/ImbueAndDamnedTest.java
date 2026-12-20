@@ -31,9 +31,9 @@ public class ImbueAndDamnedTest
     public void theAmuletOfTheDamnedWearsLikeBarrowsAndIsWorthItsFullSelf()
     {
         assertEquals(29_000, valuation.valueComponent(12853, 1L, 0L).unitPrice);
-        String full = Engine.piece(new Flow(12851, "Amulet of the Damned (full)", -1L, 29_000, -29_000L));
+        String full = Model.piece(new Flow(12851, "Amulet of the Damned (full)", -1L, 29_000, -29_000L));
         assertNotNull(full);
-        assertEquals("the same piece degrading", full, Engine.piece(new Flow(12853, "Amulet of the Damned", 1L, 29_000, 29_000L)));
+        assertEquals("the same piece degrading", full, Model.piece(new Flow(12853, "Amulet of the Damned", 1L, 29_000, 29_000L)));
     }
 
     private static ItemComposition composition(int id)

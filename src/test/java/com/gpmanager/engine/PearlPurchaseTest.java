@@ -22,7 +22,7 @@ public class PearlPurchaseTest
     private static final int PEARLS = ItemID.ABYSSAL_PEARL, PEARL_ALCH = 30, RING = 26815, RING_PRICE = 2_400_000;
 
     private final Map<Integer, Long> inventory = new HashMap<>(Map.of(PEARLS, 500L));
-    private final Engine engine = new Engine(deltas ->
+    private final Model engine = new Model(deltas ->
     {
         List<Flow> flows = new ArrayList<>();
         deltas.forEach((id, quantity) -> flows.add(id == PEARLS
@@ -55,7 +55,7 @@ public class PearlPurchaseTest
         Transaction bought = rows.get(0);
         assertSame(Kind.GAIN, bought.type());
         assertTrue(bought.counts());
-        assertFalse("not Review", ReviewRules.needsReview(bought));
+        assertFalse("not Review", ReviewRules.inspect(bought));
         assertEquals("the stripped pearls book nothing; the ring is worth its price",
             RING_PRICE, engine.metrics(now + 1_000L).net);
     }

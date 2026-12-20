@@ -408,12 +408,12 @@ public class ExactSpellEvidenceProductionTest
         harness.targetNamed("Guard");
         assertNotNull(harness.settle(ICE_BURST_RUNES, T0 + 4_000L));
 
-        Ledger data = Ledger.capture(harness.engine, T0 + 5_000L,
-            new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null,
-                Ledger.Cost.SUPPLIES, "", null, null, null, null));
-        Meaning.Group burstGroup = groupNamed(data.cost.groups, "Ice Burst", "Cast");
-        Meaning.Group barrage = groupNamed(data.cost.groups, "Ice Barrage", "Cast");
-        Meaning.Group generic = groupNamed(data.cost.groups, "Cast", "Cast");
+        Book data = Book.capture(harness.engine, T0 + 5_000L,
+            new Book.Entry(Book.Scope.CURRENT_GRIND, null, null,
+                Book.Cost.SUPPLIES, "", null, null, null, null));
+        View.Group burstGroup = groupNamed(data.cost.groups, "Ice Burst", "Cast");
+        View.Group barrage = groupNamed(data.cost.groups, "Ice Barrage", "Cast");
+        View.Group generic = groupNamed(data.cost.groups, "Cast", "Cast");
         assertNotNull(burstGroup);
         assertNotNull(barrage);
         assertNotNull(generic);
@@ -433,12 +433,12 @@ public class ExactSpellEvidenceProductionTest
 
     private static final class Harness
     {
-        final Engine engine;
+        final Model engine;
         final GpManagerPlugin plugin;
         final MutableSpellClient client;
         final Map<Integer, Long> inventory = new HashMap<>();
 
-        Harness(Engine engine, GpManagerPlugin plugin, MutableSpellClient client)
+        Harness(Model engine, GpManagerPlugin plugin, MutableSpellClient client)
         {
             this.engine = engine;
             this.plugin = plugin;
@@ -510,7 +510,7 @@ public class ExactSpellEvidenceProductionTest
 
     private static Harness harness(String sessionName) throws Exception
     {
-        Engine engine = productionEngine();
+        Model engine = productionEngine();
         long now = T0;
         engine.startCustom(sessionName, now);
         MutableSpellClient client = new MutableSpellClient();
@@ -534,10 +534,10 @@ public class ExactSpellEvidenceProductionTest
             .findFirst().orElseThrow(AssertionError::new);
     }
 
-    private static Meaning.Group groupNamed(
-        List<Meaning.Group> groups, String name, String action)
+    private static View.Group groupNamed(
+        List<View.Group> groups, String name, String action)
     {
-        for (Meaning.Group group : groups)
+        for (View.Group group : groups)
         {
             if (name.equals(group.name) && action.equals(group.label.isEmpty() ? ""
                 : group.label))
@@ -548,7 +548,7 @@ public class ExactSpellEvidenceProductionTest
         return null;
     }
 
-    private static Transaction settleStable(Engine engine, Map<Integer, Long> next, long now)
+    private static Transaction settleStable(Model engine, Map<Integer, Long> next, long now)
     {
         engine.markDirty();
         Snapshot snapshot = new Snapshot(next);
@@ -564,14 +564,14 @@ public class ExactSpellEvidenceProductionTest
         return result;
     }
 
-    private static Engine productionEngine()
+    private static Model productionEngine()
     {
         Settings config = new Settings()
         {
             @Override public int stabilizationTicks() { return 2; }
             @Override public boolean keepTransferAuditRows() { return true; }
         };
-        return new Engine(deltas ->
+        return new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             for (Map.Entry<Integer, Long> delta : deltas.entrySet())
@@ -585,7 +585,7 @@ public class ExactSpellEvidenceProductionTest
         }, new TransactionClassifier(), config);
     }
 
-    private static GpManagerPlugin plugin(Engine engine, Client client) throws Exception
+    private static GpManagerPlugin plugin(Model engine, Client client) throws Exception
     {
         Settings config = new Settings() {};
         GpManagerPlugin plugin = new GpManagerPluginProbe();

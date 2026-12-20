@@ -20,7 +20,7 @@ public class PersistenceConflictFenceTest
 
     private Persistence coordinator(Repository repository, PersistenceWriter writer)
     {
-        Engine engine = new Engine(d -> Collections.emptyList(),
+        Model engine = new Model(d -> Collections.emptyList(),
             new TransactionClassifier(), new Settings() {});
         return new Persistence(null, null, repository, writer, engine)
         {
@@ -35,7 +35,7 @@ public class PersistenceConflictFenceTest
 
     private void seed(Persistence coordinator)
     {
-        JsonCodec.bind(new Gson());
+        Json.bind(new Gson());
         assertTrue(coordinator.switchIdentity(ALICE, true));
         coordinator.engine.ensureSession(1_000L);
         coordinator.engine.session().rename("Seed");

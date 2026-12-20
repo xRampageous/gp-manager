@@ -9,8 +9,8 @@ import static org.junit.Assert.*;
 /** Only source-confirmed borrowed quantities are free; brought supplies retain their original costs. */
 public class RaidSupplyLoanTest {
     static final int FOOD=391, BREW=6685, THREE=6687, TWO=6689, ONE=6691;
-    static Engine engine() {
-        var e=new Engine(changes->{
+    static Model engine() {
+        var e=new Model(changes->{
             var flows=new ArrayList<Flow>();changes.forEach((id,q)->{
                 int dose=id==BREW?4:id==THREE?3:id==TWO?2:id==ONE?1:0;
                 flows.add(new Flow(id,dose>0?"Saradomin brew("+dose+")":id==FOOD?"Manta ray":"Item "+id,

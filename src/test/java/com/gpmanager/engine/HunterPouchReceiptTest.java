@@ -63,7 +63,7 @@ public class HunterPouchReceiptTest
         final List<Integer> carried = new ArrayList<>();
         final Map<Integer, Long> pack = new HashMap<>();
         int tick = 100;
-        final Engine engine = engine();
+        final Model engine = engine();
         final ReviewFixesTest.Plugin plugin = ReviewFixesTest.plugin(engine, new int[] {100});
         final ItemContainer inventory = LootingBagMovementTest.proxy(ItemContainer.class, (method, args) -> {
             if (method.equals("contains")) return carried.contains((int) args[0]) || pack.containsKey((int) args[0]);
@@ -91,7 +91,7 @@ public class HunterPouchReceiptTest
                 }
             });
             plugin.containers = new Snapshots(plugin.client, null);
-            plugin.lookup = new ItemLookup(null) {
+            plugin.lookup = new Lookup(null) {
                 @Override ItemComposition composition(int id)
                 {
                     return ReviewFixesTest.proxy(ItemComposition.class, Map.of("getName", NAMES.getOrDefault(id, "Item " + id)));
@@ -115,9 +115,9 @@ public class HunterPouchReceiptTest
         }
 
         /** A Grand Exchange quote of 100 GP each, so the tracked basis follows every booked receipt. */
-        static Engine engine()
+        static Model engine()
         {
-            Engine engine = new Engine(deltas -> {
+            Model engine = new Model(deltas -> {
                 List<Flow> flows = new ArrayList<>();
                 deltas.forEach((id, q) -> flows.add(new Flow(id, NAMES.getOrDefault(id, "Item " + id), q, 100, q * 100,
                     Quote.GRAND_EXCHANGE)));
@@ -204,7 +204,7 @@ public class HunterPouchReceiptTest
         open.ticks(3);
         assertEquals(100, open.income());
         assertEquals(1L, EngineProbe.availableQty(open.engine, MEAT));
-        assertEquals(100L, EngineProbe.availableBasisGp(open.engine, MEAT));
+        assertEquals(100L, EngineProbe.basis(open.engine, MEAT));
 
         Fixture closed = new Fixture(ItemID.HG_MEATPOUCH_LARGE);
         closed.chat(FOX);
@@ -229,7 +229,7 @@ public class HunterPouchReceiptTest
             assertEquals("inventory first: " + inventoryFirst, 200, f.income());
             assertEquals("the two catches are tracked stock; the three held before are not", 2L,
                 EngineProbe.availableQty(f.engine, MEAT));
-            assertEquals(200L, EngineProbe.availableBasisGp(f.engine, MEAT));
+            assertEquals(200L, EngineProbe.basis(f.engine, MEAT));
         }
     }
 
@@ -239,8 +239,8 @@ public class HunterPouchReceiptTest
         f.chat(FOX);
         f.ticks(3);
         assertEquals(200, f.income());
-        assertEquals(100L, EngineProbe.availableBasisGp(f.engine, MEAT));
-        assertEquals(100L, EngineProbe.availableBasisGp(f.engine, FUR));
+        assertEquals(100L, EngineProbe.basis(f.engine, MEAT));
+        assertEquals(100L, EngineProbe.basis(f.engine, FUR));
         assertTrue(f.engine.bagStock().isEmpty());
     }
 

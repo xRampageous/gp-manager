@@ -56,7 +56,7 @@ public class LedgerItemContributionProjectionTest
             new Flow(139, "Prayer potion(2)", 1L, 100, 100L),
             new Flow(139, "Prayer potion(2)", 1L, 100, 100L));
         assertFalse("dose conserving changes do not form consume pairs",
-            Verbs.doseStep(decantFlows));
+            Words.doseStep(decantFlows));
         Transaction decant = transaction(decantFlows, Verb.DECANT);
         assertTrue(Part.project(decant).stream()
             .noneMatch((itemData -> itemData.dose)));
@@ -65,7 +65,7 @@ public class LedgerItemContributionProjectionTest
             new Flow(2434, "Prayer potion(4)", -1L, 400, -400L),
             new Flow(139, "Prayer potion(3)", 1L, 300, 300L),
             new Flow(139, "Prayer potion(3)", 1L, 300, 300L));
-        assertFalse("ambiguous remainders fail closed", Verbs.doseStep(ambiguous));
+        assertFalse("ambiguous remainders fail closed", Words.doseStep(ambiguous));
         Transaction ambiguousDrink = transaction(ambiguous, Verb.DRINK);
         assertTrue(Part.project(ambiguousDrink).stream()
             .noneMatch((itemData -> itemData.dose)));

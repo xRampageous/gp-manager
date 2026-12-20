@@ -32,15 +32,15 @@ public class AgilityBagRewardTest
     @Test
     public void theAwardItemsAppearInTheLedgerGains()
     {
-        Engine engine = ReviewFixesTest.engine();
+        Model engine = ReviewFixesTest.engine();
         engine.noteBagReward(Map.of(ANGLERFISH, 3L, MED_HELM, 1L), T0 + 1_000L);
         engine.settle(new Snapshot(Map.of(TICKET, 1L)), T0 + 2_000L, ignored -> { });
         Transaction bag = engine.session().transactions().stream()
             .filter(row -> msg("bag-reward").equals(row.note())).findFirst().orElseThrow();
 
-        var captured = Meaning.capture(List.of(bag), List.of(), java.util.Set.of(), null);
+        var captured = View.capture(List.of(bag), List.of(), java.util.Set.of(), null);
         var gains = captured.groups.stream()
-            .filter(group -> group.table == Meaning.Table.GAINS).collect(java.util.stream.Collectors.toList());
+            .filter(group -> group.table == View.Table.GAINS).collect(java.util.stream.Collectors.toList());
 
         assertEquals(2, gains.size());
         assertTrue(gains.stream().allMatch(group -> group.entries.size() == 1));
@@ -49,7 +49,7 @@ public class AgilityBagRewardTest
     @Test
     public void whatThePackDidNotGetBooksAsLootIntoTheBag()
     {
-        Engine engine = ReviewFixesTest.engine();
+        Model engine = ReviewFixesTest.engine();
         engine.noteBagReward(Map.of(ANGLERFISH, 3L, MED_HELM, 1L, MANTA, 1L), T0 + 1_000L);
         // The pack shows only the extra manta ray and the ticket.
         var published = new java.util.ArrayList<Transaction>();
@@ -68,7 +68,7 @@ public class AgilityBagRewardTest
     @Test
     public void xpOnlyAgilityTicketsNeverBook()
     {
-        Engine engine = ReviewFixesTest.engine();
+        Model engine = ReviewFixesTest.engine();
         var published = new java.util.ArrayList<Transaction>();
         engine.settle(new Snapshot(Map.of(TICKET, 1L, 29480, 1L)), T0 + 1_000L, published::add);
         assertTrue("no row for either ticket", published.isEmpty());
@@ -79,7 +79,7 @@ public class AgilityBagRewardTest
     @Test
     public void aLateProvingSettleStillBooksTheChatProvenAward()
     {
-        Engine engine = ReviewFixesTest.engine();
+        Model engine = ReviewFixesTest.engine();
         engine.noteBagReward(Map.of(ANGLERFISH, 3L, MED_HELM, 1L), T0 + 1_000L);
         // The proving settle arrives a minute later, past the six-second attribution window.
         engine.settle(new Snapshot(Map.of(TICKET, 1L)), T0 + 61_000L, ignored -> { });
@@ -101,7 +101,7 @@ public class AgilityBagRewardTest
         {
             @Override public int stabilizationTicks() { return 0; }
         };
-        Engine engine = new Engine(new FlowValuator()
+        Model engine = new Model(new FlowValuator()
         {
             @Override public List<Flow> value(Map<Integer, Long> changes)
             {
@@ -134,7 +134,7 @@ public class AgilityBagRewardTest
     @Test
     public void aPausedProvingSettleStillBooksTheAward()
     {
-        Engine engine = ReviewFixesTest.engine();
+        Model engine = ReviewFixesTest.engine();
         engine.noteBagReward(Map.of(ANGLERFISH, 3L), T0 + 1_000L);
         engine.togglePause(T0 + 1_500L);
         engine.setBaseline(FixtureReads.empty());
@@ -153,7 +153,7 @@ public class AgilityBagRewardTest
         {
             @Override public int stabilizationTicks() { return 0; }
         };
-        Engine engine = new Engine(deltas ->
+        Model engine = new Model(deltas ->
         {
             List<Flow> flows = new java.util.ArrayList<>();
             deltas.forEach((id, quantity) -> flows.add(id == TICKET
@@ -168,7 +168,7 @@ public class AgilityBagRewardTest
         Transaction bag = engine.session().transactions().stream()
             .filter(row -> msg("bag-reward").equals(row.note())).findFirst().orElseThrow(
                 () -> new AssertionError("an unpriced award must not vanish"));
-        assertTrue("an unpriced award waits for the owner", ReviewRules.needsReview(bag));
+        assertTrue("an unpriced award waits for the owner", ReviewRules.inspect(bag));
         assertEquals(0L, bag.net());
         assertEquals(1, engine.getReviewRows().size());
     }
@@ -176,7 +176,7 @@ public class AgilityBagRewardTest
     @Test
     public void anAwardThatReachedThePackBooksNothingExtra()
     {
-        Engine engine = ReviewFixesTest.engine();
+        Model engine = ReviewFixesTest.engine();
         engine.noteBagReward(Map.of(MANTA, 3L, MED_HELM, 1L), T0 + 1_000L);
         engine.settle(new Snapshot(Map.of(MANTA, 3L, MED_HELM, 1L, TICKET, 1L)), T0 + 2_000L, ignored -> { });
         assertTrue(engine.session().transactions().stream().noneMatch(row -> msg("bag-reward").equals(row.note())));
@@ -188,7 +188,7 @@ public class AgilityBagRewardTest
     {
         // Owner live 2026-11-24: an eaten manta ray settled with the award's unnoted anglerfish
         // and asked Review. The chat proved the anglerfish; the bite is a player action of its own.
-        Engine engine = ReviewFixesTest.engine();
+        Model engine = ReviewFixesTest.engine();
         engine.setBaseline(new Snapshot(Map.of(MANTA, 1L)));
         engine.noteBagReward(Map.of(ANGLERFISH, 1L, MED_HELM, 1L), T0 + 1_000L);
         engine.settle(new Snapshot(Map.of(ANGLERFISH, 1L)), T0 + 2_000L, ignored -> { });
@@ -211,7 +211,7 @@ public class AgilityBagRewardTest
     @Test
     public void bagAdditionsClearOnReset()
     {
-        Engine engine = ReviewFixesTest.engine();
+        Model engine = ReviewFixesTest.engine();
         engine.noteBagReward(Map.of(ANGLERFISH, 3L), T0 + 1_000L);
         engine.settle(new Snapshot(Map.of(TICKET, 1L)), T0 + 2_000L, ignored -> { });
         assertEquals(Long.valueOf(3L), engine.bag.get(ANGLERFISH));

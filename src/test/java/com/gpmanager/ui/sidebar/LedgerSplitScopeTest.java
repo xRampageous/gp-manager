@@ -129,7 +129,7 @@ public class LedgerSplitScopeTest
         assertEquals("the preview changes nothing", 4L, transaction.quantity(536, true));
         assertEquals(before - 6_000L, fixture.previewed.afterNet);
 
-        onEdt(() ->
+        edt(() ->
         {
             fixture.controller.applySplit(transaction.id(), fixture.pending, fixture.previewed.revision);
             return null;
@@ -150,7 +150,7 @@ public class LedgerSplitScopeTest
         fixture.press("OK");
         fixture.book(new Flow(995, "Coins", 10L, 1, 10L));
 
-        onEdt(() ->
+        edt(() ->
         {
             fixture.controller.applySplit(transaction.id(), fixture.pending, fixture.previewed.revision);
             return null;
@@ -161,22 +161,22 @@ public class LedgerSplitScopeTest
 
     private static final class Fixture
     {
-        final Engine engine;
+        final Model engine;
         final Sidebar panel;
-        final LedgerController controller;
+        final Control controller;
 
         Fixture() throws Exception
         {
-            this(new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(),
+            this(new Model(deltas -> Collections.emptyList(), new TransactionClassifier(),
                 new Settings() {}));
         }
 
-        Fixture(Engine engine) throws Exception
+        Fixture(Model engine) throws Exception
         {
             this.engine = engine;
-            JsonCodec.bind(new com.google.gson.Gson());
-            panel = onEdt(() -> new Sidebar(engine, new Settings() {}, null, null, null));
-            controller = new LedgerController(panel);
+            Json.bind(new com.google.gson.Gson());
+            panel = edt(() -> new Sidebar(engine, new Settings() {}, null, null, null));
+            controller = new Control(panel);
             engine.startCustom("Vorkath", NOW);
         }
 
@@ -193,13 +193,13 @@ public class LedgerSplitScopeTest
             return transaction;
         }
 
-        Ledger.Preview previewed;
+        Book.Preview previewed;
         long[] pending;
         boolean confirm = true;
 
         void split(String transactionId) throws Exception
         {
-            onEdt(() ->
+            edt(() ->
             {
                 // Owner 1.1: the split previews first; this harness confirms at once.
                 controller.split(transactionId, (split, preview) ->
@@ -214,7 +214,7 @@ public class LedgerSplitScopeTest
 
         void type(String text) throws Exception
         {
-            onEdt(() ->
+            edt(() ->
             {
                 ShellProbe.typeSheet(panel.shell, text);
                 return null;
@@ -223,7 +223,7 @@ public class LedgerSplitScopeTest
 
         void press(String label) throws Exception
         {
-            onEdt(() ->
+            edt(() ->
             {
                 ShellProbe.pressSheet(panel.shell, label);
                 return null;
@@ -238,7 +238,7 @@ public class LedgerSplitScopeTest
     }
 
     /** Refuses every split, so the controller's refusal feedback can be pinned. */
-    private static final class RefusingEngine extends Engine
+    private static final class RefusingEngine extends Model
     {
         RefusingEngine()
         {
@@ -262,7 +262,7 @@ public class LedgerSplitScopeTest
     }
 
     @SuppressWarnings("unchecked")
-    private static <T> T onEdt(java.util.concurrent.Callable<T> callable) throws Exception
+    private static <T> T edt(java.util.concurrent.Callable<T> callable) throws Exception
     {
         Object[] result = new Object[1];
         SwingUtilities.invokeAndWait(() ->

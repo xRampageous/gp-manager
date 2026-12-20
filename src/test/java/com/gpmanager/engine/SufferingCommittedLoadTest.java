@@ -29,7 +29,7 @@ public class SufferingCommittedLoadTest
 {
     static
     {
-        JsonCodec.bind(new com.google.gson.Gson());
+        Json.bind(new com.google.gson.Gson());
     }
 
     private static final String RING = "149:0:9764864:20657:SUFFERING";
@@ -42,7 +42,7 @@ public class SufferingCommittedLoadTest
     @Test
     public void committedRecoilLoadsBookTheirRecoilsAsSupplies()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long start = 100_000L;
         engine.ensureSession(start);
         engine.setBaseline(snapshot(ItemID.RING_OF_RECOIL, 30L));
@@ -63,7 +63,7 @@ public class SufferingCommittedLoadTest
     @Test
     public void theRingsCheckLineBooksNothing()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long start = 120_000L;
         engine.ensureSession(start);
 
@@ -80,7 +80,7 @@ public class SufferingCommittedLoadTest
     @Test
     public void anUnchargeBooksNothing()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long start = 140_000L;
         engine.ensureSession(start);
         engine.setBaseline(snapshot(ItemID.NZONE_ZENYTE_RING_ENCHANTED_RECOIL, 1L));
@@ -100,7 +100,7 @@ public class SufferingCommittedLoadTest
     @Test
     public void theBankConfigureChargesRouteNeverPhantomBooks()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long start = 160_000L;
         engine.ensureSession(start);
         engine.setBaseline(snapshot(ItemID.RING_OF_RECOIL, 30L));
@@ -123,9 +123,9 @@ public class SufferingCommittedLoadTest
             engine.session().transactions().stream().anyMatch(Transaction::counts));
     }
 
-    private static Engine engine()
+    private static Model engine()
     {
-        return new Engine(SufferingCommittedLoadTest::flows, new TransactionClassifier(), CONFIG);
+        return new Model(SufferingCommittedLoadTest::flows, new TransactionClassifier(), CONFIG);
     }
 
     private static List<Flow> flows(Map<Integer, Long> deltas)
@@ -150,7 +150,7 @@ public class SufferingCommittedLoadTest
     }
 
 
-    private static Transaction settle(Engine engine, Snapshot next, long firstTick)
+    private static Transaction settle(Model engine, Snapshot next, long firstTick)
     {
         assertNull(engine.processIfDirty(next, firstTick, null));
         assertNull(engine.processIfDirty(next, firstTick + 600L, null));

@@ -3,7 +3,7 @@ package com.gpmanager;
 import com.google.gson.Gson;
 import org.junit.*;
 import static org.junit.Assert.*;
-import static com.gpmanager.MilestoneTest.onEdt;
+import static com.gpmanager.MilestoneTest.edt;
 import static com.gpmanager.LiveCategoryLayoutTest.*;
 
 /** Live has no search entry points; Ledger keeps its independent searchable scope. */
@@ -12,7 +12,7 @@ public class LedgerOnlySearchTest {
     @Before public void clock(){previous=Safe.clock;Safe.clock=()->NOW;}
     @After public void restore(){Safe.clock=previous;}
     @Test public void liveCannotOpenAFieldOrAcceptAHiddenQuery() throws Exception {
-        onEdt(()->{
+        edt(()->{
             var panel=CategoryToggleTest.panel();String before=new Gson().toJson(panel.engine.exportState());
             for(var category:CategoryToggleTest.CATEGORIES) {
                 open(panel,category.label);var page=focused(panel);
@@ -26,15 +26,15 @@ public class LedgerOnlySearchTest {
         });
     }
     @Test public void aDeepLinkDropsAStaleEmptySearchField() throws Exception {
-        onEdt(()->{
+        edt(()->{
             var panel=CategoryToggleTest.panel();
             panel.shell.show(Shell.LEDGER);SidebarPanelProbe.refresh(panel);
             var page=panel.ledger;
             page.toggleSearch();SidebarPanelProbe.refresh(panel);
             assertTrue(page.searching);assertSame(page.body,page.search.getParent());
             var group=page.data.income.groups.get(0);var receipt=group.entries.get(0);
-            panel.openEntry(new Ledger.Entry(Ledger.Scope.CURRENT_GRIND,null,null,
-                Ledger.Cost.ALL,"",receipt.transaction,receipt.id,group.id,null));
+            panel.openEntry(new Book.Entry(Book.Scope.CURRENT_GRIND,null,null,
+                Book.Cost.ALL,"",receipt.transaction,receipt.id,group.id,null));
             SidebarPanelProbe.refresh(panel);
             assertFalse("a deep link's empty search never keeps the old field",page.searching);
             assertNull("the stale search field leaves the body",page.search.getParent());
@@ -46,7 +46,7 @@ public class LedgerOnlySearchTest {
         });
     }
     @Test public void ledgerSearchStillFiltersClearsAndSurvivesATabSwitch() throws Exception {
-        onEdt(()->{
+        edt(()->{
             var panel=CategoryToggleTest.panel();String before=new Gson().toJson(panel.engine.exportState());
             panel.shell.show(Shell.LEDGER);SidebarPanelProbe.refresh(panel);var page=panel.ledger;
             int all=page.data.income.groups.size();var find=CategoryToggleTest.find(page);

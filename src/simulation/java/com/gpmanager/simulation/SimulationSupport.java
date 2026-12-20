@@ -24,7 +24,7 @@ final class SimulationSupport
                 decision == null ? Correction.AUTO : decision, reason);
     }
 
-    static boolean correct(Engine engine, String id, Correction decision, String reason) {
+    static boolean correct(Model engine, String id, Correction decision, String reason) {
         return engine != null && correct(engine.session(), id, decision, reason);
     }
 
@@ -66,7 +66,7 @@ final class SimulationSupport
         NAMES.put(itemId, name);
     }
 
-    static Engine newEngine(Mode mode)
+    static Model newEngine(Mode mode)
     {
         FlowValuator valuator = quantityDeltas ->
         {
@@ -102,7 +102,7 @@ final class SimulationSupport
 
         };
 
-        return new Engine(valuator, new TransactionClassifier(), config);
+        return new Model(valuator, new TransactionClassifier(), config);
     }
 
     static Snapshot snapshot(Object... itemQuantityPairs)
@@ -125,7 +125,7 @@ final class SimulationSupport
     }
 
     static Transaction settle(
-        Engine engine,
+        Model engine,
         Snapshot snapshot,
         long firstTick)
     {

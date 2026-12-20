@@ -136,8 +136,8 @@ public class SessionRepositoryRecoveryTest
 
         assertEquals(general.id(), restored.generalSession.id());
         assertEquals(custom.id(), restored.customSession.id());
-        assertEquals(Long.valueOf(1_000_000_000L), restored.generalSession.targetGp());
-        assertEquals(Long.valueOf(500_000_000L), restored.customSession.targetGp());
+        assertEquals(Long.valueOf(1_000_000_000L), restored.generalSession.goal());
+        assertEquals(Long.valueOf(500_000_000L), restored.customSession.goal());
         assertEquals(1, restored.history().size());
         assertEquals(archived.id(), restored.history().get(0).id());
     }

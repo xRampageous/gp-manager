@@ -9,7 +9,7 @@ public class HistoryNeverTrimsTest {
     static final long NOW = StoredChargeFixture.NOW;
 
     @Test public void restoreAboveTheOldShippingCapKeepsMoneyAndUndecidedReview() {
-        Engine engine = StoredChargeFixture.engine();
+        Model engine = StoredChargeFixture.engine();
         for (int index = 0; index < 2001; index++) {
             long at = NOW - 400L * 86_400_000 - index * 1000L;
             var session = new Session("History " + index, at, Mode.GENERAL);
@@ -18,25 +18,25 @@ public class HistoryNeverTrimsTest {
                 var review = Tx.of(at + 1, Kind.UNCERTAIN, Context.GENERIC, "Undecided", false,
                         List.of(new Flow(536, "Dragon bones", 1, 100, 100)));
                 review.confidence = Confidence.UNCERTAIN;
-                assertTrue(ReviewRules.needsReview(review));
+                assertTrue(ReviewRules.inspect(review));
                 session.addTransaction(review, 2000, false);
             }
             session.close(at + 100);
             engine.history.add(0, session);
         }
         assertEquals(200_100, Runs.allTime(engine, NOW).net);
-        Engine restored = StoredChargeFixture.engine();
+        Model restored = StoredChargeFixture.engine();
         restored.restore(engine.savedState(), NOW + 1000);
         assertEquals(2001, restored.history.size());
         assertEquals(200_100, Runs.allTime(restored, NOW + 1000).net);
         assertEquals(1, restored.sessions().stream().flatMap(session -> session.transactions().stream())
-                .filter(ReviewRules::needsReview).count());
+                .filter(ReviewRules::inspect).count());
         assertEquals("ordinary old details still compact", 1,
                 restored.history.stream().mapToLong(session -> session.transactions().size()).sum());
     }
 
     @Test public void finishingGrindsCannotEvictOlderCanonicalSessions() {
-        Engine engine = new Engine(StoredChargeFixture.engine().valuation, new TransactionClassifier(),
+        Model engine = new Model(StoredChargeFixture.engine().valuation, new TransactionClassifier(),
                 new Settings() { @Override public int maxHistorySessions() { return 1; } });
         engine.ensureSession(NOW);
         for (int index = 0; index < 3; index++) {

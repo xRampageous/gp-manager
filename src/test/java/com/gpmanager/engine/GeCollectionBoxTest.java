@@ -18,13 +18,13 @@ public class GeCollectionBoxTest {
     static final long START = 1_800_000_000_000L;
 
     static class Harness {
-        final Engine engine;
+        final Model engine;
         final Slots slots = new Slots();
         final Map<Integer, Long> inventory = new HashMap<>(Map.of(COINS, 100_000L));
 
         Harness() {
-            JsonCodec.bind(new com.google.gson.Gson());
-            engine = new Engine(deltas -> {
+            Json.bind(new com.google.gson.Gson());
+            engine = new Model(deltas -> {
                 var flows = new ArrayList<Flow>();
                 deltas.forEach((id, quantity) -> flows.add(new Flow(id,
                         id == COINS ? "Coins" : "Nature rune", quantity, id == COINS ? 1 : 210,
@@ -68,12 +68,12 @@ public class GeCollectionBoxTest {
                     IntUnaryOperator.identity(), at);
         }
 
-        Offer record(int slot) {
+        Order record(int slot) {
             return engine.exchange.records().stream().filter(row -> row.slot == slot).findFirst().get();
         }
 
         long reviews() {
-            return engine.session().transactions().stream().filter(ReviewRules::needsReview).count();
+            return engine.session().transactions().stream().filter(ReviewRules::inspect).count();
         }
 
         long trades() {
@@ -116,7 +116,7 @@ public class GeCollectionBoxTest {
 
     @Test public void noCollectCannotCreateSlotProof() {
         var h = new Harness(); h.pair(); h.box(0, 2060, START + 5000); h.box(0, 0, START + 6100);
-        assertFalse(h.engine.exchange.clearAt.containsKey(h.record(0).offerId));
+        assertFalse(h.engine.exchange.clearAt.containsKey(h.record(0).id));
     }
 
     @Test public void firstSightingEmptyCannotCreateSlotProof() {
@@ -129,20 +129,20 @@ public class GeCollectionBoxTest {
         var h = new Harness(); h.pair(); h.box(0, 2060, START + 5000);
         h.engine.noteGeBox(0, new Item[] {new Item(ItemID.BRONZE_AXE, 1)}, IntUnaryOperator.identity(), START + 5500);
         h.engine.noteGeCollect(START + 6000); h.box(0, 0, START + 6100);
-        assertFalse(h.engine.exchange.clearAt.containsKey(h.record(0).offerId));
+        assertFalse(h.engine.exchange.clearAt.containsKey(h.record(0).id));
     }
 
     @Test public void impossibleCashCannotConfirmAnotherSale() {
         var h = new Harness(); h.pair(); h.box(0, 3000, START + 5000);
         h.engine.noteGeCollect(START + 6000); h.box(0, 0, START + 6100);
-        assertFalse(h.engine.exchange.clearAt.containsKey(h.record(0).offerId));
+        assertFalse(h.engine.exchange.clearAt.containsKey(h.record(0).id));
     }
 
     @Test public void fillGrowthBetweenSamplesCannotConfirmOldCash() {
         var h = new Harness(); h.pair(); h.box(0, 2060, START + 5000);
         h.offer(0, SELLING, 11, 2310, START + 5500);
         h.engine.noteGeCollect(START + 6000); h.box(0, 0, START + 6100);
-        assertFalse(h.engine.exchange.clearAt.containsKey(h.record(0).offerId));
+        assertFalse(h.engine.exchange.clearAt.containsKey(h.record(0).id));
     }
 
     @Test public void loginSeedDiscardsBoxHistory() {
@@ -150,14 +150,14 @@ public class GeCollectionBoxTest {
         h.engine.seedGeSlots(Map.of(0, new Slots.Slot(0, SELLING, RUNE, 20, 10, 210, 2100),
                 1, new Slots.Slot(1, SELLING, RUNE, 20, 10, 210, 2100)), START + 5500, id -> "");
         h.engine.noteGeCollect(START + 6000); h.box(0, 0, START + 6100);
-        assertFalse(h.engine.exchange.clearAt.containsKey(h.record(0).offerId));
+        assertFalse(h.engine.exchange.clearAt.containsKey(h.record(0).id));
     }
 
     @Test public void expiredSampleCannotConfirmAClaim() {
         var h = new Harness(); h.pair(); h.box(0, 2060, START + 5000);
         long at = START + 2 * 60 * 60 * 1000 + 6000;
         h.engine.noteGeCollect(at); h.box(0, 0, at + 100);
-        assertFalse(h.engine.exchange.clearAt.containsKey(h.record(0).offerId));
+        assertFalse(h.engine.exchange.clearAt.containsKey(h.record(0).id));
     }
 
     @Test public void repeatedEmptyCallbackCannotBookAgain() {
@@ -170,7 +170,7 @@ public class GeCollectionBoxTest {
     @Test public void aPartialCashDepletionDoesNotInventQuantity() {
         var h = new Harness(); h.pair(); h.box(0, 2060, START + 5000);
         h.engine.noteGeCollect(START + 6000); h.box(0, 1000, START + 6100);
-        assertFalse(h.engine.exchange.clearAt.containsKey(h.record(0).offerId));
+        assertFalse(h.engine.exchange.clearAt.containsKey(h.record(0).id));
         assertEquals(0, h.trades());
     }
 
@@ -186,7 +186,7 @@ public class GeCollectionBoxTest {
         var h = new Harness(); h.pair(); h.box(0, 2060, START + 5000);
         h.engine.noteGeBox(0, new Item[] {new Item(COINS, -1)}, IntUnaryOperator.identity(), START + 5500);
         h.engine.noteGeCollect(START + 6000); h.box(0, 0, START + 6100);
-        assertFalse(h.engine.exchange.clearAt.containsKey(h.record(0).offerId));
+        assertFalse(h.engine.exchange.clearAt.containsKey(h.record(0).id));
     }
 
     @Test public void clearedOfferAndBoxProofDoNotDuplicateCash() {
@@ -205,7 +205,7 @@ public class GeCollectionBoxTest {
             Safe.clock = () -> START + 20000;
             for (int slot = 0; slot < 8; slot++) {
                 plugin.geBox(slot < 6 ? 518 + slot : slot == 6 ? 539 : 540, container());
-                assertEquals(h.record(slot).offerId, h.engine.exchange.boxes.get(slot).offer);
+                assertEquals(h.record(slot).id, h.engine.exchange.boxes.get(slot).offer);
             }
             assertEquals(8, h.engine.exchange.boxes.size());
             assertEquals(0, h.trades());

@@ -36,7 +36,7 @@ public class ChargeLoadAnyItemTest
     @Test
     public void chargingACrystalBowBooksNothing()
     {
-        Engine engine = settle(true);
+        Model engine = settle(true);
         assertEquals(0L, engine.metrics(T0 + 10_000L).net);
         assertTrue(engine.session().transactions().stream().noneMatch(Transaction::counts));
     }
@@ -47,7 +47,7 @@ public class ChargeLoadAnyItemTest
         // Owner 2026-10-09 (recorded): 1,000 nature runes into the staff turned the uncharged staff into the
         // charged one and went to Review; the runes are now its charges.
         assertTrue(Charges.isLoadComponent(Charges.Charge.BRYOPHYTA, ItemID.NATURERUNE, "Nature rune"));
-        Engine engine = HudBuilderTest.engine();
+        Model engine = HudBuilderTest.engine();
         engine.ensureSession(T0);
         engine.setBaseline(new Snapshot(new HashMap<>(Map.of(ItemID.NATURERUNE, 6_766L, ItemID.NATURE_STAFF_UNCHARGED, 1L))));
         engine.markChargeLoad(Charges.Charge.BRYOPHYTA, ItemID.NATURERUNE, "Nature rune", "149:1:22368:BRYOPHYTA", 25);
@@ -57,7 +57,7 @@ public class ChargeLoadAnyItemTest
             engine.processIfDirty(new Snapshot(new HashMap<>(Map.of(ItemID.NATURERUNE, 5_766L, ItemID.NATURE_STAFF_CHARGED, 1L))), T0 + tick * 600L, null);
         }
         assertEquals("charging the staff is not a cost", 0L, engine.metrics(T0 + 10_000L).net);
-        assertTrue("nor Review", engine.session().transactions().stream().noneMatch(ReviewRules::needsReview));
+        assertTrue("nor Review", engine.session().transactions().stream().noneMatch(ReviewRules::inspect));
     }
 
     @Test
@@ -69,7 +69,7 @@ public class ChargeLoadAnyItemTest
     @Test
     public void theScytheOnTheVyreWellLoadsItsRunesAndVialsThroughThePrompt()
     {
-        Engine engine = HudBuilderTest.engine();
+        Model engine = HudBuilderTest.engine();
         engine.ensureSession(T0);
         engine.setBaseline(new Snapshot(new HashMap<>(Map.of(ItemID.BLOODRUNE, 1_000L, ItemID.VIAL_BLOOD, 5L))));
         Widget scythe = widget(ItemID.SCYTHE_OF_VITUR, 149 << 16, 3);
@@ -87,9 +87,9 @@ public class ChargeLoadAnyItemTest
         assertEquals("charging the scythe is not a cost", 0L, engine.metrics(T0 + 10_000L).net);
     }
 
-    private static Engine settle(boolean loaded)
+    private static Model settle(boolean loaded)
     {
-        Engine engine = HudBuilderTest.engine();
+        Model engine = HudBuilderTest.engine();
         engine.ensureSession(T0);
         engine.setBaseline(new Snapshot(new HashMap<>(Map.of(ItemID.PRIF_CRYSTAL_SHARD, 500L))));
         if (loaded)

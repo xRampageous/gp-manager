@@ -23,7 +23,7 @@ public final class IsolatedConfigManager
     {
     }
 
-    public static ConfigManager create(String rsProfileKey)
+    public static ConfigManager create(String profileKey)
     {
         ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor();
         try
@@ -38,9 +38,9 @@ public final class IsolatedConfigManager
                 new Gson(), null, null, null);
             set(manager, "configProfile", emptyConfigData());
             set(manager, "rsProfileConfigProfile", emptyConfigData());
-            if (rsProfileKey != null)
+            if (profileKey != null)
             {
-                set(manager, "rsProfileKey", rsProfileKey);
+                set(manager, "rsProfileKey", profileKey);
             }
             return manager;
         }
@@ -55,9 +55,9 @@ public final class IsolatedConfigManager
     }
 
     /** Writes every entry into {@code group} as raw strings for an isolated settings fixture. */
-    public static ConfigManager seeded(String rsProfileKey, String group, Map<String, String> raw)
+    public static ConfigManager seeded(String profileKey, String group, Map<String, String> raw)
     {
-        ConfigManager manager = create(rsProfileKey);
+        ConfigManager manager = create(profileKey);
         for (Map.Entry<String, String> entry : raw.entrySet())
         {
             manager.setConfiguration(group, entry.getKey(), entry.getValue());

@@ -44,7 +44,7 @@ public class BlackstoneFragmentStateTest
     @Test
     public void aPickupBesideTheFragmentSwapBooksThePickup()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.setBaseline(capture(Map.of(NORMAL, 1L, COINS, 100L)));
         Snapshot settled = capture(Map.of(GLOWING, 1L, COINS, 100L, SHARK, 1L));
 
@@ -69,7 +69,7 @@ public class BlackstoneFragmentStateTest
     @Test
     public void activatingAndRecallingTheFragmentBooksNothing()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.setBaseline(capture(Map.of(NORMAL, 1L)));
         Snapshot glowing = capture(Map.of(GLOWING, 1L));
         assertNull(engine.processIfDirty(glowing, T0 + 600L, null));
@@ -89,7 +89,7 @@ public class BlackstoneFragmentStateTest
     {
         for (int fragment : new int[] {NORMAL, GLOWING})
         {
-            Engine engine = engine();
+            Model engine = engine();
             engine.setBaseline(capture(Map.of(COINS, 100L)));
             Snapshot granted = capture(Map.of(COINS, 100L, fragment, 1L));
             assertNull(engine.processIfDirty(granted, T0 + 600L, null));
@@ -101,10 +101,10 @@ public class BlackstoneFragmentStateTest
         }
     }
 
-    private static Engine engine()
+    private static Model engine()
     {
-        JsonCodec.bind(new Gson());
-        Engine engine = new Engine(deltas ->
+        Json.bind(new Gson());
+        Model engine = new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             deltas.forEach((id, quantity) ->

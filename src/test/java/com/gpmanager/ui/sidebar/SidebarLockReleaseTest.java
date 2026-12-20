@@ -7,13 +7,13 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.Test;
 
-import static com.gpmanager.SwingTestSupport.onEdt;
+import static com.gpmanager.SwingTestSupport.edt;
 import static org.junit.Assert.assertTrue;
 
 /** Heavy presentation capture runs outside the engine monitor so gameplay never stalls on the EDT. */
 public class SidebarLockReleaseTest
 {
-    static void assertEngineMonitorIsFree(Engine engine)
+    static void assertEngineMonitorIsFree(Model engine)
     {
         CountDownLatch acquired = new CountDownLatch(1);
         Thread probe = new Thread(() ->
@@ -41,14 +41,14 @@ public class SidebarLockReleaseTest
     @Test
     public void liveRecentCaptureReleasesTheEngineMonitor() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Lock probe", now);
         engine.session().addTransaction(Tx.of(now + 1_000L, null, Kind.GAIN, Context.GENERIC, "",
             "Lock probe", true, Collections.singletonList(new Flow(536, "Dragon bones", 1L, 3_200, 3_200L))),
             2_000, false);
         AtomicBoolean probed = new AtomicBoolean();
-        RecentFilter filter = new RecentFilter()
+        Filter filter = new Filter()
         {
             public boolean isFlowIncluded(Flow flow)
             {
@@ -61,13 +61,13 @@ public class SidebarLockReleaseTest
                 return "lock-probe";
             }
         };
-        Sidebar panel = onEdt(() ->
+        Sidebar panel = edt(() ->
         {
             Sidebar created = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             created.filter = filter;
             return created;
         });
-        onEdt(() ->
+        edt(() ->
         {
             SidebarPanelProbe.refresh(panel);
             return null;
@@ -79,13 +79,13 @@ public class SidebarLockReleaseTest
     {
         final Runnable probe;
 
-        ProbeSummary(Engine engine, List<Session> sessions, Runnable probe)
+        ProbeSummary(Model engine, List<Session> sessions, Runnable probe)
         {
             super(engine, sessions, List.of(engine.revision()), List.of(), null);
             this.probe = probe;
         }
 
-        ProbeSummary(Engine engine, Session session, Runnable probe)
+        ProbeSummary(Model engine, Session session, Runnable probe)
         {
             this(engine, List.of(session), probe);
         }
@@ -99,12 +99,12 @@ public class SidebarLockReleaseTest
 
     static class ProbeRunSummary extends ProbeSummary
     {
-        ProbeRunSummary(Engine engine, List<Session> sessions, Runnable probe)
+        ProbeRunSummary(Model engine, List<Session> sessions, Runnable probe)
         {
             super(engine, sessions, probe);
         }
 
-        @Override History.Run run(Engine engine, Session session, long now)
+        @Override History.Run run(Model engine, Session session, long now)
         {
             probe.run();
             return super.run(engine, session, now);
@@ -113,7 +113,7 @@ public class SidebarLockReleaseTest
 
     static class ProbeFactSummary extends ProbeSummary
     {
-        ProbeFactSummary(Engine engine, List<Session> sessions, Runnable probe)
+        ProbeFactSummary(Model engine, List<Session> sessions, Runnable probe)
         {
             super(engine, sessions, probe);
         }
@@ -125,7 +125,7 @@ public class SidebarLockReleaseTest
         }
     }
 
-    static class ProbeEngine extends Engine
+    static class ProbeEngine extends Model
     {
         Money probe;
 
@@ -149,19 +149,19 @@ public class SidebarLockReleaseTest
         engine.session().addTransaction(Tx.of(now + 1_000L, null, Kind.GAIN, Context.GENERIC, "",
             "Ledger lock probe", true, Collections.singletonList(new Flow(536, "Dragon bones", 1L, 3_200, 3_200L))),
             2_000, false);
-        engine.session().sessionStartAt = now;
+        engine.session().startAt = now;
         AtomicBoolean probed = new AtomicBoolean();
         engine.probe = new ProbeSummary(engine, engine.session(), () ->
         {
             if (probed.compareAndSet(false, true)) assertEngineMonitorIsFree(engine);
         });
-        Sidebar panel = onEdt(() ->
+        Sidebar panel = edt(() ->
         {
             Sidebar created = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             created.shell.current = Shell.LEDGER;
             return created;
         });
-        onEdt(() ->
+        edt(() ->
         {
             SidebarPanelProbe.refresh(panel);
             return null;
@@ -188,7 +188,7 @@ public class SidebarLockReleaseTest
         {
             if (probed.compareAndSet(false, true)) assertEngineMonitorIsFree(engine);
         });
-        onEdt(() ->
+        edt(() ->
         {
             Runs.capture(engine, now + 2_000L);
             return null;
@@ -215,7 +215,7 @@ public class SidebarLockReleaseTest
         {
             if (probed.compareAndSet(false, true)) assertEngineMonitorIsFree(engine);
         });
-        onEdt(() ->
+        edt(() ->
         {
             engine.raids.read("all");
             return null;

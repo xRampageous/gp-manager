@@ -37,13 +37,13 @@ public class GeCustodyEngineTest
 
     static
     {
-        JsonCodec.bind(new com.google.gson.Gson());
+        Json.bind(new com.google.gson.Gson());
     }
 
     private static final class Harness
     {
         final int[] quote;
-        final Engine engine;
+        final Model engine;
         final Slots ledger = new Slots();
         long now = T0;
         Map<Integer, Long> inventory = new HashMap<>();
@@ -457,7 +457,7 @@ public class GeCustodyEngineTest
 
         // An alch or shop sale lands coins while the sale waits in the GE, with no Collect click.
         h.settle(with(h.inventory, COINS, 100_050L));
-        Offer sale = h.engine.exchange.records().get(0);
+        Order sale = h.engine.exchange.records().get(0);
         assertEquals("the sale is still waiting to be collected", 0L, sale.getDone());
         h.settle(with(h.inventory, COINS, 101_550L));
         assertEquals("a bigger alch never claims it either", 0L, sale.getDone());
@@ -496,8 +496,8 @@ public class GeCustodyEngineTest
         h.offer(0, CANCELLED_SELL, RUNE, 10, 0, 7, 0);
         h.settle(with(h.inventory, RUNE, 10L));
 
-        Offer record = h.engine.exchange.records().get(0);
-        assertEquals("custody basis is not repriced by a later quote", 6L, record.getBasisUnitPrice());
+        Order record = h.engine.exchange.records().get(0);
+        assertEquals("custody basis is not repriced by a later quote", 6L, record.getPrice());
         assertEquals(0L, h.net());
         assertEquals(0L, record.heldQty());
     }
@@ -524,8 +524,8 @@ public class GeCustodyEngineTest
         assertEquals("the acquired quantity becomes known coverage", 10L,
             EngineProbe.knownCoverageQty(h.engine, LOGS));
         assertEquals(480L, EngineProbe.knownCoverageBasisGp(h.engine, LOGS));
-        MarketRows.Row row = h.engine.marketRows().get(0);
-        assertEquals(MarketRows.Coverage.FULLY_KNOWN, row.coverage);
+        Quotes.Line row = h.engine.marketRows().get(0);
+        assertEquals(Quotes.Coverage.FULLY_KNOWN, row.coverage);
     }
 
     @Test
@@ -654,10 +654,10 @@ public class GeCustodyEngineTest
         h.offer(1, SELLING, RUNE, 200, 0, 7, 0);
         h.settle(with(h.inventory, RUNE, 0L));
 
-        List<Offer> records = h.engine.exchange.records();
+        List<Order> records = h.engine.exchange.records();
         assertEquals(2, records.size());
         long captured = 0L;
-        for (Offer record : records)
+        for (Order record : records)
         {
             captured += record.getCaptured();
         }
@@ -678,7 +678,7 @@ public class GeCustodyEngineTest
 
         assertNotNull(cast);
         assertEquals(Kind.CONSUMPTION, cast.type());
-        assertEquals("Cast", Meaning.verbOf(cast));
+        assertEquals("Cast", View.verbOf(cast));
         assertEquals(-6L, h.net());
     }
 
@@ -705,7 +705,7 @@ public class GeCustodyEngineTest
         assertEquals("7 each pays no tax and its prior value is unknown: Net-neutral", 0L, h.net());
         assertEquals("nothing is handed to Review", 0, h.reviews().size());
         assertTrue("the sale is settled and closed", h.engine.exchange.records().stream()
-            .allMatch(record -> record.getStage() == Offer.Stage.CLOSED && record.reserved() == 0L));
+            .allMatch(record -> record.getStage() == Order.Stage.CLOSED && record.reserved() == 0L));
     }
 
     @Test
@@ -731,7 +731,7 @@ public class GeCustodyEngineTest
         assertEquals("coins never seen: they went to the bank and the sale settles from its offer",
             0, h.reviews().size());
         assertEquals("the waiting sale settled; the new offer stays open", 1, h.engine.exchange.records().stream()
-            .filter(record -> record.getStage() != Offer.Stage.CLOSED).count());
+            .filter(record -> record.getStage() != Order.Stage.CLOSED).count());
     }
 
     // ---- derived projection ---------------------------------------------------------------
@@ -748,15 +748,15 @@ public class GeCustodyEngineTest
         h.settle(with(h.inventory, RUNE, 0L));
         h.offer(0, SOLD, RUNE, 10, 10, 7, 70);
 
-        List<MarketRows.Row> pending = h.engine.marketRows();
+        List<Quotes.Line> pending = h.engine.marketRows();
         assertEquals(1, pending.size());
-        assertEquals(MarketRows.Lifecycle.EXECUTED_UNSETTLED,
+        assertEquals(Quotes.Lifecycle.EXECUTED_UNSETTLED,
             pending.get(0).lifecycle);
         assertEquals("pending edge is never realized", 0L, pending.get(0).gain);
 
         h.settle(with(h.inventory, COINS, 100_070L));
-        List<MarketRows.Row> realized = h.engine.marketRows();
-        assertEquals(MarketRows.Lifecycle.REALIZED, realized.get(0).lifecycle);
+        List<Quotes.Line> realized = h.engine.marketRows();
+        assertEquals(Quotes.Lifecycle.REALIZED, realized.get(0).lifecycle);
         assertEquals("the realized known-basis result", 10L, realized.get(0).gain);
     }
 
@@ -797,7 +797,7 @@ public class GeCustodyEngineTest
         assertEquals("exact long arithmetic, never a rounded average",
             2_000_000_000L - basis, settlement.net());
         assertEquals("end to end the received cash is the realization", 2_000_000_000L, h.net());
-        Offer record = h.engine.exchange.records().get(0);
+        Order record = h.engine.exchange.records().get(0);
         assertEquals(2_000_000_000L, record.getSpent());
         assertEquals(basis, record.basisFor(quantity));
         assertEquals("the whole known basis was consumed exactly", basis,
@@ -892,7 +892,7 @@ public class GeCustodyEngineTest
             .filter(row -> row.market && row.item == ItemID.SHARK).collect(Collectors.toList());
         assertEquals(1, recent.size());
         assertEquals(20L, recent.get(0).quantity);
-        var ledger = Ledger.capture(h.engine, h.now, Ledger.Entry.current());
+        var ledger = Book.capture(h.engine, h.now, Book.Entry.current());
         assertEquals(1, ledger.market.groups.stream()
             .filter(group -> group.market && group.item == ItemID.SHARK).count());
     }
@@ -921,7 +921,7 @@ public class GeCustodyEngineTest
         assertEquals(20L, recent.get(0).quantity);
         assertEquals(140L, recent.get(0).value);
         assertEquals(0L, recent.get(0).marketResult);
-        var ledger = Ledger.capture(h.engine, h.now, Ledger.Entry.current());
+        var ledger = Book.capture(h.engine, h.now, Book.Entry.current());
         assertEquals(1, ledger.market.groups.stream()
             .filter(group -> group.market && group.item == RUNE).count());
     }
@@ -1008,25 +1008,25 @@ public class GeCustodyEngineTest
         h.offer(0, SOLD, RUNE, 10, 10, 7, 70);
         Transaction settlement = h.settle(with(h.inventory, COINS, 100_070L));
 
-        MarketRows.Row before = h.engine.marketRows().get(0);
+        Quotes.Line before = h.engine.marketRows().get(0);
         assertEquals(10L, before.gain);
         assertTrue(before.resultKnown);
 
         FixtureReads.correct(h.engine, settlement.id(),
             Correction.IGNORE, "audit test");
-        MarketRows.Row after = h.engine.marketRows().get(0);
+        Quotes.Line after = h.engine.marketRows().get(0);
         assertEquals("the projection consumes effective corrected truth", 0L, after.gain);
         assertEquals("the counted gain remains", 60L, h.net());
     }
 
-    private static Engine engine(int[] quote)
+    private static Model engine(int[] quote)
     {
         Settings config = new Settings()
         {
             @Override public int stabilizationTicks() { return 0; }
             @Override public boolean keepTransferAuditRows() { return true; }
         };
-        return new Engine(deltas ->
+        return new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             for (Map.Entry<Integer, Long> delta : deltas.entrySet())

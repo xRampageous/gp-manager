@@ -26,14 +26,14 @@ public class GeFastBuyTest
 
     static
     {
-        JsonCodec.bind(new com.google.gson.Gson());
+        Json.bind(new com.google.gson.Gson());
     }
 
     @Test
     public void anOfferPlacedBoughtAndCollectedInOneSettleIsOnePurchase()
     {
         Map<Integer, Long> inventory = new HashMap<>(Map.of(COINS, 1_000_000L));
-        Engine engine = engine(inventory);
+        Model engine = engine(inventory);
         Slots ledger = new Slots();
         long t = T0 + 10_000L;
         offer(engine, ledger, 3, BUYING, ItemID.WILD_CAVE_SHARD, 1200, 344, 0, 0, t);
@@ -53,7 +53,7 @@ public class GeFastBuyTest
     public void aFinishedOfferCollectedJustBeforeItsSlotIsReusedStillSettles()
     {
         Map<Integer, Long> inventory = new HashMap<>(Map.of(COINS, 1_000_000L));
-        Engine engine = engine(inventory);
+        Model engine = engine(inventory);
         Slots ledger = new Slots();
         long t = T0 + 10_000L;
         offer(engine, ledger, 3, BUYING, ItemID.WILD_CAVE_BRACELET_UNCHARGED, 2, 45_000, 0, 0, t);
@@ -71,12 +71,12 @@ public class GeFastBuyTest
         assertTrue(engine.session().transactions().stream().anyMatch(row -> row.original() == Kind.TRADE));
     }
 
-    private static int reviewRows(Engine engine)
+    private static int reviewRows(Model engine)
     {
         int count = 0;
         for (Transaction transaction : engine.session().transactions())
         {
-            if (ReviewRules.needsReview(transaction))
+            if (ReviewRules.inspect(transaction))
             {
                 count++;
             }
@@ -84,14 +84,14 @@ public class GeFastBuyTest
         return count;
     }
 
-    private static void offer(Engine engine, Slots ledger, int slot, GrandExchangeOfferState state, int itemId,
+    private static void offer(Model engine, Slots ledger, int slot, GrandExchangeOfferState state, int itemId,
         int total, int price, int traded, int spent, long at)
     {
         ledger.observe(new Slots.Slot(slot, state, itemId, total, traded, price, spent))
             .ifPresent(transition -> engine.noteGeOffer(transition, "Item " + itemId, at));
     }
 
-    private static void settle(Engine engine, Map<Integer, Long> inventory, long at)
+    private static void settle(Model engine, Map<Integer, Long> inventory, long at)
     {
         engine.markDirty();
         Snapshot snapshot = new Snapshot(new HashMap<>(inventory));
@@ -99,9 +99,9 @@ public class GeFastBuyTest
         engine.processIfDirty(snapshot, at + 1L, null);
     }
 
-    private static Engine engine(Map<Integer, Long> inventory)
+    private static Model engine(Map<Integer, Long> inventory)
     {
-        Engine engine = new Engine(deltas ->
+        Model engine = new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             for (Map.Entry<Integer, Long> delta : deltas.entrySet())

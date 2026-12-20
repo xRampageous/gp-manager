@@ -26,13 +26,13 @@ public class GeCollectRecheckTest
     @Test
     public void aPreGateReviewStaysUntouchedWhileTodaysPickupStillBooks()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.startCustom("Zilyana", T0);
         Session session = engine.session();
         Transaction old = geReview(Context.GENERIC, coins(19_911L));
         String id = old.id();
         session.addTransaction(old, 2_000, false);
-        assertTrue("it starts in Review", ReviewRules.needsReview(old));
+        assertTrue("it starts in Review", ReviewRules.inspect(old));
         long revision = engine.revision();
 
         engine.recheck();
@@ -43,12 +43,12 @@ public class GeCollectRecheckTest
         assertTrue(today.counts());
         assertSame("retired migration cannot rewrite old history", Kind.UNCERTAIN, old.type());
         assertFalse(old.counts());
-        assertTrue(ReviewRules.needsReview(old));
+        assertTrue(ReviewRules.inspect(old));
         assertEquals("Grand Exchange", old.note());
         assertEquals(msg("geMovement"), old.explanation());
         assertEquals("same row", id, old.id());
         assertEquals("same time", T0, old.timestamp);
-        assertEquals("same activity", "Growler", old.activityName());
+        assertEquals("same activity", "Growler", old.activity());
         assertSame(Correction.AUTO, old.fix());
         assertEquals("unprocessed history remains uncounted", 0L, session.metrics(T0).net);
         assertEquals(revision, engine.revision());
@@ -61,7 +61,7 @@ public class GeCollectRecheckTest
     @Test
     public void aMarketRowALossOrAnOwnerDecisionIsNeverRebooked()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.startCustom("Zilyana", T0);
         Session session = engine.session();
         Transaction market = geReview(Context.MARKET, coins(5_000L));
@@ -102,7 +102,7 @@ public class GeCollectRecheckTest
     /** The same coins landing in the pack today, with no Collect click. */
     private static Transaction pickup(long quantity)
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.startCustom("Zilyana", T0);
         engine.setBaseline(new Snapshot(new HashMap<>(Map.of(COINS, 0L))));
         engine.markDirty();
@@ -116,7 +116,7 @@ public class GeCollectRecheckTest
         return booked.isEmpty() ? null : booked.get(0);
     }
 
-    private static Engine engine()
+    private static Model engine()
     {
         Settings config = new Settings()
         {
@@ -126,7 +126,7 @@ public class GeCollectRecheckTest
                 return 1;
             }
         };
-        return new Engine(deltas ->
+        return new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             for (Map.Entry<Integer, Long> delta : deltas.entrySet())

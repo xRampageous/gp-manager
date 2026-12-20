@@ -45,7 +45,7 @@ public class ChargeReconciliationWindowTest
     @Test
     public void leftoverEstimatesAreRemovedWhenACheckClosesTheWindow()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.ensureSession(T0);
         Transaction first = estimate(engine, T0 + 1L);
         Transaction second = estimate(engine, T0 + 2L);
@@ -69,7 +69,7 @@ public class ChargeReconciliationWindowTest
     @Test
     public void aCompatibleCheckThatMovedNothingClosesTheWindow()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.ensureSession(T0);
         Transaction first = estimate(engine, T0 + 1L);
         Transaction second = estimate(engine, T0 + 2L);
@@ -84,7 +84,7 @@ public class ChargeReconciliationWindowTest
             engine.session().id(), "slot-a", "seas", ItemID.DEATHRUNE));
     }
 
-    private static Transaction estimate(Engine engine, long at)
+    private static Transaction estimate(Model engine, long at)
     {
         return engine.bookEstimatedCharge("slot-a", "seas", Verb.CAST,
             Collections.singletonList(flow(ItemID.DEATHRUNE, "Death rune", -1L, 100)), at);
@@ -95,9 +95,9 @@ public class ChargeReconciliationWindowTest
         return new Flow(id, name, quantity, unit, quantity * unit, Quote.GRAND_EXCHANGE);
     }
 
-    private static Engine engine()
+    private static Model engine()
     {
-        return new Engine(deltas -> Collections.emptyList(),
+        return new Model(deltas -> Collections.emptyList(),
             new TransactionClassifier(), new Settings() {});
     }
 }

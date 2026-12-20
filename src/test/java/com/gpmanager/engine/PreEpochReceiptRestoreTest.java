@@ -9,9 +9,9 @@ public class PreEpochReceiptRestoreTest {
     private static final long NOW = 1_700_000_000_000L;
     private static final int ITEM = 1203;
 
-    static Engine engine() {
-        JsonCodec.bind(new com.google.gson.Gson());
-        var result = new Engine(changes -> {
+    static Model engine() {
+        Json.bind(new com.google.gson.Gson());
+        var result = new Model(changes -> {
             var flows = new ArrayList<Flow>();
             changes.forEach((id, qty) -> flows.add(new Flow(id, "Iron dagger", qty, 100, qty * 100,
                     Quote.GRAND_EXCHANGE)));
@@ -21,7 +21,7 @@ public class PreEpochReceiptRestoreTest {
         return result;
     }
 
-    private static Transaction add(Engine engine, long timestamp, long quantity, long value, Quote source) {
+    private static Transaction add(Model engine, long timestamp, long quantity, long value, Quote source) {
         var row = Tx.of(timestamp, quantity > 0 ? Kind.GAIN : Kind.CONSUMPTION,
                 Context.GENERIC, "", true,
                 List.of(new Flow(ITEM, "Iron dagger", quantity, Math.abs(value), value, source)));
@@ -29,7 +29,7 @@ public class PreEpochReceiptRestoreTest {
         return row;
     }
 
-    private static Engine legacy(long quantity, long value, Quote source) {
+    private static Model legacy(long quantity, long value, Quote source) {
         var original = engine();
         add(original, NOW - 1000, quantity, value, source);
         var state = Copy.copy(original.savedState());
@@ -57,7 +57,7 @@ public class PreEpochReceiptRestoreTest {
         assertEquals(id, restored.id());
         assertEquals(100, engine.metrics(NOW + 200).net);
         assertEquals(0, engine.basis.known(ITEM).availableQty);
-        assertEquals(0, engine.basis.known(ITEM).availableBasisGp);
+        assertEquals(0, engine.basis.known(ITEM).basis);
     }
 
     @Test public void anUndonePreEpochGainMustRemainRestorable() {
@@ -92,7 +92,7 @@ public class PreEpochReceiptRestoreTest {
         assertNotNull(engine.restoreUndo());
         assertEquals(100, engine.metrics(NOW + 2).net);
         assertEquals(1, engine.basis.known(ITEM).availableQty);
-        assertEquals(100, engine.basis.known(ITEM).availableBasisGp);
+        assertEquals(100, engine.basis.known(ITEM).basis);
     }
 
     @Test public void restoringOldReceiptLeavesNewReservedAndFencedStockUntouched() {
@@ -100,7 +100,7 @@ public class PreEpochReceiptRestoreTest {
         assertNotNull(engine.undoTransaction());
         add(engine, NOW + 1, 5, 500, Quote.GRAND_EXCHANGE);
         engine.basis.reserve(ITEM, 4);
-        engine.basis.fenceRealized(ITEM, NOW + 2);
+        engine.basis.fenced(ITEM, NOW + 2);
         engine.basis.reservationLookup = id -> NOW + 2;
         var gson = new com.google.gson.Gson();
         String before = gson.toJson(engine.basis.stock);
@@ -116,7 +116,7 @@ public class PreEpochReceiptRestoreTest {
         var engine = engine();
         add(engine, NOW, 1, 100, Quote.GRAND_EXCHANGE);
         assertNotNull(engine.undoTransaction());
-        engine.basis.fenceRealized(ITEM, NOW + 1);
+        engine.basis.fenced(ITEM, NOW + 1);
         assertNull(engine.restoreUndo());
         assertEquals(0, engine.metrics(NOW + 2).net);
         assertEquals(0, engine.basis.known(ITEM).availableQty);

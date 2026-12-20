@@ -9,7 +9,7 @@ import static org.junit.Assert.*;
 
 /** A raid statue/cavity holds the player's pickaxe; one measured move is never income/spend. */
 public class ToaPickaxeCustodyTest {
-    @Before public void codec(){JsonCodec.bind(new com.google.gson.Gson());}
+    @Before public void codec(){Json.bind(new com.google.gson.Gson());}
     static final int[] PICKS={1265,1267,1269,1271,1273,1275,12297,11920,12797,13243,13244,20014,23276,23680,23682,23684,25063,25112,25369,25376,30345,30346,30351};
     static RaidHistoryTest fixture(){var f=new RaidHistoryTest(RaidSupplyLoanTest.engine());f.start();return f;}
     static void settle(RaidHistoryTest f,Map<Integer,Long> items){RaidSupplyLoanTest.settle(f,items);}
@@ -27,7 +27,7 @@ public class ToaPickaxeCustodyTest {
             f.nativeRaids.menu(RaidSupplyLoanTest.tool(45468,"Deposit-pickaxe",false),f.now());settle(f,Map.of());
             f.nativeRaids.menu(RaidSupplyLoanTest.tool(45468,"Take-pickaxe",false),f.now());settle(f,Map.of(item,1L));
             assertEquals(money,f.engine.metrics(f.now()).net);assertEquals(count,f.engine.session().transactions().size());
-            assertEquals(JsonCodec.gson().toJson(before),JsonCodec.gson().toJson(f.engine.savedState().trackedBasis));
+            assertEquals(Json.gson().toJson(before),Json.gson().toJson(f.engine.savedState().trackedBasis));
             assertTrue(f.engine.raids.state.supplies.isEmpty());
         }
     }
@@ -69,9 +69,9 @@ public class ToaPickaxeCustodyTest {
         settle(f,Map.of());f.engine.events.now+=20;settle(f,Map.of(1275,1L));assertEquals(100,f.engine.metrics(f.now()).income);
     }
     @Test public void bothNamedCataloguesMatchThePinnedGamevals() throws Exception {
-        var items=GameData.byId("raid_pickaxes");assertEquals(PICKS.length,items.size());
+        var items=GameData.grid("raid_pickaxes");assertEquals(PICKS.length,items.size());
         for(int id:PICKS)assertEquals(id,net.runelite.api.gameval.ItemID.class.getField(items.get(id)).getInt(null));
-        var sources=GameData.byId("raid_pickaxe_stores");assertEquals(2,sources.size());
+        var sources=GameData.grid("raid_pickaxe_stores");assertEquals(2,sources.size());
         assertTrue(sources.containsKey(45468));assertTrue(sources.containsKey(49567));
         for(var entry:sources.entrySet()){
             var field=net.runelite.api.gameval.ObjectID.class.getField(entry.getValue());field.setAccessible(true);

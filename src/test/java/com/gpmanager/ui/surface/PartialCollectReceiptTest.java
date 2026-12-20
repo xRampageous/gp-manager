@@ -38,16 +38,16 @@ public class PartialCollectReceiptTest
 
     static
     {
-        JsonCodec.bind(new com.google.gson.Gson());
+        Json.bind(new com.google.gson.Gson());
     }
 
     @Test
     public void ambiguousSettlementNeverShowsUnobservedReceived() throws Exception
     {
         Fixture fixture = ambiguousBoltFixture();
-        MarketRows.Row bolt = fixture.row(BOLT);
+        Quotes.Line bolt = fixture.row(BOLT);
         assertTrue(bolt.collectionAmbiguous);
-        assertEquals(MarketRows.Lifecycle.AMBIGUOUS, bolt.lifecycle);
+        assertEquals(Quotes.Lifecycle.AMBIGUOUS, bolt.lifecycle);
         String deal = bolt.deal;
 
         List<String> lines = MarketText.humanLines(bolt, false);
@@ -57,8 +57,8 @@ public class PartialCollectReceiptTest
         assertFalse("no Result is invented for a quarantined settlement",
             lines.stream().anyMatch(line -> line.startsWith("Result")));
 
-        Meaning.Receipt receipt = fixture.capture(deal, null).detail.entries.get(0);
-        LedgerPage page = fixture.auy(deal, receipt.id);
+        View.Receipt receipt = fixture.capture(deal, null).detail.entries.get(0);
+        BookPage page = fixture.auy(deal, receipt.id);
         assertEquals("EXACT", LedgerPageProbe.drill(page));
         List<String> texts = LedgerPageProbe.detailTexts(page);
         assertTrue("Received is not proven: " + texts, texts.contains("Received") && texts.contains("not proven"));
@@ -69,9 +69,9 @@ public class PartialCollectReceiptTest
     {
         Fixture fixture = ambiguousBoltFixture();
         String deal = fixture.row(BOLT).deal;
-        Ledger data = fixture.capture(deal, null);
+        Book data = fixture.capture(deal, null);
         assertEquals("the market group owns exactly its sale receipt", 1, data.detail.entries.size());
-        Meaning.Receipt receipt = data.detail.entries.get(0);
+        View.Receipt receipt = data.detail.entries.get(0);
         assertEquals("never the Coins leg", BOLT, receipt.item);
         assertEquals("Bolt of linen", LedgerPageProbe.receiptTitle(receipt));
         assertFalse("the group never lists an unclaimed Coins receipt",
@@ -80,7 +80,7 @@ public class PartialCollectReceiptTest
         // A stale contribution anchor that points at the settlement's Coins leg must never open a
         // receipt titled "Coins": the sale's own receipt and item title win.
         String coinsLegAnchor = deal + ":flow:1";
-        LedgerPage page = fixture.auy(deal, coinsLegAnchor);
+        BookPage page = fixture.auy(deal, coinsLegAnchor);
         assertEquals("EXACT", LedgerPageProbe.drill(page));
         List<String> texts = LedgerPageProbe.detailTexts(page);
         assertTrue("the exact receipt header is the sale's item: " + texts,
@@ -115,9 +115,9 @@ public class PartialCollectReceiptTest
         // The owner smoke: the collected slot is reused by the next listing.
         fixture.placeAndSell(0, SILVER, 60L, 7_500L, t + 20_000L);
 
-        Meaning.Receipt receipt = fixture.capture(deal, null).detail.entries.get(0);
+        View.Receipt receipt = fixture.capture(deal, null).detail.entries.get(0);
         assertEquals(SHARK, receipt.item);
-        LedgerPage page = fixture.auy(deal, receipt.id);
+        BookPage page = fixture.auy(deal, receipt.id);
         List<String> texts = LedgerPageProbe.detailTexts(page);
         assertTrue("the sale stays a market receipt: " + texts,
             texts.contains("Received") && texts.contains(Fmt.exact(SHARK_NET) + " gp"));
@@ -168,14 +168,14 @@ public class PartialCollectReceiptTest
 
     private static final class Fixture
     {
-        final Engine engine;
+        final Model engine;
         final Slots ledger = new Slots();
         final Map<Integer, Long> inventory = new HashMap<>();
         long now = T0;
 
         Fixture()
         {
-            engine = new Engine(deltas ->
+            engine = new Model(deltas ->
             {
                 List<Flow> flows = new ArrayList<>();
                 for (Map.Entry<Integer, Long> delta : deltas.entrySet())
@@ -257,9 +257,9 @@ public class PartialCollectReceiptTest
             engine.processIfDirty(snapshot, at + 1L, null);
         }
 
-        MarketRows.Row row(int itemId)
+        Quotes.Line row(int itemId)
         {
-            for (MarketRows.Row row : engine.marketRows())
+            for (Quotes.Line row : engine.marketRows())
             {
                 if (row.itemId == itemId)
                 {
@@ -270,28 +270,28 @@ public class PartialCollectReceiptTest
         }
 
         /** Resolve the market detail by its settlement transaction (the ambiguous row's anchor). */
-        Ledger capture(String transactionId, String contribId)
+        Book capture(String transactionId, String contribId)
         {
-            Ledger data = Ledger.capture(engine, now + 20_000L,
-                new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null,
-                    Ledger.Cost.SUPPLIES, "", transactionId, contribId, null, null));
+            Book data = Book.capture(engine, now + 20_000L,
+                new Book.Entry(Book.Scope.CURRENT_GRIND, null, null,
+                    Book.Cost.SUPPLIES, "", transactionId, contribId, null, null));
             assertNotNull(data.detail);
             return data;
         }
 
-        LedgerPage auy(String transactionId, String contribId) throws Exception
+        BookPage auy(String transactionId, String contribId) throws Exception
         {
-            Ledger data = capture(transactionId, contribId);
+            Book data = capture(transactionId, contribId);
             assertNotNull(data.detail.exact);
-            return onEdt(() ->
+            return edt(() ->
             {
-                LedgerPage page = new LedgerPage(new LedgerNoop(), id -> null);
+                BookPage page = new BookPage(new LedgerNoop(), id -> null);
                 page.apply(data);
                 return page;
             });
         }
 
-        private static <T> T onEdt(java.util.concurrent.Callable<T> callable) throws Exception
+        private static <T> T edt(java.util.concurrent.Callable<T> callable) throws Exception
         {
             if (javax.swing.SwingUtilities.isEventDispatchThread())
             {
@@ -314,22 +314,22 @@ public class PartialCollectReceiptTest
         }
     }
 
-    private static final class LedgerNoop implements LedgerPage.Actions
+    private static final class LedgerNoop implements BookPage.Actions
     {
         @Override public void openScopeMenu(javax.swing.JComponent anchor) { }
-        @Override public void costViewChanged(Ledger.Cost view) { }
+        @Override public void costViewChanged(Book.Cost view) { }
         @Override public void searchChanged(String text) { }
-        @Override public Ledger.Preview preview(String id,
+        @Override public Book.Preview preview(String id,
             Correction fix)
         {
             return null;
         }
-        @Override public LedgerPage.CorrectionOutcome correct(String id,
+        @Override public BookPage.CorrectionOutcome correct(String id,
             Correction fix, long previewRevision)
         {
-            return LedgerPage.CorrectionOutcome.REFUSED;
+            return BookPage.CorrectionOutcome.REFUSED;
         }
-        @Override public void split(String id, java.util.function.BiConsumer<long[], Ledger.Preview> previewed) { }
+        @Override public void split(String id, java.util.function.BiConsumer<long[], Book.Preview> previewed) { }
         @Override public void undoEdit() { }
         @Override public void refresh() { }
     }

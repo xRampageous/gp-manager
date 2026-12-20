@@ -26,9 +26,9 @@ public class DeathOnTheIsleCustodyTest
         @Override public int stabilizationTicks() { return 0; }
     };
 
-    private static Engine engine()
+    private static Model engine()
     {
-        Engine engine = new Engine(deltas ->
+        Model engine = new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             deltas.forEach((id, quantity) ->
@@ -39,7 +39,7 @@ public class DeathOnTheIsleCustodyTest
         return engine;
     }
 
-    private static void dialogue(Engine engine, String line) throws Exception
+    private static void dialogue(Model engine, String line) throws Exception
     {
         GpManagerPlugin plugin = new GpManagerPluginProbe();
         set(plugin, "config", CONFIG);
@@ -50,7 +50,7 @@ public class DeathOnTheIsleCustodyTest
         plugin.onChatMessage(message);
     }
 
-    private static void move(Engine engine, Map<Integer, Long> baseline, Map<Integer, Long> contents, long at)
+    private static void move(Model engine, Map<Integer, Long> baseline, Map<Integer, Long> contents, long at)
     {
         engine.setBaseline(new Snapshot(baseline));
         engine.markDirty();
@@ -61,7 +61,7 @@ public class DeathOnTheIsleCustodyTest
     @Test
     public void headButlerHoldsAndReturnsItemsNeutrally() throws Exception
     {
-        Engine engine = engine();
+        Model engine = engine();
         dialogue(engine, "We'll hold on to any items you have on you whilst you're in there.");
         move(engine, Map.of(SCALES, 1L), Map.of(), T0 + 1_000L);
 

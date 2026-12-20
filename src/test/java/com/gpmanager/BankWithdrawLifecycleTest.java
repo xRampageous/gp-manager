@@ -282,7 +282,7 @@ public class BankWithdrawLifecycleTest
             @Override public int stabilizationTicks() { return 2; }
             @Override public boolean keepTransferAuditRows() { return true; }
         };
-        Engine engine = new Engine(deltas ->
+        Model engine = new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             deltas.forEach((id, quantity) ->
@@ -296,7 +296,7 @@ public class BankWithdrawLifecycleTest
             return flows;
         }, new TransactionClassifier(), config);
         engine.ensureSession(now);
-        assertTrue("the named Grind starts", engine.startGrind("Zulrah", null, null, null, now));
+        assertTrue("the named Grind starts", engine.launch("Zulrah", null, null, null, now));
         engine.setBaseline(empty());
 
         GpManagerPlugin plugin = new GpManagerPluginProbe();
@@ -489,11 +489,11 @@ public class BankWithdrawLifecycleTest
     private final class Fixture
     {
         final Client client;
-        final Engine engine;
+        final Model engine;
         final GpManagerPlugin plugin;
         final EventBus bus;
 
-        Fixture(Client client, Engine engine, GpManagerPlugin plugin, EventBus bus)
+        Fixture(Client client, Model engine, GpManagerPlugin plugin, EventBus bus)
         {
             this.client = client;
             this.engine = engine;

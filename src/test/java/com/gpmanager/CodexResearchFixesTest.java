@@ -35,7 +35,7 @@ public class CodexResearchFixesTest
 
     static long despawn(int ownership)
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.markLoot(Map.of(BONES, 2L), 50, "Loot from Guard", "Guard");
         ReviewFixesTest.Plugin p = plugin(engine, new int[]{11});
         ReviewFixesTest.take(p).item = BONES;
@@ -68,7 +68,7 @@ public class CodexResearchFixesTest
     @Test
     public void anUnchangedCheckRemovesTheOverestimate()
     {
-        Engine e = engine();
+        Model e = engine();
         String target = "same-staff";
         e.observeCheck(Charges.parse("Your Trident of the seas has 100 charges."), target, T0);
         e.bookEstimatedCharge(target, Charges.Charge.TRIDENT_SEAS.getDisplayName(), Verb.CAST,
@@ -84,7 +84,7 @@ public class CodexResearchFixesTest
     @Test
     public void checkingOneStaffKeepsTheOtherStaffsEstimates()
     {
-        Engine e = engine();
+        Model e = engine();
         String family = Charges.Charge.TRIDENT_SEAS.getDisplayName();
         List<Flow> use = List.of(new Flow(ItemID.DEATHRUNE, "Death rune", -1, 100, -100, Quote.GRAND_EXCHANGE));
         e.bookEstimatedCharge("staff-a", family, Verb.CAST, use, T0 + 1_000L);
@@ -99,7 +99,7 @@ public class CodexResearchFixesTest
     @Test
     public void aSplitCatchBooksOnlyWhatIsMissingFromTheInventory()
     {
-        Engine e = engine();
+        Model e = engine();
         var fixture = new LootingBagMovementTest.Fixture(e);
         fixture.pack.put(335, 1L); fixture.tick = 11;
         var gain = e.events.add(Inbox.BAG_GAIN, 335, 2, 5, null);

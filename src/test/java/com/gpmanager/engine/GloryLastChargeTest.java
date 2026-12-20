@@ -36,11 +36,11 @@ public class GloryLastChargeTest
     public void theLastChargeStepMatchesThePlainAmulet()
     {
         assertTrue("glory(1) to the plain amulet is one dose step",
-            Verbs.doseStep(Arrays.asList(
+            Words.doseStep(Arrays.asList(
                 flow(GLORY_1, "Amulet of glory(1)", -1L),
                 flow(GLORY, "Amulet of glory", 1L))));
         assertFalse("two remaining doses never leave the plain base",
-            Verbs.doseStep(Arrays.asList(
+            Words.doseStep(Arrays.asList(
                 flow(GLORY_2, "Amulet of glory(2)", -1L),
                 flow(GLORY, "Amulet of glory", 1L))));
     }
@@ -48,7 +48,7 @@ public class GloryLastChargeTest
     @Test
     public void theLastChargeBooksOneSuppliesStep()
     {
-        Engine engine = new Engine(deltas ->
+        Model engine = new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             deltas.forEach((id, quantity) ->
@@ -76,7 +76,7 @@ public class GloryLastChargeTest
         return new Snapshot(new HashMap<>(Map.of(itemId, quantity)));
     }
 
-    private static Transaction settle(Engine engine, Snapshot snapshot, long firstTick)
+    private static Transaction settle(Model engine, Snapshot snapshot, long firstTick)
     {
         assertNull(engine.processIfDirty(snapshot, firstTick, null));
         assertNull(engine.processIfDirty(snapshot, firstTick + 600L, null));

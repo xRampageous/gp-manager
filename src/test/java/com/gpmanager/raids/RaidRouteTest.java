@@ -87,7 +87,7 @@ public class RaidRouteTest {
             var take=f.engine.processIfDirty(held,f.now(),null);assertNotNull(take);f.plugin.transactionBooked(take,f.now());
             assertEquals(5000,f.net(f.id()));assertEquals(5000,f.engine.session().metrics(f.now()).net);
             assertEquals(2,f.engine.session().transactions().size());
-            for(var receipt:f.engine.session().transactions())assertFalse(ReviewRules.needsReview(receipt));
+            for(var receipt:f.engine.session().transactions())assertFalse(ReviewRules.inspect(receipt));
             f.plugin.chestChanged(811,f.containers.get(811));assertNull(f.engine.processIfDirty(held,f.now(),null));
             assertEquals(5000,f.net(f.id()));
         }finally{Safe.clock=original;}

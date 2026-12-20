@@ -3,7 +3,7 @@ package com.gpmanager;
 import java.util.Collections;
 import org.junit.Test;
 
-import static com.gpmanager.SwingTestSupport.onEdt;
+import static com.gpmanager.SwingTestSupport.edt;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -15,22 +15,22 @@ public class PanelLifecycleTest
     @Test
     public void ownerScopeChangeDropsThePreviousOwnersMarks() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now);
         String sessionId = engine.session().id();
-        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
+        Sidebar panel = edt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
 
         panel.suspend();
 
         panel.resume();
-        onEdt(() -> { assertNotNull(SidebarPanelProbe.live(panel)); return null; });
+        edt(() -> { assertNotNull(SidebarPanelProbe.live(panel)); return null; });
     }
 
     @Test
     public void captureIsAReadAndNeverBooks() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now);
         engine.session().addTransaction(Tx.of(now + 1_000L, null, Kind.GAIN,
@@ -38,8 +38,8 @@ public class PanelLifecycleTest
             Collections.singletonList(new Flow(1, "Dragon bones", 2, 3_200, 6_400L))), 2_000, false);
         long bookedNet = engine.metrics(now + 2_000L).net;
 
-        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
-        onEdt(() ->
+        Sidebar panel = edt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
+        edt(() ->
         {
             SidebarPanelProbe.refresh(panel);
             SidebarPanelProbe.refresh(panel);
@@ -55,10 +55,10 @@ public class PanelLifecycleTest
     @Test
     public void refreshFailuresAreReportedWithoutEscapingTheEdt() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
-        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
+        Model engine = PresentationLifecycleTest.engine();
+        Sidebar panel = edt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
         boolean[] fail = {true};
-        panel.filter = new RecentFilter()
+        panel.filter = new Filter()
         {
             public boolean isFlowIncluded(Flow flow) { return true; }
             public String version()
@@ -67,14 +67,14 @@ public class PanelLifecycleTest
                 return "stable";
             }
         };
-        onEdt(() ->
+        edt(() ->
         {
             panel.drain();
             assertTrue("a failed refresh shows its warning", panel.shell.notice.isVisible());
             return null;
         });
         fail[0] = false;
-        onEdt(() ->
+        edt(() ->
         {
             panel.drain();
             return null;
@@ -85,14 +85,14 @@ public class PanelLifecycleTest
     @Test
     public void repeatedRefreshesStayCoalescedAndKeepExactlyOneShell() throws Exception
     {
-        Sidebar panel = onEdt(() -> new Sidebar(PresentationLifecycleTest.engine(),
+        Sidebar panel = edt(() -> new Sidebar(PresentationLifecycleTest.engine(),
             PresentationLifecycleTest.config(), null, null, null));
         for (int i = 0; i < 50; i++)
         {
             panel.refresh();
         }
         Thread.sleep(120L);
-        onEdt(() ->
+        edt(() ->
         {
             SidebarPanelProbe.refresh(panel);
             return null;

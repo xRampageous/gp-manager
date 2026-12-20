@@ -10,9 +10,9 @@ public class LiveRateTest {
     private static final long START = 1_000L;
     private static final long NOW = START + 300_000L;
 
-    private static Engine engine() {
-        JsonCodec.bind(new Gson());
-        Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), new Settings() {});
+    private static Model engine() {
+        Json.bind(new Gson());
+        Model engine = new Model(deltas -> Collections.emptyList(), new TransactionClassifier(), new Settings() {});
         engine.startCustom("Rate", START);
         Session session = engine.session();
         for (long at : new long[] {START + 30_000L, START + 240_000L}) {
@@ -23,7 +23,7 @@ public class LiveRateTest {
     }
 
     @Test public void liveGrindsAndClosedRunsShareTheWholeRunRate() {
-        Engine engine = engine();
+        Model engine = engine();
         String id = engine.session().id();
         Live live = Live.capture(engine, NOW, null);
         Runs grinds = Runs.capture(engine, NOW);
@@ -33,7 +33,7 @@ public class LiveRateTest {
             engine.summary().run(engine, engine.session(), NOW).rate);
         engine.finishCustom(NOW);
         Session closed = engine.saved(id);
-        assertTrue(closed.isClosed());
+        assertTrue(closed.finish());
         assertEquals(Long.valueOf(24_000L), engine.summary().run(engine, closed, NOW).rate);
     }
 }

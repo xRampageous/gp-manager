@@ -19,9 +19,9 @@ public class BindingNecklaceTest
 {
     private static final int NECKLACE = ItemID.MAGIC_EMERALD_NECKLACE;
 
-    private static Engine settle(Map<Integer, Long> before, Map<Integer, Long> after)
+    private static Model settle(Map<Integer, Long> before, Map<Integer, Long> after)
     {
-        Engine engine = new Engine(deltas ->
+        Model engine = new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             deltas.forEach((id, quantity) -> flows.add(new Flow(id, "Binding necklace", quantity, 620,
@@ -43,7 +43,7 @@ public class BindingNecklaceTest
     @Test
     public void theCrumbleBooksOneCountedLoss()
     {
-        Engine engine = settle(Map.of(NECKLACE, 1L), Map.of());
+        Model engine = settle(Map.of(NECKLACE, 1L), Map.of());
         List<Transaction> rows = engine.session().transactions();
         assertEquals(rows.toString(), 1, rows.size());
         assertTrue(rows.get(0).counts());

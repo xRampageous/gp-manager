@@ -108,7 +108,7 @@ public class StoredChargesTest
     @Test
     public void chargingTheAlchemistsAmuletIsNeutralAndTenChargesCostOneAmuletOfChemistry()
     {
-        Engine engine = ReviewFixesTest.engine();
+        Model engine = ReviewFixesTest.engine();
         long now = ReviewFixesTest.T0 + 1_000;
         engine.setBaseline(capture(Map.of(InventoryID.WORN, items(ItemID.AMULET_OF_CHEMISTRY_IMBUED_UNCHARGED, 1),
             InventoryID.INV, items(ItemID.AMULET_OF_CHEMISTRY, 5)), Map.of()));
@@ -131,7 +131,7 @@ public class StoredChargesTest
     @Test
     public void ringOfShadowsAndGiantsoulTeleportsCostTheirRecipe()
     {
-        Engine engine = ReviewFixesTest.engine();
+        Model engine = ReviewFixesTest.engine();
         long now = ReviewFixesTest.T0 + 1_000;
         engine.setBaseline(capture(Map.of(InventoryID.INV, items(ItemID.RING_OF_SHADOWS_UNCHARGED, 1,
             ItemID.GIANTSOUL_AMULET_UNCHARGED, 1, ItemID.BLOODRUNE, 2, ItemID.SOULRUNE, 2, ItemID.DEATHRUNE, 2,
@@ -218,7 +218,7 @@ public class StoredChargesTest
     @Test
     public void fillingThePlankSackIsNeutralAndBuildingFromItCostsThePlanks()
     {
-        Engine engine = ReviewFixesTest.engine();
+        Model engine = ReviewFixesTest.engine();
         long now = ReviewFixesTest.T0 + 1_000;
         engine.setBaseline(capture(Map.of(InventoryID.INV, items(ItemID.PLANK_SACK, 1, ItemID.PLANK_OAK, 10)), Map.of()));
         Map<Integer, Item[]> sackOnly = Map.of(InventoryID.INV, items(ItemID.PLANK_SACK, 1));
@@ -235,7 +235,7 @@ public class StoredChargesTest
     @Test
     public void aTeleportFromTheScrollBookCostsOneScroll()
     {
-        Engine engine = ReviewFixesTest.engine();
+        Model engine = ReviewFixesTest.engine();
         long now = ReviewFixesTest.T0 + 1_000;
         Map<Integer, Item[]> book = Map.of(InventoryID.INV, items(ItemID.BOOKOFSCROLLS_CHARGED, 1));
         engine.setBaseline(capture(book, Map.of(VarbitID.BOOKOFSCROLLS_NARDAH, 5)));
@@ -250,7 +250,7 @@ public class StoredChargesTest
     @Test
     public void flaxSpunIntoTheSpoolBooksItsBowString()
     {
-        Engine engine = ReviewFixesTest.engine();
+        Model engine = ReviewFixesTest.engine();
         long now = ReviewFixesTest.T0 + 1_000;
         engine.setBaseline(capture(Map.of(InventoryID.INV, items(ItemID.BOWSTRING_SPOOL, 1, ItemID.FLAX, 10)), Map.of()));
         engine.markDirty();
@@ -264,7 +264,7 @@ public class StoredChargesTest
     @Test
     public void chargingTheRingIsNeutralAndATeleportCostsOneOfEachRune()
     {
-        Engine engine = ReviewFixesTest.engine();
+        Model engine = ReviewFixesTest.engine();
         long now = ReviewFixesTest.T0 + 1_000;
         engine.setBaseline(capture(Map.of(InventoryID.INV, items(ItemID.RING_OF_ELEMENTS, 1, ItemID.AIRRUNE, 2,
             ItemID.EARTHRUNE, 2, ItemID.FIRERUNE, 2, ItemID.WATERRUNE, 2, ItemID.LAWRUNE, 2)), Map.of()));
@@ -328,7 +328,7 @@ public class StoredChargesTest
     @Test
     public void spendingChargesIsOneSupplyCostAndChargingBooksNothing()
     {
-        Engine engine = ReviewFixesTest.engine();
+        Model engine = ReviewFixesTest.engine();
         long now = ReviewFixesTest.T0 + 1_000;
         Map<Integer, Item[]> held = Map.of(InventoryID.WORN, items(ItemID.OBLIGATOR, 1),
             InventoryID.INV, items(ItemID.ASCENSION_SHARDS, 2, ItemID.NATURERUNE, 40, ItemID.DEATHRUNE, 40));
@@ -360,7 +360,7 @@ public class StoredChargesTest
             ItemID.CELESTIAL_SIGNET_CHARGED, 1));
         assertEquals("one pool of 900 stardust", 900L,
             capture(both, Map.of(VarbitID.CHARGES_CELESTIAL_RING_QUANTITY, 900)).quantity(ItemID.STAR_DUST));
-        Engine engine = ReviewFixesTest.engine();
+        Model engine = ReviewFixesTest.engine();
         long now = ReviewFixesTest.T0 + 1_000;
         engine.setBaseline(capture(both, Map.of(VarbitID.CHARGES_CELESTIAL_RING_QUANTITY, 900)));
         engine.markDirty();
@@ -372,7 +372,7 @@ public class StoredChargesTest
         assertEquals(3L, two.quantity(ItemID.PLANK_TEAK));
     }
 
-    private static Transaction settle(Engine engine, Snapshot next, long at)
+    private static Transaction settle(Model engine, Snapshot next, long at)
     {
         Transaction booked = null;
         for (int tick = 0; tick < 8 && booked == null; tick++)
@@ -394,8 +394,8 @@ public class StoredChargesTest
 
     private static Snapshot capture(Map<Integer, Item[]> containers, Map<Integer, Integer> varbits)
     {
-        Map<Integer, ItemContainer> byId = new HashMap<>();
-        containers.forEach((id, items) -> byId.put(id, (ItemContainer) Proxy.newProxyInstance(
+        Map<Integer, ItemContainer> grid = new HashMap<>();
+        containers.forEach((id, items) -> grid.put(id, (ItemContainer) Proxy.newProxyInstance(
             ItemContainer.class.getClassLoader(), new Class<?>[]{ItemContainer.class},
             (proxy, method, args) -> "getItems".equals(method.getName()) ? items : null)));
         Client client = (Client) Proxy.newProxyInstance(Client.class.getClassLoader(), new Class<?>[]{Client.class},
@@ -403,7 +403,7 @@ public class StoredChargesTest
                 switch (method.getName())
                 {
                     case "getItemContainer":
-                        return byId.get((int) args[0]);
+                        return grid.get((int) args[0]);
                     case "getVarbitValue":
                         return varbits.getOrDefault((int) args[0], 0);
                     default:

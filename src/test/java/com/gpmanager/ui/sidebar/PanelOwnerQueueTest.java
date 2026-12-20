@@ -7,7 +7,7 @@ import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicReference;
 import javax.swing.SwingUtilities;
 import org.junit.Test;
-import static com.gpmanager.SwingTestSupport.onEdt;
+import static com.gpmanager.SwingTestSupport.edt;
 import static org.junit.Assert.*;
 
 /** Client-side owner fencing must not wait on a busy EDT or revive queued old-owner work. */
@@ -24,7 +24,7 @@ public class PanelOwnerQueueTest {
             assertNotSame(previous, panel.ownerToken);
             assertNull("action evidence clears before EDT work", panel.engine.events.peek(Inbox.CONSUME));
         }
-        onEdt(() -> { assertNull(panel.snapshot); return null; });
+        edt(() -> { assertNull(panel.snapshot); return null; });
     }
 
     @Test public void anObsoleteQueuedResumeCannotLiftANewerFence() throws Exception {
@@ -48,10 +48,10 @@ public class PanelOwnerQueueTest {
                 load(panel.engine, "b", "Owner B", 200);
                 panel.suspend();
                 panel.resume();
-                panel.openEntry(Ledger.Entry.current().withSearch("Owner B search"));
+                panel.openEntry(Book.Entry.current().withSearch("Owner B search"));
             };
         }
-        onEdt(() -> {
+        edt(() -> {
             assertFalse(panel.suspended);
             SidebarPanelProbe.refresh(panel);
             assertEquals("Owner B search", panel.ledger.data.entry.search);
@@ -78,7 +78,7 @@ public class PanelOwnerQueueTest {
             assertTrue(panel.suspended);
             assertNotSame("same account still needs a new generation", firstA.get(), panel.ownerToken);
         }
-        onEdt(() -> {
+        edt(() -> {
             assertFalse(panel.suspended);
             assertFalse(panel.captures.isEmpty());
             assertTrue(panel.captures.stream().allMatch("Returned A"::equals));
@@ -89,12 +89,12 @@ public class PanelOwnerQueueTest {
 
     @Test public void directResumeCompletesAPendingClearForTheSameGeneration() throws Exception {
         CountingPanel panel = panel();
-        onEdt(() -> { panel.openEntry(Ledger.Entry.current()); return null; });
+        edt(() -> { panel.openEntry(Book.Entry.current()); return null; });
         try (BlockedEdt edt = new BlockedEdt()) {
             edt.client(panel::suspend);
             edt.beforeQueued = panel::resume;
         }
-        onEdt(() -> {
+        edt(() -> {
             assertFalse(panel.suspended);
             assertEquals("the pending clear returns to Live", Shell.LIVE, panel.shell.current);
             assertNotNull("the late clear must not erase the resumed snapshot", panel.snapshot);
@@ -108,7 +108,7 @@ public class PanelOwnerQueueTest {
         CountingPanel panel = panel();
         AtomicReference<Runnable> pending = new AtomicReference<>();
         panel.mutationOwner = pending::set;
-        onEdt(() -> { panel.mutate(() -> panel.engine.session().rename("stale edit")); return null; });
+        edt(() -> { panel.edit(() -> panel.engine.session().rename("stale edit")); return null; });
         try (BlockedEdt edt = new BlockedEdt()) {
             edt.client(() -> {
                 panel.suspend(); load(panel.engine, "b", "Owner B", 200); panel.resume();
@@ -122,7 +122,7 @@ public class PanelOwnerQueueTest {
     @Test public void aNewFenceDuringResumeCannotBeLiftedByThatResume() throws Exception {
         CountingPanel panel = panel();
         panel.suspend();
-        onEdt(() -> null);
+        edt(() -> null);
         CountDownLatch entered = new CountDownLatch(1), release = new CountDownLatch(1);
         panel.clearHook = () -> {
             entered.countDown();
@@ -137,17 +137,17 @@ public class PanelOwnerQueueTest {
             assertTrue(panel.suspended);
         } finally {
             release.countDown();
-            onEdt(() -> null);
+            edt(() -> null);
         }
         assertTrue("a stale in-progress resume cannot lift the new synchronous fence", panel.suspended);
         assertTrue(panel.captures.isEmpty());
     }
 
     private static CountingPanel panel() throws Exception {
-        JsonCodec.bind(new com.google.gson.Gson());
-        Engine engine = new Engine(deltas -> Collections.emptyList(), new TransactionClassifier(), new Settings() {});
+        Json.bind(new com.google.gson.Gson());
+        Model engine = new Model(deltas -> Collections.emptyList(), new TransactionClassifier(), new Settings() {});
         load(engine, "a", "Owner A", 100);
-        return onEdt(() -> {
+        return edt(() -> {
             CountingPanel panel = new CountingPanel(engine);
             panel.active = true;
             panel.refreshNow();
@@ -156,7 +156,7 @@ public class PanelOwnerQueueTest {
         });
     }
 
-    private static void load(Engine engine, String owner, String name, long gp) {
+    private static void load(Model engine, String owner, String name, long gp) {
         var session = new Session(name, NOW, Mode.GENERAL);
         session.addTransaction(Tx.of(NOW, Kind.GAIN, Context.GENERIC, "Owner", true,
                 Collections.singletonList(new Flow(995, "Coins", gp, 1, gp))), 2000, false);
@@ -166,7 +166,7 @@ public class PanelOwnerQueueTest {
     private static class CountingPanel extends Sidebar {
         final List<String> captures = new ArrayList<>();
         volatile Runnable clearHook;
-        CountingPanel(Engine engine) { super(engine, new Settings() {}, null, null, null); }
+        CountingPanel(Model engine) { super(engine, new Settings() {}, null, null, null); }
         @Override void clearOwner(Object owner) {
             super.clearOwner(owner);
             if (clearHook != null) clearHook.run();
@@ -197,7 +197,7 @@ public class PanelOwnerQueueTest {
             release.countDown();
             caller.shutdown();
             assertTrue(caller.awaitTermination(5, TimeUnit.SECONDS));
-            onEdt(() -> null);
+            edt(() -> null);
             if (failure.get() != null) throw new AssertionError(failure.get());
         }
     }

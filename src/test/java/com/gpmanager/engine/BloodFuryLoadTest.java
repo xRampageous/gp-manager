@@ -17,7 +17,7 @@ public class BloodFuryLoadTest
     @Test
     public void attachingABloodShardToAFuryIsAnUncountedMixedChange()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.ensureSession(T0);
         Map<Integer, Long> held = new HashMap<>();
         held.put(ItemID.BLOOD_SHARD, 1L);
@@ -39,7 +39,7 @@ public class BloodFuryLoadTest
     @Test
     public void aValidatedRechargeTransfersNeutrallyAndNeverBlocks()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.ensureSession(T0);
         Map<Integer, Long> held = new HashMap<>();
         held.put(ItemID.BLOOD_SHARD, 1L);
@@ -55,7 +55,7 @@ public class BloodFuryLoadTest
         assertEquals(0L, engine.metrics(T0 + 2_400L).net);
     }
 
-    private static Transaction settle(Engine engine, Map<Integer, Long> held, long from)
+    private static Transaction settle(Model engine, Map<Integer, Long> held, long from)
     {
         Transaction result = null;
         for (int i = 0; i < 3; i++)
@@ -69,7 +69,7 @@ public class BloodFuryLoadTest
         return result;
     }
 
-    private static Engine engine()
+    private static Model engine()
     {
         Map<Integer, String> names = new HashMap<>();
         names.put(ItemID.BLOOD_SHARD, "Blood shard");
@@ -78,7 +78,7 @@ public class BloodFuryLoadTest
         Map<Integer, Integer> prices = new HashMap<>();
         prices.put(ItemID.BLOOD_SHARD, 8_000_000);
         prices.put(ItemID.ENCHANTED_ONYX_AMULET, 2_800_000);
-        return new Engine(deltas ->
+        return new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             for (Map.Entry<Integer, Long> delta : deltas.entrySet())

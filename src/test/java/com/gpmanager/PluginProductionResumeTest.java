@@ -130,7 +130,7 @@ public class PluginProductionResumeTest
     static class Plugin extends GpManagerPlugin
     {
         boolean ready = true;
-        @Override boolean canIngest() { return ready; }
+        @Override boolean ingest() { return ready; }
         @Override void installPresentation() { }
         @Override void removeUi() { }
         @Override void pulse() { }
@@ -145,7 +145,7 @@ public class PluginProductionResumeTest
 
         Harness()
         {
-            JsonCodec.bind(new Gson());
+            Json.bind(new Gson());
             for (Skill skill : Skill.values()) xp.put(skill, 1_000);
             plugin.gson = new Gson();
             plugin.config = new Settings()
@@ -153,7 +153,7 @@ public class PluginProductionResumeTest
                 @Override public int stabilizationTicks() { return 0; }
             };
             plugin.valuation = new Prices(new Settings() {}, id -> null, (id, active) -> 0, id -> false, Prices.Economy.UNKNOWN);
-            plugin.engine = new Engine(deltas ->
+            plugin.engine = new Model(deltas ->
             {
                 List<Flow> flows = new ArrayList<>();
                 deltas.forEach((id, quantity) ->

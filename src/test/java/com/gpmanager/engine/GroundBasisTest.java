@@ -18,7 +18,7 @@ public class GroundBasisTest
 
     static
     {
-        JsonCodec.bind(new Gson());
+        Json.bind(new Gson());
     }
 
     private static final Settings CONFIG = new Settings()
@@ -45,21 +45,21 @@ public class GroundBasisTest
         return new Snapshot(Collections.singletonMap(itemId, quantity));
     }
 
-    private void settle(Engine engine, Snapshot snapshot)
+    private void settle(Model engine, Snapshot snapshot)
     {
         engine.markDirty();
         for (int tick = 0; tick < 4; tick++) engine.processIfDirty(snapshot, now += 600L, null);
     }
 
-    private void wait(Engine engine, Snapshot snapshot, long ticks)
+    private void wait(Model engine, Snapshot snapshot, long ticks)
     {
         for (long tick = 0; tick < ticks; tick++) engine.processIfDirty(snapshot, now += 600L, null);
     }
 
     /** Ten counted bolts (known coverage 10), then three dropped. */
-    private Engine droppedThree()
+    private Model droppedThree()
     {
-        Engine engine = new Engine(valuator, new TransactionClassifier(), CONFIG);
+        Model engine = new Model(valuator, new TransactionClassifier(), CONFIG);
         engine.ensureSession(now);
         engine.setBaseline(FixtureReads.empty());
         settle(engine, pack(BOLTS, 10L));
@@ -75,7 +75,7 @@ public class GroundBasisTest
     @Test
     public void aDropLeavesTheRecordOnlyWhenItsPickupWindowCloses()
     {
-        Engine engine = droppedThree();
+        Model engine = droppedThree();
         assertEquals("still on the ground", 10L, EngineProbe.knownCoverageQty(engine, BOLTS));
         wait(engine, pack(BOLTS, 7L), WINDOW_TICKS);
         assertEquals("never picked up: used up", 7L, EngineProbe.knownCoverageQty(engine, BOLTS));
@@ -85,7 +85,7 @@ public class GroundBasisTest
     @Test
     public void aDropPickedBackUpNeverLeavesTheRecord()
     {
-        Engine engine = droppedThree();
+        Model engine = droppedThree();
         settle(engine, pack(BOLTS, 10L));
         wait(engine, pack(BOLTS, 10L), WINDOW_TICKS);
         assertEquals(10L, EngineProbe.knownCoverageQty(engine, BOLTS));
@@ -94,7 +94,7 @@ public class GroundBasisTest
     @Test
     public void aPartPickedUpLeavesOnlyTheRest()
     {
-        Engine engine = droppedThree();
+        Model engine = droppedThree();
         settle(engine, pack(BOLTS, 9L));
         wait(engine, pack(BOLTS, 9L), WINDOW_TICKS);
         assertEquals("one bolt stayed on the ground", 9L, EngineProbe.knownCoverageQty(engine, BOLTS));
@@ -103,10 +103,10 @@ public class GroundBasisTest
     @Test
     public void aRestartSettlesWhatWasStillOnTheGround()
     {
-        Engine engine = droppedThree();
-        Gson gson = JsonCodec.gson();
+        Model engine = droppedThree();
+        Gson gson = Json.gson();
         Save saved = gson.fromJson(gson.toJson(engine.savedState()), Save.class);
-        Engine restarted = new Engine(valuator, new TransactionClassifier(), CONFIG);
+        Model restarted = new Model(valuator, new TransactionClassifier(), CONFIG);
         restarted.restore(saved, now);
         assertEquals(10L, EngineProbe.knownCoverageQty(restarted, BOLTS));
         restarted.processIfDirty(pack(BOLTS, 7L), now += 600L, null);
@@ -116,7 +116,7 @@ public class GroundBasisTest
     @Test
     public void aDropCompactedWhileOnTheGroundStillLeavesTheRecord()
     {
-        Engine engine = droppedThree();
+        Model engine = droppedThree();
         engine.session().compactBefore(now + 1L, null);
         assertTrue(engine.session().transactions().isEmpty());
         assertEquals(7L, EngineProbe.knownCoverageQty(engine, BOLTS));
@@ -127,7 +127,7 @@ public class GroundBasisTest
     @Test
     public void anUndoneDropNeverLeavesTheRecord()
     {
-        Engine engine = droppedThree();
+        Model engine = droppedThree();
         assertNotNull(engine.session().undoTransaction());
         wait(engine, pack(BOLTS, 7L), WINDOW_TICKS);
         assertEquals(10L, EngineProbe.knownCoverageQty(engine, BOLTS));
@@ -136,7 +136,7 @@ public class GroundBasisTest
     @Test
     public void dartsACheckMeasuredLeaveTheRecordAtOnce()
     {
-        Engine engine = new Engine(valuator, new TransactionClassifier(), CONFIG);
+        Model engine = new Model(valuator, new TransactionClassifier(), CONFIG);
         engine.ensureSession(now);
         engine.setBaseline(FixtureReads.empty());
         settle(engine, pack(DART, 10L));
@@ -154,8 +154,8 @@ public class GroundBasisTest
     @Test
     public void onlyRowsOnTheGroundCarryTheFlagInASave()
     {
-        Engine engine = droppedThree();
-        String json = JsonCodec.gson().toJson(engine.session());
+        Model engine = droppedThree();
+        String json = Json.gson().toJson(engine.session());
         assertEquals("one row on the ground", 1, json.split("\"onGround\"", -1).length - 1);
     }
 }

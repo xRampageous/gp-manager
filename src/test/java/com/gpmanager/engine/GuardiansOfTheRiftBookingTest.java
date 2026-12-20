@@ -33,9 +33,9 @@ public class GuardiansOfTheRiftBookingTest
     private static final String POUCH_CUSTODY = "Container empty_to_inventory (essence_pouch)";
     private static final String DEPOSIT_POOL = "Deposit pool transfer";
 
-    private static Engine engine()
+    private static Model engine()
     {
-        Engine engine = new Engine(deltas ->
+        Model engine = new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             deltas.forEach((id, quantity) -> flows.add(new Flow(id, NAMES.get(id), quantity, PRICES.get(id),
@@ -48,10 +48,10 @@ public class GuardiansOfTheRiftBookingTest
         return engine;
     }
 
-    private static Engine settle(
+    private static Model settle(
         Map<Integer, Long> before, Map<Integer, Long> after, String custodyNote)
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.setBaseline(new Snapshot(new HashMap<>(before)));
         if (custodyNote != null) engine.markContext(Context.TRANSFER, 6, custodyNote);
         engine.markDirty();
@@ -68,7 +68,7 @@ public class GuardiansOfTheRiftBookingTest
         // The live shape: the pouch was emptied, then the craft consumed the essence and produced
         // runes plus a guardian stone. The strip removes the minigame items (essence, stone); the
         // custody must not swallow the runes with them.
-        Engine engine = settle(Map.of(ESSENCE, 1L), Map.of(FIRE_RUNE, 132L, STONE, 40L), POUCH_CUSTODY);
+        Model engine = settle(Map.of(ESSENCE, 1L), Map.of(FIRE_RUNE, 132L, STONE, 40L), POUCH_CUSTODY);
         List<Transaction> rows = engine.session().transactions();
         assertEquals(rows.toString(), 1, rows.size());
         assertTrue(rows.get(0).counts());
@@ -79,7 +79,7 @@ public class GuardiansOfTheRiftBookingTest
     public void thePouchEmptyItselfStaysNeutral()
     {
         // Captured pouch stock moves into the pack: the same 28 pure essence stays owned.
-        Engine engine = settle(Map.of(PURE_ESSENCE, 28L), Map.of(PURE_ESSENCE, 28L), POUCH_CUSTODY);
+        Model engine = settle(Map.of(PURE_ESSENCE, 28L), Map.of(PURE_ESSENCE, 28L), POUCH_CUSTODY);
         assertTrue(engine.session().transactions().toString(),
             engine.session().transactions().isEmpty());
         assertEquals(0L, engine.metrics(1_010_000L).net);
@@ -90,7 +90,7 @@ public class GuardiansOfTheRiftBookingTest
     {
         // Captured pouch stock starts at 28; Empty plus craft leaves 4. The measured 24 lost
         // essence is the craft cost, and the 96 runes are the gain.
-        Engine engine = settle(Map.of(PURE_ESSENCE, 28L), Map.of(PURE_ESSENCE, 4L, FIRE_RUNE, 96L), POUCH_CUSTODY);
+        Model engine = settle(Map.of(PURE_ESSENCE, 28L), Map.of(PURE_ESSENCE, 4L, FIRE_RUNE, 96L), POUCH_CUSTODY);
         List<Transaction> rows = engine.session().transactions();
         assertEquals(rows.toString(), 1, rows.size());
         assertTrue(rows.toString(), rows.get(0).counts());
@@ -101,7 +101,7 @@ public class GuardiansOfTheRiftBookingTest
     public void aCraftWithoutCustodyStaysACountedGain()
     {
         // The control: with no pouch click in the window the runes were already the one gain.
-        Engine engine = settle(Map.of(ESSENCE, 1L), Map.of(FIRE_RUNE, 132L, STONE, 40L), null);
+        Model engine = settle(Map.of(ESSENCE, 1L), Map.of(FIRE_RUNE, 132L, STONE, 40L), null);
         assertEquals(132L * 5L, engine.metrics(1_010_000L).net);
     }
 
@@ -110,7 +110,7 @@ public class GuardiansOfTheRiftBookingTest
     {
         // "Deposit-runes" on the deposit pool marks a custody transfer (neutral_transfers.tsv):
         // the runes leave for the bank and nothing counts, instead of a rune-only Cast.
-        Engine engine = settle(Map.of(FIRE_RUNE, 253L), Map.of(), DEPOSIT_POOL);
+        Model engine = settle(Map.of(FIRE_RUNE, 253L), Map.of(), DEPOSIT_POOL);
         assertFalse(engine.session().transactions().stream().anyMatch(Transaction::counts));
         assertEquals(0L, engine.metrics(1_010_000L).net);
     }

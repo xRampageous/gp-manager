@@ -20,11 +20,11 @@ public class SingleReviewDecisionTest
     public void decidingReceiptALeavesReceiptBUntouchedAndSkipsBulkPath() throws Exception
     {
         RecordingActions actions = new RecordingActions();
-        LedgerPage page = onEdt(() -> new LedgerPage(actions, id -> null));
+        BookPage page = edt(() -> new BookPage(actions, id -> null));
         Pending receiptA = row("A");
-        JPopupMenu menu = onEdt(() -> LedgerPageProbe.reviewMenu(page, receiptA));
+        JPopupMenu menu = edt(() -> LedgerPageProbe.reviewMenu(page, receiptA));
 
-        onEdt(() ->
+        edt(() ->
         {
             ((JMenuItem) menu.getComponent(0)).doClick();
             return null;
@@ -43,7 +43,7 @@ public class SingleReviewDecisionTest
             "Needs a decision", EnumSet.allOf(Decision.class));
     }
 
-    private static <T> T onEdt(java.util.concurrent.Callable<T> callable) throws Exception
+    private static <T> T edt(java.util.concurrent.Callable<T> callable) throws Exception
     {
         if (SwingUtilities.isEventDispatchThread()) return callable.call();
         java.util.concurrent.atomic.AtomicReference<T> value = new java.util.concurrent.atomic.AtomicReference<>();
@@ -57,19 +57,19 @@ public class SingleReviewDecisionTest
         return value.get();
     }
 
-    private static final class RecordingActions implements LedgerPage.Actions
+    private static final class RecordingActions implements BookPage.Actions
     {
         final Set<String> unresolved = new HashSet<>(Arrays.asList("A", "B"));
         String decidedTransactionId = "";
         boolean bulkCalled;
 
         @Override public void openScopeMenu(javax.swing.JComponent anchor) { }
-        @Override public void costViewChanged(Ledger.Cost view) { }
+        @Override public void costViewChanged(Book.Cost view) { }
         @Override public void searchChanged(String text) { }
-        @Override public Ledger.Preview preview(String id, Correction fix) { return null; }
-        @Override public LedgerPage.CorrectionOutcome correct(String id, Correction fix, long revision)
-        { return LedgerPage.CorrectionOutcome.REFUSED; }
-        @Override public void split(String id, java.util.function.BiConsumer<long[], Ledger.Preview> previewed) { }
+        @Override public Book.Preview preview(String id, Correction fix) { return null; }
+        @Override public BookPage.CorrectionOutcome correct(String id, Correction fix, long revision)
+        { return BookPage.CorrectionOutcome.REFUSED; }
+        @Override public void split(String id, java.util.function.BiConsumer<long[], Book.Preview> previewed) { }
         @Override public void undoEdit() { }
         @Override public void decide(String id, Decision decision)
         {

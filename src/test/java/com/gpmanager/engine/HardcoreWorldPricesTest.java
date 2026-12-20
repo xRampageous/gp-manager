@@ -275,7 +275,7 @@ public class HardcoreWorldPricesTest
         for (Prices.Economy economy : new Prices.Economy[] {Prices.Economy.HARDCORE, Prices.Economy.NORMAL})
         {
             Prices valuation = valuation(economy, 0L);
-            Engine engine = new Engine(valuation, new TransactionClassifier(), new Settings() {});
+            Model engine = new Model(valuation, new TransactionClassifier(), new Settings() {});
             engine.ensureSession(1_000L);
             Flow whip = valuation.value(Map.of(WHIP, -1L), 1_000L).get(0);
             engine.death.onPvmDeath(Map.of(WHIP, 1L), valuation.hardcore());
@@ -299,7 +299,7 @@ public class HardcoreWorldPricesTest
     public void aHardcoreDeathUsesAKnownEstimateForTheDeletedItems()
     {
         Prices valuation = valuation(Prices.Economy.HARDCORE);
-        Engine engine = new Engine(valuation, new TransactionClassifier(), new Settings() {});
+        Model engine = new Model(valuation, new TransactionClassifier(), new Settings() {});
         engine.ensureSession(1_000L);
         Flow whip = valuation.value(Map.of(WHIP, -1L), 1_000L).get(0);
         engine.death.onPvmDeath(Map.of(WHIP, 1L), true);

@@ -41,9 +41,9 @@ public class DropBankBoundaryTest
     }
     @After public void restoreClock() { Safe.clock = previousClock; }
 
-    private Engine engine(long logs, long air)
+    private Model engine(long logs, long air)
     {
-        Engine engine = new Engine(deltas ->
+        Model engine = new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             deltas.forEach((id, quantity) -> flows.add(new Flow(id, id == LOGS ? "Logs" : "Air rune", quantity,
@@ -67,7 +67,7 @@ public class DropBankBoundaryTest
         return new Snapshot(items);
     }
 
-    private void tick(Engine e, Snapshot inventory)
+    private void tick(Model e, Snapshot inventory)
     {
         e.processIfDirty(inventory, now += 600, null);
     }
@@ -76,7 +76,7 @@ public class DropBankBoundaryTest
     private boolean synced;
 
     /** The BANK callback: the plugin passes the bank's own counts. */
-    private void bank(Engine e, long logs, long air)
+    private void bank(Model e, long logs, long air)
     {
         bankLogs = logs;
         bankAir = air;
@@ -87,13 +87,13 @@ public class DropBankBoundaryTest
         e.bankContents(counts, now, ignored -> {});
     }
 
-    private void closeBank(Engine e)
+    private void closeBank(Model e)
     {
         synced = false;
         e.bankClosed();
     }
 
-    private void bankTicks(Engine e, Snapshot inventory, int ticks)
+    private void bankTicks(Model e, Snapshot inventory, int ticks)
     {
         for (int i = 0; i < ticks; i++)
         {
@@ -104,7 +104,7 @@ public class DropBankBoundaryTest
         }
     }
 
-    private void closeAndPickUp(Engine e, Snapshot inventory)
+    private void closeAndPickUp(Model e, Snapshot inventory)
     {
         closeBank(e);
         for (int i = 0; i < 4; i++) tick(e, held(0, 0));
@@ -120,20 +120,20 @@ public class DropBankBoundaryTest
         return null;
     }
 
-    private static long count(Engine e, String note)
+    private static long count(Model e, String note)
     {
         return e.session().transactions().stream().filter(t -> note.equals(t.note())).count();
     }
 
-    private static Transaction dropped(Engine e)
+    private static Transaction dropped(Model e)
     {
         return e.session().transactions().stream().filter(t -> "Dropped".equals(t.note())).findFirst().orElse(null);
     }
 
     /** Drop 3 logs, then the bank opens in one of the observed callback orders. */
-    private Engine dropThenBank(boolean sampledBeforeBank, boolean bankContainerFirst)
+    private Model dropThenBank(boolean sampledBeforeBank, boolean bankContainerFirst)
     {
-        Engine e = engine(3, 0);
+        Model e = engine(3, 0);
         e.noteDrop(LOGS, 6);
         e.markDirty();
         if (sampledBeforeBank) tick(e, held(0, 0));
@@ -142,7 +142,7 @@ public class DropBankBoundaryTest
         return e;
     }
 
-    private void assertOwnDropRecovered(Engine e)
+    private void assertOwnDropRecovered(Model e)
     {
         assertEquals("the drop books once at its captured value", 1, count(e, "Dropped"));
         assertEquals(-30, dropped(e).net());
@@ -154,7 +154,7 @@ public class DropBankBoundaryTest
         assertEquals("no fresh income", 30, e.metrics(now).income);
         assertEquals(0, e.metrics(now).cost);
         assertEquals(3, EngineProbe.availableQty(e, LOGS));
-        assertEquals(30, EngineProbe.availableBasisGp(e, LOGS));
+        assertEquals(30, EngineProbe.basis(e, LOGS));
     }
 
     @Test public void dropThenBankBeforeTheFirstSample() { assertOwnDropRecovered(dropThenBank(false, false)); }
@@ -167,7 +167,7 @@ public class DropBankBoundaryTest
 
     @Test public void partialRecoveryDepletesOnlyTheItemsLeftOnTheGround()
     {
-        Engine e = dropThenBank(true, true);
+        Model e = dropThenBank(true, true);
         closeAndPickUp(e, held(1, 0));
         assertEquals(-20, dropped(e).net());
         for (int i = 0; i < 300; i++) tick(e, held(1, 0));
@@ -175,24 +175,24 @@ public class DropBankBoundaryTest
         assertEquals(30, e.metrics(now).income);
         assertEquals(20, e.metrics(now).cost);
         assertEquals(1, EngineProbe.availableQty(e, LOGS));
-        assertEquals(10, EngineProbe.availableBasisGp(e, LOGS));
+        assertEquals(10, EngineProbe.basis(e, LOGS));
     }
 
     @Test public void excessPickupCountsOnlyTheGenuinelyNewLogs()
     {
-        Engine e = dropThenBank(false, true);
+        Model e = dropThenBank(false, true);
         closeAndPickUp(e, held(5, 0));
         assertEquals(1, count(e, "Picked back up"));
         assertEquals(50, e.metrics(now).net);
         assertEquals(50, e.metrics(now).income);
         assertEquals(0, e.metrics(now).cost);
         assertEquals(5, EngineProbe.availableQty(e, LOGS));
-        assertEquals(50, EngineProbe.availableBasisGp(e, LOGS));
+        assertEquals(50, EngineProbe.basis(e, LOGS));
     }
 
     @Test public void aSettledDropStillReconcilesAfterBanking()
     {
-        Engine e = engine(3, 0);
+        Model e = engine(3, 0);
         e.noteDrop(LOGS, 6);
         e.markDirty();
         for (int i = 0; i < 4; i++) tick(e, held(0, 0));
@@ -209,7 +209,7 @@ public class DropBankBoundaryTest
     {
         for (boolean containerFirst : new boolean[] {false, true})
         {
-            Engine e = engine(3, 0);
+            Model e = engine(3, 0);
             e.noteDrop(LOGS, 6);
             if (containerFirst) bank(e, 0, 0);
             bankTicks(e, held(3, 0), 1);
@@ -226,13 +226,13 @@ public class DropBankBoundaryTest
             assertEquals(30, e.metrics(now).income);
             assertEquals(0, e.metrics(now).cost);
             assertEquals(3, EngineProbe.availableQty(e, LOGS));
-            assertEquals(30, EngineProbe.availableBasisGp(e, LOGS));
+            assertEquals(30, EngineProbe.basis(e, LOGS));
         }
     }
 
     @Test public void staleDropClickWithAnUnrelatedInventoryCallbackThenDepositStaysNeutral()
     {
-        Engine e = engine(3, 0);
+        Model e = engine(3, 0);
         e.noteDrop(LOGS, 6);
         e.markDirty(); // something else touched the inventory; the logs never left
         bankTicks(e, held(3, 0), 1);
@@ -248,7 +248,7 @@ public class DropBankBoundaryTest
 
     @Test public void depositedLogsAfterTheDropAreNeverAttributedToIt()
     {
-        Engine e = engine(5, 4);
+        Model e = engine(5, 4);
         e.noteDrop(LOGS, 6);
         e.markDirty();
         tick(e, held(2, 4));
@@ -265,12 +265,12 @@ public class DropBankBoundaryTest
         assertEquals(50, e.metrics(now).income);
         assertEquals(0, e.metrics(now).cost);
         assertEquals("3 recovered plus 2 banked", 5, EngineProbe.availableQty(e, LOGS));
-        assertEquals(50, EngineProbe.availableBasisGp(e, LOGS));
+        assertEquals(50, EngineProbe.basis(e, LOGS));
     }
 
     @Test public void aWithdrawalAfterThePendingDropStaysNeutral()
     {
-        Engine e = engine(3, 0);
+        Model e = engine(3, 0);
         e.noteDrop(LOGS, 6);
         e.markDirty();
         tick(e, held(0, 0));
@@ -294,7 +294,7 @@ public class DropBankBoundaryTest
 
     @Test public void aDropMixedWithAnotherChangeBeforeTheBankKeepsOnlyItsOwnItem()
     {
-        Engine e = engine(3, 0);
+        Model e = engine(3, 0);
         e.noteDrop(LOGS, 6);
         e.markDirty();
         tick(e, held(0, 4));
@@ -310,14 +310,14 @@ public class DropBankBoundaryTest
         assertEquals(1, count(e, "Picked back up"));
         assertEquals(0, dropped(e).quantity(LOGS, false));
         assertEquals(3, EngineProbe.availableQty(e, LOGS));
-        assertEquals(30, EngineProbe.availableBasisGp(e, LOGS));
+        assertEquals(30, EngineProbe.basis(e, LOGS));
     }
 
     // Owner recording 20261023-044520: a calquat sapling dropped, then the Tool Leprechaun's
     // Exchange opened his store while the drop was still settling. No store counts exist there.
     @Test public void aDropAlreadyShownSurvivesAStoreOpening()
     {
-        Engine e = engine(3, 0);
+        Model e = engine(3, 0);
         e.noteDrop(LOGS, 6);
         e.markDirty();
         tick(e, held(0, 0));
@@ -335,7 +335,7 @@ public class DropBankBoundaryTest
 
     @Test public void aDropClickBeforeAStoreDepositStaysStorage()
     {
-        Engine e = engine(3, 0);
+        Model e = engine(3, 0);
         e.noteDrop(LOGS, 6);
         e.markTransfer("Seed vault", 6);
         e.markDirty();
@@ -347,7 +347,7 @@ public class DropBankBoundaryTest
 
     @Test public void pluginBankCallbackKeepsTheMenuDrop() throws Exception
     {
-        Engine e = engine(3, 0);
+        Model e = engine(3, 0);
         GpManagerPlugin plugin = new GpManagerPluginProbe();
         Client client = (Client) Proxy.newProxyInstance(Client.class.getClassLoader(), new Class<?>[] {Client.class},
             (proxy, method, args) -> "getGameState".equals(method.getName()) ? GameState.LOGGED_IN : zero(method.getReturnType()));

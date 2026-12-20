@@ -19,7 +19,7 @@ public class PickupWithRoutineSpendTest
     private static final long T0 = 1_700_000_000_000L;
     private static final int POUCH = 22538;
     private static final Map<Integer, String> NAMES = new HashMap<>();
-    private static Engine lastEngine;
+    private static Model lastEngine;
 
     static
     {
@@ -67,7 +67,7 @@ public class PickupWithRoutineSpendTest
     /** Baseline {first: firstQty}, then {gainId: gainQty, first: firstAfter}. */
     private static Transaction settleFrom(int first, long firstQty, int gainId, long gainQty, int after, long afterQty)
     {
-        Engine engine = lastEngine = engine();
+        Model engine = lastEngine = engine();
         engine.startCustom("Nechryael", T0);
         Map<Integer, Long> held = new HashMap<>();
         held.put(first, firstQty);
@@ -87,7 +87,7 @@ public class PickupWithRoutineSpendTest
         return result;
     }
 
-    private static Engine engine()
+    private static Model engine()
     {
         Settings config = new Settings()
         {
@@ -97,7 +97,7 @@ public class PickupWithRoutineSpendTest
                 return 1;
             }
         };
-        return new Engine(deltas ->
+        return new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             for (Map.Entry<Integer, Long> delta : deltas.entrySet())

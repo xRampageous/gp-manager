@@ -38,7 +38,7 @@ public class BeyondMaxCashTest
 
     static
     {
-        JsonCodec.bind(new com.google.gson.Gson());
+        Json.bind(new com.google.gson.Gson());
     }
 
     @Test
@@ -51,7 +51,7 @@ public class BeyondMaxCashTest
         assertEquals("the largest holding fits", 2_149_631_130_647L,
             capture(COINS, Integer.MAX_VALUE, PLATINUM, Integer.MAX_VALUE).quantity(COINS));
 
-        Engine engine = ReviewFixesTest.engine();
+        Model engine = ReviewFixesTest.engine();
         engine.setBaseline(coins);
         engine.markDirty();
         assertNull("coins to tokens", settle(engine, tokens, T0));
@@ -99,14 +99,14 @@ public class BeyondMaxCashTest
         market.inventory.put(COINS, market.inventory.get(COINS) + received);
         market.settle();
 
-        MarketRows.Row row = market.row(OBLIGATOR);
+        Quotes.Line row = market.row(OBLIGATOR);
         assertEquals("2% capped at 5M per item", 5_000_000L, row.taxGp);
         assertEquals(received, row.cashGp);
         assertEquals("no Review", 0, market.reviews());
         assertFalse(market.transactions().isEmpty());
     }
 
-    private static Transaction settle(Engine engine, Snapshot next, long at)
+    private static Transaction settle(Model engine, Snapshot next, long at)
     {
         Transaction booked = null;
         for (int tick = 0; tick < 6 && booked == null; tick++)
@@ -142,14 +142,14 @@ public class BeyondMaxCashTest
 
     private static final class Market
     {
-        final Engine engine;
+        final Model engine;
         final Slots ledger = new Slots();
         final Map<Integer, Long> inventory = new HashMap<>();
         long now = T0;
 
         Market()
         {
-            engine = new Engine(deltas ->
+            engine = new Model(deltas ->
             {
                 List<Flow> flows = new ArrayList<>();
                 for (Map.Entry<Integer, Long> delta : deltas.entrySet())
@@ -191,9 +191,9 @@ public class BeyondMaxCashTest
             }
         }
 
-        MarketRows.Row row(int itemId)
+        Quotes.Line row(int itemId)
         {
-            for (MarketRows.Row row : engine.marketRows())
+            for (Quotes.Line row : engine.marketRows())
             {
                 if (row.itemId == itemId)
                 {
@@ -210,7 +210,7 @@ public class BeyondMaxCashTest
 
         int reviews()
         {
-            return (int) transactions().stream().filter(ReviewRules::needsReview).count();
+            return (int) transactions().stream().filter(ReviewRules::inspect).count();
         }
 
         long net()

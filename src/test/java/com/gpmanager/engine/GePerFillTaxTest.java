@@ -30,7 +30,7 @@ public class GePerFillTaxTest
 
     static
     {
-        JsonCodec.bind(new com.google.gson.Gson());
+        Json.bind(new com.google.gson.Gson());
     }
 
     @Test
@@ -44,7 +44,7 @@ public class GePerFillTaxTest
 
         assertEquals("exactly the per-fill tax is counted", -80L, fixture.net());
         assertEquals(0, fixture.reviewRows());
-        MarketRows.Row row = fixture.row();
+        Quotes.Line row = fixture.row();
         assertEquals(80L, row.taxGp);
         assertTrue("the receipt shows the proven tax", row.costOnly);
     }
@@ -144,20 +144,20 @@ public class GePerFillTaxTest
         fixture.sellInFills(0, new long[] {30L, 10L}, new long[] {4_200L, 1_290L}, T0 + 1_000L);
         Save state = fixture.engine.savedState();
         assertEquals(110, state.schemaVersion);
-        Offer saved = state.geCustody().get(0);
+        Order saved = state.custody().get(0);
         assertTrue(saved.fillTaxExact);
         assertEquals(80L, saved.getFillTaxGp());
 
-        String json = JsonCodec.gson().toJson(state);
-        Save reloaded = JsonCodec.gson().fromJson(json, Save.class);
-        assertTrue(reloaded.geCustody().get(0).fillTaxExact);
-        assertEquals(80L, reloaded.geCustody().get(0).getFillTaxGp());
+        String json = Json.gson().toJson(state);
+        Save reloaded = Json.gson().fromJson(json, Save.class);
+        assertTrue(reloaded.custody().get(0).fillTaxExact);
+        assertEquals(80L, reloaded.custody().get(0).getFillTaxGp());
 
         // A pre-107 record has no per-fill fields: it keeps the conservative uniform rule.
         String legacy = json.replace("\"fillTaxExact\":true", "\"fillTaxExact\":false")
             .replace("\"fillTaxGp\":80", "\"fillTaxGp\":0");
-        Offer old = JsonCodec.gson().fromJson(legacy, Save.class)
-            .geCustody().get(0);
+        Order old = Json.gson().fromJson(legacy, Save.class)
+            .custody().get(0);
         assertFalse(old.fillTaxExact);
     }
 
@@ -165,7 +165,7 @@ public class GePerFillTaxTest
 
     private static final class Fixture
     {
-        final Engine engine;
+        final Model engine;
         final Slots ledger = new Slots();
         final Map<Integer, Long> inventory = new HashMap<>();
         final int item;
@@ -173,7 +173,7 @@ public class GePerFillTaxTest
         Fixture(int item, long stock)
         {
             this.item = item;
-            engine = new Engine(deltas ->
+            engine = new Model(deltas ->
             {
                 List<Flow> flows = new ArrayList<>();
                 for (Map.Entry<Integer, Long> delta : deltas.entrySet())
@@ -254,7 +254,7 @@ public class GePerFillTaxTest
             int count = 0;
             for (Transaction transaction : engine.session().transactions())
             {
-                if (ReviewRules.needsReview(transaction))
+                if (ReviewRules.inspect(transaction))
                 {
                     count++;
                 }
@@ -262,7 +262,7 @@ public class GePerFillTaxTest
             return count;
         }
 
-        MarketRows.Row row()
+        Quotes.Line row()
         {
             return engine.marketRows().get(0);
         }

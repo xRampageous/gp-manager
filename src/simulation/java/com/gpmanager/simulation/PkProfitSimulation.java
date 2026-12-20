@@ -308,8 +308,8 @@ public final class PkProfitSimulation
         long[] money = new long[3];
         for (Transaction transaction : session.transactions())
         {
-            if (!encounterId.equals(transaction.encounterId())) continue;
-            Accounting.Amounts amounts = Accounting.transaction(transaction);
+            if (!encounterId.equals(transaction.encounter())) continue;
+            Accounting.Values amounts = Accounting.transaction(transaction);
             if (!amounts.available || !amounts.included) continue;
             money[0] += amounts.income;
             money[1] += amounts.cost;

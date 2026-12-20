@@ -1,18 +1,18 @@
 package com.gpmanager;
 
 import org.junit.Test;
-import static com.gpmanager.MilestoneTest.onEdt;
+import static com.gpmanager.MilestoneTest.edt;
 import static org.junit.Assert.*;
 
 /** Activity-only presentation must not fold the run's financial history. */
 public class ActivityMetadataTest {
-    static class CountingEngine extends Engine {
+    static class CountingEngine extends Model {
         int folds;
         CountingEngine() { super(d -> java.util.List.of(), new TransactionClassifier(), new Settings(){}); }
         @Override synchronized Metrics metrics(long now) { folds++; return super.metrics(now); }
     }
     @Test public void readingTheActivityDoesNotCalculateMoney() throws Exception {
-        onEdt(() -> {
+        edt(() -> {
             var engine = new CountingEngine(); engine.ensureSession(1_000);
             engine.setActivity("Vorkath");
             var panel = RateRestartTest.panel(engine); engine.folds = 0;
@@ -22,7 +22,7 @@ public class ActivityMetadataTest {
         });
     }
     @Test public void normalizedLabelsKeepSkillsAndNamedActivities() throws Exception {
-        onEdt(() -> {
+        edt(() -> {
             var engine = new CountingEngine(); var panel = RateRestartTest.panel(engine);
             assertEquals("", panel.activityLabel()); engine.ensureSession(1_000);
             String[] raw = {null, "", " ", "General", "general", "MAGIC", " Magic ", "Mining", " Vorkath ", "Magic trees", "Wilderness Agility Course"};
@@ -35,7 +35,7 @@ public class ActivityMetadataTest {
         });
     }
     @Test public void activityChangesStayLiveWithoutAnotherBooking() throws Exception {
-        onEdt(() -> {
+        edt(() -> {
             var engine = new CountingEngine(); engine.ensureSession(1_000);
             var panel = RateRestartTest.panel(engine);
             engine.setActivity("Fishing"); assertEquals("Fishing", panel.activityLabel());

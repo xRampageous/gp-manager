@@ -13,7 +13,7 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
-import static com.gpmanager.SwingTestSupport.onEdt;
+import static com.gpmanager.SwingTestSupport.edt;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -33,12 +33,12 @@ public class FactoryResetPresentationTest
     @Test
     public void appliedFactoryResetClearsTheBoundHudTrip() throws Exception
     {
-        JsonCodec.bind(new Gson());
+        Json.bind(new Gson());
         Settings config = testConfig();
         Path directory = temporary.newFolder().toPath();
         Repository repository = new Repository(new Gson(), FilepathTestSupport.root(directory), false);
         PersistenceWriter writer = new PersistenceWriter(repository);
-        Engine engine = new Engine(deltas -> Collections.emptyList(),
+        Model engine = new Model(deltas -> Collections.emptyList(),
             new TransactionClassifier(), config);
         Persistence coordinator = new Persistence(null,
             IsolatedConfigManager.create("rsprofile.alice"), repository, writer, engine);
@@ -55,7 +55,7 @@ public class FactoryResetPresentationTest
             Frame before = render(builder, engine, now + 2L);
             assertFalse("booked loot shows before the reset", before.rows.isEmpty());
 
-            onEdt(() ->
+            edt(() ->
             {
                 resetThroughTheMenu(panel.get());
                 return null;
@@ -66,7 +66,7 @@ public class FactoryResetPresentationTest
             assertTrue("the applied reset clears the tray", after.rows.isEmpty());
             assertEquals("the applied reset clears the trip chip", "", after.trip);
 
-            onEdt(() ->
+            edt(() ->
             {
                 SidebarPanelProbe.refresh(panel.get());
                 return null;
@@ -84,12 +84,12 @@ public class FactoryResetPresentationTest
     @Test
     public void refusedFactoryResetLeavesTheBoundHudTripAlone() throws Exception
     {
-        JsonCodec.bind(new Gson());
+        Json.bind(new Gson());
         Settings config = testConfig();
         Path directory = temporary.newFolder().toPath();
         Repository repository = new Repository(new Gson(), FilepathTestSupport.root(directory), false);
         PersistenceWriter writer = new PersistenceWriter(repository);
-        Engine engine = new Engine(deltas -> Collections.emptyList(),
+        Model engine = new Model(deltas -> Collections.emptyList(),
             new TransactionClassifier(), config);
         // No bound identity: the coordinator refuses the destructive replace.
         Persistence coordinator = new Persistence(null, null, repository, writer, engine);
@@ -103,7 +103,7 @@ public class FactoryResetPresentationTest
             bookLoot(builder, now + 1L);
             assertFalse(render(builder, engine, now + 2L).rows.isEmpty());
 
-            onEdt(() ->
+            edt(() ->
             {
                 resetThroughTheMenu(panel.get());
                 return null;
@@ -119,10 +119,10 @@ public class FactoryResetPresentationTest
         }
     }
 
-    private Builder axn(Settings config, Engine engine, Repository repository,
+    private Builder axn(Settings config, Model engine, Repository repository,
         Persistence coordinator) throws Exception
     {
-        return onEdt(() ->
+        return edt(() ->
         {
             Sidebar created = new Sidebar(engine, config, null, repository, coordinator);
             Builder builder = new Builder(config, null);
@@ -141,9 +141,9 @@ public class FactoryResetPresentationTest
         builder.tray.booked(receipt(now, flow(11286, "Draconic visage", 1L, 2_500_000)), now, now);
     }
 
-    private static Frame render(Builder builder, Engine engine, long now) throws Exception
+    private static Frame render(Builder builder, Model engine, long now) throws Exception
     {
-        return onEdt(() -> builder.update(Live.capture(engine, now, null), f -> true, now));
+        return edt(() -> builder.update(Live.capture(engine, now, null), f -> true, now));
     }
 
     private static void resetThroughTheMenu(Sidebar panel)

@@ -32,7 +32,7 @@ public class BlastFurnaceCofferTest
         boolean ready = true;
 
         @Override
-        boolean canIngest()
+        boolean ingest()
         {
             return ready;
         }
@@ -40,7 +40,7 @@ public class BlastFurnaceCofferTest
 
     private final class Rig
     {
-        final Engine engine = new Engine(d -> Collections.emptyList(), new TransactionClassifier(),
+        final Model engine = new Model(d -> Collections.emptyList(), new TransactionClassifier(),
             new Settings() {});
         final Gate plugin = new Gate();
         int tick = 100;
@@ -207,7 +207,7 @@ public class BlastFurnaceCofferTest
         Rig reset = new Rig();
         Session before = reset.engine.session();
         reset.work(10);
-        assertTrue(reset.engine.startFreePlayOver(2_000L));
+        assertTrue(reset.engine.freshStart(2_000L));
         assertEquals("reset free play books into the run that moved to history", 120L, drained(before));
         assertEquals(0L, drained(reset.engine.session()));
     }
@@ -230,7 +230,7 @@ public class BlastFurnaceCofferTest
     public void aNewProfileStartsFromAFreshBalance() throws Exception
     {
         Rig rig = new Rig();
-        JsonCodec.bind(new Gson());
+        Json.bind(new Gson());
         rig.engine.restoreProfile("rsprofile.bob", new Save(), 2_000L);
         rig.engine.ensureSession(2_000L);
         rig.work(100);
@@ -245,7 +245,7 @@ public class BlastFurnaceCofferTest
         Path root = temporary.newFolder().toPath();
         Identity alice = new Identity("rsprofile.alice", -1L);
         Identity bob = new Identity("rsprofile.bob", -1L);
-        JsonCodec.bind(new Gson());
+        Json.bind(new Gson());
         Rig rig = new Rig();
         Repository repository = new Repository(new Gson(), FilepathTestSupport.root(root), true);
         PersistenceWriter writer = new PersistenceWriter(repository);

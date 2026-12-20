@@ -7,12 +7,12 @@ import java.lang.reflect.Field;
 final class GpManagerPluginProbe extends GpManagerPlugin
 {
     @Override
-    boolean canIngest()
+    boolean ingest()
     {
         return true;
     }
 
-    static Interactions tracker(Client client, Engine engine, Settings config)
+    static Interactions tracker(Client client, Model engine, Settings config)
     {
         Interactions tracker = new Interactions(client, engine, config);
         tracker.bindPresentation(() -> true, (name, combat) -> {});

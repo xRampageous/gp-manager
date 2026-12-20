@@ -535,7 +535,7 @@ public class PrimaryReadFailureTest {
         var engine = TargetFreshStartTest.engine();
         var writer = new PersistenceWriter(repository);
         var disk = new Persistence(null, null, repository, writer, engine);
-        JsonCodec.bind(repository.gson);
+        Json.bind(repository.gson);
         try {
             assertTrue(disk.switchIdentity(alice, true));
             engine.ensureSession(20_000L);

@@ -10,7 +10,7 @@ import javax.swing.JLabel;
 import javax.swing.SwingUtilities;
 import org.junit.Test;
 
-import static com.gpmanager.SwingTestSupport.onEdt;
+import static com.gpmanager.SwingTestSupport.edt;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
@@ -24,7 +24,7 @@ public class LivePresentationTest
     @Test
     public void multiRuneCastDoesNotAssignWholeNetToLeadRune() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now);
         Transaction cast = new Transaction(now + 1_000L,
@@ -45,7 +45,7 @@ public class LivePresentationTest
     @Test
     public void liveSnapshotReadsTheCurrentSessionFacts() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis() - 5 * 60_000L;
         engine.startCustom("Vorkath", now);
         engine.session().addTransaction(booked(now + 1_000L, "Dragon bones", 1, 2, 3_200, 6_400), 2_000, false);
@@ -68,12 +68,12 @@ public class LivePresentationTest
     @Test
     public void recentRowTooltipAddsThePerItemHourlyRate() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis() - 600_000L;
         engine.startCustom("Vorkath", now);
         engine.session().addTransaction(booked(now + 1_000L, "Dragon bones", 1, 2, 3_200, 6_400), 2_000, false);
         Live snapshot = Live.capture(engine, now + 600_000L, LiveContext.NONE);
-        onEdt(() ->
+        edt(() ->
         {
             LivePage page = MilestoneTest.page();
             page.apply(snapshot);
@@ -86,7 +86,7 @@ public class LivePresentationTest
     @Test
     public void repeatedEquivalentChangesCoalesceIntoOneTruthfulRow() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now);
         engine.session().addTransaction(booked(now + 1_000L, "Dragon bones", 1, 1, 3_200, 3_200), 2_000, false);
@@ -108,20 +108,20 @@ public class LivePresentationTest
     @Test
     public void coalescingNeverErasesASemanticDistinction() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now);
         engine.session().addTransaction(booked(now + 1_000L, "Dragon bones", 1, 2, 3_200, 6_400), 2_000, false);
         engine.session().addTransaction(consumed(now + 2_000L, "Dragon bones", 1, -1, 3_200, -3_200), 2_000, false);
         engine.session().addTransaction(booked(now + 3_000L, "Unidentified mineral", 4, 1, 50, 50), 2_000, false);
-        engine.session().addTransaction(unpriced(now + 4_000L, "Unidentified mineral", 4), 2_000, false);
+        engine.session().addTransaction(noPrice(now + 4_000L, "Unidentified mineral", 4), 2_000, false);
         engine.session().addTransaction(review(now + 5_000L, "Unidentified mineral", 4, 1L), 2_000, false);
         Live snapshot = Live.capture(engine, now + 6_000L, LiveContext.NONE);
 
         assertEquals("the three priced rows stay separate while unpriced rows wait in Ledger", 3, snapshot.recent.size());
-        var ledger = Ledger.capture(engine, now + 6_000L, Ledger.Entry.current());
+        var ledger = Book.capture(engine, now + 6_000L, Book.Entry.current());
         assertEquals("the classification decision remains in Review", 1, ledger.review.rows.size());
-        assertTrue("the unpriced acquisition remains in Ledger", ledger.income.groups.stream().anyMatch(Meaning.Group::incomplete));
+        assertTrue("the unpriced acquisition remains in Ledger", ledger.income.groups.stream().anyMatch(View.Group::partial));
         assertEquals(5, engine.session().transactions().size());
         long valueSum = 0L;
         for (Live.Recent row : snapshot.recent)
@@ -135,23 +135,23 @@ public class LivePresentationTest
     @Test
     public void unpricedReceiptWaitsInLedgerAndNeverShowsZeroInRecent() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now);
-        engine.session().addTransaction(unpriced(now + 1_000L, "Unidentified mineral", 8), 2_000, false);
+        engine.session().addTransaction(noPrice(now + 1_000L, "Unidentified mineral", 8), 2_000, false);
         Live snapshot = Live.capture(engine, now + 2_000L, LiveContext.NONE);
 
         assertTrue("unloaded prices wait outside Recent", snapshot.recent.isEmpty());
         var flow = engine.session().transactions().get(0).flows().get(0);
         assertEquals("the booked value stays unknown", 0L, flow.value);
         assertEquals("the legacy source is unchanged", Quote.UNKNOWN, flow.source());
-        assertTrue(Ledger.capture(engine, now + 2000, Ledger.Entry.current()).income.groups.get(0).incomplete());
+        assertTrue(Book.capture(engine, now + 2000, Book.Entry.current()).income.groups.get(0).partial());
     }
 
     @Test
     public void uncertainReceiptIsTaggedReviewAndCountedForTheRail() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now);
         engine.session().addTransaction(review(now + 1_000L, "Unidentified mineral", 8, 1L), 2_000, false);
@@ -159,7 +159,7 @@ public class LivePresentationTest
 
         assertEquals(1, snapshot.reviews);
         assertTrue("an unpriced Review waits outside Recent", snapshot.recent.isEmpty());
-        assertEquals(1, Ledger.capture(engine, now + 2_000L, Ledger.Entry.current()).review.rows.size());
+        assertEquals(1, Book.capture(engine, now + 2_000L, Book.Entry.current()).review.rows.size());
     }
 
     @Test
@@ -169,20 +169,20 @@ public class LivePresentationTest
         assertEquals("an unestablished rate is never 0", "Calculating\u2026", LivePage.rateText(false, 0L));
 
         LivePage page = pageWithSession(6_400L, null, false);
-        assertEquals("the big line is the canonical Net", Fmt.signed(6_400L), onEdt(() -> HeroProbe.netText(page.hero)));
+        assertEquals("the big line is the canonical Net", Fmt.signed(6_400L), edt(() -> HeroProbe.netText(page.hero)));
         assertFalse("TOTAL is gone", anyContains(labels(page), "TOTAL"));
-        assertEquals("GP/h is not a strip cell", "", onEdt(() -> HeroProbe.cell(page.hero, "GP/H")));
+        assertEquals("GP/h is not a strip cell", "", edt(() -> HeroProbe.cell(page.hero, "GP/H")));
     }
 
     @Test
     public void stripShowsTheVouchedSplit() throws Exception
     {
         LivePage page = pageWithSession(6_400L, null, false);
-        assertEquals(Fmt.signed(6_500L), onEdt(() -> HeroProbe.cell(page.hero, "GAINS")));
-        assertFalse("supplies show", onEdt(() -> HeroProbe.cell(page.hero, "SUPPLY")).isEmpty());
-        assertFalse("losses show", onEdt(() -> HeroProbe.cell(page.hero, "LOSS")).isEmpty());
-        assertEquals("no aggregate cell when the split is vouched for", "", onEdt(() -> HeroProbe.cell(page.hero, "COSTS")));
-        assertEquals("no Trade cell without Trade activity", "", onEdt(() -> HeroProbe.cell(page.hero, "TRADE")));
+        assertEquals(Fmt.signed(6_500L), edt(() -> HeroProbe.cell(page.hero, "GAINS")));
+        assertFalse("supplies show", edt(() -> HeroProbe.cell(page.hero, "SUPPLY")).isEmpty());
+        assertFalse("losses show", edt(() -> HeroProbe.cell(page.hero, "LOSS")).isEmpty());
+        assertEquals("no aggregate cell when the split is vouched for", "", edt(() -> HeroProbe.cell(page.hero, "COSTS")));
+        assertEquals("no Trade cell without Trade activity", "", edt(() -> HeroProbe.cell(page.hero, "TRADE")));
     }
 
     @Test
@@ -213,7 +213,7 @@ public class LivePresentationTest
         assertFalse("a goal hides the Set goal button", labels(with).contains("Set goal"));
         assertTrue("the target is clearly labelled", anyContains(labels(with), "TARGET · 1.00M"));
         assertTrue("the Net pair rides the hero",
-            onEdt(() -> HeroProbe.netText(with.hero)).equals(Fmt.signed(6_400L) + "/1.00M"));
+            edt(() -> HeroProbe.netText(with.hero)).equals(Fmt.signed(6_400L) + "/1.00M"));
         assertEquals("the pair is never duplicated on the card",
             1, Collections.frequency(labels(with), Fmt.signed(6_400L) + "/1.00M"));
         assertFalse("the target card is display-only", clickable(with.target));
@@ -221,13 +221,13 @@ public class LivePresentationTest
 
         LivePage big = pageWithSession(11_600_000L, 1_000_000L, false);
         assertEquals("a long pair uses the tight form",
-            Fmt.signed(11_600_000L) + "/1.00M", onEdt(() -> HeroProbe.netText(big.hero)));
+            Fmt.signed(11_600_000L) + "/1.00M", edt(() -> HeroProbe.netText(big.hero)));
         assertTrue("the hero names the exact aim on hover",
-            onEdt(() -> with.hero.net.getToolTipText()).contains("of 1,000,000 gp"));
+            edt(() -> with.hero.net.getToolTipText()).contains("of 1,000,000 gp"));
 
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         engine.ensureSession(System.currentTimeMillis());
-        Sidebar panel = onEdt(() ->
+        Sidebar panel = edt(() ->
         {
             Sidebar created = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             SidebarPanelProbe.refresh(created);
@@ -235,7 +235,7 @@ public class LivePresentationTest
         });
         LivePage free = (LivePage) SidebarPanelProbe.livePage(panel);
         engine.setTargets(500_000L, null, System.currentTimeMillis());
-        onEdt(() ->
+        edt(() ->
         {
             SidebarPanelProbe.refresh(panel);
             return null;
@@ -248,9 +248,9 @@ public class LivePresentationTest
     @Test
     public void setGoalButtonOpensTargetsOnlyWithoutAGoal() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         engine.startCustom("Vorkath", System.currentTimeMillis());
-        Sidebar panel = onEdt(() ->
+        Sidebar panel = edt(() ->
         {
             Sidebar created = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             SidebarPanelProbe.refresh(created);
@@ -258,7 +258,7 @@ public class LivePresentationTest
         });
         LivePage page = (LivePage) SidebarPanelProbe.livePage(panel);
         assertTrue("visible with no goal", labels(page).contains("Set goal"));
-        onEdt(() ->
+        edt(() ->
         {
             javax.swing.AbstractButton setGoal = DirectHeaderControlsTest.find(page.body(), "Set goal");
             assertNotNull("the Set goal button is in the hero status line", setGoal);
@@ -268,7 +268,7 @@ public class LivePresentationTest
             return null;
         });
         engine.setTargets(500_000L, null, System.currentTimeMillis());
-        onEdt(() ->
+        edt(() ->
         {
             SidebarPanelProbe.refresh(panel);
             return null;
@@ -281,7 +281,7 @@ public class LivePresentationTest
     public void setGoalLivesInHeroStatusLineNotTheSignalsRow() throws Exception
     {
         LivePage without = pageWithSession(6_400L, null, false);
-        onEdt(() ->
+        edt(() ->
         {
             assertTrue("Set goal is visible with no goal", without.setGoal.isVisible());
             assertTrue("Set goal is in the hero status line",
@@ -291,7 +291,7 @@ public class LivePresentationTest
             return null;
         });
         LivePage with = pageWithSession(6_400L, 1_000_000L, false);
-        assertFalse("hidden once a goal is set", onEdt(() -> with.setGoal.isVisible()));
+        assertFalse("hidden once a goal is set", edt(() -> with.setGoal.isVisible()));
     }
 
     /** Owner 2026-12-11: End goal in Free play ends the goal and returns to the previous whole run. */
@@ -302,21 +302,21 @@ public class LivePresentationTest
         Safe.clock = () -> 2L * TargetFreshStartTest.MINUTE;
         try
         {
-            Engine engine = TargetFreshStartTest.engine();
+            Model engine = TargetFreshStartTest.engine();
             TargetFreshStartTest.coins(engine, 5L, 1_000L);
             engine.setTargets(5_000_000L, 2L * 3_600_000L, TargetFreshStartTest.MINUTE);
             TargetFreshStartTest.coins(engine, TargetFreshStartTest.MINUTE + 5L, 500L);
-            Long started = engine.session().sessionStartAt;
+            Long started = engine.session().startAt;
             assertNotNull("a goal opens a session window", started);
             Sidebar panel = RateRestartTest.panel(engine);
             LivePage page = (LivePage) SidebarPanelProbe.livePage(panel);
-            onEdt(() ->
+            edt(() ->
             {
                 SidebarPanelProbe.refresh(panel);
                 return null;
             });
             assertTrue("End goal is offered while a goal runs", labels(page).contains("End goal"));
-            onEdt(() ->
+            edt(() ->
             {
                 javax.swing.AbstractButton endGoal = DirectHeaderControlsTest.find(page.body(), "End goal");
                 assertNotNull("the End goal button is on the Live page", endGoal);
@@ -324,15 +324,15 @@ public class LivePresentationTest
                 endGoal.doClick();
                 return null;
             });
-            onEdt(() ->
+            edt(() ->
             {
                 SidebarPanelProbe.refresh(panel);
                 return null;
             });
-            assertNull("the Net goal ends", engine.session().targetGp());
-            assertNull("the Active goal ends", engine.session().timeTargetMillis());
+            assertNull("the Net goal ends", engine.session().goal());
+            assertNull("the Active goal ends", engine.session().timeGoal());
             assertNull("no goal card", TargetFreshStartTest.live(engine, 2L * TargetFreshStartTest.MINUTE).goal);
-            assertNull("End goal returns Free play to the previous whole run", engine.session().sessionStartAt);
+            assertNull("End goal returns Free play to the previous whole run", engine.session().startAt);
             assertTrue("no window copy is saved", engine.saved.isEmpty());
             assertEquals("the whole run counts again", 1_500L,
                 TargetFreshStartTest.live(engine, 2L * TargetFreshStartTest.MINUTE).net);
@@ -341,7 +341,7 @@ public class LivePresentationTest
             TargetFreshStartTest.coins(engine, 2L * TargetFreshStartTest.MINUTE + 5L, 250L);
             assertEquals("free play keeps counting in the whole run", 1_750L,
                 TargetFreshStartTest.live(engine, 3L * TargetFreshStartTest.MINUTE).net);
-            onEdt(() ->
+            edt(() ->
             {
                 SidebarPanelProbe.refresh(panel);
                 return null;
@@ -364,21 +364,21 @@ public class LivePresentationTest
         Safe.clock = () -> 2L * TargetFreshStartTest.MINUTE;
         try
         {
-            Engine engine = TargetFreshStartTest.engine();
+            Model engine = TargetFreshStartTest.engine();
             TargetFreshStartTest.coins(engine, 5L, 1_000L);
-            assertTrue(engine.startGrind("Vorkath", null, 5_000_000L, 2L * 3_600_000L,
+            assertTrue(engine.launch("Vorkath", null, 5_000_000L, 2L * 3_600_000L,
                 TargetFreshStartTest.MINUTE));
             TargetFreshStartTest.coins(engine, TargetFreshStartTest.MINUTE + 5L, 500L);
-            Long started = engine.session().sessionStartAt;
+            Long started = engine.session().startAt;
             Sidebar panel = RateRestartTest.panel(engine);
             LivePage page = (LivePage) SidebarPanelProbe.livePage(panel);
-            onEdt(() ->
+            edt(() ->
             {
                 SidebarPanelProbe.refresh(panel);
                 return null;
             });
             assertTrue("End goal is offered while the Grind goal runs", labels(page).contains("End goal"));
-            onEdt(() ->
+            edt(() ->
             {
                 javax.swing.AbstractButton endGoal = DirectHeaderControlsTest.find(page.body(), "End goal");
                 assertNotNull("the End goal button is on the Live page", endGoal);
@@ -386,7 +386,7 @@ public class LivePresentationTest
                 endGoal.doClick();
                 return null;
             });
-            onEdt(() ->
+            edt(() ->
             {
                 SidebarPanelProbe.refresh(panel);
                 return null;
@@ -398,23 +398,23 @@ public class LivePresentationTest
             assertEquals("the finished run is in history", 1, engine.history().size());
             var finished = engine.history().get(0);
             assertEquals("Vorkath", finished.name());
-            assertEquals("the finished run keeps its Net target", Long.valueOf(5_000_000L), finished.targetGp());
+            assertEquals("the finished run keeps its Net target", Long.valueOf(5_000_000L), finished.goal());
             assertEquals("the finished run keeps its Active target", Long.valueOf(2L * 3_600_000L),
-                finished.timeTargetMillis());
-            assertEquals("the finished run keeps its session window", started, finished.sessionStartAt);
+                finished.timeGoal());
+            assertEquals("the finished run keeps its session window", started, finished.startAt);
             assertEquals(500L, finished.metrics(2L * TargetFreshStartTest.MINUTE).net);
             var plan = engine.grindNamed("Vorkath");
             assertNotNull("the saved Grind definition survives", plan);
-            assertEquals("the definition keeps its Net target", Long.valueOf(5_000_000L), plan.targetGp());
+            assertEquals("the definition keeps its Net target", Long.valueOf(5_000_000L), plan.goal());
             assertEquals("the definition keeps its Active target", Long.valueOf(2L * 3_600_000L),
-                plan.timeTargetMillis());
-            new GrindsController(panel).endGrind();
+                plan.timeGoal());
+            new Plans(panel).endGrind();
             assertFalse("hero End has nothing left to finish", engine.customActive());
             assertEquals("hero End does not finish the run twice", 1, engine.history().size());
             assertEquals("definition keeps its Net target after hero End",
-                Long.valueOf(5_000_000L), engine.grindNamed("Vorkath").targetGp());
+                Long.valueOf(5_000_000L), engine.grindNamed("Vorkath").goal());
             assertEquals("definition keeps its Active target after hero End",
-                Long.valueOf(2L * 3_600_000L), engine.grindNamed("Vorkath").timeTargetMillis());
+                Long.valueOf(2L * 3_600_000L), engine.grindNamed("Vorkath").timeGoal());
         }
         finally
         {
@@ -430,18 +430,18 @@ public class LivePresentationTest
         Safe.clock = () -> 2L * TargetFreshStartTest.MINUTE;
         try
         {
-            Engine engine = TargetFreshStartTest.engine();
+            Model engine = TargetFreshStartTest.engine();
             TargetFreshStartTest.coins(engine, 5L, 1_000L);
             Sidebar panel = RateRestartTest.panel(engine);
             LivePage page = (LivePage) SidebarPanelProbe.livePage(panel);
-            onEdt(() ->
+            edt(() ->
             {
                 SidebarPanelProbe.refresh(panel);
                 return null;
             });
             assertTrue("the page rendered with no goal", labels(page).contains("Set goal"));
             assertFalse("no End goal without a goal", labels(page).contains("End goal"));
-            onEdt(() ->
+            edt(() ->
             {
                 javax.swing.AbstractButton endGoal = DirectHeaderControlsTest.find(page.body(), "End goal");
                 assertTrue("any End goal button stays hidden without a goal",
@@ -463,19 +463,19 @@ public class LivePresentationTest
         Safe.clock = () -> 2L * TargetFreshStartTest.MINUTE;
         try
         {
-            Engine engine = TargetFreshStartTest.engine();
+            Model engine = TargetFreshStartTest.engine();
             TargetFreshStartTest.coins(engine, 5L, 1_000L);
             Sidebar panel = RateRestartTest.panel(engine);
             LivePage page = (LivePage) SidebarPanelProbe.livePage(panel);
-            onEdt(() ->
+            edt(() ->
             {
                 SidebarPanelProbe.refresh(panel);
                 return null;
             });
             assertTrue("Set goal is offered with no goal", labels(page).contains("Set goal"));
-            onEdt(() ->
+            edt(() ->
             {
-                new GrindsController(panel).openTargets();
+                new Plans(panel).openTargets();
                 assertEquals("Set a Target", ShellProbe.sheetTitle(panel.shell));
                 assertTrue("the lower field is relabelled Milestone",
                     ShellProbe.sheetLabelTexts(panel.shell).contains("Milestone"));
@@ -483,15 +483,15 @@ public class LivePresentationTest
                 ShellProbe.pressSheet(panel.shell, "Save");
                 return null;
             });
-            onEdt(() ->
+            edt(() ->
             {
                 SidebarPanelProbe.refresh(panel);
                 return null;
             });
-            assertEquals(Long.valueOf(500_000L), engine.freePlay().milestoneGp);
-            assertNull("a milestone alone sets no Net target", engine.session().targetGp());
-            assertNull("a milestone alone sets no Time target", engine.session().timeTargetMillis());
-            assertNull("a milestone alone opens no window", engine.session().sessionStartAt);
+            assertEquals(Long.valueOf(500_000L), engine.freePlay().milestone);
+            assertNull("a milestone alone sets no Net target", engine.session().goal());
+            assertNull("a milestone alone sets no Time target", engine.session().timeGoal());
+            assertNull("a milestone alone opens no window", engine.session().startAt);
             Live live = TargetFreshStartTest.live(engine, 2L * TargetFreshStartTest.MINUTE);
             assertNotNull("the milestone surfaces as the Live goal", live.goal);
             assertEquals(500_000L, live.goal.target);
@@ -516,31 +516,31 @@ public class LivePresentationTest
         Safe.clock = () -> 2L * TargetFreshStartTest.MINUTE;
         try
         {
-            Engine engine = TargetFreshStartTest.engine();
+            Model engine = TargetFreshStartTest.engine();
             TargetFreshStartTest.coins(engine, 5L, 1_000L);
             engine.setMilestone(500_000L);
             Sidebar panel = RateRestartTest.panel(engine);
             LivePage page = (LivePage) SidebarPanelProbe.livePage(panel);
-            onEdt(() ->
+            edt(() ->
             {
                 SidebarPanelProbe.refresh(panel);
                 return null;
             });
             assertTrue("End goal is offered for the milestone goal", labels(page).contains("End goal"));
-            onEdt(() ->
+            edt(() ->
             {
                 javax.swing.AbstractButton endGoal = DirectHeaderControlsTest.find(page.body(), "End goal");
                 assertNotNull(endGoal);
                 endGoal.doClick();
                 return null;
             });
-            onEdt(() ->
+            edt(() ->
             {
                 SidebarPanelProbe.refresh(panel);
                 return null;
             });
-            assertNull("the milestone ends", engine.freePlay().milestoneGp);
-            assertNull("no return window is opened", engine.session().sessionStartAt);
+            assertNull("the milestone ends", engine.freePlay().milestone);
+            assertNull("no return window is opened", engine.session().startAt);
             assertTrue("End goal on a milestone saves no copy", engine.saved.isEmpty());
             Live live = TargetFreshStartTest.live(engine, 2L * TargetFreshStartTest.MINUTE);
             assertNull("no goal remains", live.goal);
@@ -562,14 +562,14 @@ public class LivePresentationTest
         Safe.clock = () -> 2L * TargetFreshStartTest.MINUTE;
         try
         {
-            Engine engine = TargetFreshStartTest.engine();
+            Model engine = TargetFreshStartTest.engine();
             TargetFreshStartTest.coins(engine, 5L, 1_000L);
             engine.setMilestone(500_000L);
             engine.setTargets(5_000_000L, null, TargetFreshStartTest.MINUTE);
             TargetFreshStartTest.coins(engine, TargetFreshStartTest.MINUTE + 5L, 500L);
             Sidebar panel = RateRestartTest.panel(engine);
             LivePage page = (LivePage) SidebarPanelProbe.livePage(panel);
-            onEdt(() ->
+            edt(() ->
             {
                 SidebarPanelProbe.refresh(panel);
                 return null;
@@ -577,22 +577,22 @@ public class LivePresentationTest
             Live top = TargetFreshStartTest.live(engine, 2L * TargetFreshStartTest.MINUTE);
             assertEquals("the top target wins", 5_000_000L, top.goal.target);
             assertEquals("the top counts fresh", 500L, top.goal.current);
-            onEdt(() ->
+            edt(() ->
             {
                 javax.swing.AbstractButton endGoal = DirectHeaderControlsTest.find(page.body(), "End goal");
                 assertNotNull(endGoal);
                 endGoal.doClick();
                 return null;
             });
-            onEdt(() ->
+            edt(() ->
             {
                 SidebarPanelProbe.refresh(panel);
                 return null;
             });
-            assertNull("the top target ends", engine.session().targetGp());
+            assertNull("the top target ends", engine.session().goal());
             assertEquals("the milestone survives a top-first End", Long.valueOf(500_000L),
-                engine.freePlay().milestoneGp);
-            assertNull("the window returns to the whole run", engine.session().sessionStartAt);
+                engine.freePlay().milestone);
+            assertNull("the window returns to the whole run", engine.session().startAt);
             assertTrue("no window copy is saved", engine.saved.isEmpty());
             Live live = TargetFreshStartTest.live(engine, 2L * TargetFreshStartTest.MINUTE);
             assertEquals("the milestone surfaces next", 500_000L, live.goal.target);
@@ -615,28 +615,28 @@ public class LivePresentationTest
         Safe.clock = () -> 2L * TargetFreshStartTest.MINUTE;
         try
         {
-            Engine engine = TargetFreshStartTest.engine();
+            Model engine = TargetFreshStartTest.engine();
             TargetFreshStartTest.coins(engine, 5L, 1_000L);
             engine.setMilestone(2_000L);
-            assertTrue(engine.startGrind("Vorkath", null, 5_000_000L, 2L * 3_600_000L,
+            assertTrue(engine.launch("Vorkath", null, 5_000_000L, 2L * 3_600_000L,
                 TargetFreshStartTest.MINUTE));
             TargetFreshStartTest.coins(engine, TargetFreshStartTest.MINUTE + 5L, 500L);
             Sidebar panel = RateRestartTest.panel(engine);
             LivePage page = (LivePage) SidebarPanelProbe.livePage(panel);
-            onEdt(() ->
+            edt(() ->
             {
                 SidebarPanelProbe.refresh(panel);
                 return null;
             });
             assertTrue("End goal is offered on the Grind", labels(page).contains("End goal"));
-            onEdt(() ->
+            edt(() ->
             {
                 javax.swing.AbstractButton endGoal = DirectHeaderControlsTest.find(page.body(), "End goal");
                 assertNotNull(endGoal);
                 endGoal.doClick();
                 return null;
             });
-            onEdt(() ->
+            edt(() ->
             {
                 SidebarPanelProbe.refresh(panel);
                 return null;
@@ -644,10 +644,10 @@ public class LivePresentationTest
             assertFalse("the Grind is finished", engine.customActive());
             assertEquals(1, engine.history().size());
             var finished = engine.history().get(0);
-            assertEquals(Long.valueOf(5_000_000L), finished.targetGp());
-            assertEquals(Long.valueOf(2L * 3_600_000L), finished.timeTargetMillis());
-            assertEquals(Long.valueOf(5_000_000L), engine.grindNamed("Vorkath").targetGp());
-            assertEquals(Long.valueOf(2_000L), engine.freePlay().milestoneGp);
+            assertEquals(Long.valueOf(5_000_000L), finished.goal());
+            assertEquals(Long.valueOf(2L * 3_600_000L), finished.timeGoal());
+            assertEquals(Long.valueOf(5_000_000L), engine.grindNamed("Vorkath").goal());
+            assertEquals(Long.valueOf(2_000L), engine.freePlay().milestone);
             Live live = TargetFreshStartTest.live(engine, 2L * TargetFreshStartTest.MINUTE);
             assertEquals("Free play is retained whole", 1_000L, live.net);
             assertEquals("its pre-set milestone surfaces", 2_000L, live.goal.target);
@@ -665,13 +665,13 @@ public class LivePresentationTest
     @Test
     public void timeOnlyTargetShowsTrackedTimeProgress() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now - 20L * 60_000L);
         engine.session().addTransaction(booked(now - 15L * 60_000L, "Dragon bones", 1, 2,
             100_000, 200_000L), 2_000, false);
         engine.session().setTimeTarget(5L * 3_600_000L, System.currentTimeMillis());
-        Sidebar panel = onEdt(() ->
+        Sidebar panel = edt(() ->
         {
             Sidebar created = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             SidebarPanelProbe.refresh(created);
@@ -683,11 +683,11 @@ public class LivePresentationTest
         assertTrue("a fresh set starts its own count at zero", anyContains(labels(page),
             " left of " + Fmt.shortMs(5L * 3_600_000L) + " · 0%"));
         assertEquals("a time target leaves the hero on the plain Net",
-            Fmt.signed(200_000L), onEdt(() -> HeroProbe.netText(page.hero)));
+            Fmt.signed(200_000L), edt(() -> HeroProbe.netText(page.hero)));
         // Owner live 2026-10-13: the window counts from the set moment, not the run's start.
         engine.session().activeTimeTargetSetMillis =
             engine.session().elapsed(System.currentTimeMillis()) - 20L * 60_000L;
-        onEdt(() ->
+        edt(() ->
         {
             SidebarPanelProbe.refresh(panel);
             return null;
@@ -702,7 +702,7 @@ public class LivePresentationTest
     @Test
     public void bothTargetsShowTheNetReadAndActiveTimeTimer() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now - 20L * 60_000L);
         engine.session().addTransaction(
@@ -710,12 +710,12 @@ public class LivePresentationTest
         engine.setTargets(200_000L, 5L * 3_600_000L, System.currentTimeMillis());
         // The fixtures show aims set at the run's start: baseline zero.
         engine.session().profitTargetSetNet = 0L;
-        engine.session().sessionStartAt = null;
+        engine.session().startAt = null;
         engine.session().profitTargetSetActiveMillis = 0L;
         // The Timer window is the run's last 20m: the count starts when the target is set.
         engine.session().activeTimeTargetSetMillis =
             engine.session().elapsed(System.currentTimeMillis()) - 20L * 60_000L;
-        Sidebar panel = onEdt(() ->
+        Sidebar panel = edt(() ->
         {
             Sidebar created = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             SidebarPanelProbe.refresh(created);
@@ -727,7 +727,7 @@ public class LivePresentationTest
             anyContains(labels, "TARGET · " + Fmt.compact(200_000L)));
         assertEquals("the hero carries the live Net pair",
             Fmt.signed(100_000L) + " / " + Fmt.compact(200_000L),
-            onEdt(() -> HeroProbe.netText(page.hero)));
+            edt(() -> HeroProbe.netText(page.hero)));
         assertEquals("the pair is never duplicated on the card",
             1, Collections.frequency(labels, Fmt.signed(100_000L) + " / " + Fmt.compact(200_000L)));
         assertTrue("the time line rides under it", anyContains(labels,
@@ -741,7 +741,7 @@ public class LivePresentationTest
     @Test
     public void aReachedAimAddsNoProjection() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now - 20L * 60_000L);
         engine.session().addTransaction(
@@ -749,9 +749,9 @@ public class LivePresentationTest
         engine.setTargets(10_000L, null, System.currentTimeMillis());
         // The aim counts the run's net (baseline at zero), not from this mid-test save.
         engine.session().profitTargetSetNet = 0L;
-        engine.session().sessionStartAt = null;
+        engine.session().startAt = null;
         engine.session().profitTargetSetActiveMillis = 0L;
-        Sidebar panel = onEdt(() ->
+        Sidebar panel = edt(() ->
         {
             Sidebar created = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             SidebarPanelProbe.refresh(created);
@@ -762,16 +762,16 @@ public class LivePresentationTest
         assertFalse("no next-hour projection", anyContains(labels(page), "in 1h"));
 
         // An immature rate keeps the line blank rather than fabricating an hour.
-        Engine fresh = PresentationLifecycleTest.engine();
+        Model fresh = PresentationLifecycleTest.engine();
         fresh.startCustom("Vorkath", System.currentTimeMillis() - 5_000L);
         fresh.session().addTransaction(
             booked(System.currentTimeMillis() - 2_000L, "Dragon bones", 1, 1, 5_000, 5_000L),
             2_000, false);
         fresh.setTargets(1L, null, System.currentTimeMillis());
         fresh.session().profitTargetSetNet = 0L;
-        fresh.session().sessionStartAt = null;
+        fresh.session().startAt = null;
         fresh.session().profitTargetSetActiveMillis = 0L;
-        Sidebar freshPanel = onEdt(() ->
+        Sidebar freshPanel = edt(() ->
         {
             Sidebar created = new Sidebar(fresh, PresentationLifecycleTest.config(), null, null, null);
             SidebarPanelProbe.refresh(created);
@@ -786,14 +786,14 @@ public class LivePresentationTest
     @Test
     public void aNetAimCountsFromWhenItWasSet() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now - 20L * 60_000L);
         engine.session().addTransaction(
             booked(now - 15L * 60_000L, "Dragon bones", 1, 1, 100_000, 100_000L), 2_000, false);
         long set = System.currentTimeMillis();
         engine.setTargets(200_000L, null, set);
-        Sidebar panel = onEdt(() ->
+        Sidebar panel = edt(() ->
         {
             Sidebar created = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             SidebarPanelProbe.refresh(created);
@@ -801,30 +801,30 @@ public class LivePresentationTest
         });
         LivePage page = (LivePage) SidebarPanelProbe.livePage(panel);
         assertEquals("the aim starts at zero", "0 / " + Fmt.compact(200_000L),
-            onEdt(() -> HeroProbe.netText(page.hero)));
+            edt(() -> HeroProbe.netText(page.hero)));
 
         engine.session().addTransaction(
             booked(set + 1L, "Zulrah's scales", 12934, 1, 50_000, 50_000L), 2_000, false);
-        onEdt(() ->
+        edt(() ->
         {
             SidebarPanelProbe.refresh(panel);
             return null;
         });
         assertEquals("and counts what came after",
             Fmt.signed(50_000L) + "/" + Fmt.compact(200_000L),
-            onEdt(() -> HeroProbe.netText(page.hero)));
+            edt(() -> HeroProbe.netText(page.hero)));
     }
 
     /** Owner 2026-10-01 (F12): the Live hero names the rate window and the Active time policy. */
     @Test
     public void liveHeroNamesItsRateBasisAndActiveTimePolicy() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now - 5L * 60_000L);
         engine.session().addTransaction(booked(now - 4L * 60_000L, "Dragon bones", 1, 2,
             100_000, 200_000L), 2_000, false);
-        Sidebar panel = onEdt(() ->
+        Sidebar panel = edt(() ->
         {
             Sidebar created = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             SidebarPanelProbe.refresh(created);
@@ -832,9 +832,9 @@ public class LivePresentationTest
         });
         LivePage page = (LivePage) SidebarPanelProbe.livePage(panel);
         assertEquals("GP/h over active time",
-            onEdt(() -> page.hero.rate.getToolTipText()));
-        assertTrue("the clock names the policy: " + onEdt(() -> page.hero.clock.getToolTipText()),
-            onEdt(() -> page.hero.clock.getToolTipText()).startsWith("Tracked active time"));
+            edt(() -> page.hero.rate.getToolTipText()));
+        assertTrue("the clock names the policy: " + edt(() -> page.hero.clock.getToolTipText()),
+            edt(() -> page.hero.clock.getToolTipText()).startsWith("Tracked active time"));
     }
 
     /**
@@ -844,19 +844,19 @@ public class LivePresentationTest
     @Test
     public void openGeOffersShowOnlyInTheGeIconWhileOnTheExchange() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Flipping", now);
         engine.session().addTransaction(booked(now + 1_000L, "Dragon bones", 1, 2, 2_000, 4_000L), 2_000, false);
         LivePage before = page(engine);
-        assertTrue("no offers, no GE icon", onEdt(() -> tips(before.recent.header).stream().noneMatch(tip -> tip.contains("Grand Exchange"))));
+        assertTrue("no offers, no GE icon", edt(() -> tips(before.recent.header).stream().noneMatch(tip -> tip.contains("Grand Exchange"))));
 
         Slots ledger = new Slots();
         ledger.observe(new Slots.Slot(0, net.runelite.api.GrandExchangeOfferState.EMPTY, 0, 0, 0, 0, 0));
         engine.noteGeOffer(ledger.observe(new Slots.Slot(0,
             net.runelite.api.GrandExchangeOfferState.SELLING, 560, 100, 0, 180, 0)).get(), "Death rune", now + 2_000L);
         LivePage open = page(engine);
-        assertTrue("the GE icon's tooltip names the offer", onEdt(() -> tips(open.recent.header).stream()
+        assertTrue("the GE icon's tooltip names the offer", edt(() -> tips(open.recent.header).stream()
             .anyMatch(tip -> tip.contains("Grand Exchange offers still open: 1") && tip.contains("Death rune"))));
         assertTrue("and not in Recent", TableRows.of(open.recent, "RECENT").stream()
             .noneMatch(row -> row.startsWith("Death rune")));
@@ -878,26 +878,26 @@ public class LivePresentationTest
     @Test
     public void heroControlsFollowFreePlayAndGrindStates() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.ensureSession(now);
         LivePage free = page(engine);
-        assertNull("Free play has no duplicate toolbar", onEdt(free::pageBar));
-        assertNull("Free play's name is not renamed", onEdt(() -> free.hero.name.getToolTipText()));
+        assertNull("Free play has no duplicate toolbar", edt(free::pageBar));
+        assertNull("Free play's name is not renamed", edt(() -> free.hero.name.getToolTipText()));
 
         engine.startCustom("Vorkath", now + 1_000L);
         LivePage grind = page(engine);
-        assertNull("Grind commands stay on Grinds", onEdt(grind::pageBar));
-        assertEquals("Click to rename", onEdt(() -> grind.hero.name.getToolTipText()));
+        assertNull("Grind commands stay on Grinds", edt(grind::pageBar));
+        assertEquals("Click to rename", edt(() -> grind.hero.name.getToolTipText()));
 
         engine.togglePause(now + 2_000L);
         LivePage paused = page(engine);
-        assertEquals("a paused Grind can still be renamed", "Click to rename", onEdt(() -> paused.hero.name.getToolTipText()));
+        assertEquals("a paused Grind can still be renamed", "Click to rename", edt(() -> paused.hero.name.getToolTipText()));
     }
 
-    private static LivePage page(Engine engine) throws Exception
+    private static LivePage page(Model engine) throws Exception
     {
-        Sidebar panel = onEdt(() ->
+        Sidebar panel = edt(() ->
         {
             Sidebar created = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             SidebarPanelProbe.refresh(created);
@@ -932,11 +932,11 @@ public class LivePresentationTest
     @Test
     public void logoutShowsLoggedOutWithoutAResumeAction() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now);
         engine.pauseForLifecycle(now + 1_000L);
-        Sidebar panel = onEdt(() ->
+        Sidebar panel = edt(() ->
         {
             Sidebar created = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             SidebarPanelProbe.refresh(created);
@@ -948,7 +948,7 @@ public class LivePresentationTest
         assertTrue(LivePage.statusTooltip(out).startsWith("Logged out"));
 
         engine.resume(now + 2_000L, Pause.LIFECYCLE);
-        onEdt(() ->
+        edt(() ->
         {
             SidebarPanelProbe.refresh(panel);
             return null;
@@ -960,11 +960,11 @@ public class LivePresentationTest
     @Test
     public void factoryResetStartsFromTheStatusGemLikeANewInstall() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now);
         engine.resetData(now + 1_000L);
-        Sidebar panel = onEdt(() ->
+        Sidebar panel = edt(() ->
         {
             Sidebar created = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             SidebarPanelProbe.refresh(created);
@@ -977,10 +977,10 @@ public class LivePresentationTest
         assertTrue(LivePage.statusTooltip(fresh).startsWith("Not tracking"));
 
         LivePage page = (LivePage) SidebarPanelProbe.livePage(panel);
-        assertTrue("the gem starts tracking", onEdt(() -> HeroProbe.dotClickable(page.hero)));
+        assertTrue("the gem starts tracking", edt(() -> HeroProbe.dotClickable(page.hero)));
         assertFalse("the gem is the start control; no Start button below the hero",
-            onEdt(() -> LivePageProbe.hasTrackingButton(page.body())));
-        onEdt(() ->
+            edt(() -> LivePageProbe.hasTrackingButton(page.body())));
+        edt(() ->
         {
             page.hero.onDot.run();
             return null;
@@ -991,11 +991,11 @@ public class LivePresentationTest
     @Test
     public void aManualPauseResumesFromTheGemWithoutATrackingButton() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now);
         engine.togglePause(now + 1_000L);
-        Sidebar panel = onEdt(() ->
+        Sidebar panel = edt(() ->
         {
             Sidebar created = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             SidebarPanelProbe.refresh(created);
@@ -1003,9 +1003,9 @@ public class LivePresentationTest
         });
         LivePage page = (LivePage) SidebarPanelProbe.livePage(panel);
         assertTrue(engine.session().paused);
-        assertTrue(onEdt(() -> HeroProbe.dotClickable(page.hero)));
-        assertFalse(onEdt(() -> LivePageProbe.hasTrackingButton(page.body())));
-        onEdt(() ->
+        assertTrue(edt(() -> HeroProbe.dotClickable(page.hero)));
+        assertFalse(edt(() -> LivePageProbe.hasTrackingButton(page.body())));
+        edt(() ->
         {
             page.hero.onDot.run();
             return null;
@@ -1017,7 +1017,7 @@ public class LivePresentationTest
     @Test
     public void liveNamesTheRunAndFreePlayKeepsItsActivity() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now);
 
@@ -1025,7 +1025,7 @@ public class LivePresentationTest
         assertEquals("the named run, never the activity", "Vorkath",
             LivePage.identityOf(Live.capture(engine, now + 1_000L, target)));
 
-        Engine free = PresentationLifecycleTest.engine();
+        Model free = PresentationLifecycleTest.engine();
         free.ensureSession(now);
         // Owner live 2026-10-14: free play shows the detected activity label ("Trade").
         LiveContext trade = new LiveContext(false, null, 0L, Risk.NONE, "Trade", false, "", false);
@@ -1037,10 +1037,10 @@ public class LivePresentationTest
     @Test
     public void idleKeepsTheGrindIdentity() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now);
-        Sidebar panel = onEdt(() ->
+        Sidebar panel = edt(() ->
         {
             Sidebar created = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             SidebarPanelProbe.refresh(created);
@@ -1048,7 +1048,7 @@ public class LivePresentationTest
         });
         assertEquals("plain running shows no status word", "", LivePage.wordOf(SidebarPanelProbe.live(panel)));
         engine.session().pause(now + 1_000L, Pause.IDLE);
-        onEdt(() ->
+        edt(() ->
         {
             SidebarPanelProbe.refresh(panel);
             return null;
@@ -1063,7 +1063,7 @@ public class LivePresentationTest
     @Test
     public void noSessionShowsDashesNeverZeros() throws Exception
     {
-        LivePage page = onEdt(() ->
+        LivePage page = edt(() ->
         {
             Sidebar panel = new Sidebar(PresentationLifecycleTest.engine(),
                 PresentationLifecycleTest.config(), null, null, null);
@@ -1072,8 +1072,8 @@ public class LivePresentationTest
         });
         List<String> labels = labels(page);
         assertFalse("nothing going on shows no name", anyContains(labels, "Free play") || labels.contains("Just play."));
-        assertEquals("\u2014", onEdt(() -> HeroProbe.netText(page.hero)));
-        assertEquals("\u2014", onEdt(() -> HeroProbe.cell(page.hero, "GAINS")));
+        assertEquals("\u2014", edt(() -> HeroProbe.netText(page.hero)));
+        assertEquals("\u2014", edt(() -> HeroProbe.cell(page.hero, "GAINS")));
         assertTrue("the empty card names the tracking trigger (F13)",
             labels.contains("Tracking starts with your first gameplay"));
         assertFalse("no fake goal state", anyContains(labels, "TARGET"));
@@ -1083,7 +1083,7 @@ public class LivePresentationTest
     @Test
     public void loggedOutWithoutAGrindJustSaysLoggedOut() throws Exception
     {
-        LivePage page = onEdt(() ->
+        LivePage page = edt(() ->
         {
             Sidebar panel = new Sidebar(PresentationLifecycleTest.engine(),
                 PresentationLifecycleTest.config(), null, null, null);
@@ -1100,14 +1100,14 @@ public class LivePresentationTest
     @Test
     public void pvpFactsStayAvailableAndSafeStateNeverRestructuresTheSurface() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Wilderness", now);
         engine.session().addTransaction(booked(now + 1_000L, "Dragon bones", 1, 1, 3_200, 3_200), 2_000, false);
         engine.session().addEncounter(false);
 
-        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
-        onEdt(() ->
+        Sidebar panel = edt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
+        edt(() ->
         {
             panel.bindPvp(() -> new Risk(true, true, true, 0L));
             SidebarPanelProbe.refresh(panel);
@@ -1119,7 +1119,7 @@ public class LivePresentationTest
         assertTrue("a session with a fight keeps its PvP grind context", dangerous.pvp);
         assertEquals("kills/deaths facts stay readable", 0, dangerous.kills);
 
-        onEdt(() ->
+        edt(() ->
         {
             panel.bindPvp(() -> new Risk(false, false, false, 0L));
             SidebarPanelProbe.refresh(panel);
@@ -1142,7 +1142,7 @@ public class LivePresentationTest
 
     private static LivePage pageWithSession(long net, @Nullable Long target, boolean review) throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now);
         long gains = Math.abs(net) + 100L;
@@ -1157,7 +1157,7 @@ public class LivePresentationTest
         {
             engine.session().addTransaction(review(now + 3_000L, "Unidentified mineral", 8, 1L), 2_000, false);
         }
-        Sidebar panel = onEdt(() ->
+        Sidebar panel = edt(() ->
         {
             Sidebar created = new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null);
             SidebarPanelProbe.refresh(created);
@@ -1188,7 +1188,7 @@ public class LivePresentationTest
             Confidence.UNCERTAIN, "Test sample: awaiting a decision.", null);
     }
 
-    private static Transaction unpriced(long at, String name, int itemId)
+    private static Transaction noPrice(long at, String name, int itemId)
     {
         return new Transaction(at, Kind.GAIN, Context.GENERIC, "", "Vorkath", true,
             Collections.singletonList(new Flow(itemId, name, 8, 0, 0L)),
@@ -1400,15 +1400,15 @@ public class LivePresentationTest
     @Test
     public void genericSkillsAndNpcsStayButMagicNeverTitlesFreePlay() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         engine.ensureSession(1_000L);
-        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
+        Sidebar panel = edt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
         engine.setActivity("Magic");
-        assertEquals("", onEdt(panel::activityLabel));
+        assertEquals("", edt(panel::activityLabel));
         for (String name : List.of("Woodcutting", "Fishing", "Mining", "Vorkath", "Theatre of Blood"))
         {
             engine.setActivity(name);
-            assertEquals("keep generic skills and named activities", name, onEdt(panel::activityLabel));
+            assertEquals("keep generic skills and named activities", name, edt(panel::activityLabel));
         }
         engine.startCustom("Magic", 3_000L);
         assertEquals("Magic", LivePage.identityOf(Live.capture(engine, 4_000L, null)));

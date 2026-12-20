@@ -27,23 +27,23 @@ public class HighAlchSipReviewTest {
     }
 
     @Test public void unsupportedAlchPairsStayReview() {
-        assertNull(service(Map.of()).normalizeConsumedFlows(
+        assertNull(service(Map.of()).normalizeFlows(
                 pair(1, 400, 300, Quote.HIGH_ALCHEMY), Verb.DRINK, 1000));
     }
 
     @Test public void reversedAlchPairStaysReview() {
-        assertNull(service(Map.of()).normalizeConsumedFlows(
+        assertNull(service(Map.of()).normalizeFlows(
                 pair(1, 300, 400, Quote.HIGH_ALCHEMY), Verb.DRINK, 1000));
     }
 
     @Test public void overflowingQuantitiesStayReview() {
-        assertNull(service(Map.of()).normalizeConsumedFlows(
+        assertNull(service(Map.of()).normalizeFlows(
                 pair(Long.MAX_VALUE, 400, 300, Quote.HIGH_ALCHEMY), Verb.DRINK, 1000));
     }
 
     @Test public void mixedSourcesStayReview() {
         var raw = new ArrayList<>(pair(1, 400, 300, Quote.HIGH_ALCHEMY));
         raw.set(1, new Flow(139, "Prayer potion(3)", 1, 300, 300, Quote.GRAND_EXCHANGE));
-        assertNull(service(Map.of()).normalizeConsumedFlows(raw, Verb.DRINK, 1000));
+        assertNull(service(Map.of()).normalizeFlows(raw, Verb.DRINK, 1000));
     }
 }

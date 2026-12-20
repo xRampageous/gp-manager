@@ -64,7 +64,7 @@ public class PvpContextTest
     @Test
     public void manualPkTripSessionIsIndependentOfContextDetection()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.ensureSession(1_000L);
         engine.startCustom("PK Trip", 2_000L);
         String tripId = engine.session().id();
@@ -83,7 +83,7 @@ public class PvpContextTest
     @Test
     public void opponentNamesNeverPersistByDefaultAndDeathsNeverCarryThem()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.ensureSession(1_000L);
         engine.markPkLoot(Collections.emptyMap(), 10, 2_000L);
         engine.markPkDeath(3_000L, java.util.Collections.emptyMap(), null, engine.events.owner);
@@ -95,7 +95,7 @@ public class PvpContextTest
     @Test
     public void correctionsRecomputeBestKillWorstDeathAndNet()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.ensureSession(1_000L);
         engine.setBaseline(FixtureReads.empty());
 
@@ -121,7 +121,7 @@ public class PvpContextTest
     @Test
     public void relogKeepsEncountersOnTheSameOwner()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.ensureSession(1_000L);
         engine.markPkLoot(Collections.emptyMap(), 10, 2_000L);
         engine.pauseForLifecycle(3_000L);
@@ -132,7 +132,7 @@ public class PvpContextTest
         assertEquals("relog never closes the owner", 0L, engine.session().endedAt);
     }
 
-    private static Transaction settle(Engine engine, Map<Integer, Long> quantities, long now)
+    private static Transaction settle(Model engine, Map<Integer, Long> quantities, long now)
     {
         engine.markDirty();
         Snapshot snapshot = new Snapshot(quantities);
@@ -140,13 +140,13 @@ public class PvpContextTest
         return result != null ? result : engine.processIfDirty(snapshot, now + 1L, null);
     }
 
-    private static Engine engine()
+    private static Model engine()
     {
         Settings config = new Settings()
         {
             @Override public int stabilizationTicks() { return 0; }
         };
-        return new Engine(deltas ->
+        return new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             deltas.forEach((id, qty) -> flows.add(new Flow(id, "Item " + id, qty, 1_000_000, qty * 1_000_000L)));

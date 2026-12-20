@@ -400,13 +400,13 @@ public class ChargeCatalogueTest
     public void companionRowsAgreeWithTheCatalogue() throws ReflectiveOperationException
     {
         Map<String, Charge> byKey = new LinkedHashMap<>();
-        Map<Integer, Charge> byId = new LinkedHashMap<>();
+        Map<Integer, Charge> grid = new LinkedHashMap<>();
         for (Charge variant : Charge.values())
         {
             byKey.put(variant.name(), variant);
             for (int id : variant.getItemIds())
             {
-                byId.put(id, variant);
+                grid.put(id, variant);
             }
         }
 
@@ -435,11 +435,11 @@ public class ChargeCatalogueTest
             String varbit = row[1].substring(row[1].indexOf('=') + 1);
             assertEquals(row[0], Integer.parseInt(row[1].substring(0, row[1].indexOf('='))),
                 VarbitID.class.getField(varbit).getInt(null));
-            if (!byId.containsKey(item))
+            if (!grid.containsKey(item))
             {
                 continue;
             }
-            Charge variant = byId.get(item);
+            Charge variant = grid.get(item);
             long perSet = Long.parseLong(row[2]);
             Map<Integer, Long> expected = new LinkedHashMap<>();
             for (int i = 3; i + 1 < row.length; i += 2)
@@ -473,7 +473,7 @@ public class ChargeCatalogueTest
         {
             int id = Integer.parseInt(row[0]);
             assertEquals(row[0] + " names " + row[2], id, ItemID.class.getField(row[2]).getInt(null));
-            Charge variant = byId.get(id);
+            Charge variant = grid.get(id);
             if (variant == null)
             {
                 continue;
@@ -494,7 +494,7 @@ public class ChargeCatalogueTest
         for (String[] row : GameData.rows("currencies"))
         {
             int id = Integer.parseInt(row[0]);
-            if (!byId.containsKey(id))
+            if (!grid.containsKey(id))
             {
                 continue;
             }

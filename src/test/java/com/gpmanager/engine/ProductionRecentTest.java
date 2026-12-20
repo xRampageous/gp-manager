@@ -32,13 +32,13 @@ public class ProductionRecentTest
 
     static class Fixture
     {
-        final Engine engine;
+        final Model engine;
         final GpManagerPluginProbe plugin = new GpManagerPluginProbe();
         long at = T0;
         Fixture(Map<Integer, Long> before)
         {
-            JsonCodec.bind(new Gson());
-            engine = new Engine(deltas -> {
+            Json.bind(new Gson());
+            engine = new Model(deltas -> {
                 List<Flow> flows = new ArrayList<>();
                 deltas.forEach((id, qty) -> flows.add(new Flow(id, NAMES.getOrDefault(id, "Other"),
                     qty, price(id), qty * price(id), Quote.GRAND_EXCHANGE)));
@@ -96,8 +96,8 @@ public class ProductionRecentTest
         f.use(false);
         Transaction made = f.become(after);
         assertEquals(Kind.PROCESSING, made.type());
-        assertFalse(ReviewRules.needsReview(made));
-        assertEquals("Cooking", made.activityName());
+        assertFalse(ReviewRules.inspect(made));
+        assertEquals("Cooking", made.activity());
         Live live = f.live();
         assertEquals(1, live.recent.size());
         Live.Recent row = live.recent.get(0);
@@ -106,8 +106,8 @@ public class ProductionRecentTest
         assertEquals(net(before, after), row.value);
         assertEquals(row.value, live.net);
         assertEquals(1, row.receipts.size());
-        Ledger data = Ledger.capture(f.engine, f.at + 1, LivePage.entryFor(row));
-        Meaning.Group group = data.detail.group;
+        Book data = Book.capture(f.engine, f.at + 1, LivePage.entryFor(row));
+        View.Group group = data.detail.group;
         assertNotNull(group);
         assertEquals(5, group.entries.size());
         assertTrue(group.entries.stream().anyMatch(e -> e.name.equals("Pot of flour")));
@@ -153,7 +153,7 @@ public class ProductionRecentTest
             Fixture f = new Fixture(Map.of(recipe[0], 2L));
             f.engine.markContext(Context.PRODUCTION, 6, "Cooking");
             Transaction made = f.become(Map.of(recipe[1], 2L));
-            assertEquals(Verbs.resolve(null, made.flows(), made.type(), made.activityName()), made.action());
+            assertEquals(Words.resolve(null, made.flows(), made.type(), made.activity()), made.action());
             assertEquals(1, f.live().recent.size());
             assertEquals(NAMES.get(recipe[1]), f.live().recent.get(0).name);
             assertEquals(2, f.live().recent.get(0).quantity);
@@ -184,8 +184,8 @@ public class ProductionRecentTest
         f.use(true);
         Transaction made = f.become(Map.of(2349, 1L));
         assertEquals(Kind.PROCESSING, made.type());
-        assertEquals("Smithing", made.activityName());
-        assertFalse(ReviewRules.needsReview(made));
+        assertEquals("Smithing", made.activity());
+        assertFalse(ReviewRules.inspect(made));
         assertEquals(net(Map.of(436, 1L, 438, 1L), Map.of(2349, 1L)), f.live().net);
     }
 

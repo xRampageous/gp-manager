@@ -33,7 +33,7 @@ public class MarketValuationPolicyTest
 
     static
     {
-        JsonCodec.bind(new com.google.gson.Gson());
+        Json.bind(new com.google.gson.Gson());
     }
 
     // ── ordinary valuation ─────────────────────────────────────────────────────────────────────
@@ -286,7 +286,7 @@ public class MarketValuationPolicyTest
         };
         for (String[] family : families)
         {
-            Engine engine = new Engine(
+            Model engine = new Model(
                 deltas -> Collections.<Flow>emptyList(), new TransactionClassifier(), config());
             engine.ensureSession(T0);
             assertNull(family[2], observe(engine, family[0], T0));
@@ -338,12 +338,12 @@ public class MarketValuationPolicyTest
         market.offer(0, GrandExchangeOfferState.SOLD, RUNE, 10, 10, 7, 70);
         market.settle(with(market.inventory, ItemID.COINS, 100_070L));
 
-        MarketRows.Row row = market.engine.marketRows().get(0);
+        Quotes.Line row = market.engine.marketRows().get(0);
         assertEquals("reference frozen at the placement quote", 60L, MarketFacts.basisValueGp(MarketFacts.record(market.engine, row)));
         assertEquals(70L, row.cashGp);
-        assertEquals("a later quote never reprices the frozen reference", 6L, MarketFacts.record(market.engine, row).basisUnitPrice);
+        assertEquals("a later quote never reprices the frozen reference", 6L, MarketFacts.record(market.engine, row).price);
         assertEquals("pre-existing stock is UNKNOWN coverage, never zero",
-            MarketRows.Coverage.FULLY_UNKNOWN, row.coverage);
+            Quotes.Coverage.FULLY_UNKNOWN, row.coverage);
         assertEquals("unknown liquidation never becomes automatic Net", 0L,
             market.engine.metrics(market.now).net);
     }
@@ -371,7 +371,7 @@ public class MarketValuationPolicyTest
         market.offer(0, GrandExchangeOfferState.SOLD, RUNE, 10, 10, 7, 70);
         market.settle(with(market.inventory, ItemID.COINS, 100_070L));
 
-        MarketRows.Row row = market.engine.marketRows().get(0);
+        Quotes.Line row = market.engine.marketRows().get(0);
         assertEquals("editing an override never reprices the frozen reference", 1_500L,
             MarketFacts.basisValueGp(MarketFacts.record(market.engine, row)));
         assertEquals(0L, market.engine.metrics(market.now).net);
@@ -389,7 +389,7 @@ public class MarketValuationPolicyTest
         market.offer(0, GrandExchangeOfferState.BOUGHT, RUNE, 200, 200, 180, 36_000);
         market.settle(with(market.inventory, ItemID.COINS, 100_000L - 36_000L, RUNE, 200L));
 
-        MarketRows.Row row = market.engine.marketRows().get(0);
+        Quotes.Line row = market.engine.marketRows().get(0);
         assertEquals("the frozen reference stays the placement quote", 37_200L,
             MarketFacts.basisValueGp(MarketFacts.record(market.engine, row)));
         assertEquals(36_000L, row.cashGp);
@@ -407,7 +407,7 @@ public class MarketValuationPolicyTest
     @Test
     public void deathReclaimFeeCoinsUseFaceValueWithoutChangingAmounts()
     {
-        Engine engine = new Engine(
+        Model engine = new Model(
             deltas -> Collections.<Flow>emptyList(), new TransactionClassifier(), config());
         engine.ensureSession(T0);
 
@@ -439,7 +439,7 @@ public class MarketValuationPolicyTest
         Seam seam = new Seam();
         seam.quote = 190;
         Prices service = service(new Settings() {}, seam, NORMAL);
-        Engine engine = new Engine(service, new TransactionClassifier(), config());
+        Model engine = new Model(service, new TransactionClassifier(), config());
         engine.ensureSession(T0);
         Session session = engine.session();
 
@@ -520,7 +520,7 @@ public class MarketValuationPolicyTest
         };
     }
 
-    private static Delta observe(Engine engine, String chat, long now)
+    private static Delta observe(Model engine, String chat, long now)
     {
         Charges read = Charges.parse(chat);
         assertNotNull(chat, read);
@@ -557,14 +557,14 @@ public class MarketValuationPolicyTest
 
     private static final class Market
     {
-        final Engine engine;
+        final Model engine;
         final Slots ledger = new Slots();
         long now = T0;
         Map<Integer, Long> inventory = new HashMap<>();
 
         Market(Prices service)
         {
-            engine = new Engine(service, new TransactionClassifier(), config());
+            engine = new Model(service, new TransactionClassifier(), config());
             engine.startCustom("Trading", now);
             inventory.put(ItemID.COINS, 100_000L);
             engine.setBaseline(new Snapshot(inventory));

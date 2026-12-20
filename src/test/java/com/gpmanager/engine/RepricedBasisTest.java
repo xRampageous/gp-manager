@@ -12,9 +12,9 @@ public class RepricedBasisTest {
     private static final long NOW = 1_700_000_000_000L;
     private static final int ITEM = 1203;
 
-    private static Engine engine(long price, Quote source) {
-        JsonCodec.bind(new com.google.gson.Gson());
-        var engine = new Engine(changes -> {
+    private static Model engine(long price, Quote source) {
+        Json.bind(new com.google.gson.Gson());
+        var engine = new Model(changes -> {
             var result = new ArrayList<Flow>();
             changes.forEach((id, quantity) -> result.add(new Flow(id, id == 995 ? "Coins" : "Iron dagger",
                     quantity, id == 995 ? 1 : price, quantity * (id == 995 ? 1 : price),
@@ -25,16 +25,16 @@ public class RepricedBasisTest {
         return engine;
     }
 
-    private static Transaction gain(Engine engine, long at) {
+    private static Transaction gain(Model engine, long at) {
         var row = Tx.of(at, Kind.GAIN, Context.GENERIC, "", true,
                 List.of(new Flow(ITEM, "Iron dagger", 1, 0, 0, Quote.UNPRICED)));
         engine.session().addTransaction(row, 2000, false);
         return row;
     }
 
-    private static void coverage(Engine engine, long quantity, long value) {
+    private static void coverage(Model engine, long quantity, long value) {
         assertEquals(quantity, engine.basis.known(ITEM).availableQty);
-        assertEquals(value, engine.basis.known(ITEM).availableBasisGp);
+        assertEquals(value, engine.basis.known(ITEM).basis);
     }
 
     @Test public void aNewlyKnownAcquisitionSuppliesItsBasisOnce() {
@@ -73,7 +73,7 @@ public class RepricedBasisTest {
         coverage(engine, 0, 0);
     }
 
-    private static void settle(Engine engine, Map<Integer, Long> inventory, long at) {
+    private static void settle(Model engine, Map<Integer, Long> inventory, long at) {
         engine.markDirty();
         for (int tick = 0; tick < 3; tick++)
             engine.processIfDirty(new Snapshot(inventory), at + tick * 600, null);
@@ -188,7 +188,7 @@ public class RepricedBasisTest {
     }
 
     @Test public void aQuoteFailureCannotPublishHalfOfAReceipt() {
-        var engine = new Engine(changes -> {
+        var engine = new Model(changes -> {
             if (changes.containsKey(526)) throw new IllegalStateException("Unavailable quote");
             return List.of(new Flow(ITEM, "Iron dagger", 1, 100, 100, Quote.GRAND_EXCHANGE));
         }, new TransactionClassifier(), ReviewFixesTest.CONFIG);
@@ -205,13 +205,13 @@ public class RepricedBasisTest {
         coverage(engine, 0, 0);
     }
 
-    private static Offer custody(Engine engine) {
-        var record = new Offer();
-        record.offerId = "synthetic-custody";
+    private static Order custody(Model engine) {
+        var record = new Order();
+        record.id = "synthetic-custody";
         record.itemId = ITEM;
-        record.side = Offer.Side.SELL;
+        record.side = Order.Side.SELL;
         record.offered = record.captured = 1;
-        record.placedAt = record.basisAt = NOW + 10;
+        record.placed = record.basisAt = NOW + 10;
         record.basisSource = Quote.UNPRICED;
         engine.exchange.records.add(record);
         engine.exchange.now = NOW + 20;
@@ -233,7 +233,7 @@ public class RepricedBasisTest {
                 new Flow(ITEM, "Iron dagger", 1, 0, 0, Quote.UNPRICED),
                 new Flow(526, "Bones", 1, 7, 7, Quote.MANUAL_OVERRIDE)));
         engine.session().addTransaction(row, 2000, false);
-        engine.basis.fenceRealized(ITEM, NOW + 2);
+        engine.basis.fenced(ITEM, NOW + 2);
         var snapshot = Money.of(engine);
         long revision = engine.revision();
         engine.recheck();

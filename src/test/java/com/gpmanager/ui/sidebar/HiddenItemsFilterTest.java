@@ -14,9 +14,9 @@ public class HiddenItemsFilterTest
 {
     private static final long T0 = 1_700_000_000_000L;
 
-    static RecentFilter filter(String hidden, String always)
+    static Filter filter(String hidden, String always)
     {
-        return new RecentFilter()
+        return new Filter()
         {
             public boolean isFlowIncluded(Flow flow)
             {
@@ -33,7 +33,7 @@ public class HiddenItemsFilterTest
     @Test
     public void hiddenItemsLeaveRecentAndHudButStayInTheLedger()
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         engine.startCustom("Guard", T0);
         book(engine, T0 + 1_000L, new Flow(1420, "Iron mace", 1L, 52, 52L));
         book(engine, T0 + 2_000L, new Flow(526, "Bones", 4L, 90, 360L));
@@ -44,7 +44,7 @@ public class HiddenItemsFilterTest
 
         assertEquals(List.of("Onion seed", "Iron mace"), names(snapshot.recent));
         assertEquals("hidden rows still count in Net", 424L, engine.metrics(T0 + 4_000L).net);
-        var ledger = Ledger.capture(engine, T0 + 4_000L, Ledger.Entry.current());
+        var ledger = Book.capture(engine, T0 + 4_000L, Book.Entry.current());
         assertTrue("the Ledger keeps the booking",
             ledger.income.groups.stream().anyMatch(group -> "Bones".equals(group.name)));
         assertTrue("a wildcard hides a family", ItemFilter.matches("Bone*", "Bones"));
@@ -76,7 +76,7 @@ public class HiddenItemsFilterTest
         return out;
     }
 
-    private static void book(Engine engine, long at, Flow flow)
+    private static void book(Model engine, long at, Flow flow)
     {
         engine.session().addTransaction(Tx.of(at, Kind.LOOT, Context.LOOT,
             "Loot from Guard", true, Collections.singletonList(flow)), 2_000, false);

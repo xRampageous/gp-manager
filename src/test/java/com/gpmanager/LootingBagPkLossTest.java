@@ -30,7 +30,7 @@ public class LootingBagPkLossTest {
     @Before public void clock() {
         previous = Safe.clock;
         Safe.clock = () -> T0 + 5_000;
-        JsonCodec.bind(new Gson());
+        Json.bind(new Gson());
     }
     @After public void restoreClock() { Safe.clock = previous; }
 
@@ -38,7 +38,7 @@ public class LootingBagPkLossTest {
         boolean ready = true;
         final List<Transaction> published = new ArrayList<>();
         Save saved;
-        @Override boolean canIngest() { return ready; }
+        @Override boolean ingest() { return ready; }
         @Override void persist() { saved = engine.savedState(); }
         @Override void transactionBooked(Transaction row, long now) {
             super.transactionBooked(row, now);
@@ -47,7 +47,7 @@ public class LootingBagPkLossTest {
     }
 
     static class Fixture {
-        Engine engine;
+        Model engine;
         Probe plugin = new Probe();
         boolean carried = true, dangerous = true, arena, pkEnabled = true, detectActivity = true;
         int bagId = ItemID.LOOTING_BAG;
@@ -65,7 +65,7 @@ public class LootingBagPkLossTest {
             return null;
         });
         Fixture() { this(ReviewFixesTest.engine()); }
-        Fixture(Engine owner) {
+        Fixture(Model owner) {
             engine = owner;
             plugin.engine = engine;
             plugin.config = new Settings() {
@@ -122,11 +122,11 @@ public class LootingBagPkLossTest {
             assertEquals(Map.of(RUNE, -5L, FOOD, -1L), quantities(row));
             assertEquals(-600L, row.net());
             assertEquals(Context.PK_DEATH, row.context());
-            assertEquals("PKing", row.activityName());
+            assertEquals("PKing", row.activity());
             assertEquals(Confidence.LIKELY, row.confidence());
             assertTrue(row.explanation().toLowerCase().contains("remembered"));
             assertEquals(1, f.engine.session().pk().deaths);
-            assertFalse(row.encounterId().isEmpty());
+            assertFalse(row.encounter().isEmpty());
             assertTrue(f.engine.bagStock().isEmpty());
             assertEquals(-600L, FixtureReads.currentSession(f.plugin.saved).metrics(T0 + 5_000).net);
             assertNull(f.plugin.saved.lootingBag);
@@ -143,7 +143,7 @@ public class LootingBagPkLossTest {
         assertEquals(2, rows.size());
         assertEquals(-400L, f.engine.metrics(T0 + 7_000).net);
         assertEquals(-4L, rows.stream().mapToLong(row -> quantities(row).getOrDefault(RUNE, 0L)).sum());
-        assertTrue(rows.stream().allMatch(row -> bag.encounterId().equals(row.encounterId())));
+        assertTrue(rows.stream().allMatch(row -> bag.encounter().equals(row.encounter())));
         assertEquals(1, f.engine.session().pk().deaths);
     }
 
@@ -243,7 +243,7 @@ public class LootingBagPkLossTest {
     }
 
     @Test public void unpricedKnownStockKeepsItsQuantityWithoutInventingGp() {
-        Engine engine = new Engine(deltas -> {
+        Model engine = new Model(deltas -> {
             List<Flow> result = new ArrayList<>();
             deltas.forEach((id, quantity) -> result.add(new Flow(id, "Unknown item", quantity, 0, 0,
                 Quote.UNPRICED)));
@@ -276,10 +276,10 @@ public class LootingBagPkLossTest {
         Fixture f = new Fixture(); f.die();
         Transaction loss = f.loss(); assertNotNull(loss);
         assertEquals(List.of(loss), f.plugin.published);
-        assertTrue(f.plugin.hud.tray.entries().stream().anyMatch(entry -> entry.state == Tray.State.LOST));
+        assertTrue(f.plugin.hud.tray.entries().stream().anyMatch(entry -> entry.state == Panel.State.LOST));
         assertEquals(-300L, Live.capture(f.engine, T0 + 6_000, null).net);
         assertFalse(Live.capture(f.engine, T0 + 6_000, null).recent.isEmpty());
-        assertEquals(-300L, Ledger.capture(f.engine, T0 + 6_000, null).net);
+        assertEquals(-300L, Book.capture(f.engine, T0 + 6_000, null).net);
         assertFalse("a physical sink retains the existing basis fence",
             FixtureReads.correct(f.engine, loss.id(), Correction.IGNORE, "test"));
         assertTrue(FixtureReads.correct(f.engine, loss.id(), Correction.COST, "test"));

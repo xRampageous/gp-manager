@@ -108,7 +108,7 @@ public class HudInsightTest
     @Test
     public void aFreshSessionWithNothingBookedShowsADashNotAZero()
     {
-        Engine fresh = engine();
+        Model fresh = engine();
         fresh.ensureSession(NOW);
         Frame s = new Builder(config(false), null)
             .update(Live.capture(fresh, NOW + 1_000L, null), f -> true, NOW + 1_000L);
@@ -118,7 +118,7 @@ public class HudInsightTest
     @Test
     public void startingAGrindFromFreePlayWipesTheTrayAndNamesTheList()
     {
-        Engine free = engine();
+        Model free = engine();
         free.ensureSession(NOW);
         Builder builder = new Builder(config(false), null);
         builder.update(Live.capture(free, NOW, null), f -> true, NOW);
@@ -133,7 +133,7 @@ public class HudInsightTest
     @Test
     public void anotherRunWithTheSameNameStartsWithACleanTrayAndMoments()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.startCustom("Vorkath", NOW);
         Builder builder = new Builder(config(true), null);
         builder.update(Live.capture(engine, NOW, null), f -> true, NOW);

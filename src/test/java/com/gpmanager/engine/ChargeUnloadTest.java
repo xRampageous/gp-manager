@@ -29,7 +29,7 @@ public class ChargeUnloadTest
                 return 1;
             }
         };
-        Engine engine = engine(config);
+        Model engine = engine(config);
         ChargeIntake intake = new ChargeIntake(null, null, config, engine, null);
 
         engine.startCustom("Nechryael", T0);
@@ -69,7 +69,7 @@ public class ChargeUnloadTest
                 return 1;
             }
         };
-        Engine engine = engine(config);
+        Model engine = engine(config);
         int[] tick = {100};
         Map<Integer, Long> held = new HashMap<>();
         held.put(ItemID.TOTS_CHARGED, 1L);
@@ -172,13 +172,13 @@ public class ChargeUnloadTest
             });
     }
 
-    private static Engine engine(Settings config)
+    private static Model engine(Settings config)
     {
         Map<Integer, String> names = new HashMap<>();
         names.put(ItemID.TOTS_CHARGED, "Trident of the seas (full)");
         names.put(ItemID.TOTS_UNCHARGED, "Trident of the seas");
         names.put(ItemID.DEATHRUNE, "Death rune");
-        return new Engine(deltas ->
+        return new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             for (Map.Entry<Integer, Long> delta : deltas.entrySet())

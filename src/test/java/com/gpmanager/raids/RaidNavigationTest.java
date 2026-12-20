@@ -7,13 +7,13 @@ import static org.junit.Assert.*;
 
 /** Recorded attempts reveal the tab; every navigation choice remains manual. */
 public class RaidNavigationTest {
-    static void start(Engine e,int kind,int tick) {
+    static void start(Model e,int kind,int tick) {
         e.raids.observe(new Raid.Sample(kind,true,"Test",new int[]{0}),ReviewFixesTest.T0+tick*600L,tick);
     }
-    static void complete(Engine e,int kind,int tick) {
+    static void complete(Model e,int kind,int tick) {
         e.raids.observe(new Raid.Sample(kind,true,"Test",new int[]{1}),ReviewFixesTest.T0+tick*600L,tick);
     }
-    static Sidebar panel(Engine e) {return new RaidHistoryUiTest().panel(e);}
+    static Sidebar panel(Model e) {return new RaidHistoryUiTest().panel(e);}
     @Test public void entryRetryFailureAndPaidDeathRevealWithoutSwitchingTheTab() throws Exception {
         SwingUtilities.invokeAndWait(()->{
             var e=ReviewFixesTest.engine();var p=panel(e);p.refreshNow();p.shell.show(Shell.LEDGER);
@@ -100,7 +100,7 @@ public class RaidNavigationTest {
             source.raids.active=run;
             if(!partial){source.raids.death();source.bookDeathFee(500000,null,ReviewFixesTest.T0+600);}
             source.raids.end(ReviewFixesTest.T0+1200);
-            var saved=JsonCodec.gson().fromJson(JsonCodec.gson().toJson(source.savedState()),Save.class);
+            var saved=Json.gson().fromJson(Json.gson().toJson(source.savedState()),Save.class);
             var restored=ReviewFixesTest.engine();restored.restore(saved,ReviewFixesTest.T0+2000);
             var sidebar=panel(restored);sidebar.shell.show(Shell.LEDGER);sidebar.refreshNow();sidebar.refreshNow();
             assertEquals(4,sidebar.shell.tabs.getComponentCount());assertEquals(Shell.LEDGER,sidebar.shell.current);

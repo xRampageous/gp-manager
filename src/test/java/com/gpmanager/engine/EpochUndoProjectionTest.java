@@ -10,9 +10,9 @@ public class EpochUndoProjectionTest {
     private static final int ITEM = 1203;
     private static final long UNIT = 1_000_000_000_000_000_000L;
 
-    private static Engine engine() {
-        JsonCodec.bind(new com.google.gson.Gson());
-        var engine = new Engine(changes -> {
+    private static Model engine() {
+        Json.bind(new com.google.gson.Gson());
+        var engine = new Model(changes -> {
             var flows = new ArrayList<Flow>();
             changes.forEach((id, qty) -> flows.add(new Flow(id, "Iron dagger", qty, 100, qty * 100,
                     Quote.GRAND_EXCHANGE)));
@@ -22,7 +22,7 @@ public class EpochUndoProjectionTest {
         return engine;
     }
 
-    private static Transaction row(Engine engine, long at, long qty, long value, boolean counted) {
+    private static Transaction row(Model engine, long at, long qty, long value, boolean counted) {
         var tx = new Transaction(at, counted ? Kind.GAIN : Kind.UNCERTAIN,
                 Context.GENERIC, "", "Audit", counted,
                 List.of(new Flow(ITEM, "Iron dagger", qty, Math.abs(value / qty), value, Quote.MANUAL_OVERRIDE)),
@@ -40,7 +40,7 @@ public class EpochUndoProjectionTest {
         assertTrue(FixtureReads.correct(engine, gain.id(), Correction.REVENUE, "Another prior owner choice"));
         assertTrue(engine.correctEntries(List.of(gain.id(), cost.id()), Correction.AUTO));
         row(engine, NOW + 30, 1, scale, true);
-        assertEquals(6 * scale, engine.basis.known(ITEM).availableBasisGp);
+        assertEquals(6 * scale, engine.basis.known(ITEM).basis);
         if (afterReload) {
             var saved = Copy.copy(engine.savedState());
             engine = engine();
@@ -55,11 +55,11 @@ public class EpochUndoProjectionTest {
         long revision = engine.revision();
         boolean undone = engine.undoEdit();
         System.out.println("mixed undo scale=" + scale + " reload=" + afterReload + " applied=" + undone
-                + " basis=" + engine.basis.known(ITEM).availableBasisGp + " net=" + engine.metrics(NOW + 200).net);
+                + " basis=" + engine.basis.known(ITEM).basis + " net=" + engine.metrics(NOW + 200).net);
         if (undone) {
             assertEquals(100, scale);
             assertEquals("the two restored contributions preserve their exact combined basis", 6 * scale,
-                    engine.basis.known(ITEM).availableBasisGp);
+                    engine.basis.known(ITEM).basis);
         } else {
             assertEquals(UNIT, scale);
             assertEquals(beforeNet, engine.metrics(NOW + 200).net);
@@ -86,7 +86,7 @@ public class EpochUndoProjectionTest {
         mixedUndo(100, false);
     }
 
-    private static Engine migrationReview() {
+    private static Model migrationReview() {
         var engine = engine();
         row(engine, NOW - 1000, -1, -100, false);
         var state = Copy.copy(engine.savedState());
@@ -101,7 +101,7 @@ public class EpochUndoProjectionTest {
     private static void oldReview(boolean batch) {
         for (var choice : List.of(Correction.COST, Correction.REVENUE)) {
             var engine = migrationReview();
-            var review = engine.session().transactions().stream().filter(ReviewRules::needsReview).findFirst().get();
+            var review = engine.session().transactions().stream().filter(ReviewRules::inspect).findFirst().get();
             assertTrue(engine.session().canCorrect(review, choice));
             boolean applied = batch ? engine.correctEntries(List.of(review.id()), choice)
                     : FixtureReads.correct(engine, review.id(), choice, "Old owner decision");
@@ -109,12 +109,12 @@ public class EpochUndoProjectionTest {
             assertEquals(choice == Correction.COST ? 0 : 200, engine.metrics(NOW + 20).net);
             assertEquals("pre-epoch ownership is unknown, not a sink for newly acquired stock", 1,
                     engine.basis.known(ITEM).availableQty);
-            assertEquals(100, engine.basis.known(ITEM).availableBasisGp);
+            assertEquals(100, engine.basis.known(ITEM).basis);
             assertTrue(engine.undoEdit());
             assertEquals(Correction.AUTO, review.fix());
             assertEquals(100, engine.metrics(NOW + 20).net);
             assertEquals(1, engine.basis.known(ITEM).availableQty);
-            assertEquals(100, engine.basis.known(ITEM).availableBasisGp);
+            assertEquals(100, engine.basis.known(ITEM).basis);
         }
     }
 
@@ -132,7 +132,7 @@ public class EpochUndoProjectionTest {
         var preview = engine.previewDecision(Decision.COST, row -> true, NOW + 20);
         assertEquals(1, preview.rowCount());
         assertEquals(1, engine.basis.known(ITEM).availableQty);
-        assertEquals(100, engine.basis.known(ITEM).availableBasisGp);
+        assertEquals(100, engine.basis.known(ITEM).basis);
         assertEquals(revision, engine.revision());
     }
 
@@ -143,7 +143,7 @@ public class EpochUndoProjectionTest {
                 Confidence.CONFIRMED, "", null);
         engine.basis.onUsedUp(old);
         assertEquals(1, engine.basis.known(ITEM).availableQty);
-        assertEquals(100, engine.basis.known(ITEM).availableBasisGp);
+        assertEquals(100, engine.basis.known(ITEM).basis);
     }
 
     @Test public void preEpochPositiveCorrectionsRetainTheirExistingRefusal() {
@@ -156,7 +156,7 @@ public class EpochUndoProjectionTest {
         row(restored, NOW + 1, 1, 100, true);
         assertFalse(FixtureReads.correct(restored, old.id(), Correction.REVENUE, "Cannot backfill old ownership"));
         assertEquals(1, restored.basis.known(ITEM).availableQty);
-        assertEquals(100, restored.basis.known(ITEM).availableBasisGp);
+        assertEquals(100, restored.basis.known(ITEM).basis);
     }
 
     @Test public void postEpochReviewStillConsumesItsEligibleCoverage() {
@@ -164,10 +164,10 @@ public class EpochUndoProjectionTest {
         var current = row(engine, NOW + 2, -1, -100, false);
         assertTrue(FixtureReads.correct(engine, current.id(), Correction.COST, "Current decision"));
         assertEquals(0, engine.basis.known(ITEM).availableQty);
-        assertEquals(0, engine.basis.known(ITEM).availableBasisGp);
+        assertEquals(0, engine.basis.known(ITEM).basis);
     }
 
-    private static Engine groupedSplits() {
+    private static Model groupedSplits() {
         var engine = engine();
         var first = row(engine, NOW + 1, 2, 200, true);
         var second = Tx.of(NOW + 2, Kind.GAIN, Context.GENERIC, "", true,
@@ -186,16 +186,16 @@ public class EpochUndoProjectionTest {
         var engine = groupedSplits();
         assertTrue(engine.undoEdit());
         assertEquals(2, engine.basis.known(ITEM).availableQty);
-        assertEquals(200, engine.basis.known(ITEM).availableBasisGp);
+        assertEquals(200, engine.basis.known(ITEM).basis);
         assertEquals(2, engine.basis.known(882).availableQty);
-        assertEquals(400, engine.basis.known(882).availableBasisGp);
+        assertEquals(400, engine.basis.known(882).basis);
         assertEquals(600, engine.metrics(NOW + 20).net);
         assertTrue(engine.session().correctionHistory.get(0).undone);
     }
 
     @Test public void aBlockedFlowSnapshotUndoDoesNotPartiallyRestoreTheOtherItem() {
         var engine = groupedSplits();
-        engine.basis.fenceRealized(ITEM, NOW + 30);
+        engine.basis.fenced(ITEM, NOW + 30);
         var gson = new com.google.gson.Gson();
         String before = gson.toJson(engine.basis.stock);
         String rows = gson.toJson(engine.session().transactions());
@@ -212,8 +212,8 @@ public class EpochUndoProjectionTest {
         restored.restore(Copy.copy(engine.savedState()), NOW + 100);
         assertTrue(restored.undoEdit());
         assertEquals(600, restored.metrics(NOW + 200).net);
-        assertEquals(200, restored.basis.known(ITEM).availableBasisGp);
-        assertEquals(400, restored.basis.known(882).availableBasisGp);
+        assertEquals(200, restored.basis.known(ITEM).basis);
+        assertEquals(400, restored.basis.known(882).basis);
     }
 
     @Test public void ambiguousRepeatedUndoTargetsRefuseBeforeMutation() {

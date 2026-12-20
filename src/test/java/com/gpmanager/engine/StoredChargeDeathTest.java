@@ -18,7 +18,7 @@ public class StoredChargeDeathTest {
         cases.add(new StoredChargeBoundariesTest.Family(ItemID.ASH_SANCTIFIER, ItemID.ASH_SANCTIFIER,
                 VarbitID.CHARGES_ASH_SANCTIFIER_QUANTITY, 10, 0, Map.of(ItemID.DEATHRUNE, 1L)));
         for (var family : cases) for (String service : new String[]{"Grave", "Torfinn"}) {
-            Engine engine = engine();
+            Model engine = engine();
             var factory = factory(Map.of(family.charged, 1L), Map.of(family.varbit, family.full));
             var before = factory.capture(true, false);
             engine.setBaseline(before);
@@ -48,7 +48,7 @@ public class StoredChargeDeathTest {
 
     @Test public void pkDeathCountsOnlyTheObservedLostPortion() {
         for (var family : StoredChargeBoundariesTest.FAMILIES) for (int disposition = 0; disposition < 3; disposition++) {
-            Engine engine = engine();
+            Model engine = engine();
             var factory = factory(Map.of(family.charged, 1L), Map.of(family.varbit, family.full));
             var before = factory.capture(true, false);
             engine.setBaseline(before);

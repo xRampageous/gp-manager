@@ -24,7 +24,7 @@ public class LedgerAtomicActionTest
     private static final long NOW = 1_700_000_000_000L;
 
     /** Notes any engine read made without the caller holding the engine monitor. */
-    private static final class Watched extends Engine
+    private static final class Watched extends Model
     {
         volatile boolean watching, unlocked;
 
@@ -64,13 +64,13 @@ public class LedgerAtomicActionTest
     {
         final Watched engine = new Watched();
         final Sidebar panel;
-        final LedgerController controller;
+        final Control controller;
         final List<Runnable> clientThread = new ArrayList<>();
         final AtomicInteger saves = new AtomicInteger();
 
         Fixture() throws Exception
         {
-            JsonCodec.bind(new com.google.gson.Gson());
+            Json.bind(new com.google.gson.Gson());
             Persistence storage = new Persistence(null, null, null, null, engine)
             {
                 @Override
@@ -86,8 +86,8 @@ public class LedgerAtomicActionTest
                     return Status.neverSaved();
                 }
             };
-            panel = onEdt(() -> new Sidebar(engine, new Settings() {}, null, null, storage));
-            controller = new LedgerController(panel);
+            panel = edt(() -> new Sidebar(engine, new Settings() {}, null, null, storage));
+            controller = new Control(panel);
             engine.startCustom("Vorkath", NOW);
         }
 
@@ -118,7 +118,7 @@ public class LedgerAtomicActionTest
         Fixture fixture = new Fixture();
         Transaction receipt = fixture.book(new Flow(536, "Dragon bones", 2L, 2_000, 4_000L));
         fixture.engine.watching = true;
-        Ledger.Preview preview = Ledger.preview(fixture.engine, receipt.id(), Correction.IGNORE,
+        Book.Preview preview = Book.preview(fixture.engine, receipt.id(), Correction.IGNORE,
             NOW + 2_000L);
         fixture.engine.watching = false;
         assertFalse("Net before/after and revision come from one engine hold", fixture.engine.unlocked);
@@ -132,24 +132,24 @@ public class LedgerAtomicActionTest
         Fixture fixture = new Fixture();
         Transaction receipt = fixture.book(new Flow(536, "Dragon bones", 2L, 2_000, 4_000L));
         String partId = Part.project(receipt).get(0).id;
-        fixture.panel.scope = Ledger.Entry.current();
+        fixture.panel.scope = Book.Entry.current();
         fixture.queueMutations();
-        onEdt(() ->
+        edt(() ->
         {
             fixture.controller.editValue(receipt.id(), partId);
             return null;
         });
         assertEquals("Edit value", ShellProbe.sheetTitle(fixture.panel.shell));
-        onEdt(() ->
+        edt(() ->
         {
             ShellProbe.typeSheet(fixture.panel.shell, "6k");
             ShellProbe.pressSheet(fixture.panel.shell, "OK");
             return null;
         });
         assertTrue("the confirmation shows the exact Net change",
-            onEdt(() -> ShellProbe.sheetLabelTexts(fixture.panel.shell)).stream()
+            edt(() -> ShellProbe.sheetLabelTexts(fixture.panel.shell)).stream()
                 .anyMatch(text -> text.contains("Net changes by +2.0k gp")));
-        onEdt(() ->
+        edt(() ->
         {
             ShellProbe.pressSheet(fixture.panel.shell, "Apply");
             return null;
@@ -169,14 +169,14 @@ public class LedgerAtomicActionTest
         Fixture fixture = new Fixture();
         Transaction receipt = fixture.book(new Flow(536, "Dragon bones", 2L, 2_000, 4_000L));
         String partId = Part.project(receipt).get(0).id;
-        onEdt(() ->
+        edt(() ->
         {
-            fixture.panel.scope = Ledger.Entry.current().withSelection(receipt.id(), partId, null);
-            fixture.panel.ledger.apply(Ledger.capture(fixture.engine, NOW + 3_000L, fixture.panel.scope));
+            fixture.panel.scope = Book.Entry.current().withSelection(receipt.id(), partId, null);
+            fixture.panel.ledger.apply(Book.capture(fixture.engine, NOW + 3_000L, fixture.panel.scope));
             return null;
         });
-        assertTrue(onEdt(() -> LedgerPageProbe.correctMenu(fixture.panel.ledger)).contains("Edit value…"));
-        onEdt(() ->
+        assertTrue(edt(() -> LedgerPageProbe.correctMenu(fixture.panel.ledger)).contains("Edit value…"));
+        edt(() ->
         {
             LedgerPageProbe.chooseCorrection(fixture.panel.ledger, "Edit value…");
             return null;
@@ -190,13 +190,13 @@ public class LedgerAtomicActionTest
         Fixture fixture = new Fixture();
         Transaction receipt = fixture.book(new Flow(536, "Dragon bones", 2L, 2_000, 4_000L));
         String partId = Part.project(receipt).get(0).id;
-        onEdt(() ->
+        edt(() ->
         {
-            fixture.panel.scope = Ledger.Entry.current().withSelection(receipt.id(), partId, null);
-            fixture.panel.ledger.apply(Ledger.capture(fixture.engine, NOW + 3_000L, fixture.panel.scope));
+            fixture.panel.scope = Book.Entry.current().withSelection(receipt.id(), partId, null);
+            fixture.panel.ledger.apply(Book.capture(fixture.engine, NOW + 3_000L, fixture.panel.scope));
             return null;
         });
-        onEdt(() ->
+        edt(() ->
         {
             javax.swing.JButton correct = button(fixture.panel.ledger.detail, "Correct");
             assertNotNull("Correct button", correct);
@@ -213,10 +213,10 @@ public class LedgerAtomicActionTest
         Fixture fixture = new Fixture();
         Transaction receipt = fixture.book(new Flow(536, "Dragon bones", 2L, 2_000, 4_000L));
         assertTrue(FixtureReads.correct(fixture.engine, receipt.id(), Correction.IGNORE, "test"));
-        fixture.panel.scope = Ledger.Entry.current();
-        onEdt(() ->
+        fixture.panel.scope = Book.Entry.current();
+        edt(() ->
         {
-            fixture.panel.ledger.apply(Ledger.capture(fixture.engine, NOW + 3_000L, fixture.panel.scope));
+            fixture.panel.ledger.apply(Book.capture(fixture.engine, NOW + 3_000L, fixture.panel.scope));
             LedgerPageProbe.toggleCorrected(fixture.panel.ledger);
             var row = fixture.panel.ledger.corrected.rows.get(0);
             List<String> labels = new ArrayList<>();
@@ -242,14 +242,14 @@ public class LedgerAtomicActionTest
         Fixture fixture = new Fixture();
         Transaction receipt = fixture.book(new Flow(536, "Dragon bones", 2L, 2_000, 4_000L));
         String partId = Part.project(receipt).get(0).id;
-        onEdt(() ->
+        edt(() ->
         {
-            fixture.panel.scope = Ledger.Entry.current().withSelection(receipt.id(), partId, null);
+            fixture.panel.scope = Book.Entry.current().withSelection(receipt.id(), partId, null);
             fixture.panel.ledger.eatsItem = id -> { throw new IllegalStateException("client thread only"); };
-            fixture.panel.ledger.apply(Ledger.capture(fixture.engine, NOW + 3_000L, fixture.panel.scope));
+            fixture.panel.ledger.apply(Book.capture(fixture.engine, NOW + 3_000L, fixture.panel.scope));
             return null;
         });
-        onEdt(() ->
+        edt(() ->
         {
             button(fixture.panel.ledger.detail, "Correct").doClick();
             return null;
@@ -277,7 +277,7 @@ public class LedgerAtomicActionTest
     {
         Fixture fixture = new Fixture();
         Transaction receipt = fixture.book(new Flow(536, "Dragon bones", 2L, 2_000, 4_000L));
-        onEdt(() ->
+        edt(() ->
         {
             fixture.engine.watching = true;
             fixture.controller.split(receipt.id(), (split, preview) -> { });
@@ -294,9 +294,9 @@ public class LedgerAtomicActionTest
         Fixture fixture = new Fixture();
         Transaction receipt = fixture.book(new Flow(536, "Dragon bones", 2L, 2_000, 4_000L));
         fixture.queueMutations();
-        Ledger.Preview preview = Ledger.preview(fixture.engine, receipt.id(), Correction.IGNORE,
+        Book.Preview preview = Book.preview(fixture.engine, receipt.id(), Correction.IGNORE,
             NOW + 2_000L);
-        LedgerPage.CorrectionOutcome outcome = onEdt(() ->
+        BookPage.CorrectionOutcome outcome = edt(() ->
             fixture.controller.correct(receipt.id(), Correction.IGNORE, preview.revision));
 
         assertNull("the outcome reports back from the mutation owner", outcome);
@@ -314,16 +314,16 @@ public class LedgerAtomicActionTest
         Fixture fixture = new Fixture();
         Transaction receipt = fixture.book(new Flow(536, "Dragon bones", 2L, 2_000, 4_000L));
         fixture.queueMutations();
-        Ledger.Preview preview = Ledger.preview(fixture.engine, receipt.id(), Correction.IGNORE,
+        Book.Preview preview = Book.preview(fixture.engine, receipt.id(), Correction.IGNORE,
             NOW + 2_000L);
-        onEdt(() -> fixture.controller.correct(receipt.id(), Correction.IGNORE, preview.revision));
+        edt(() -> fixture.controller.correct(receipt.id(), Correction.IGNORE, preview.revision));
         fixture.book(new Flow(995, "Coins", 10L, 1, 10L));
         fixture.runClientThread();
         assertTrue("stale: the receipt is untouched", receipt.counts());
         // The refusal is a toast, so the page rebuild after the edit cannot wipe it.
-        onEdt(() -> { fixture.panel.refreshNow(); return null; });
+        edt(() -> { fixture.panel.refreshNow(); return null; });
         SwingUtilities.invokeAndWait(() -> { });
-        String notice = onEdt(() -> ShellProbe.noticeText(fixture.panel.shell));
+        String notice = edt(() -> ShellProbe.noticeText(fixture.panel.shell));
         assertTrue(notice, notice.contains("Entries changed while the preview was open"));
     }
 
@@ -333,10 +333,10 @@ public class LedgerAtomicActionTest
         Fixture fixture = new Fixture();
         Transaction receipt = fixture.book(new Flow(536, "Dragon bones", 2L, 2_000, 4_000L));
         assertTrue(FixtureReads.correct(fixture.engine, receipt.id(), Correction.IGNORE, "test"));
-        fixture.panel.scope = Ledger.Entry.current();
-        onEdt(() ->
+        fixture.panel.scope = Book.Entry.current();
+        edt(() ->
         {
-            fixture.panel.ledger.apply(Ledger.capture(fixture.engine, NOW + 3_000L, fixture.panel.scope));
+            fixture.panel.ledger.apply(Book.capture(fixture.engine, NOW + 3_000L, fixture.panel.scope));
             fixture.panel.ledger.corrections(receipt.id(), receipt.id(), false, false, false).get("Undo latest correction").run();
             return null;
         });
@@ -350,19 +350,19 @@ public class LedgerAtomicActionTest
             Fixture fixture = new Fixture();
             Transaction old = fixture.book(new Flow(536, "Dragon bones", 2L, 2_000, 4_000L));
             FixtureReads.correct(fixture.engine, old.id(), Correction.IGNORE, "old");
-            fixture.panel.scope = Ledger.Entry.current();
-            Runnable undo = onEdt(() -> fixture.panel.ledger.corrections(old.id(), old.id(), false, false, false)
+            fixture.panel.scope = Book.Entry.current();
+            Runnable undo = edt(() -> fixture.panel.ledger.corrections(old.id(), old.id(), false, false, false)
                 .get("Undo latest correction"));
             if (queued) {
                 fixture.queueMutations();
-                onEdt(() -> { undo.run(); return null; });
+                edt(() -> { undo.run(); return null; });
             }
             assertTrue(fixture.engine.finishCustom(NOW + 3_000L));
             fixture.engine.startCustom("Next Grind", NOW + 3_001L);
             Transaction next = fixture.book(new Flow(536, "Dragon bones", 1L, 2_000, 2_000L));
             FixtureReads.correct(fixture.engine, next.id(), Correction.IGNORE, "new");
             if (queued) fixture.runClientThread();
-            else onEdt(() -> { undo.run(); return null; });
+            else edt(() -> { undo.run(); return null; });
             assertFalse("stale receipt Undo must not alter the new Grind, queued=" + queued, next.counts());
         }
     }
@@ -373,9 +373,9 @@ public class LedgerAtomicActionTest
         Fixture fixture = new Fixture();
         Transaction receipt = fixture.book(new Flow(536, "Dragon bones", 2L, 2_000, 4_000L));
         fixture.queueMutations();
-        Ledger.Preview preview = Ledger.preview(fixture.engine, receipt.id(), Correction.IGNORE,
+        Book.Preview preview = Book.preview(fixture.engine, receipt.id(), Correction.IGNORE,
             NOW + 2_000L);
-        onEdt(() -> fixture.controller.correct(receipt.id(), Correction.IGNORE, preview.revision));
+        edt(() -> fixture.controller.correct(receipt.id(), Correction.IGNORE, preview.revision));
         fixture.panel.suspend();
         fixture.panel.resume();
         fixture.runClientThread();
@@ -388,7 +388,7 @@ public class LedgerAtomicActionTest
         Fixture fixture = new Fixture();
         Transaction receipt = fixture.book(new Flow(536, "Dragon bones", 2L, 2_000, 4_000L));
         boolean[] previewed = {false};
-        onEdt(() ->
+        edt(() ->
         {
             fixture.controller.split(receipt.id(), (split, preview) ->
             {
@@ -399,7 +399,7 @@ public class LedgerAtomicActionTest
         });
         // A full suspend already closes the sheet; the callback re-checks the owner by itself too.
         fixture.panel.ownerToken = new Object();
-        onEdt(() ->
+        edt(() ->
         {
             ShellProbe.typeSheet(fixture.panel.shell, "1");
             ShellProbe.pressSheet(fixture.panel.shell, "OK");
@@ -416,7 +416,7 @@ public class LedgerAtomicActionTest
         Flow loot = new Flow(536, "Dragon bones", 2L, 2_000, 4_000L);
         loot.raid = "0:" + java.util.UUID.randomUUID();
         Transaction receipt = fixture.book(loot);
-        Engine engine = fixture.engine;
+        Model engine = fixture.engine;
         engine.raids.read("all");
         assertEquals(4_000L, FixtureReads.money(engine.raids, "0")[0]);
         long net = engine.metrics(NOW + 2_000L).net;
@@ -434,7 +434,7 @@ public class LedgerAtomicActionTest
     }
 
     @SuppressWarnings("unchecked")
-    private static <T> T onEdt(java.util.concurrent.Callable<T> callable) throws Exception
+    private static <T> T edt(java.util.concurrent.Callable<T> callable) throws Exception
     {
         Object[] result = new Object[1];
         Exception[] failure = new Exception[1];

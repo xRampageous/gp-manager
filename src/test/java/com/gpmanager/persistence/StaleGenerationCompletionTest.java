@@ -73,7 +73,7 @@ public class StaleGenerationCompletionTest
         final GatedRepository repository;
         final ExecutorService executor = Executors.newSingleThreadExecutor();
         final PersistenceWriter writer;
-        final Engine engine;
+        final Model engine;
         final Persistence coordinator;
 
         Rig(Path root)

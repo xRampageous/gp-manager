@@ -12,11 +12,11 @@ public class NeutralZoneTrackerTest
     @Test
     public void gauntletInstancesAreNeutralAndTheLobbyIsNot()
     {
-        assertTrue(Minigames.isNeutralZoneRegion(7512));
-        assertTrue(Minigames.isNeutralZoneRegion(7768));
-        assertFalse("reward chest is claimed in the lobby", Minigames.isNeutralZoneRegion(12127));
-        assertFalse(Minigames.isNeutralZoneRegion(12850)); // Lumbridge
-        assertFalse(Minigames.isNeutralZoneRegion(0));
+        assertTrue(Games.isNeutralZoneRegion(7512));
+        assertTrue(Games.isNeutralZoneRegion(7768));
+        assertFalse("reward chest is claimed in the lobby", Games.isNeutralZoneRegion(12127));
+        assertFalse(Games.isNeutralZoneRegion(12850)); // Lumbridge
+        assertFalse(Games.isNeutralZoneRegion(0));
     }
 
     @Test
@@ -50,7 +50,7 @@ public class NeutralZoneTrackerTest
     public void engineBooksGearStoreAndRestoreAsTransfersInsideTheZone() throws Exception
     {
         GpManagerConfigStub config = new GpManagerConfigStub();
-        Engine engine = new Engine(deltas ->
+        Model engine = new Model(deltas ->
         {
             java.util.List<Flow> flows = new java.util.ArrayList<>();
             deltas.forEach((id, qty) -> flows.add(new Flow(id, "Item " + id, qty, 100_000, qty * 100_000L)));
@@ -102,7 +102,7 @@ public class NeutralZoneTrackerTest
     public void splitEntryRemovalBatchesAreRestoredWithoutHidingSameIdOrExtraGains() throws Exception
     {
         GpManagerConfigStub config = new GpManagerConfigStub();
-        Engine engine = new Engine(deltas ->
+        Model engine = new Model(deltas ->
         {
             java.util.List<Flow> flows = new java.util.ArrayList<>();
             deltas.forEach((id, qty) -> flows.add(new Flow(
@@ -182,7 +182,7 @@ public class NeutralZoneTrackerTest
         assertEquals(300_000L, engine.metrics(11_000L).net);
     }
 
-    private static Transaction settle(Engine engine, Snapshot snapshot, long firstTick)
+    private static Transaction settle(Model engine, Snapshot snapshot, long firstTick)
     {
         engine.processIfDirty(snapshot, firstTick, null);
         engine.processIfDirty(snapshot, firstTick + 600L, null);

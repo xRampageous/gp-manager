@@ -34,7 +34,7 @@ public class RaidHistoryUiTest {
         if (component instanceof JLabel) labels.add((JLabel) component);
         if (component instanceof Container) for (var child : ((Container) component).getComponents()) moneyLabels(child, labels);
     }
-    static String graph(Engine engine) {
+    static String graph(Model engine) {
         var clock = Safe.clock;
         try {
             Safe.clock = () -> ReviewFixesTest.T0;
@@ -103,10 +103,10 @@ public class RaidHistoryUiTest {
             String before = graph(fixture.engine);
             allLoot.rows.get(0).open.run();
             panel.refreshNow();
-            assertEquals(Meaning.Table.GAINS, panel.raids.entry.table);
+            assertEquals(View.Table.GAINS, panel.raids.entry.table);
             assertEquals("raid:all", panel.raids.entry.session);
             assertNotNull(panel.raids.ledger.data.detail);
-            assertTrue(Ledger.readOnly(panel.engine, panel.raids.ledger.data.entry));
+            assertTrue(Book.readOnly(panel.engine, panel.raids.ledger.data.entry));
             assertEquals(6_000, panel.raids.ledger.data.income.total);
             assertEquals(0, panel.raids.ledger.data.cost.total);
             assertTrue(panel.raids.ledger.data.income.groups.stream().noneMatch(group ->
@@ -160,7 +160,7 @@ public class RaidHistoryUiTest {
         edt(()->{
             var panel=panel(fixture.engine);panel.refreshNow();panel.shell.show(Shell.RAIDS);
             panel.raids.open(null,null);panel.refreshNow();
-            Table.Row toa=panel.raids.history.rows.stream()
+            Table.Line toa=panel.raids.history.rows.stream()
                 .filter(row->"Tombs of Amascut".equals(row.name)).findFirst().orElse(null);
             assertNotNull("the family row is listed",toa);
             assertTrue("the narrow row may ellipsize its full name",toa.fitName);
@@ -171,12 +171,12 @@ public class RaidHistoryUiTest {
         });
     }
     void edt(Runnable task) throws Exception {SwingUtilities.invokeAndWait(task);}
-    Sidebar panel(Engine engine) {var panel=new Sidebar(engine,ReviewFixesTest.CONFIG,null,null,null);panel.active=true;return panel;}
+    Sidebar panel(Model engine) {var panel=new Sidebar(engine,ReviewFixesTest.CONFIG,null,null,null);panel.active=true;return panel;}
     @Test public void noHistoryHidesFourthTab() throws Exception {edt(()->{var panel=panel(ReviewFixesTest.engine());panel.refreshNow();assertEquals(3,panel.shell.tabs.getComponentCount());});}
     @Test public void anObservedAttemptRevealsTheTabAndKeepsNavigationManual() throws Exception {edt(()->{var engine=ReviewFixesTest.engine();var panel=panel(engine);engine.raids.active=engine.raids.start(2,"Normal",ReviewFixesTest.T0,false);panel.refreshNow();panel.refreshNow();assertEquals(Shell.LIVE,panel.shell.current);assertEquals(4,panel.shell.tabs.getComponentCount());});}
     @Test public void activeFormPreventsAutoNavigation() throws Exception {edt(()->{var engine=ReviewFixesTest.engine();var panel=panel(engine);panel.shell.sheetHolder.setVisible(true);engine.raids.active=engine.raids.start(2,"Normal",ReviewFixesTest.T0,false);panel.refreshNow();assertEquals(Shell.LIVE,panel.shell.current);});}
     @Test public void pickerShowsOnlyObservedKinds() throws Exception {edt(()->{var engine=ReviewFixesTest.engine();var panel=panel(engine);engine.raids.active=engine.raids.start(2,"Normal",ReviewFixesTest.T0,false);engine.raids.received(engine.raids.activeId(),engine.session(),ReviewFixesTest.T0+600);panel.refreshNow();panel.shell.show(Shell.RAIDS);panel.refreshNow();var labels=new ArrayList<String>();labels(panel.raids.body,labels);assertTrue(labels.contains("Tombs of Amascut"));assertFalse(labels.contains("Chambers of Xeric"));assertFalse(labels.contains("Theatre of Blood"));});}
-    @Test public void itemsRemainInsideRaidsWithoutLedgerLink() throws Exception {var fixture=new RaidHistoryTest();fixture.claimed();edt(()->{var panel=panel(fixture.engine);panel.refreshNow();panel.shell.show(Shell.RAIDS);panel.raids.open(2,fixture.id());panel.refreshNow();var labels=new ArrayList<String>();labels(panel.raids.body,labels);assertFalse(labels.contains("Open in Ledger"));assertTrue(labels.contains("Copy summary"));assertNotNull(panel.raids.ledger.data);assertTrue(Ledger.readOnly(panel.engine, panel.raids.ledger.data.entry));});}
+    @Test public void itemsRemainInsideRaidsWithoutLedgerLink() throws Exception {var fixture=new RaidHistoryTest();fixture.claimed();edt(()->{var panel=panel(fixture.engine);panel.refreshNow();panel.shell.show(Shell.RAIDS);panel.raids.open(2,fixture.id());panel.refreshNow();var labels=new ArrayList<String>();labels(panel.raids.body,labels);assertFalse(labels.contains("Open in Ledger"));assertTrue(labels.contains("Copy summary"));assertNotNull(panel.raids.ledger.data);assertTrue(Book.readOnly(panel.engine, panel.raids.ledger.data.entry));});}
     @Test public void accountSuspendClearsRaidSelection() throws Exception {edt(()->{var engine=ReviewFixesTest.engine();var panel=panel(engine);var run=engine.raids.start(2,"Normal",ReviewFixesTest.T0,false);panel.raids.open(2,run.id);panel.suspend();assertNull(panel.raids.selected);assertEquals(3,panel.shell.tabs.getComponentCount());});}
     @Test public void otherRaidProgressKeepsTheSelectedReceiptsAndNotesInsideThePanel() throws Exception {
         var fixture=new RaidHistoryTest();fixture.claimed();String selected=fixture.id();

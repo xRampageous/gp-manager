@@ -102,7 +102,7 @@ public class InteractionContextTrackerTest
 
     private static final class Harness
     {
-        private final Engine engine;
+        private final Model engine;
         private final Client client;
         private final Player local;
         private final Interactions tracker;
@@ -129,7 +129,7 @@ public class InteractionContextTrackerTest
                     return detectActivity;
                 }
             };
-            engine = new Engine(deltas ->
+            engine = new Model(deltas ->
             {
                 List<Flow> flows = new ArrayList<>();
                 deltas.forEach((id, quantity) -> flows.add(new Flow(id, "Item " + id, quantity, 50, quantity * 50)));

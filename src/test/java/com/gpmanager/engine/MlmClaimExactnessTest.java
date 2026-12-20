@@ -32,12 +32,12 @@ public class MlmClaimExactnessTest
 
     private static final class Harness
     {
-        final Engine engine;
+        final Model engine;
         long now = 1_000_000_000L;
 
         Harness()
         {
-            engine = new Engine(deltas ->
+            engine = new Model(deltas ->
             {
                 List<Flow> flows = new ArrayList<>();
                 deltas.forEach((id, quantity) -> flows.add(
@@ -248,7 +248,7 @@ public class MlmClaimExactnessTest
     @Test
     public void aClaimWithoutALiveSessionBooksNothing()
     {
-        Engine engine = new Engine(deltas -> new ArrayList<>(), new TransactionClassifier(), new Settings()
+        Model engine = new Model(deltas -> new ArrayList<>(), new TransactionClassifier(), new Settings()
         {
         });
         assertNull(engine.mlmClaimed(Map.of(COAL, 22L), 1_000_000_000L));

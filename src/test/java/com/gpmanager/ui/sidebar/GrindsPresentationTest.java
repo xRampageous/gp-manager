@@ -16,7 +16,7 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
-import static com.gpmanager.SwingTestSupport.onEdt;
+import static com.gpmanager.SwingTestSupport.edt;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
@@ -94,7 +94,7 @@ public class GrindsPresentationTest
     @Test
     public void explicitClearStillWorksAndFinancialTruthIsUntouched() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now);
         engine.session().addTransaction(booked(now + 1_000L, "Dragon bones", 1, 1, 3_200, 3_200), 2_000, false);
@@ -105,14 +105,14 @@ public class GrindsPresentationTest
         Long keptNet = Fmt.applyNet("3h bananas", 5_000_000L);
         Long keptTime = Fmt.applyTime("potato", 3L * 3_600_000L);
         engine.setTargets(keptNet, keptTime, now + 3_000L);
-        assertEquals(Long.valueOf(5_000_000L), engine.session().targetGp());
-        assertEquals(Long.valueOf(3L * 3_600_000L), engine.session().timeTargetMillis());
+        assertEquals(Long.valueOf(5_000_000L), engine.session().goal());
+        assertEquals(Long.valueOf(3L * 3_600_000L), engine.session().timeGoal());
 
         // Deliberate blanks clear, with no financial mutation.
         engine.setTargets(Fmt.applyNet("", 5_000_000L),
             Fmt.applyTime("", 3L * 3_600_000L), now + 4_000L);
-        assertNull(engine.session().targetGp());
-        assertNull(engine.session().timeTargetMillis());
+        assertNull(engine.session().goal());
+        assertNull(engine.session().timeGoal());
         assertEquals(net, engine.metrics(now + 4_000L).net);
     }
 
@@ -146,7 +146,7 @@ public class GrindsPresentationTest
     @Test
     public void renameKeepsStableLineage() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Zulrah", now);
         String sessionId = engine.session().id();
@@ -162,7 +162,7 @@ public class GrindsPresentationTest
     @Test
     public void updateSavedGrindNeverRewritesHistoricalSnapshots() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now);
         engine.session().setNetTarget(5_000_000L, 0, 0);
@@ -172,90 +172,90 @@ public class GrindsPresentationTest
         engine.finishCustom(now + 1_000L);
 
         engine.updateSavedGrind(saved.id(), "Vorkath", 10_000_000L, null, false);
-        assertEquals(Long.valueOf(10_000_000L), engine.plan(saved.id()).targetGp());
+        assertEquals(Long.valueOf(10_000_000L), engine.plan(saved.id()).goal());
         assertEquals("the finished instance keeps the target it ran with", Long.valueOf(5_000_000L),
-            engine.saved(sessionId).targetGp());
+            engine.saved(sessionId).goal());
     }
 
     /** Owner 1.5.0: one Grind, one setup; the targets a run starts with become the Grind's. */
     @Test
     public void startingWithTargetsSetsTheGrindsTargets() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         Save.Plan saved = engine.saveGrind("Vorkath", 5_000_000L, null, false);
         long now = System.currentTimeMillis();
-        assertTrue(engine.startGrind("Vorkath", saved.id(), 9_000_000L, 2L * 3_600_000L, now));
+        assertTrue(engine.launch("Vorkath", saved.id(), 9_000_000L, 2L * 3_600_000L, now));
         assertEquals("the run gets the aim", Long.valueOf(9_000_000L),
-            engine.session().targetGp());
+            engine.session().goal());
         assertEquals("and so does its Grind", Long.valueOf(9_000_000L),
-            engine.plan(saved.id()).targetGp());
+            engine.plan(saved.id()).goal());
         assertEquals(Long.valueOf(2L * 3_600_000L),
-            engine.plan(saved.id()).timeTargetMillis());
+            engine.plan(saved.id()).timeGoal());
     }
 
     /** Owner 1.5.0: every Grind is remembered; a name already known is reused, not copied. */
     @Test
     public void everyStartedGrindIsRemembered() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
-        assertTrue(engine.startGrind("Muspah", null, null, null, now));
+        assertTrue(engine.launch("Muspah", null, null, null, now));
         assertEquals(1, engine.plans(true).size());
         Save.Plan made = engine.plans(true).get(0);
-        assertEquals("the run links to it", made.id(), engine.session().grindId());
+        assertEquals("the run links to it", made.id(), engine.session().grind());
         engine.finishCustom(now + 1_000L);
 
         made.setArchived(true);
-        assertTrue(engine.startGrind("muspah", null, 1_000_000L, null, now + 2_000L));
+        assertTrue(engine.launch("muspah", null, 1_000_000L, null, now + 2_000L));
         assertEquals("the same name, any case, reuses it", 1, engine.plans(true).size());
-        assertEquals(made.id(), engine.session().grindId());
+        assertEquals(made.id(), engine.session().grind());
         assertEquals("the run keeps the Grind's own name", "Muspah", engine.session().name());
         assertFalse("starting it brings it back from the archive", made.archived);
         engine.finishCustom(now + 3_000L);
 
-        engine.deleteSavedGrind(made.id());
+        engine.deleteGrind(made.id());
         assertTrue("a run whose Grind was deleted starts a new one",
-            engine.startGrind("Muspah", made.id(), null, null, now + 4_000L));
+            engine.launch("Muspah", made.id(), null, null, now + 4_000L));
         assertEquals(1, engine.plans(true).size());
-        assertNotEquals(made.id(), engine.session().grindId());
+        assertNotEquals(made.id(), engine.session().grind());
     }
 
     /** Owner 1.5.0: the Targets sheet changes the Grind too; Done clears the run's aim only. */
     @Test
     public void targetsFollowTheGrindButDoneStaysWithTheRun() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
-        engine.startGrind("Zulrah", null, null, null, now);
-        String grindId = engine.session().grindId();
+        engine.launch("Zulrah", null, null, null, now);
+        String grindId = engine.session().grind();
         assertTrue(engine.saveTargets(2_000_000L, 3_600_000L, now + 1_000L));
-        assertEquals(Long.valueOf(2_000_000L), engine.plan(grindId).targetGp());
-        assertEquals(Long.valueOf(3_600_000L), engine.plan(grindId).timeTargetMillis());
+        assertEquals(Long.valueOf(2_000_000L), engine.plan(grindId).goal());
+        assertEquals(Long.valueOf(3_600_000L), engine.plan(grindId).timeGoal());
         engine.setTargets(null, null, now + 2_000L);
-        assertNull("Done clears the run", engine.session().targetGp());
+        assertNull("Done clears the run", engine.session().goal());
         assertEquals("but the next run starts with the target", Long.valueOf(2_000_000L),
-            engine.plan(grindId).targetGp());
+            engine.plan(grindId).goal());
 
         engine.updateSavedGrind(grindId, "Zulrah", 2_000_000L, 3_600_000L, true);
         assertNull("a favourite or an unchanged target never re-arms the run",
-            engine.session().targetGp());
+            engine.session().goal());
         engine.updateSavedGrind(grindId, "Zulrah bowfa", 4_000_000L, 3_600_000L, true);
         assertEquals("an edited target reaches the running run", Long.valueOf(4_000_000L),
-            engine.session().targetGp());
+            engine.session().goal());
         assertEquals("and so does the name", "Zulrah bowfa", engine.session().name());
 
         engine.saveTargets(5_000_000L, null, now + 3_000L);
         engine.finishCustom(now + 4_000L);
         assertEquals("Free play targets never touch a Grind", Long.valueOf(5_000_000L),
-            engine.plan(grindId).targetGp());
+            engine.plan(grindId).goal());
         engine.saveTargets(9_000_000L, null, now + 5_000L);
-        assertEquals(Long.valueOf(5_000_000L), engine.plan(grindId).targetGp());
+        assertEquals(Long.valueOf(5_000_000L), engine.plan(grindId).goal());
     }
 
     @Test
     public void startAgainStartsFreshWithNoCopiedFinancialState() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now);
         engine.session().addTransaction(booked(now + 1_000L, "Dragon bones", 1, 5, 3_200, 16_000), 2_000, false);
@@ -264,18 +264,18 @@ public class GrindsPresentationTest
         engine.session().setGrindId(saved.id());
         engine.finishCustom(now + 2_000L);
 
-        assertTrue(engine.startGrind("Vorkath", saved.id(), 5_000_000L, null, now + 3_000L));
+        assertTrue(engine.launch("Vorkath", saved.id(), 5_000_000L, null, now + 3_000L));
         assertEquals("fresh financial instance", 0L, engine.metrics(now + 3_000L).net);
         assertEquals(0, engine.session().transactions().size());
         assertEquals("fresh Active Time", 0L, engine.metrics(now + 3_000L).elapsed);
-        assertEquals("setup is repeated", saved.id(), engine.session().grindId());
+        assertEquals("setup is repeated", saved.id(), engine.session().grind());
         assertTrue("history is never cleared", engine.history().size() >= 1);
     }
 
     @Test
     public void archiveAndDeletePreserveCanonicalHistory() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now);
         String sessionId = engine.session().id();
@@ -286,29 +286,29 @@ public class GrindsPresentationTest
         saved.setArchived(true);
         assertTrue("archived definitions hide from the normal list",
             engine.plans(false).isEmpty());
-        assertTrue(engine.deleteSavedGrind(saved.id()));
+        assertTrue(engine.deleteGrind(saved.id()));
         assertEquals("the historical instance survives the template delete",
             sessionId, engine.history().get(0).id());
         assertEquals("its stable lineage link survives too",
-            saved.id(), engine.history().get(0).grindId());
+            saved.id(), engine.history().get(0).grind());
     }
 
     @Test
     public void reachingATargetNeverAutoEndsTheGrind() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now);
         engine.session().addTransaction(booked(now + 1_000L, "Dragon bones", 1, 1, 3_200, 3_200), 2_000, false);
         engine.setTargets(1_000L, null, now + 2_000L);
         assertTrue(engine.metrics(now + 2_000L).net > 1_000L);
-        assertFalse("the Grind stays open after the target", engine.session().isClosed());
+        assertFalse("the Grind stays open after the target", engine.session().finish());
     }
 
     @Test
     public void resetKeepsReusableSetupButClearsFinancialData() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now);
         engine.session().addTransaction(booked(now + 1_000L, "Dragon bones", 1, 1, 3_200, 3_200), 2_000, false);
@@ -321,28 +321,28 @@ public class GrindsPresentationTest
     @Test
     public void deletingTheViewedHistoryRunResetsTheLedgerToTheCurrentScope() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Old run", now);
         engine.session().addTransaction(booked(now + 1_000L, "Dragon bones", 1, 1, 3_200, 3_200), 2_000, false);
         String id = engine.session().id();
         engine.finishCustom(now + 2_000L);
 
-        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
-        onEdt(() ->
+        Sidebar panel = edt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
+        edt(() ->
         {
-            panel.scope = new Ledger.Entry(Ledger.Scope.HISTORY, id, "Old run");
+            panel.scope = new Book.Entry(Book.Scope.HISTORY, id, "Old run");
             panel.shell.show(Shell.LEDGER);
             SidebarPanelProbe.refresh(panel);
             assertEquals("Old run", panel.ledger.data.scopeName);
 
-            new GrindsController(panel).deleteHistorical(id);
+            new Plans(panel).deleteHistorical(id);
             assertTrue(ShellProbe.sheetButtonTexts(panel.shell).contains("Delete"));
             ShellProbe.pressSheet(panel.shell, "Delete");
             SidebarPanelProbe.refresh(panel);
 
             assertNull("the run is deleted", engine.saved(id));
-            assertEquals("the dead history scope is reset", Ledger.Entry.current().scope,
+            assertEquals("the dead history scope is reset", Book.Entry.current().scope,
                 panel.scope.scope);
             assertEquals("Current Grind", panel.ledger.data.scopeName);
             assertNotEquals("the deleted run's name never remains the scope", "Old run",
@@ -354,7 +354,7 @@ public class GrindsPresentationTest
     @Test
     public void sectionsKeepSharedPagingAndStableOrder() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.ensureSession(now);
         for (int i = 0; i < 20; i++)
@@ -364,8 +364,8 @@ public class GrindsPresentationTest
             engine.session().addTransaction(booked(started + 1_000L, "Dragon bones", 1, 1, 3_200, 3_200), 2_000, false);
             engine.finishCustom(started + 60_000L);
         }
-        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
-        onEdt(() ->
+        Sidebar panel = edt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
+        edt(() ->
         {
             panel.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(panel);
@@ -387,15 +387,15 @@ public class GrindsPresentationTest
     @Test
     public void grindsPageRendersCurrentActivitiesAndRuns() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now);
         engine.session().addTransaction(booked(now + 1_000L, "Dragon bones", 1, 1, 3_200, 3_200), 2_000, false);
         engine.session().setNetTarget(5_000_000L, 0, 0);
         engine.saveGrind("Zulrah", null, null, true);
 
-        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
-        onEdt(() ->
+        Sidebar panel = edt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
+        edt(() ->
         {
             panel.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(panel);
@@ -406,10 +406,10 @@ public class GrindsPresentationTest
         assertFalse("MY ACTIVITIES is retired", anyContains(labels, "MY ACTIVITIES"));
         assertFalse("the global Recent list is gone", anyContains(labels, "RECENT GRINDS"));
         // Owner 1.5.0: one Start Grind (no Add Grind); management remains in its sheet.
-        List<String> buttons = onEdt(() -> buttonTexts(panel));
+        List<String> buttons = edt(() -> buttonTexts(panel));
         assertTrue(buttons.toString(), buttons.contains("End") && !buttons.contains("Stop")
             && !buttons.contains("+ Add Grind"));
-        onEdt(() -> { new GrindsController(panel).newGrind();
+        edt(() -> { new Plans(panel).newGrind();
             assertTrue("saved Grinds render in the Start sheet",
                 ShellProbe.sheetButtons(panel.shell).stream().anyMatch(button -> button.getText().contains("Zulrah")));
             ShellProbe.pressSheet(panel.shell, "Cancel"); return null; });
@@ -424,10 +424,10 @@ public class GrindsPresentationTest
     @Test
     public void theSavedGrindStartsFromItsRowMenu() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         Save.Plan saved = engine.saveGrind("Zulrah", null, null, true);
-        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
-        onEdt(() ->
+        Sidebar panel = edt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
+        edt(() ->
         {
             panel.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(panel);
@@ -438,20 +438,20 @@ public class GrindsPresentationTest
             return null;
         });
         assertEquals("the run carries the saved lineage",
-            saved.id(), engine.session().grindId());
+            saved.id(), engine.session().grind());
     }
 
     /** Owner 1.5.0: Favourite is one menu pick; Edit keeps it as it was. */
     @Test
     public void favouriteTogglesFromTheMenuAndSortsFirst() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         Save.Plan plain = engine.saveGrind("Zulrah", null, null, false);
         assertNotNull(engine.saveGrind("Vorkath", null, null, false));
-        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
-        GrindsController controller = new GrindsController(panel);
+        Sidebar panel = edt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
+        Plans controller = new Plans(panel);
 
-        onEdt(() ->
+        edt(() ->
         {
             controller.favoriteSavedGrind(plain.id(), true);
             return null;
@@ -461,7 +461,7 @@ public class GrindsPresentationTest
             Runs.capture(engine, System.currentTimeMillis())
                 .activities.get(0).definition.id());
 
-        onEdt(() ->
+        edt(() ->
         {
             controller.editSavedGrind(plain.id());
             ShellProbe.typeSheet(panel.shell, "Zulrah bowfa");
@@ -476,11 +476,11 @@ public class GrindsPresentationTest
     @Test
     public void startSheetPagerAppearsOnlyAboveFiveRows() throws Exception
     {
-        Engine empty = PresentationLifecycleTest.engine();
-        Sidebar emptyPanel = onEdt(() -> new Sidebar(empty, PresentationLifecycleTest.config(), null, null, null));
-        onEdt(() ->
+        Model empty = PresentationLifecycleTest.engine();
+        Sidebar emptyPanel = edt(() -> new Sidebar(empty, PresentationLifecycleTest.config(), null, null, null));
+        edt(() ->
         {
-            new GrindsController(emptyPanel).newGrind();
+            new Plans(emptyPanel).newGrind();
             List<String> texts = ShellProbe.sheetButtonTexts(emptyPanel.shell);
             assertFalse("nothing to page",
                 texts.contains("\u2039") || texts.contains("\u203a"));
@@ -489,12 +489,12 @@ public class GrindsPresentationTest
             return null;
         });
 
-        Engine single = PresentationLifecycleTest.engine();
+        Model single = PresentationLifecycleTest.engine();
         assertNotNull(single.saveGrind("Only", null, null, false));
-        Sidebar singlePanel = onEdt(() -> new Sidebar(single, PresentationLifecycleTest.config(), null, null, null));
-        onEdt(() ->
+        Sidebar singlePanel = edt(() -> new Sidebar(single, PresentationLifecycleTest.config(), null, null, null));
+        edt(() ->
         {
-            new GrindsController(singlePanel).newGrind();
+            new Plans(singlePanel).newGrind();
             List<String> texts = ShellProbe.sheetButtonTexts(singlePanel.shell);
             assertTrue(texts.toString(), texts.contains("Only"));
             assertFalse("one row needs no pager",
@@ -507,14 +507,14 @@ public class GrindsPresentationTest
     @Test
     public void startSheetPagesEverySavedGrind() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         for (int i = 1; i <= 6; i++)
         {
             assertNotNull(engine.saveGrind("Plan " + i, null, null, false));
         }
-        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
-        GrindsController controller = new GrindsController(panel);
-        onEdt(() ->
+        Sidebar panel = edt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
+        Plans controller = new Plans(panel);
+        edt(() ->
         {
             controller.newGrind();
             List<String> texts = ShellProbe.sheetButtonTexts(panel.shell);
@@ -537,14 +537,14 @@ public class GrindsPresentationTest
     @Test
     public void startSheetStaysBoundedWithAHundredGrinds() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         for (int i = 1; i <= 100; i++)
         {
             assertNotNull(engine.saveGrind("Plan " + i, null, null, false));
         }
-        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
-        GrindsController controller = new GrindsController(panel);
-        onEdt(() ->
+        Sidebar panel = edt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
+        Plans controller = new Plans(panel);
+        edt(() ->
         {
             controller.newGrind();
             List<String> texts = ShellProbe.sheetButtonTexts(panel.shell);
@@ -572,19 +572,19 @@ public class GrindsPresentationTest
     @Test
     public void endingClosesTheRunAndNamesIt() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now);
         String id = engine.session().id();
-        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
-        GrindsController controller = new GrindsController(panel);
-        onEdt(() ->
+        Sidebar panel = edt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
+        Plans controller = new Plans(panel);
+        edt(() ->
         {
             controller.endGrind();
             return null;
         });
         assertTrue("the run closed into history",
-            engine.saved(id) != null && engine.saved(id).isClosed());
+            engine.saved(id) != null && engine.saved(id).finish());
         assertTrue("the notice names the ended run: " + ShellProbe.noticeText(panel.shell),
             ShellProbe.noticeText(panel.shell).startsWith("Vorkath ended"));
     }
@@ -639,13 +639,13 @@ public class GrindsPresentationTest
     @Test
     public void factoryResetOffersOneResetAndReportsARefusal() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         FakeReset fake = new FakeReset();
-        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null,
+        Sidebar panel = edt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null,
             null, fake));
-        GrindsController controller = new GrindsController(panel);
+        Plans controller = new Plans(panel);
 
-        onEdt(() ->
+        edt(() ->
         {
             controller.factoryReset();
             List<String> buttons = ShellProbe.sheetButtonTexts(panel.shell);
@@ -666,25 +666,25 @@ public class GrindsPresentationTest
     @Test
     public void ledgerAndGrindsShareTheSameAttachedToolbarBand() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
-        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
-        onEdt(() ->
+        Model engine = PresentationLifecycleTest.engine();
+        Sidebar panel = edt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
+        edt(() ->
         {
             panel.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(panel);
             return null;
         });
         assertTrue("the Ledger header keeps the shared band shape",
-            onEdt(() -> bandShape(panel.ledger.pageBar())));
-        assertNull("Grinds has no page bar", onEdt(() -> panel.plans.pageBar()));
-        List<String> headerButtons = onEdt(() -> buttonTexts(panel.plans.runLists));
+            edt(() -> bandShape(panel.ledger.pageBar())));
+        assertNull("Grinds has no page bar", edt(() -> panel.plans.pageBar()));
+        List<String> headerButtons = edt(() -> buttonTexts(panel.plans.runLists));
         assertTrue("the CURRENT section carries Start: " + headerButtons,
             headerButtons.contains("Start") && !headerButtons.contains("+ Add Grind"));
         assertFalse("no old Start Grind page button",
-            onEdt(() -> buttonTexts(panel.plans.body())).contains("Start Grind"));
-        javax.swing.border.Border border = onEdt(() -> panel.shell.bar.getBorder());
+            edt(() -> buttonTexts(panel.plans.body())).contains("Start Grind"));
+        javax.swing.border.Border border = edt(() -> panel.shell.bar.getBorder());
         assertEquals("the toolbar attaches to the tab strip",
-            0, border.getBorderInsets(onEdt(() -> panel.shell.bar)).top);
+            0, border.getBorderInsets(edt(() -> panel.shell.bar)).top);
     }
 
     /** Controls left, actions right: the one page-toolbar band both headers use. */
@@ -721,9 +721,9 @@ public class GrindsPresentationTest
     @Test
     public void grindsPageKeepsR1CopyAndOffersTheDataMenuWithoutTools() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
-        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
-        onEdt(() ->
+        Model engine = PresentationLifecycleTest.engine();
+        Sidebar panel = edt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
+        edt(() ->
         {
             panel.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(panel);
@@ -732,7 +732,7 @@ public class GrindsPresentationTest
         assertTrue("the gear beside the tabs holds GP Manager actions",
             anyAccessibleContains(panel, "GP Manager actions"));
         java.util.List<String> gear = new java.util.ArrayList<>();
-        for (java.awt.Component item : onEdt(() -> SidebarPanelProbe.dataMenu(panel)).getComponents())
+        for (java.awt.Component item : edt(() -> SidebarPanelProbe.dataMenu(panel)).getComponents())
         {
             if (item instanceof javax.swing.JMenuItem)
             {
@@ -776,13 +776,13 @@ public class GrindsPresentationTest
     @Test
     public void recentGrindsSectionUsesTheKitTable() throws Exception
     {
-        Engine engine = PresentationLifecycleTest.engine();
+        Model engine = PresentationLifecycleTest.engine();
         long now = System.currentTimeMillis();
         engine.startCustom("Vorkath", now - 3_600_000L);
         engine.session().addTransaction(booked(now - 3_500_000L, "Dragon bones", 1, 1, 3_200, 3_200), 2_000, false);
         engine.finishCustom(now - 3_000_000L);
-        Sidebar panel = onEdt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
-        onEdt(() ->
+        Sidebar panel = edt(() -> new Sidebar(engine, PresentationLifecycleTest.config(), null, null, null));
+        edt(() ->
         {
             panel.shell.show(Shell.GRINDS);
             SidebarPanelProbe.refresh(panel);

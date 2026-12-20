@@ -12,7 +12,7 @@ public class LiveDeathFeedbackTest {
     @After public void after() { Safe.clock=clock; }
 
     @Test public void automaticViewFollowsActualDangerWithoutChangingRecordedStats() throws Exception {
-        SwingTestSupport.onEdt(()->{
+        SwingTestSupport.edt(()->{
             var e=DeathViewTest.populated();e.session().addEncounter(false);
             var page=MilestoneTest.page();var snapshot=Live.capture(e,NOW,null);
             assertTrue(snapshot.pvp);
@@ -35,7 +35,7 @@ public class LiveDeathFeedbackTest {
     }
 
     @Test public void alwaysViewShowsSafeHistoryButNeverSafeRisk() throws Exception {
-        SwingTestSupport.onEdt(()->{
+        SwingTestSupport.edt(()->{
             var method=Settings.class.getMethod("pvpView");
             assertEquals("Auto",method.invoke(new Settings(){}).toString());
             assertEquals(List.of("Auto","Always"),Arrays.stream(method.getReturnType().getEnumConstants())
@@ -47,14 +47,14 @@ public class LiveDeathFeedbackTest {
             panel.bindPvp(()->new Risk(false,false,false,1_000_000));SidebarPanelProbe.refresh(panel);
             assertTrue(labels(panel.live,panel.snapshot).contains("DEATHS"));
             assertFalse(panel.live.risk.isVisible());
-            open(panel,"DEATHS");assertEquals(Meaning.Table.DEATH,panel.category.table);
+            open(panel,"DEATHS");assertEquals(View.Table.DEATH,panel.category.table);
             assertFalse(focused(panel).data.cost.groups.isEmpty());
             return null;
         });
     }
 
     @Test public void moneyAndPvpFitInTwoRowsAndBadgesFollowHero() throws Exception {
-        SwingTestSupport.onEdt(()->{
+        SwingTestSupport.edt(()->{
             var e=DeathViewTest.populated();e.session().addTransaction(SavedSessionTest.trade(7000),2000,false);
             var s=Live.capture(e,NOW,null);s.possible=true;s.reviews=3;
             s.income=16_400_000;s.supplies=2_110_000;s.loss=12_200_000;s.market=-2300;
@@ -78,7 +78,7 @@ public class LiveDeathFeedbackTest {
     }
 
     @Test public void heldAndBagItemsOpenTheirOwnReceiptEvenForTheSameItemId() throws Exception {
-        SwingTestSupport.onEdt(()->{
+        SwingTestSupport.edt(()->{
             var e=engine();var held=DeathRowGroupingTest.loss("death:same",false,
                     new Flow(1079,"Rune platelegs",-1,100,-100));
             var bag=DeathRowGroupingTest.loss("death:same",true,
@@ -99,13 +99,13 @@ public class LiveDeathFeedbackTest {
     }
 
     @Test public void graveGearNeverAppearsInRecentOrLedger() throws Exception {
-        SwingTestSupport.onEdt(()->{
+        SwingTestSupport.edt(()->{
             var e=engine();var grave=DeathViewTest.grave(false);
             e.session().addTransaction(grave,2000,false);
             var panel=SavedSessionTest.panel(e);panel.shell.show(Shell.LEDGER);SidebarPanelProbe.refresh(panel);
             assertTrue(panel.ledger.data.cost.groups.isEmpty());
             assertEquals(0,e.metrics(NOW).net);
-            assertTrue(Ledger.capture(e,NOW,Ledger.Entry.current()).cost.groups.isEmpty());
+            assertTrue(Book.capture(e,NOW,Book.Entry.current()).cost.groups.isEmpty());
             return null;
         });
     }

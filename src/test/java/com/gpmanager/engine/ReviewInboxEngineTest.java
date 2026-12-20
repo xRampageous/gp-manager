@@ -14,7 +14,7 @@ public class ReviewInboxEngineTest
     @Test
     public void inboxContainsOnlyAutomaticUncertainRowsAndGroupsReasons()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long now = 100_000L;
         engine.ensureSession(now - 10_000L);
         Transaction first = uncertain("Mixed inventory change", now - 5_000L, 100L);
@@ -43,7 +43,7 @@ public class ReviewInboxEngineTest
     @Test
     public void decideAllCreatesOnePersistedUndoUnitAndSkipsHandCorrectedRows()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long now = 200_000L;
         engine.ensureSession(now - 10_000L);
         Transaction first = uncertain("Review", now - 3_000L, 100L);
@@ -76,7 +76,7 @@ public class ReviewInboxEngineTest
     @Test
     public void decideAllPreviewIsExactAndRevisionBound()
     {
-        Engine engine = engine();
+        Model engine = engine();
         long now = 300_000L;
         engine.ensureSession(now - 10_000L);
         Transaction first = uncertain("Review", now - 3_000L, 100L);
@@ -87,7 +87,7 @@ public class ReviewInboxEngineTest
         engine.session().addTransaction(handCorrected, 20, false);
         assertTrue(FixtureReads.correct(engine, handCorrected.id(), Correction.COST, "Single"));
 
-        Engine.DecisionPreview gain = engine.previewDecision(Decision.GAIN, row -> true, now);
+        Model.DecisionPreview gain = engine.previewDecision(Decision.GAIN, row -> true, now);
         assertEquals("exact affected rows from canonical ids", 2, gain.rowCount());
         assertEquals(Arrays.asList(first.id(), second.id()), gain.transactionIds);
         assertEquals("exact prospective personal-Net delta", 300L, gain.netDelta);
@@ -103,7 +103,7 @@ public class ReviewInboxEngineTest
         assertEquals(Correction.AUTO, first.fix());
         assertEquals(-50L, engine.metrics(now).net);
 
-        Engine.DecisionPreview fresh = engine.previewDecision(Decision.GAIN, row -> true, now);
+        Model.DecisionPreview fresh = engine.previewDecision(Decision.GAIN, row -> true, now);
         assertEquals(3, fresh.rowCount());
         assertEquals(305L, fresh.netDelta);
         assertEquals(3, engine.applyDecision(fresh));
@@ -130,13 +130,13 @@ public class ReviewInboxEngineTest
             Confidence.UNCERTAIN, why, null);
     }
 
-    private static Engine engine()
+    private static Model engine()
     {
-        return new Engine(deltas -> java.util.Collections.<Flow>emptyList(),
+        return new Model(deltas -> java.util.Collections.<Flow>emptyList(),
             new TransactionClassifier(), new Settings() { });
     }
 
-    private static Record latestDecision(Engine engine)
+    private static Record latestDecision(Model engine)
     {
         java.util.List<Record> log = engine.session().correctionHistory;
         return log.get(log.size() - 1);

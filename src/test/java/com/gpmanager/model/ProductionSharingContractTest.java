@@ -24,9 +24,9 @@ public class ProductionSharingContractTest {
         assertEquals("Coins ×9,223,372,036,854,775,807",summary(item("Coins",Long.MAX_VALUE)));
     }
     @Test public void cookingBasesKeepMissingAndInvalidInputRefusals() {
-        assertTrue(Verbs.isCooking(List.of(ProductionRecipeTest.leg(327,"Raw sardine",-1),ProductionRecipeTest.leg(325,"Sardine",1))));
+        assertTrue(Words.isCooking(List.of(ProductionRecipeTest.leg(327,"Raw sardine",-1),ProductionRecipeTest.leg(325,"Sardine",1))));
         for(String name:Arrays.asList(null,"","raw ","uncooked ","Feather"))
-            assertFalse(Verbs.isCooking(List.of(ProductionRecipeTest.leg(327,name,-1),ProductionRecipeTest.leg(325,"Sardine",1))));
-        assertFalse(Verbs.isCooking(List.of(ProductionRecipeTest.leg(327,"Raw sardine",-1),ProductionRecipeTest.leg(314,"Feather",1))));
+            assertFalse(Words.isCooking(List.of(ProductionRecipeTest.leg(327,name,-1),ProductionRecipeTest.leg(325,"Sardine",1))));
+        assertFalse(Words.isCooking(List.of(ProductionRecipeTest.leg(327,"Raw sardine",-1),ProductionRecipeTest.leg(314,"Feather",1))));
     }
 }

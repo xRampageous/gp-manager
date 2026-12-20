@@ -14,9 +14,9 @@ import static org.junit.Assert.assertTrue;
 
 public class TableTest
 {
-    private static List<Table.Row> rows(int count)
+    private static List<Table.Line> rows(int count)
     {
-        List<Table.Row> rows = new ArrayList<>();
+        List<Table.Line> rows = new ArrayList<>();
         for (int i = 0; i < count; i++)
         {
             rows.add(TableRows.row("k" + i, "Item " + i, "×" + i, "+" + i, Kit.Tone.GAIN));
@@ -135,7 +135,7 @@ public class TableTest
     public void rowCarriesTooltipsMenuAndFixedColumns()
     {
         int[] opened = {0};
-        Table.Row row = new Table.Row("a", null, "Dragon bones", "×6", "+19.2k", Kit.Tone.GAIN,
+        Table.Line row = new Table.Line("a", null, "Dragon bones", "×6", "+19.2k", Kit.Tone.GAIN,
             "Picked up", "+19,236 gp", true, () -> opened[0]++,
             Collections.singletonList(new Table.Menu("Correct…", () -> { })));
         Table table = new Table("GAINS").setRows(Collections.singletonList(row));
@@ -159,7 +159,7 @@ public class TableTest
         javax.swing.ImageIcon icon = new javax.swing.ImageIcon(
             new java.awt.image.BufferedImage(36, 32, java.awt.image.BufferedImage.TYPE_INT_ARGB));
         Table table = new Table("RECENT").setRows(java.util.Arrays.asList(
-            new Table.Row("a", icon, "Oak plank", "", "+4.9k", Kit.Tone.GAIN, "", "", false, null, null),
+            new Table.Line("a", icon, "Oak plank", "", "+4.9k", Kit.Tone.GAIN, "", "", false, null, null),
             TableRows.row("b", "Coins", "", "+10", Kit.Tone.GAIN)));
         assertEquals(2 * Kit.ICON_ROW, table.body.getPreferredSize().height);
         for (java.awt.Component row : table.body.getComponents())
@@ -187,11 +187,11 @@ public class TableTest
     {
         int[] picked = {0};
         Table table = new Table("GRINDS").setPageSize(1);
-        List<Table.Row> initial = rows(2);
+        List<Table.Line> initial = rows(2);
         initial.get(1).menu = Collections.singletonList(new Table.Menu("Archive", () -> picked[0] = 1));
         table.setRows(initial);
         table.showPage(1);
-        List<Table.Row> changed = rows(2);
+        List<Table.Line> changed = rows(2);
         changed.get(1).menu = Collections.singletonList(new Table.Menu("Unarchive", () -> picked[0] = 2));
         table.setRows(changed);
         assertEquals(1, table.page);
@@ -206,11 +206,11 @@ public class TableTest
     public void equivalentMenuLabelsKeepTheDrawnRowAndAddedOrRemovedMenusRefreshIt()
     {
         Table table = new Table("GRINDS");
-        List<Table.Row> initial = rows(1);
+        List<Table.Line> initial = rows(1);
         initial.get(0).menu = Collections.singletonList(new Table.Menu("Archive", () -> {}));
         table.setRows(initial);
         java.awt.Component first = table.body.getComponent(0);
-        List<Table.Row> same = rows(1);
+        List<Table.Line> same = rows(1);
         same.get(0).menu = Collections.singletonList(new Table.Menu("Archive", () -> {}));
         table.setRows(same);
         assertTrue("unchanged commands keep hover/menu stability", first == table.body.getComponent(0));

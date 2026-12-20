@@ -62,8 +62,8 @@ public class AteCorrectionTest
 
         var saves = new AtomicInteger();
         var panel = panel(engine, saves);
-        SwingTestSupport.onEdt(() -> {
-            new LedgerController(panel).ate(row.id());
+        SwingTestSupport.edt(() -> {
+            new Control(panel).ate(row.id());
             return null;
         });
 
@@ -74,8 +74,8 @@ public class AteCorrectionTest
         assertEquals("Net is unchanged", netBefore, engine.metrics(NOW).net);
         assertTrue("the correction is saved", saves.get() > 0);
 
-        var opened = SwingTestSupport.onEdt(() -> Ledger.capture(engine, NOW,
-            new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null)
+        var opened = SwingTestSupport.edt(() -> Book.capture(engine, NOW,
+            new Book.Entry(Book.Scope.CURRENT_GRIND, null, null)
                 .withSelection(row.id(), null, null)));
         assertNotNull("the opened receipt is selected", opened.detail);
         assertNotNull("the opened receipt is the food receipt", opened.detail.exact);
@@ -83,19 +83,19 @@ public class AteCorrectionTest
 
         assertTrue("one Undo restores the prior decision", engine.undoEdit());
         assertEquals("the prior reason is restored", "", row.correctionReason());
-        var undone = SwingTestSupport.onEdt(() -> Ledger.capture(engine, NOW,
-            new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null)
+        var undone = SwingTestSupport.edt(() -> Book.capture(engine, NOW,
+            new Book.Entry(Book.Scope.CURRENT_GRIND, null, null)
                 .withSelection(row.id(), null, null)));
         assertNotNull("the receipt is still open after Undo", undone.detail.exact);
         assertNotEquals("the receipt no longer reads Ate", "Ate", undone.detail.exact.verb);
     }
 
-    private static void verify(Engine engine, Transaction row) throws Exception
+    private static void verify(Model engine, Transaction row) throws Exception
     {
         var saves = new AtomicInteger();
         var panel = panel(engine, saves);
-        SwingTestSupport.onEdt(() -> {
-            new LedgerController(panel).ate(row.id());
+        SwingTestSupport.edt(() -> {
+            new Control(panel).ate(row.id());
             return null;
         });
 
@@ -104,8 +104,8 @@ public class AteCorrectionTest
             row.correctionReason().endsWith(": ATE"));
         assertTrue("the correction is saved", saves.get() > 0);
 
-        var data = SwingTestSupport.onEdt(() -> Ledger.capture(engine, NOW,
-            new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null)));
+        var data = SwingTestSupport.edt(() -> Book.capture(engine, NOW,
+            new Book.Entry(Book.Scope.CURRENT_GRIND, null, null)));
         assertTrue("the cost row reads Ate",
             data.cost.groups.stream().anyMatch(group -> "Blighted anglerfish".equals(group.name)
                 && group.context.contains("Ate")));
@@ -113,10 +113,10 @@ public class AteCorrectionTest
     }
 
     /** The verb on the receipt opened from its selection; the fix must let ATE win it. */
-    private static String openedVerb(Engine engine, Transaction row) throws Exception
+    private static String openedVerb(Model engine, Transaction row) throws Exception
     {
-        var opened = SwingTestSupport.onEdt(() -> Ledger.capture(engine, NOW,
-            new Ledger.Entry(Ledger.Scope.CURRENT_GRIND, null, null)
+        var opened = SwingTestSupport.edt(() -> Book.capture(engine, NOW,
+            new Book.Entry(Book.Scope.CURRENT_GRIND, null, null)
                 .withSelection(row.id(), null, null)));
         assertNotNull("the opened receipt is selected", opened.detail);
         assertNotNull("the opened receipt is the corrected receipt", opened.detail.exact);
@@ -132,13 +132,13 @@ public class AteCorrectionTest
         return signature;
     }
 
-    private static Sidebar panel(Engine engine, AtomicInteger saves) throws Exception
+    private static Sidebar panel(Model engine, AtomicInteger saves) throws Exception
     {
         var storage = new Persistence(null, null, null, null, engine) {
             @Override boolean scheduleSave() { saves.incrementAndGet(); return true; }
             @Override Status saveStatus() { return Status.neverSaved(); }
         };
-        return SwingTestSupport.onEdt(() -> {
+        return SwingTestSupport.edt(() -> {
             var panel = new Sidebar(engine, new Settings() {}, null, null, storage);
             panel.mutationOwner = Runnable::run;
             return panel;

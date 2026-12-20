@@ -52,7 +52,7 @@ public class NameGrindBankWithdrawTest
             @Override public int stabilizationTicks() { return 2; }
             @Override public boolean keepTransferAuditRows() { return true; }
         };
-        Engine engine = new Engine(deltas ->
+        Model engine = new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             deltas.forEach((id, quantity) ->
@@ -66,7 +66,7 @@ public class NameGrindBankWithdrawTest
             return flows;
         }, new TransactionClassifier(), config);
         engine.ensureSession(now);
-        assertTrue("the named Grind starts", engine.startGrind("Zulrah", null, null, null, now));
+        assertTrue("the named Grind starts", engine.launch("Zulrah", null, null, null, now));
         engine.setBaseline(empty());
 
         engine.bankOpened(6);
@@ -93,7 +93,7 @@ public class NameGrindBankWithdrawTest
         assertEquals("net", 0L, engine.metrics(now).net);
         assertEquals("quantity is retained", 1L, row.quantity(DIVINE, true));
         assertEquals("quantity is retained", 1L, row.quantity(ANGLER, true));
-        assertNotNull("the row belongs to the named Grind", engine.session().grindId());
+        assertNotNull("the row belongs to the named Grind", engine.session().grind());
     }
 
     private static Snapshot empty()

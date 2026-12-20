@@ -50,7 +50,7 @@ public class AccountingDepthTest
     public void rewardChestsAndNeutralStorageAndCrates()
     {
         assertTrue(Rewards.isRewardChest("Barrows chest"));
-        for (Chests.Entry chest : FixtureReads.entries())
+        for (Chest.Entry chest : FixtureReads.entries())
         {
             assertTrue(chest.getChestName(), Rewards.isRewardChest(chest.getChestName()));
         }

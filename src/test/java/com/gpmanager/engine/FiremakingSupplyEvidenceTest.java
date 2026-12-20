@@ -23,16 +23,16 @@ public class FiremakingSupplyEvidenceTest
     public void unexplainedLossAndArbitraryUseRemainLosses()
     {
         Transaction unexplained = transaction("Logs");
-        assertNull(Verbs.resolve(null, unexplained.flows(), unexplained.type(), "Firemaking"));
+        assertNull(Words.resolve(null, unexplained.flows(), unexplained.type(), "Firemaking"));
         assertEquals(CostKind.LOSS, CostKind.of(unexplained, unexplained.flows().get(0)));
 
-        Verb arbitraryUse = Verbs.verbOf("Use");
+        Verb arbitraryUse = Words.verbOf("Use");
         assertNull(arbitraryUse);
-        assertNull(Verbs.resolve(arbitraryUse, unexplained.flows(),
+        assertNull(Words.resolve(arbitraryUse, unexplained.flows(),
             unexplained.type(), "Firemaking"));
         assertEquals(CostKind.LOSS, CostKind.of(unexplained, unexplained.flows().get(0)));
 
-        Verb mismatchedFuelIntent = Verbs.resolve(Verbs.verbOf("Light"),
+        Verb mismatchedFuelIntent = Words.resolve(Words.verbOf("Light"),
             Collections.singletonList(new Flow(946, "Knife", -1L, 1, -1L)),
             Kind.CONSUMPTION, "Firemaking");
         assertNull("Light does not turn a non-fuel loss into Supplies", mismatchedFuelIntent);
@@ -41,7 +41,7 @@ public class FiremakingSupplyEvidenceTest
     private static void assertFuelAction(String menuOption, String name)
     {
         Transaction transaction = transaction(name);
-        Verb resolved = Verbs.resolve(Verbs.verbOf(menuOption),
+        Verb resolved = Words.resolve(Words.verbOf(menuOption),
             transaction.flows(), transaction.type(), "Firemaking");
         assertEquals(Verb.SUPPLIES, resolved);
         transaction.setAction(resolved);

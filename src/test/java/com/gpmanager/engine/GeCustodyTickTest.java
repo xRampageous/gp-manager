@@ -30,14 +30,14 @@ public class GeCustodyTickTest
 
     static
     {
-        JsonCodec.bind(new com.google.gson.Gson());
+        Json.bind(new com.google.gson.Gson());
     }
 
     @Test
     public void heldCollectResolvesOnTheTickAfterItsWindowWithoutAnotherInventoryChange()
     {
         Map<Integer, Long> inventory = new HashMap<>();
-        Engine engine = engine();
+        Model engine = engine();
         engine.startCustom("Trading", T0);
         inventory.put(COINS, 1_000_000L);
         inventory.put(SHARK, 60L);
@@ -69,18 +69,18 @@ public class GeCustodyTickTest
     @Test
     public void pausedTrackingNeverBooksFromTheTick()
     {
-        Engine engine = engine();
+        Model engine = engine();
         engine.startCustom("Trading", T0);
         engine.togglePause(T0 + 1_000L);
         assertFalse(engine.tickGe(T0 + 2_000L));
     }
 
-    private static int reviewRows(Engine engine)
+    private static int reviewRows(Model engine)
     {
         int count = 0;
         for (Transaction transaction : engine.session().transactions())
         {
-            if (ReviewRules.needsReview(transaction))
+            if (ReviewRules.inspect(transaction))
             {
                 count++;
             }
@@ -88,14 +88,14 @@ public class GeCustodyTickTest
         return count;
     }
 
-    private static void offer(Engine engine, Slots ledger, int slot,
+    private static void offer(Model engine, Slots ledger, int slot,
         GrandExchangeOfferState state, int traded, int spent, long at)
     {
         ledger.observe(new Slots.Slot(slot, state, SHARK, 30, traded, 978, spent))
             .ifPresent(transition -> engine.noteGeOffer(transition, "Shark", at));
     }
 
-    private static void settle(Engine engine, Map<Integer, Long> inventory, long at)
+    private static void settle(Model engine, Map<Integer, Long> inventory, long at)
     {
         engine.markDirty();
         Snapshot snapshot = new Snapshot(inventory);
@@ -103,9 +103,9 @@ public class GeCustodyTickTest
         engine.processIfDirty(snapshot, at + 1L, null);
     }
 
-    private static Engine engine()
+    private static Model engine()
     {
-        return new Engine(deltas ->
+        return new Model(deltas ->
         {
             List<Flow> flows = new ArrayList<>();
             for (Map.Entry<Integer, Long> delta : deltas.entrySet())

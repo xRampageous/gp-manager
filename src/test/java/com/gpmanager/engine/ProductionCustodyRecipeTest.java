@@ -33,8 +33,8 @@ public class ProductionCustodyRecipeTest {
     }
     static void recipe(ProductionRecentTest.Fixture f,Transaction made,Map<Integer,Long> before,Map<Integer,Long> after) {
         assertEquals(Kind.PROCESSING,made.type());
-        assertEquals("Cooking",made.activityName());
-        assertFalse(ReviewRules.needsReview(made));
+        assertEquals("Cooking",made.activity());
+        assertFalse(ReviewRules.inspect(made));
         assertTrue(made.flows().stream().noneMatch(flow->flow.item==995));
         assertNotNull(ProductionRecipes.match(made.flows()));
         assertEquals(100,f.engine.exchange.records.get(0).refunded);
@@ -42,7 +42,7 @@ public class ProductionCustodyRecipeTest {
         assertEquals(1,f.live().recent.size());
         var row=f.live().recent.get(0);
         assertEquals(f.live().net,row.net());
-        var detail=Ledger.capture(f.engine,f.at,LivePage.entryFor(row));
+        var detail=Book.capture(f.engine,f.at,LivePage.entryFor(row));
         // The canceled offer can retain incomplete Market coverage; its neutral refund is no profit.
         assertEquals(f.live().net,detail.net);
         assertEquals(f.live().net,detail.detail.group.value);
@@ -113,12 +113,12 @@ public class ProductionCustodyRecipeTest {
     @Test public void residualGroupRemovalUndoAndReloadKeepOriginalPrices() {
         var f=refund(DOUGH_BEFORE);f.use(false);
         var made=f.become(coins(DOUGH_AFTER,1000));recipe(f,made,DOUGH_BEFORE,DOUGH_AFTER);
-        String original=JsonCodec.gson().toJson(made.flows());
+        String original=Json.gson().toJson(made.flows());
         assertTrue(f.engine.correctEntries(f.live().recent.get(0).receipts,Correction.IGNORE));
         assertEquals(0,f.live().net);
         var restored=ProductionRecipeTest.engine();restored.restore(Copy.copy(f.engine.savedState()),f.at);
         assertTrue(restored.undoEdit());
         assertEquals(73,restored.metrics(f.at+1).net);
-        assertEquals(original,JsonCodec.gson().toJson(restored.session().lookup(made.id()).flows()));
+        assertEquals(original,Json.gson().toJson(restored.session().lookup(made.id()).flows()));
     }
 }
