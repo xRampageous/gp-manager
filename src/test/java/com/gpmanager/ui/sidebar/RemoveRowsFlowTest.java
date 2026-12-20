@@ -34,8 +34,8 @@ public class RemoveRowsFlowTest
         f.openLedger();
 
         Table.Row row = f.row("Dragon bones");
-        assertEquals("the Ledger row offers exactly its two intents",
-            List.of("Open in Ledger", "Remove these 2 entries…", "Ignore this item completely"),
+        assertEquals("the Ledger row offers exactly its intents",
+            List.of("Open in Ledger", "Remove these 2 entries…", "Correct…", "Ignore this item completely"),
             labels(row));
         f.run(row, "Remove these 2 entries…");
         assertTrue("the removal asks first", f.panel.shell.sheet.isVisible());
@@ -97,6 +97,18 @@ public class RemoveRowsFlowTest
         assertEquals(1_100L, f.engine.metrics(NOW + 5_000L).net);
     }
 
+    @Test public void singleEntryGroupRowOpensTheEditValuePrompt() throws Exception
+    {
+        Fixture f = new Fixture();
+        f.book("Dragon bones", 536, 1L, 100L);
+        f.openLedger();
+        Table.Row row = f.row("Dragon bones");
+        assertTrue("an item row offers right-click Correct: " + labels(row), labels(row).contains("Correct…"));
+        f.run(row, "Correct…");
+        assertEquals("Correct entry", ShellProbe.sheetTitle(f.panel.shell));
+        assertTrue(ShellProbe.sheetButtonTexts(f.panel.shell).contains("Edit value…"));
+    }
+
     @Test public void eachRowActionKeepsItsOwnUndo() throws Exception
     {
         Fixture f = new Fixture();
@@ -130,8 +142,23 @@ public class RemoveRowsFlowTest
         List<String> labels = f.panel.live.rowOf(recent).menu.stream()
             .map(menu -> menu.label).collect(Collectors.toList());
         // Owner 2026-11-24: the gain also offers the GP-owned hide; the older entries stay.
-        assertEquals(List.of("Open in Ledger", "Remove all 2 entries…",
+        assertEquals(List.of("Open in Ledger", "Remove all 2 entries…", "Correct…",
             "Hide from Recent & HUD", "Ignore this item completely"), labels);
+    }
+
+    @Test public void liveRecentCorrectOpensTheCorrectionSheet() throws Exception
+    {
+        Fixture f = new Fixture();
+        Transaction receipt = f.book("Dragon bones", 536, 1L, 100L);
+        f.refresh();
+        Live.Recent recent = f.recentOf(receipt);
+        assertTrue("Recent row offers Correct: " + labels(f.panel.live.rowOf(recent)),
+            labels(f.panel.live.rowOf(recent)).contains("Correct…"));
+        f.runLive(recent, "Correct…");
+        assertEquals("Correct entry", ShellProbe.sheetTitle(f.panel.shell));
+        assertTrue(ShellProbe.sheetButtonTexts(f.panel.shell).contains("Edit value…"));
+        onEdt(() -> { ShellProbe.pressSheet(f.panel.shell, "Edit value…"); return null; });
+        assertEquals("Edit value", ShellProbe.sheetTitle(f.panel.shell));
     }
 
     /** Owner live 1.8.0: Live's Ignore is the Ledger action, confirmation and Settings write. */

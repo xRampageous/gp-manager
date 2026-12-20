@@ -36,21 +36,22 @@ public class GpManagerConfigLayoutTest
     }
 
     /**
-     * Settings help stays short for the 1.8.0 Hub size trade: the four longest list descriptions
-     * are withheld, while the two policy lines the owner still relies on remain. Owner
-     * 2026-10-01 (F12/F24) originally pinned the longer naming; owner 2026-11-23 approved the trim.
+     * Owner 2026-12-19 asked for short in-game help on the four filter lists again; keep it
+     * concise to preserve Hub headroom, while the two policy lines the owner relies on stay.
      */
     @Test
-    public void settingsCopyKeepsThePolicyLinesAfterTheSizeTrim() throws Exception
+    public void settingsCopyKeepsThePolicyLinesAndShortFilterHelp() throws Exception
     {
         assertTrue(description("autoStartSession").contains("Free play"));
         assertFalse(description("autoStartSession").contains("Overall"));
         assertTrue(description("hudTimer").contains("tracked active time"));
-        assertTrue("the trimmed list rows keep the name-only settings entry: "
-                + description("hiddenItems"),
-            description("hiddenItems").isEmpty());
-        assertTrue("the trimmed list rows keep the name-only settings entry: "
-                + description("ignoredItems"), description("ignoredItems").isEmpty());
+        for (String name : new String[] {"alwaysShowItems", "hiddenItems", "hiddenCharges", "ignoredItems"})
+        {
+            String text = description(name);
+            assertFalse(name + " has short help", text.isEmpty());
+            assertTrue(name + " explains exact names and wildcards: " + text, text.contains("wildcard"));
+            assertTrue(name + " explains exact names: " + text, text.contains("Exact"));
+        }
     }
 
     private static String description(String method) throws Exception

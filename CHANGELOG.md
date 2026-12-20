@@ -1,5 +1,15 @@
 # GP Manager changelog
 
+## 1.9.5 - 2026-12-20
+
+### New
+- Right-click any Ledger or Recent item row and choose **Correct…** (or use a receipt's **Correct** button) to correct it or edit its GP value; gains stay gains, costs stay costs, and Undo restores the original value. Corrected audit rows also offer **Correct…**.
+- The Hidden items, Always show items, Hidden charges and Ignored items settings now explain exact names and * wildcards.
+
+### Fixed
+- Grand Exchange rows can now be ignored completely like item rows; the current row clears and future trades of that item are ignored until removed from Ignored items.
+- Legacy Grand Exchange rows without a receipt no longer show a Remove action that did nothing; Ignore can hide them.
+
 ## 1.9.1 - 2026-12-17
 
 ### New

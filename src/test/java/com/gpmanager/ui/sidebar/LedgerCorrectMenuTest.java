@@ -33,7 +33,7 @@ public class LedgerCorrectMenuTest
 
         List<String> menu = onEdt(() -> LedgerPageProbe.correctMenu(page));
         assertEquals("a gain can be split; Undo is always the latest correction", Arrays.asList("Gain",
-            "Loss", "Neutral", "Remove entry", "Split…", "Undo latest correction"), menu);
+            "Loss", "Neutral", "Remove entry", "Edit value…", "Split…", "Undo latest correction"), menu);
 
         onEdt(() ->
         {
@@ -64,7 +64,7 @@ public class LedgerCorrectMenuTest
         Harness harness = new Harness(engine, food.id());
 
         List<String> menu = onEdt(() -> LedgerPageProbe.correctMenu(harness.page));
-        assertEquals(Arrays.asList("Gain", "Loss", "Neutral", "Remove entry", "Ate",
+        assertEquals(Arrays.asList("Gain", "Loss", "Neutral", "Remove entry", "Edit value…", "Ate",
             "Undo latest correction"), menu);
 
         onEdt(() -> { LedgerPageProbe.chooseCorrection(harness.page, "Ate"); return null; });

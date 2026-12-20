@@ -76,10 +76,10 @@ public class LedgerDetailDisclosureTest
         assertEquals("the linked receipt opens under the list", "EXACT", onEdt(() -> LedgerPageProbe.drill(page)));
         List<String> exactLabels = onEdt(() -> labels(page.body()));
         assertEquals("ids never show", 0, uuidLabels(exactLabels));
-        assertTrue("one Correct menu", exactLabels.stream().anyMatch(label -> label.startsWith("Correct ⌄")));
+        assertTrue("one Correct button", exactLabels.contains("Correct"));
         assertFalse("no technical or raw panels remain",
             exactLabels.stream().anyMatch(label -> label.startsWith("Technical details") || label.startsWith("Raw evidence")));
-        assertEquals(Arrays.asList("Gain", "Loss", "Neutral", "Remove entry",
+        assertEquals(Arrays.asList("Gain", "Loss", "Neutral", "Remove entry", "Edit value…",
             "Undo latest correction"), onEdt(() -> LedgerPageProbe.correctMenu(page)));
 
         // Single-resource group: the row shows the group's contribution, never the transaction net.

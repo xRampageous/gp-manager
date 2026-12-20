@@ -27,7 +27,7 @@ def relPath = { f -> projectDir.toPath().relativize(f.toPath()).toString().repla
 
 group = 'com.gpmanager'
 // Plugin metadata and build version must agree; development identity is generated below.
-version = '1.9.1'
+version = '1.9.5'
 
 
 

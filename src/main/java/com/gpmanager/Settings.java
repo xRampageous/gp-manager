@@ -42,20 +42,20 @@ public interface Settings extends Config {
     }
 
     @ConfigItem(keyName = "alwaysShowItems", name = "Always show items", position = 3, section = lootSection,
-            description = "")
+            description = "Exact names or * wildcards; stays visible below Minimum loot/Hidden items.")
     default String alwaysShowItems() {
         return "";
     }
 
     @ConfigItem(keyName = "hiddenCharges", name = "Hidden charges", position = 4, section = lootSection,
-            description = "")
+            description = "Exact weapon names or * wildcards; hides their Recent charge rows.")
     default String hiddenCharges() {
         return "";
     }
 
     /** Item names hidden from Recent and HUD+ only; the Ledger still books every row. */
     @ConfigItem(keyName = "hiddenItems", name = "Hidden items", position = 5, section = lootSection,
-            description = "")
+            description = "Exact names or * wildcards; Recent/HUD+ only; totals unchanged.")
     default String hiddenItems() {
         return "";
     }
@@ -63,7 +63,7 @@ public interface Settings extends Config {
     /** Items whose future bookings are ignored; remove one here to book it again. */
     @ConfigItem(keyName = "ignoredItems", name = "Ignored items",
             position = 6, section = accountingSection,
-            description = "")
+            description = "Exact names, * wildcards or weapons ignored in future bookings; remove to restore.")
     default String ignoredItems() {
         return "";
     }

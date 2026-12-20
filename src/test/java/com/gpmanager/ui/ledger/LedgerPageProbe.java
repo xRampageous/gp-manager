@@ -31,26 +31,20 @@ public final class LedgerPageProbe
     /** The selected receipt's Correct ▾ menu labels, in order. */
     public static List<String> correctMenu(LedgerPage p)
     {
-        List<String> labels = new ArrayList<>();
-        if (p.data != null && p.data.detail != null && p.data.detail.exact != null)
+        if (p.data == null || p.data.detail == null || p.data.detail.exact == null)
         {
-            for (Component item : p.correctMenu(p.data.detail.exact).getComponents())
-            {
-                labels.add(((JMenuItem) item).getText());
-            }
+            return new ArrayList<>();
         }
-        return labels;
+        return new ArrayList<>(p.correctActions(p.data.detail.exact).keySet());
     }
 
     /** Runs one entry of the selected receipt's Correct ▾ menu. */
     public static void chooseCorrection(LedgerPage p, String label)
     {
-        for (Component item : p.correctMenu(p.data.detail.exact).getComponents())
+        Runnable action = p.correctActions(p.data.detail.exact).get(label);
+        if (action != null)
         {
-            if (((JMenuItem) item).getText().equals(label))
-            {
-                ((JMenuItem) item).doClick();
-            }
+            action.run();
         }
     }
 

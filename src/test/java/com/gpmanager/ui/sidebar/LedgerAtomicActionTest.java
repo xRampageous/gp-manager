@@ -10,6 +10,7 @@ import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
@@ -126,6 +127,152 @@ public class LedgerAtomicActionTest
     }
 
     @Test
+    public void editValuePromptPreviewsConfirmsAndAppliesOnTheMutationOwner() throws Exception
+    {
+        Fixture fixture = new Fixture();
+        Transaction receipt = fixture.book(new Flow(536, "Dragon bones", 2L, 2_000, 4_000L));
+        String partId = Part.project(receipt).get(0).id;
+        fixture.panel.scope = Ledger.Entry.current();
+        fixture.queueMutations();
+        onEdt(() ->
+        {
+            fixture.controller.editValue(receipt.id(), partId);
+            return null;
+        });
+        assertEquals("Edit value", ShellProbe.sheetTitle(fixture.panel.shell));
+        onEdt(() ->
+        {
+            ShellProbe.typeSheet(fixture.panel.shell, "6k");
+            ShellProbe.pressSheet(fixture.panel.shell, "OK");
+            return null;
+        });
+        assertTrue("the confirmation shows the exact Net change",
+            onEdt(() -> ShellProbe.sheetLabelTexts(fixture.panel.shell)).stream()
+                .anyMatch(text -> text.contains("Net changes by +2.0k gp")));
+        onEdt(() ->
+        {
+            ShellProbe.pressSheet(fixture.panel.shell, "Apply");
+            return null;
+        });
+        assertEquals("nothing changes on the Swing thread", 4_000L, receipt.flows().get(0).value);
+        fixture.runClientThread();
+        assertEquals(6_000L, receipt.flows().get(0).value);
+        assertEquals(Quote.MANUAL_OVERRIDE, receipt.flows().get(0).source());
+        assertEquals(1, fixture.saves.get());
+        assertTrue("and the edit is undoable", fixture.engine.undoEdit());
+        assertEquals(4_000L, receipt.flows().get(0).value);
+    }
+
+    @Test
+    public void correctMenuEditValueOpensThePromptFromTheOpenedReceipt() throws Exception
+    {
+        Fixture fixture = new Fixture();
+        Transaction receipt = fixture.book(new Flow(536, "Dragon bones", 2L, 2_000, 4_000L));
+        String partId = Part.project(receipt).get(0).id;
+        onEdt(() ->
+        {
+            fixture.panel.scope = Ledger.Entry.current().withSelection(receipt.id(), partId, null);
+            fixture.panel.ledger.apply(Ledger.capture(fixture.engine, NOW + 3_000L, fixture.panel.scope));
+            return null;
+        });
+        assertTrue(onEdt(() -> LedgerPageProbe.correctMenu(fixture.panel.ledger)).contains("Edit value…"));
+        onEdt(() ->
+        {
+            LedgerPageProbe.chooseCorrection(fixture.panel.ledger, "Edit value…");
+            return null;
+        });
+        assertEquals("Edit value", ShellProbe.sheetTitle(fixture.panel.shell));
+    }
+
+    @Test
+    public void correctButtonOpensInPanelCorrectionSheet() throws Exception
+    {
+        Fixture fixture = new Fixture();
+        Transaction receipt = fixture.book(new Flow(536, "Dragon bones", 2L, 2_000, 4_000L));
+        String partId = Part.project(receipt).get(0).id;
+        onEdt(() ->
+        {
+            fixture.panel.scope = Ledger.Entry.current().withSelection(receipt.id(), partId, null);
+            fixture.panel.ledger.apply(Ledger.capture(fixture.engine, NOW + 3_000L, fixture.panel.scope));
+            return null;
+        });
+        onEdt(() ->
+        {
+            javax.swing.JButton correct = button(fixture.panel.ledger.detail, "Correct");
+            assertNotNull("Correct button", correct);
+            correct.doClick();
+            return null;
+        });
+        assertEquals("Correct entry", ShellProbe.sheetTitle(fixture.panel.shell));
+        assertTrue(ShellProbe.sheetButtonTexts(fixture.panel.shell).contains("Edit value…"));
+    }
+
+    @Test
+    public void correctedAuditRowOffersCorrectMenu() throws Exception
+    {
+        Fixture fixture = new Fixture();
+        Transaction receipt = fixture.book(new Flow(536, "Dragon bones", 2L, 2_000, 4_000L));
+        assertTrue(FixtureReads.correct(fixture.engine, receipt.id(), Correction.IGNORE, "test"));
+        fixture.panel.scope = Ledger.Entry.current();
+        onEdt(() ->
+        {
+            fixture.panel.ledger.apply(Ledger.capture(fixture.engine, NOW + 3_000L, fixture.panel.scope));
+            LedgerPageProbe.toggleCorrected(fixture.panel.ledger);
+            var row = fixture.panel.ledger.corrected.rows.get(0);
+            List<String> labels = new ArrayList<>();
+            Runnable correct = null;
+            for (var menu : row.menu)
+            {
+                labels.add(menu.label);
+                if ("Correct…".equals(menu.label)) correct = menu.action;
+            }
+            assertEquals(Arrays.asList("Open", "Correct…"), labels);
+            assertNotNull(correct);
+            correct.run();
+            return null;
+        });
+        assertEquals("Correct entry", ShellProbe.sheetTitle(fixture.panel.shell));
+        assertTrue(ShellProbe.sheetButtonTexts(fixture.panel.shell).contains("Edit value…"));
+        assertTrue(ShellProbe.sheetButtonTexts(fixture.panel.shell).contains("Undo latest correction"));
+    }
+
+    @Test
+    public void correctButtonStillOpensWhenTheItemManagerLookupFails() throws Exception
+    {
+        Fixture fixture = new Fixture();
+        Transaction receipt = fixture.book(new Flow(536, "Dragon bones", 2L, 2_000, 4_000L));
+        String partId = Part.project(receipt).get(0).id;
+        onEdt(() ->
+        {
+            fixture.panel.scope = Ledger.Entry.current().withSelection(receipt.id(), partId, null);
+            fixture.panel.ledger.eatsItem = id -> { throw new IllegalStateException("client thread only"); };
+            fixture.panel.ledger.apply(Ledger.capture(fixture.engine, NOW + 3_000L, fixture.panel.scope));
+            return null;
+        });
+        onEdt(() ->
+        {
+            button(fixture.panel.ledger.detail, "Correct").doClick();
+            return null;
+        });
+        assertEquals("Correct entry", ShellProbe.sheetTitle(fixture.panel.shell));
+    }
+
+    private static javax.swing.JButton button(java.awt.Container root, String text)
+    {
+        for (java.awt.Component child : root.getComponents())
+        {
+            if (child instanceof javax.swing.JButton && text.equals(((javax.swing.JButton) child).getText()))
+                return (javax.swing.JButton) child;
+            if (child instanceof java.awt.Container)
+            {
+                javax.swing.JButton found = button((java.awt.Container) child, text);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    @Test
     public void theSplitPromptReadsItsFactsInOneHold() throws Exception
     {
         Fixture fixture = new Fixture();
@@ -190,7 +337,7 @@ public class LedgerAtomicActionTest
         onEdt(() ->
         {
             fixture.panel.ledger.apply(Ledger.capture(fixture.engine, NOW + 3_000L, fixture.panel.scope));
-            fixture.panel.ledger.corrections(receipt.id(), receipt.id(), false, false).get("Undo latest correction").run();
+            fixture.panel.ledger.corrections(receipt.id(), receipt.id(), false, false, false).get("Undo latest correction").run();
             return null;
         });
         assertTrue("the receipt's own Undo restores it", receipt.counts());
@@ -204,7 +351,7 @@ public class LedgerAtomicActionTest
             Transaction old = fixture.book(new Flow(536, "Dragon bones", 2L, 2_000, 4_000L));
             FixtureReads.correct(fixture.engine, old.id(), Correction.IGNORE, "old");
             fixture.panel.scope = Ledger.Entry.current();
-            Runnable undo = onEdt(() -> fixture.panel.ledger.corrections(old.id(), old.id(), false, false)
+            Runnable undo = onEdt(() -> fixture.panel.ledger.corrections(old.id(), old.id(), false, false, false)
                 .get("Undo latest correction"));
             if (queued) {
                 fixture.queueMutations();

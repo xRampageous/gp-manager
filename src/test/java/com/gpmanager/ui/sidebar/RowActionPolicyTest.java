@@ -43,7 +43,7 @@ public class RowActionPolicyTest
     }
 
     @Test
-    public void aCoinOrMarketRowOffersNoIgnoreOnEitherSurface() throws Exception
+    public void aCoinRowOffersNoIgnoreWhileAMarketRowOffersItOnBothSurfaces() throws Exception
     {
         Sidebar panel = onEdt(() ->
         {
@@ -67,9 +67,49 @@ public class RowActionPolicyTest
         });
 
         assertEquals("", ledgerIgnore(panel, "Coins", false));
-        assertEquals("", ledgerIgnore(panel, "Market test item", false));
+        assertEquals("Ignore this item completely", ledgerIgnore(panel, "Market test item", false));
         assertEquals("", liveIgnore(panel, "Coins"));
-        assertEquals("", liveIgnore(panel, "Market test item"));
+        assertEquals("Ignore this item completely", liveIgnore(panel, "Market test item"));
+    }
+
+    @Test
+    public void aNoReceiptMarketRowOffersIgnoreButNoBrokenRemove() throws Exception
+    {
+        Sidebar panel = onEdt(() ->
+        {
+            var markets = new java.util.ArrayList<MarketRows.Row>();
+            Engine engine = new Engine(deltas -> List.of(), new TransactionClassifier(), new Settings() {})
+            {
+                @Override synchronized List<MarketRows.Row> marketRows() { return markets; }
+            };
+            engine.ensureSession(0);
+            MarketRows.Row offer = LiveCategoryLayoutTest.marketRow(engine);
+            offer.itemId = 537; offer.itemName = "Market test item"; offer.deal = ""; offer.earlier = "";
+            markets.add(offer);
+            Sidebar created = SavedSessionTest.panel(engine);
+            created.shell.show(Shell.LEDGER);
+            SidebarPanelProbe.refresh(created);
+            return created;
+        });
+        onEdt(() ->
+        {
+            Meaning.Group group = panel.ledger.data.market.groups.stream()
+                .filter(candidate -> "Market test item".equals(candidate.name)).findFirst().orElseThrow();
+            assertTrue("a no-receipt market row has no fake transaction ids: " + group.ids, group.ids.isEmpty());
+            List<String> labels = panel.ledger.groupRow(group, Kit.Tone.MARKET).menu.stream()
+                .map(menu -> menu.label).collect(Collectors.toList());
+            assertFalse("no broken Remove on a no-receipt market row: " + labels,
+                labels.stream().anyMatch(label -> label.startsWith("Remove")));
+            assertTrue("Ignore stays available: " + labels, labels.contains("Ignore this item completely"));
+            Live.Recent recent = panel.snapshot.recent.stream()
+                .filter(row -> "Market test item".equals(stripped(row.name))).findFirst().orElseThrow();
+            List<String> live = panel.live.rowOf(recent).menu.stream()
+                .map(menu -> menu.label).collect(Collectors.toList());
+            assertFalse("Live also drops the broken Remove: " + live,
+                live.stream().anyMatch(label -> label.startsWith("Remove")));
+            assertTrue("Live keeps Ignore: " + live, live.contains("Ignore this item completely"));
+            return null;
+        });
     }
 
     @Test

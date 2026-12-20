@@ -170,13 +170,6 @@ class Kit {
         return fallback;
     }
 
-    /**
-     * One page toolbar band: controls left, actions right; Ledger and Grinds share the same shape.
-     */
-    void headerBand(JPanel holder, JComponent control, JComponent... actions) {
-        holder.setOpaque(false); pad(holder, 2, 4, 2, 2); holder.add(control, CENTER); holder.add(row(actions), EAST);
-    }
-
     /** Refit bounded text when its allocated width changes, without rebuilding the page. */
     void onResize(JComponent component, Runnable resized) {
         component.addComponentListener(new ComponentAdapter() {
@@ -395,8 +388,8 @@ class Kit {
      */
     String ignoreLabel(boolean charge, boolean supply, int item, boolean composite, boolean market) {
         if (charge) return msg("ignoreChargeMenu");
-        if (item <= 0 || item == 995 || composite || market) return null;
-        return supply ? msg("ignoreSupplyMenu") : msg("ignoreItemMenu");
+        if (item <= 0 || item == 995 || composite && !market) return null;
+        return supply && !market ? msg("ignoreSupplyMenu") : msg("ignoreItemMenu");
     }
 
     private final Font NUMBERS = loaded("JetBrainsMono-Regular", 12f,
@@ -514,7 +507,11 @@ class Hero extends JPanel {
         String state = string(statusWord); word.setForeground(statusColor(state));
         word.setText(state.isEmpty() ? "" : state.substring(0, 1) + lower(state.substring(1), false));
         word.setVisible(!state.isEmpty()); String text = string(title);
-        name.setText(shrink(name, text, boldFont, nameBudget())); name.setToolTipText(text.isEmpty() ? null : text);
+        int width = getWidth(); if (width <= 0 && getParent() != null) width = getParent().getWidth();
+        if (width <= 0) width = 225;
+        name.setText(shrink(name, text, boldFont,
+                max(40, width - 12 - dot.getPreferredSize().width - statusRight.getPreferredSize().width)));
+        name.setToolTipText(text.isEmpty() ? null : text);
         return this;
     }
 
@@ -528,13 +525,6 @@ class Hero extends JPanel {
             case "COMPLETE": return GAIN.color;
             default: return state.startsWith("RESUMING") ? GAIN.color : LABEL;
         }
-    }
-
-    /** Pixel budget for the name after the dot, the status word and the right-hand controls. */
-    int nameBudget() {
-        int width = getWidth(); if (width <= 0 && getParent() != null) width = getParent().getWidth();
-        if (width <= 0) width = 225; int used = 12 + dot.getPreferredSize().width + statusRight.getPreferredSize().width;
-        return max(40, width - used);
     }
 
     /** Quiet count icons; only those above zero should be passed. */
@@ -2005,7 +1995,7 @@ class Hud extends Overlay {
  * mirrors the bookings.
  */
 class Tray {
-    long big = 10_000_000L;
+    static final String LOOTED = "Looted"; long big = 10_000_000L;
 
     enum State {
         // A tray row always reads icon, name ×count and value; the state stays internal
@@ -2038,7 +2028,7 @@ class Tray {
     /** Changes with every new run (and on clear); HUD+ rebases its width on it. */
     int tripId;
 
-    String label = "Looted";
+    String label = LOOTED;
 
     /** What the newest booking added (counted rows only): the chip beside Net. */
     long delta,
@@ -2145,7 +2135,7 @@ class Tray {
      */
     synchronized void kill(String npc) {
         String name = string(npc).trim(); if (name.isEmpty() || "NPC loot".equals(name)) return;
-        label = "Looted"; killsByNpc.merge(name, 1, Integer::sum); kills++;
+        label = LOOTED; killsByNpc.merge(name, 1, Integer::sum); kills++;
     }
 
     /** The run's kill total. */
@@ -2170,7 +2160,7 @@ class Tray {
 
     synchronized void clear() {
         expire(); kills = 0; killsByNpc.clear(); delta = 0; deltaAt = 0;
-        lastBatch = Long.MIN_VALUE; label = "Looted";
+        lastBatch = Long.MIN_VALUE; label = LOOTED;
     }
 
     /** Newest arrivals first; a row keeps its place while its quantity grows. */
@@ -2258,13 +2248,13 @@ class Tray {
     }
 
     /** The newest skilling XP's tray verb ("Mined") and when it arrived. */
-    String xpVerb = "Looted";
+    String xpVerb = LOOTED;
 
     long xpAt;
 
     /** Skill XP arrived: an item booked moments later is that skill's work. */
     synchronized void xp(String skill, long now) {
-        String kind = labelFor(skill); if ("Looted".equals(kind)) return; xpVerb = kind; xpAt = now;
+        String kind = labelFor(skill); if (LOOTED.equals(kind)) return; xpVerb = kind; xpAt = now;
     }
 
     /**
@@ -2273,11 +2263,11 @@ class Tray {
      * can still be General, or the last skill, on a run's first item: the run keeps one verb.
      */
     String verb(Transaction transaction, String item, long now) {
-        String kind = transaction.context() == Context.PRODUCTION ? labelFor(transaction.note()) : "Looted";
-        if ("Looted".equals(kind) && (transaction.type() == Kind.GAIN || transaction.type() == PROCESSING)
+        String kind = transaction.context() == Context.PRODUCTION ? labelFor(transaction.note()) : LOOTED;
+        if (LOOTED.equals(kind) && (transaction.type() == Kind.GAIN || transaction.type() == PROCESSING)
                 && now - xpAt < 6000)
             kind = xpVerb;
-        if ("Looted".equals(kind)) kind = labelFor(transaction.activityName());
+        if (LOOTED.equals(kind)) kind = labelFor(transaction.activityName());
         // Smithing XP makes bars at a furnace and items at an anvil.
         return "Smithed".equals(kind) && item != null && item.endsWith(" bar") ? "Smelted" : kind;
     }
@@ -2287,7 +2277,7 @@ class Tray {
         for (var row : VERBS)
             if (lower.contains(row[0])) return row[1];
 
-        return "Looted";
+        return LOOTED;
     }
 }
 
@@ -2334,6 +2324,10 @@ class LedgerPage extends Page {
         void split(String id, BiConsumer<long[], Preview> previewed);
 
         default void applySplit(String id, long[] split, long revision) {}
+
+        default void editValue(String id, String partId) {}
+
+        default void showMenu(String title, Map<String, Runnable> choices) {}
 
         void undoEdit();
 
@@ -2402,7 +2396,7 @@ class LedgerPage extends Page {
         find.setToolTipText("Search this scope"); more = menuButton("···", this::moreMenu); more.setToolTipText("Ledger actions");
         named(more, "Ledger actions");
         // Owner 2026-10-01: one toolbar band shared with the Grinds page; actions sit on the right.
-        headerBand(bar, scope, find, more); search.setIcon(IconTextField.Icon.SEARCH);
+        bar.setOpaque(false); pad(bar, 2, 4, 2, 2); bar.add(scope, CENTER); bar.add(row(find, more), EAST); search.setIcon(IconTextField.Icon.SEARCH);
         search.setBackground(CARD); search.setHoverBackgroundColor(SELECTED); fit(search, 26);
         search.getDocument().addDocumentListener(new DocumentListener() {
                             public void insertUpdate(DocumentEvent e) {
@@ -2631,10 +2625,13 @@ class LedgerPage extends Page {
         var menu = new ArrayList<Menu>(); menu.add(new Menu(msg("open"), open));
         var receipts = new LinkedHashSet<String>();
         for (var entry : group.entries) if (!empty(entry.transaction)) receipts.add(entry.transaction);
-        if (!receipts.isEmpty() && (data == null || !data.readonly)) {
-            menu.add(new Menu(receipts.size() == 1 ? msg("removeThisMenu")
-                            : format(msg("removeTheseMenu"), receipts.size()),
-                    () -> actions.removeEntries(group, receipts)));
+        if (data == null || !data.readonly) {
+            if (!receipts.isEmpty())
+                menu.add(new Menu(receipts.size() == 1 ? msg("removeThisMenu")
+                                : format(msg("removeTheseMenu"), receipts.size()),
+                        () -> actions.removeEntries(group, receipts)));
+            if (!group.market && group.item > 0 && !group.neutral && !group.entries.isEmpty())
+                menu.add(new Menu("Correct…", () -> actions.showMenu("Correct entry", correctActions(group.entries.get(0)))));
             // Owner 2026-11-21: charge rows can be ignored by weapon; ordinary item rows by name.
             // Owner live wording: the label names the row's own kind.
             String ignoreLabel = Kit.ignoreLabel(group.charge, group.table == COSTS_SUPPLIES,
@@ -2650,13 +2647,15 @@ class LedgerPage extends Page {
     Row receiptRow(Receipt receipt) {
         Runnable open = protect.apply(() ->
                 actions.select(receipt.transaction, receipt.id, null, Audit.CORRECTED));
+        var menu = new ArrayList<Menu>(); menu.add(new Menu("Open", open));
+        if (!data.readonly)
+            menu.add(new Menu("Correct…", () -> actions.showMenu("Correct entry", correctActions(receipt))));
         return new Row(receipt.id, icon(receipt.item), receipt.name,
                 receipt.quantity > 1 && receipt.item != 995 ? times(receipt.quantity) : "",
                 receipt.unknown ? PRICE_PENDING : worth(receipt.value), receipt.unknown ? DIM : of(receipt.category),
                 receipt.name + DOT + receipt.fix + DOT + receipt.why,
                 receipt.unknown ? "" : gp(receipt.value),
-                data.detail != null && data.detail.exact == receipt, open,
-                singletonList(new Menu("Open", open)));
+                data.detail != null && data.detail.exact == receipt, open, menu);
     }
 
     void buildReview(Ledger data) {
@@ -2813,15 +2812,13 @@ class LedgerPage extends Page {
                                         : stateWord(receipt.market), realized ? MARKET : DIM,
                                 receiptSub(receipt, data.at) + (receipt.corrected
                                                 ? msg("resultCorrected") : ""),
-                                realized ? gp(primary) : "", splittable(receipt)));
+                                realized ? gp(primary) : "", receipt));
             }
         } else {
             // A multi-item group's entries say what each use spent ("Blood rune ×2"), not the group
             // again.
             boolean several = items(group).size() > 1 || group.charge;
             for (var card : Ledger.receiptCards(group)) {
-                boolean split = any(open.entries, receipt -> receipt.transaction.equals(card.head.transaction)
-                        && splittable(receipt));
                 // A shop exchange's currency entries are named by what they bought or sold
                 // (owner 2026-10-12): "Death rune ×5", not the tokkul that paid.
                 var cardReceipt = Ledger.firstReceipt(open.entries, card.head.transaction);
@@ -2832,23 +2829,18 @@ class LedgerPage extends Page {
                                 card.incomplete ? PRICE_PENDING : signed(card.value()), card.incomplete ? DIM : sign(card.value()),
                                 card.summaryText() + DOT + age(positive(data.at - card.at)) + (card.incomplete
                                                 ? " · known value " + gp(card.known()) : ""),
-                                card.incomplete ? "" : gp(card.value()), split));
+                                card.incomplete ? "" : gp(card.value()), cardReceipt != null ? cardReceipt : card.head));
             }
         }
         receipts.setTitle("ENTRIES · " + rows.size()).setRows(rows);
     }
 
     Row receiptRow(int item, String identifier, String id, boolean selected, String name, String value,
-            Tone tone, String tip, String exact, boolean canSplit) {
+            Tone tone, String tip, String exact, Receipt source) {
         Runnable open = () -> clickReceipt(identifier, id); var menus = new ArrayList<Menu>();
-        if (!data.readonly) corrections(identifier, id, canSplit, false)
-                    .forEach((label, action) -> menus.add(new Menu(label, action)));
+        if (!data.readonly)
+            menus.add(new Menu("Correct…", () -> actions.showMenu("Correct entry", correctActions(source))));
         return new Row(id, icon(item), name, "", value, tone, tip, exact, selected, open, menus);
-    }
-
-    static boolean splittable(Receipt receipt) {
-        // Owner 2026-10-01 (F02): a single unit cannot be split into shares.
-        return !receipt.neutral && !receipt.unknown && receipt.gain() && receipt.quantity >= 2;
     }
 
     /** A receipt row opens its receipt under the list; clicking the open one closes it again. */
@@ -2885,7 +2877,15 @@ class LedgerPage extends Page {
                 facts.put("Price", row.priceBasis, PLAIN, row.priceBasis);
             if (row.priceSource != null && row.priceBasis.isEmpty())
                 facts.put("Price source", row.priceSource.toString(), PLAIN);
-        } else facts = marketFacts(trade, row, clean ? null : realized ? row.why : orderWhy(trade));
+        } else {
+            facts = new KeyValue("MARKET"); String why = clean ? null : realized ? row.why : orderWhy(trade);
+            if (why != null) facts.put("Why", why, PLAIN, why);
+            for (String line : humanLines(trade, row.corrected)) {
+                int split = line.indexOf('|');
+                String label = split < 0 ? line : line.substring(0, split), value = split < 0 ? "" : line.substring(split + 1);
+                facts.put(label, value, PLAIN, marketTip(trade, label, value));
+            }
+        }
         if (row.corrected || row.split) {
             facts.put("Originally", "automatic · " + gp(row.automaticValue), DIM); facts.put("Corrected to", row.fix, PLAIN);
         }
@@ -2893,6 +2893,7 @@ class LedgerPage extends Page {
         // A read-only scope offers no correction; the wording the owner disliked is gone
         // (owner 1.8.0): the missing menu says it.
         if (data.readonly) return panel;
+        actions.pinMenuTarget();
         if (preview != null && row.transaction.equals(transaction)) {
             var preview = new KeyValue("PREVIEW");
             if (share != null)
@@ -2908,20 +2909,17 @@ class LedgerPage extends Page {
                                         clear(); actions.refresh();
                                     }), confirm));
         } else {
-            JButton correct = menuButton("Correct ⌄", () -> correctMenu(row)); named(correct, msg("correctEntry"));
-            panel.add(row(correct));
+            JButton correct = button("Correct", () -> actions.showMenu("Correct entry", correctActions(row)));
+            named(correct, msg("correctEntry")); panel.add(row(correct));
         }
         return panel;
     }
 
-    JPopupMenu correctMenu(Receipt row) {
-        var menu = new JPopupMenu();
-        boolean food = eatsItem == null ? Verbs.rule("ate-food", lower(row.name))
-                        : eatsItem.test(row.item);
-        corrections(row.transaction, row.id, splittable(row), row.item > 0 && row.market == null
-                        && food && (row.review || "Used".equals(row.verb)))
-                .forEach((label, action) -> menu.add(item(label, action)));
-        return menu;
+    Map<String, Runnable> correctActions(Receipt row) {
+        boolean food = Verbs.rule("ate-food", lower(row.name)), item = row.market == null && row.item > 0;
+        if (eatsItem != null) try { food = eatsItem.test(row.item); } catch (RuntimeException | AssertionError ex) { }
+        return corrections(row.transaction, row.id, !row.neutral && !row.unknown && row.gain() && row.quantity >= 2,
+                item && food && (row.review || "Used".equals(row.verb)), item && !row.neutral);
     }
 
     /** True when the live item composition offers a usable Eat action. */
@@ -2933,20 +2931,6 @@ class LedgerPage extends Page {
         var actions = item == null ? null : item.getInventoryActions();
         return actions != null && stream(actions).anyMatch("Eat"::equalsIgnoreCase)
                 && !Verbs.rule("inedible", lower(item.getName()));
-    }
-
-    /**
-     * The human Market lines with their explanations; "Why" leads when the state is exceptional.
-     */
-    static KeyValue marketFacts(MarketRows.Row trade, Receipt row, String why) {
-        var facts = new KeyValue("MARKET"); if (why != null) facts.put("Why", why, PLAIN, why);
-        for (String line : humanLines(trade, row.corrected)) {
-            int split = line.indexOf('|');
-            String label = split < 0 ? line : line.substring(0, split),
-                value = split < 0 ? "" : line.substring(split + 1);
-            facts.put(label, value, PLAIN, marketTip(trade, label, value));
-        }
-        return facts;
     }
 
     static String marketTip(MarketRows.Row trade, String label, String value) {
@@ -2974,7 +2958,7 @@ class LedgerPage extends Page {
      * Gain / Cost / Transfer / Ignore, then Split and Undo, for one receipt: the same list in its
      * Correct ▾ menu and its row menu. A correction opens its Net preview on that receipt first.
      */
-    Map<String, Runnable> corrections(String id, String contribId, boolean canSplit, boolean loss) {
+    Map<String, Runnable> corrections(String id, String contribId, boolean canSplit, boolean loss, boolean editable) {
         actions.pinMenuTarget(); var list = new LinkedHashMap<String, Runnable>();
         for (var decision : new Correction[] {
                     Correction.REVENUE, Correction.COST, Correction.TRANSFER, Correction.IGNORE
@@ -2983,6 +2967,7 @@ class LedgerPage extends Page {
                         pendingCorrection = decision; transaction = id; preview = actions.preview(id, decision);
                         actions.select(id, contribId, null);
                     });
+        if (editable) list.put("Edit value…", () -> actions.editValue(id, contribId));
         if (loss) list.put("Ate", () -> actions.ate(id));
         if (canSplit)
             list.put("Split…", () -> actions.split(id, (split, preview) -> {
@@ -3004,8 +2989,10 @@ class LedgerPage extends Page {
         if (pendingCorrection == null || preview == null || transaction == null)
             return;
         var result = actions.correct(transaction, pendingCorrection, preview.revision); clear(); actions.refresh();
-        if (result != null && result != CorrectionOutcome.APPLIED)
-            showNotice(result == CorrectionOutcome.STALE ? msg("changed") : msg("refused"));
+        if (result != null && result != CorrectionOutcome.APPLIED) {
+            body.add(note(result == CorrectionOutcome.STALE ? msg("changed") : msg("refused"), REVIEW.color));
+            body.revalidate();
+        }
     }
 
     static String correctionLabel(Correction decision) {
@@ -3014,12 +3001,6 @@ class LedgerPage extends Page {
 
     static String reviewLabel(Decision decision) {
         return msg("review." + decision);
-    }
-
-    void showNotice(String text) {
-        if (!empty(text)) {
-            body.add(note(text, REVIEW.color)); body.revalidate();
-        }
     }
 
     // ── small builders ───────────────────────────────────────────────────────────────────────
@@ -3208,6 +3189,17 @@ class LedgerController implements LedgerPage.Actions {
         Sidebar.onEdt(shown);
     }
 
+    public void editValue(String id, String partId) {
+        String owner = correctionTarget(); if (owner.isEmpty()) return;
+        panel.editValue(owner, id, partId, () -> owner.equals(targetId()));
+    }
+
+    public void showMenu(String title, Map<String, Runnable> choices) {
+        var items = new ArrayList<Shell.Choice>();
+        choices.forEach((label, action) -> items.add(new Shell.Choice(label, false, action)));
+        panel.shell.sheet(title, null, null, false, items.toArray(new Shell.Choice[0]));
+    }
+
     /** Remove these N entries: the existing audited bulk correction, with its one Undo. */
     public void removeEntries(Meaning.Group group, Set<String> receipts) {
         if (group != null && !receipts.isEmpty()) panel.exclude(group.name, receipts, entry()).run();
@@ -3215,7 +3207,7 @@ class LedgerController implements LedgerPage.Actions {
 
     /** Ignore completely: the same bulk correction, then the key joins the Settings list. */
     public void ignoreEntries(Meaning.Group group, Set<String> receipts) {
-        if (group != null && !receipts.isEmpty()) {
+        if (group != null) {
             String key = Live.ignoreTarget(group);
             panel.ignore(group.charge ? key : group.name, key, receipts, entry()).run();
         }
@@ -3405,6 +3397,8 @@ class LivePage extends Page {
 
         /** Prepare a correction shortcut fenced to the menu's owner and running Grind. */
         default Runnable exclude(String name, Set<String> receipts) { return null; }
+
+        default void correct(Entry entry) {}
 
         /** Clicking the running Grind's name renames it. */
         default void renameGrind() {}
@@ -3604,20 +3598,25 @@ class LivePage extends Page {
         var icon = icon(row.item); Entry entry = entryFor(row);
         String key = row.id + "|" + row.receiptId;
         var menu = new ArrayList<Menu>(); menu.add(new Menu(msg("open"), () -> actions.openLedger(entry)));
-        if (!row.open && !row.receipts.isEmpty()) {
-            // A grouped row removes every entry behind it (owner 2026-11-02); Review rows use the
-            // same existing confirmation and Undo path instead of a silent delete.
-            var exclude = actions.exclude(row.name, row.receipts);
-            if (exclude != null) menu.add(new Menu(row.receipts.size() > 1
-                            ? format(msg("removeAllMenu"), row.receipts.size()) : "Remove entry…", exclude));
+        if (!row.open) {
+            if (!row.receipts.isEmpty()) {
+                // A grouped row removes every entry behind it (owner 2026-11-02); Review rows use the
+                // same existing confirmation and Undo path instead of a silent delete.
+                var exclude = actions.exclude(row.name, row.receipts);
+                if (exclude != null) menu.add(new Menu(row.receipts.size() > 1
+                                ? format(msg("removeAllMenu"), row.receipts.size()) : "Remove entry…", exclude));
+                menu.add(new Menu("Correct…", () -> actions.correct(entry)));
+            }
             boolean charge = row.cost == Ledger.Cost.CHARGES;
             // One label answers both Hide and Ignore for this row kind.
             String ignoreLabel = Kit.ignoreLabel(charge, row.cost == Ledger.Cost.SUPPLIES,
                     row.item, row.composite, row.market);
-            if (charge && !empty(row.target))
-                menu.add(new Menu(msg("hideChargeMenu"), () -> actions.hideCharge(row.target)));
-            else if (row.cost == null && row.value >= 0 && ignoreLabel != null)
-                menu.add(new Menu("Hide from Recent & HUD", () -> actions.hideItem(row.name)));
+            if (!row.receipts.isEmpty()) {
+                if (charge && !empty(row.target))
+                    menu.add(new Menu(msg("hideChargeMenu"), () -> actions.hideCharge(row.target)));
+                else if (!row.market && row.cost == null && row.value >= 0 && ignoreLabel != null)
+                    menu.add(new Menu("Hide from Recent & HUD", () -> actions.hideItem(row.name)));
+            }
             // Owner live 1.8.0: the Ledger row's Ignore is back on Live. Owner 2026-11-21: only
             // an ordinary item row or a charge row can carry a matching Settings key.
             if (charge || ignoreLabel != null) {
@@ -4159,30 +4158,62 @@ class Sidebar extends PluginPanel {
         Object owner = ownerToken; Session target;
         synchronized (engine) { target = scope == null ? engine.session() : Ledger.correctionScope(engine, scope); }
         return () -> {
-            if (receipts.isEmpty() || target == null) return;
-            long seen, net;
-            synchronized (engine) {
-                var current = scope == null ? engine.session() : Ledger.correctionScope(engine, scope);
-                if (suspended || owner != ownerToken || target != current) return; seen = engine.revision();
-                // The same saturating totals Net shows, before and after: no wrap at the extremes.
-                net = subtract(target.netAfter(receipts, null), target.metrics(0).net);
+            if (receipts.isEmpty() ? !keep : target == null) return;
+            long seen = 0, net = 0;
+            if (!receipts.isEmpty()) {
+                synchronized (engine) {
+                    var current = scope == null ? engine.session() : Ledger.correctionScope(engine, scope);
+                    if (suspended || owner != ownerToken || target != current) return; seen = engine.revision();
+                    // The same saturating totals Net shows, before and after: no wrap at the extremes.
+                    net = subtract(target.netAfter(receipts, null), target.metrics(0).net);
+                }
             }
             boolean many = receipts.size() > 1;
             String message = many
                             ? format(keep ? msg("ignoreAll") : msg("removeAll"), receipts.size(), signed(net))
                             : format(keep ? msg("ignoreOne") : msg("removeOne"), name, signed(net));
+            long revision = seen;
             shell.confirm(keep ? "Ignore item" : many ? "Remove entries" : "Remove entry", message,
                             keep ? "Ignore" : "Remove", () -> mutate(() -> {
-                                if (engine.revision() != seen) {
-                                    onEdt(() -> shell.tell("Not applied", msg("changed"), true)); return;
-                                }
-                                if (!engine.correctEntries(target.id(), receipts, Correction.IGNORE, "Ledger correction")) {
-                                    onEdt(() -> shell.tell("Not applied", msg("refused"), true)); return;
+                                if (!receipts.isEmpty()) {
+                                    if (engine.revision() != revision) {
+                                        onEdt(() -> shell.tell("Not applied", msg("changed"), true)); return;
+                                    }
+                                    if (!engine.correctEntries(target.id(), receipts, Correction.IGNORE, "Ledger correction")) {
+                                        onEdt(() -> shell.tell("Not applied", msg("refused"), true)); return;
+                                    }
                                 }
                                 var source = keep ? filter : null;
                                 if (source != null) source.ignoreItem(key);
                             }));
         };
+    }
+
+    void editValue(String sessionId, String id, String partId, BooleanSupplier valid) {
+        Object token = ownerToken; String name; long current; Session session;
+        synchronized (engine) {
+            session = engine.sessionFor(sessionId);
+            var part = session == null ? null : Part.part(session.lookup(id), partId);
+            if (token != ownerToken || part == null) return;
+            name = part.name; current = part.value;
+        }
+        shell.prompt("Edit value", format(msg("valuePrompt"), name), exact(abs(current)), raw -> {
+            String text = lower(raw).replace(",", "").replace("_", "").replace(" ", "");
+            long next = blank(raw) || !matches("target-net", text) ? INVALID : parseGp(text);
+            if (next == INVALID) { shell.tell("Not applied", msg("enterNumber"), true); return; }
+            Preview preview;
+            synchronized (engine) {
+                if (token != ownerToken || !valid.getAsBoolean() || engine.sessionFor(sessionId) != session) return;
+                preview = Ledger.valuePreview(engine, sessionId, id, partId, next, now());
+            }
+            if (preview == null) { shell.tell("Not applied", msg("blocked"), true); return; }
+            shell.confirm("Edit value", format(msg("valueConfirm"), name, exact(next), signed(preview.change)),
+                            "Apply", () -> mutate(() -> {
+                                String why = engine.sessionFor(sessionId) != session || engine.revision() != preview.revision
+                                        ? "changed" : engine.editValue(sessionId, id, partId, next) ? "" : "refused";
+                                if (!why.isEmpty()) onEdt(() -> { if (token == ownerToken) shell.tell("Not applied", msg(why), true); });
+                            }));
+        });
     }
 
     class LiveActions implements LivePage.Actions {
@@ -4215,6 +4246,12 @@ class Sidebar extends PluginPanel {
 
         public void openRecent(Entry entry) {
             showPage(entry, true);
+        }
+
+        public void correct(Entry entry) {
+            openRecent(entry); refreshNow();
+            if (cat.data != null && cat.data.detail != null && cat.data.detail.exact != null)
+                cat.actions.showMenu("Correct entry", cat.correctActions(cat.data.detail.exact));
         }
 
         public void openCategory(Meaning.Table table) {
@@ -4451,8 +4488,11 @@ class GrindsPage extends Page {
     }
 
     String activeSummary() {
+        var targets = new ArrayList<String>();
+        if (data.activeNetTarget != null) targets.add(targetNet(data.activeNetTarget) + " Net");
+        if (data.activeTimeTarget != null) targets.add(targetTime(data.activeTimeTarget));
         return rateLine(data.ready, data.rate) + DOT + duration(data.activeMillis) + " active · "
-                        + targetsLine(data.activeNetTarget, data.activeTimeTarget)
+                        + (targets.isEmpty() ? "No targets" : join(DOT, targets))
                         + (data.hasActiveLast ? " · vs last " + signed(subtract(data.activeNet, data.activeLast)) : "")
                         + (data.pace != null && data.pace.present && data.pace.available ? " · " + data.pace.line
                                         + (data.pace.second == null ? "" : " · " + data.pace.second) : "");
@@ -4619,10 +4659,6 @@ class GrindsPage extends Page {
         return established ? rate(gpPerHour) + "/h" : "—  GP/h";
     }
 
-    static String targetsLine(Long profit, Long active) {
-        var parts = new ArrayList<String>(); if (profit != null) parts.add(targetNet(profit) + " Net");
-        if (active != null) parts.add(targetTime(active)); return parts.isEmpty() ? "No targets" : join(DOT, parts);
-    }
 }
 
 /** Grinds actions: start, save, edit, targets, history, export, backups and recovery. */

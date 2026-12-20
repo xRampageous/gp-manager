@@ -430,6 +430,9 @@ chargeHidden	Hidden. Restore it in Settings.
 ignoreOne	Ignore %s and its future entries. Net changes by %s gp.
 ignoreAll	Ignore %d entries and this item's future entries. Net changes by %s gp.
 ignoredReason	Ignored item
+valueEdit	Manual value
+valuePrompt	Value for %s (gp)
+valueConfirm	Set %s to %s gp. Net changes by %s gp.
 trawled	Trawled fish
 trawledProof	The catch message counted these fish into the nets.
 mlmClaim	Motherlode claim

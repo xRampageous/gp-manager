@@ -38,6 +38,7 @@ import net.runelite.api.*;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.events.*;
 import static net.runelite.api.gameval.InterfaceID.*;
+import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.*;
 import net.runelite.client.game.*;
@@ -67,11 +68,11 @@ public class GpManagerPlugin extends Plugin {
 
     static final Logger log = LoggerFactory.getLogger(GpManagerPlugin.class);
 
-    long savedRevision = -1;
+    static final String NPC_LOOT = "NPC loot"; long savedRevision = -1;
     @Inject Client client;
     @Inject com.google.gson.Gson gson;
     @Inject Settings config;
-    @Inject net.runelite.client.config.ConfigManager configManager;
+    @Inject ConfigManager configManager;
     @Inject Snapshots containers;
     @Inject ItemManager itemManager;
 
@@ -1312,8 +1313,8 @@ public class GpManagerPlugin extends Plugin {
     @Subscribe
     public void onNpcLootReceived(NpcLootReceived event) {
         if (skip(event)) return; markPlay();
-        if (engine.session() == null) return; String npc = event.getNpc() == null ? "NPC loot" : event.getNpc().getName();
-        if (blank(npc)) npc = "NPC loot"; var builder = hud;
+        if (engine.session() == null) return; String npc = event.getNpc() == null ? NPC_LOOT : event.getNpc().getName();
+        if (blank(npc)) npc = NPC_LOOT; var builder = hud;
         if (!Tray.minion(npc)) {
             activity.observe(npc, true); engine.recordAction(npc);
             if (builder != null) builder.tray.kill(npc);
@@ -1324,8 +1325,8 @@ public class GpManagerPlugin extends Plugin {
 
     @Subscribe
     public void onServerNpcLoot(ServerNpcLoot event) {
-        if (skip(event)) return; String npc = event.getComposition() == null ? "NPC loot" : event.getComposition().getName();
-        if (blank(npc)) npc = "NPC loot"; offerReward(false, npc, event.getItems(), 1);
+        if (skip(event)) return; String npc = event.getComposition() == null ? NPC_LOOT : event.getComposition().getName();
+        if (blank(npc)) npc = NPC_LOOT; offerReward(false, npc, event.getItems(), 1);
     }
 
     @Subscribe
@@ -1726,7 +1727,7 @@ public class GpManagerPlugin extends Plugin {
     /** Unconfirmed loot goes to presentation only; pickup settles through the engine. */
     void offerReward(boolean pending, String source, Collection<ItemStack> items, int multiplicity) {
         long now = now(); boolean chest = lower(source, false).contains("loot chest");
-        if ((pending || chest) && Clues.clueActivity(source))
+        if ((pending || chest) && rule("clue-activity", norm(source)))
             engine.clues.beginClue("loot:" + source, source);
         lootObserved(pending || chest, source, items, multiplicity, now);
     }
@@ -1918,7 +1919,7 @@ public class GpManagerPlugin extends Plugin {
     }
 
     @com.google.inject.Provides
-    Settings provideConfig(net.runelite.client.config.ConfigManager configManager) {
+    Settings provideConfig(ConfigManager configManager) {
         return configManager.getConfig(Settings.class);
     }
 }
@@ -2820,11 +2821,6 @@ class GemCarriers {
             if (row.length > 2 && row[2].startsWith("GEM_"))
                 for (String id : row[1].split(","))
                     if (!id.isBlank()) IDS.add(parseInt(id));
-    }
-
-    /** True for an item id a carried gem container takes in (the table's GEM_* rows only). */
-    static boolean isGemCarrier(int id) {
-        return IDS.contains(id);
     }
 }
 
@@ -4345,7 +4341,7 @@ class Claims {
 
     /** Arms (or disarms) ordinary key-chest provenance from an actual chest object click. */
     synchronized boolean chestClick(String option, String target) {
-        var entry = Chests.entryForMenu(option, target); used = null;
+        var entry = rule("chest-open", Chests.normalize(option)) ? Chests.forChest(target) : null; used = null;
         open = entry == null ? null : new Open(entry.keyItemId, 0, entry.chestName, 4);
         return open != null;
     }
@@ -4444,7 +4440,7 @@ class Claims {
         int index = -1;
         for (var evidence : removed.entrySet()) {
             var claim = covers(evidence.getValue().contents, positiveFlows)
-                            ? uniquePending(keyItemId(evidence.getKey())) : null;
+                            ? onlyMatch(claims, pending -> pending.itemOrKeyId == keyItemId(evidence.getKey())) : null;
             if (claim != null && claim.quantity() > 0) {
                 if (match != null) return null; match = claim; index = evidence.getKey();
             }
@@ -4455,10 +4451,6 @@ class Claims {
         return settle(match.claimId(), evidence.contents.isEmpty() && usedKeys <= 0 ? 1 : usedKeys);
     }
 
-    /** The one unresolved claim for this key item when exactly one exists; null otherwise. */
-    PendingClaim uniquePending(int key) {
-        return onlyMatch(claims, claim -> claim.itemOrKeyId == key);
-    }
 
     /**
      * Closes pending loot-key claims only for key units that disappeared from INV in a local-death
@@ -4552,10 +4544,6 @@ class Clues {
         String lower = norm(noteOrOption); return clue != null && !empty(lower) && rule("clue-cost", lower);
     }
 
-    static boolean clueActivity(String name) {
-        return rule("clue-activity", norm(name));
-    }
-
     synchronized String costNote() {
         String label = or(this.label, "clue"); return msg("cluePaired") + label;
     }
@@ -4639,11 +4627,6 @@ class Chests {
                 best = entry;
         }
         return best;
-    }
-
-    /** Arm a short-lived chest label for measured key-loss disambiguation only. */
-    Entry entryForMenu(String option, String target) {
-        String action = normalize(option); return rule("chest-open", action) ? forChest(target) : null;
     }
 
     /** Deferred claims have no held value and are excluded from high-alchemy fallback. */
