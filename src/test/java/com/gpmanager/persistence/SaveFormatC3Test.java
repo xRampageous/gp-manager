@@ -239,7 +239,7 @@ public class SaveFormatC3Test
         assertTrue("the newer primary is kept at its path", Files.exists(primary));
         assertArrayEquals("its bytes are untouched", primaryBytes, Files.readAllBytes(primary));
         assertArrayEquals("the backup is untouched", backupBytes, Files.readAllBytes(backup));
-        try (var files = Files.list(directory))
+        try (var files = Files.list(primary.getParent()))
         {
             assertFalse("a newer-format primary is never renamed as corruption",
                 files.anyMatch(path -> path.getFileName().toString().startsWith("sessions.corrupt-")));
@@ -265,6 +265,113 @@ public class SaveFormatC3Test
             assertFalse("no write may be attempted", loaded.disk.saveNow());
         }
         assertArrayEquals("the newer-schema primary is untouched", primaryBytes, Files.readAllBytes(primary));
+    }
+
+    @Test
+    public void anUnparseableNewerSchemaPrimaryIsPreservedAndLocksTheProfile() throws Exception
+    {
+        Path directory = temporary.newFolder().toPath();
+        seed(directory);
+        Path primary = file(directory, "sessions.json");
+        JsonObject payload = json(primary);
+        payload.addProperty("schemaVersion", Save.CURRENT_SCHEMA_VERSION + 1);
+        payload.addProperty("savedSessions", "undecodable body");
+        Files.writeString(primary, new Gson().toJson(payload), StandardCharsets.UTF_8);
+        byte[] primaryBytes = Files.readAllBytes(primary);
+        Path backup = file(directory, "sessions.backup.json");
+        byte[] backupBytes = Files.readAllBytes(backup);
+
+        try (Loaded loaded = new Loaded(directory))
+        {
+            assertTrue("an unreadable newer-schema header still locks the profile", loaded.engine.readOnly());
+            assertFalse("no write may be attempted", loaded.disk.saveNow());
+        }
+        assertArrayEquals("the newer-schema primary is untouched", primaryBytes, Files.readAllBytes(primary));
+        assertArrayEquals("the backup is untouched", backupBytes, Files.readAllBytes(backup));
+        try (var files = Files.list(primary.getParent()))
+        {
+            assertFalse("a newer-schema primary is never renamed as corruption",
+                files.anyMatch(path -> path.getFileName().toString().startsWith("sessions.corrupt-")));
+        }
+    }
+
+    @Test
+    public void anUnparseableNewerSchemaBackupIsPreservedWhenThePrimaryIsMissing() throws Exception
+    {
+        Path directory = temporary.newFolder().toPath();
+        seed(directory);
+        Path backup = file(directory, "sessions.backup.json");
+        JsonObject payload = json(backup);
+        payload.addProperty("schemaVersion", Save.CURRENT_SCHEMA_VERSION + 1);
+        payload.addProperty("savedSessions", "undecodable body");
+        Files.writeString(backup, new Gson().toJson(payload), StandardCharsets.UTF_8);
+        byte[] backupBytes = Files.readAllBytes(backup);
+        Files.delete(file(directory, "sessions.json"));
+
+        try (Loaded loaded = new Loaded(directory))
+        {
+            assertTrue("a newer-schema backup locks the profile", loaded.engine.readOnly());
+            assertFalse("no write may be attempted", loaded.disk.saveNow());
+        }
+        assertArrayEquals("the newer-schema backup is untouched", backupBytes, Files.readAllBytes(backup));
+        assertFalse("no primary was created over the newer backup", Files.exists(primary(directory, ALICE)));
+        try (var files = Files.list(backup.getParent()))
+        {
+            assertFalse("a newer-schema backup is never renamed as corruption",
+                files.anyMatch(path -> path.getFileName().toString().startsWith("sessions.corrupt-")));
+        }
+    }
+
+    @Test
+    public void aCorruptBackupCannotEraseANewerSchemaPrimaryLock() throws Exception
+    {
+        Path directory = temporary.newFolder().toPath();
+        seed(directory);
+        Path primary = file(directory, "sessions.json");
+        JsonObject payload = json(primary);
+        payload.addProperty("schemaVersion", Save.CURRENT_SCHEMA_VERSION + 1);
+        payload.addProperty("savedSessions", "undecodable body");
+        Files.writeString(primary, new Gson().toJson(payload), StandardCharsets.UTF_8);
+        byte[] primaryBytes = Files.readAllBytes(primary);
+        Files.writeString(file(directory, "sessions.backup.json"), "{broken backup");
+
+        try (Loaded loaded = new Loaded(directory))
+        {
+            assertTrue("the newer-schema primary still locks the profile", loaded.engine.readOnly());
+            assertFalse("no write may be attempted", loaded.disk.saveNow());
+        }
+        assertArrayEquals("the newer-schema primary is untouched", primaryBytes, Files.readAllBytes(primary));
+        try (var files = Files.list(primary.getParent()))
+        {
+            assertFalse("the newer-schema primary is never renamed as corruption",
+                files.anyMatch(path -> path.getFileName().toString().startsWith("sessions.corrupt-")));
+        }
+    }
+
+    @Test
+    public void aCorruptBackupCannotEraseANewerFormatPrimaryLock() throws Exception
+    {
+        Path directory = temporary.newFolder().toPath();
+        seed(directory);
+        Path primary = file(directory, "sessions.json");
+        JsonObject payload = json(primary);
+        payload.addProperty("formatVersion", Save.FORMAT + 1);
+        payload.addProperty("savedSessions", "undecodable body");
+        Files.writeString(primary, new Gson().toJson(payload), StandardCharsets.UTF_8);
+        byte[] primaryBytes = Files.readAllBytes(primary);
+        Files.writeString(file(directory, "sessions.backup.json"), "{broken backup");
+
+        try (Loaded loaded = new Loaded(directory))
+        {
+            assertTrue("the newer-format primary still locks the profile", loaded.engine.readOnly());
+            assertFalse("no write may be attempted", loaded.disk.saveNow());
+        }
+        assertArrayEquals("the newer-format primary is untouched", primaryBytes, Files.readAllBytes(primary));
+        try (var files = Files.list(primary.getParent()))
+        {
+            assertFalse("the newer-format primary is never renamed as corruption",
+                files.anyMatch(path -> path.getFileName().toString().startsWith("sessions.corrupt-")));
+        }
     }
 
     /**

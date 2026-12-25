@@ -27,7 +27,7 @@ def relPath = { f -> projectDir.toPath().relativize(f.toPath()).toString().repla
 
 group = 'com.gpmanager'
 // Plugin metadata and build version must agree; development identity is generated below.
-version = '1.9.5'
+version = '1.9.6'
 
 
 
@@ -346,6 +346,13 @@ def forbiddenSafetyPatterns = [
     'insecure-write-credentials', 'Thread.sleep'
 ]
 
+// SAFETY_POLICY.md forbids these in production only; the dev-only offline simulations
+// legitimately construct their own Gson, so check them over src/main/java alone.
+def productionSafetyPatterns = [
+    ~/\bnew\s+(?:com\.google\.gson\.)?Gson(?:Builder)?\s*\(/,
+    ~/\bget(?:System)?Resources?\s*\(/
+]
+
 // Broader patterns that false-positive on Swing sidebar UI input only.
 // Reflection and Desktop APIs are unconditionally forbidden in main source.
 def gatedSafetyPatterns = [
@@ -380,6 +387,12 @@ tasks.register('safetyAudit') {
                     violations << "${sourceFile}: forbidden pattern '${pattern}'"
             }
         }
+        files(fileTree('src/main/java') { include '**/*.java' }).each { sourceFile ->
+            def source = sourceFile.getText('UTF-8')
+            productionSafetyPatterns.each { pattern ->
+                if ((source =~ pattern).find()) violations << "${sourceFile}: forbidden pattern '${pattern}'"
+            }
+        }
         def buildText = file('build.gradle').getText('UTF-8')
         // Only match real top-level dependency declarations. The previous
         // contains() check matched the audit's own list of forbidden names.
@@ -395,6 +408,13 @@ tasks.register('safetyAuditGateTest') {
     doLast {
         def sample = 'class BlockingRetry { void waitForRetry() throws Exception { Thread.sleep(1); } }'
         require(forbiddenSafetyPatterns.any { sample.contains(it) }, 'Safety audit accepted Thread.sleep.')
+        ['new Gson()', 'new com.google.gson.Gson()', 'new GsonBuilder().create()',
+         'getResource("/com/gpmanager/model/")', 'getSystemResource("/x")',
+         'ClassLoader.getResources("x")'].each { text ->
+            require(productionSafetyPatterns.any { (text =~ it).find() }, "Safety audit accepted ${text}.")
+        }
+        require(!productionSafetyPatterns.any { ('getResourceAsStream("/x")' =~ it).find() },
+            'Safety audit rejected getResourceAsStream.')
     }
 }
 

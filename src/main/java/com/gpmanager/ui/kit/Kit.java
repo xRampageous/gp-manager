@@ -2054,7 +2054,7 @@ class Panel {
         boolean reclaim = (transaction.activity() + " " + transaction.note()).toLowerCase(ROOT)
                         .contains("reclaim");
         // Only deaths, drops and destroys ride the tray as lost; other item use is routine.
-        String drop = Phrases.has(transaction.note(), "Dropped", "Destroyed") ? transaction.note() : "";
+        String drop = has(transaction.note(), "Dropped", "Destroyed") ? transaction.note() : "";
         boolean lost = transaction.original() == PK_DEATH_LOSS || transaction.context() == Context.PK_DEATH
                         || !drop.isEmpty();
         // Owner 2026-10-09: opening caskets or impling jars is one row per container with its
@@ -5339,10 +5339,9 @@ class Runs {
             if (activity != null) for (var run : activity.runs)
                 if (!run.live && !run.saved && !run.paused) { hasActiveLast = true; activeLast = run.net; break; }
         }
-        var profileZone = zone;
         return new Runs(net, rate, ready,
                 elapsed, target, duration, hasActiveLast, activeLast, pace, activities,
-                profileZone, allTime(engine, now));
+                zone, allTime(engine, now));
     }
 
     static Activity activityFor(Session session, List<Activity> activities, Map<String, Activity> grid) {

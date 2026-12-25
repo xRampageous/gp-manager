@@ -31,6 +31,22 @@ public class WideValueArithmeticTest {
         fixture.pack.put(1, 5L); fixture.engine.rememberBag(Map.of(2, 2L));
         assertEquals(Long.MAX_VALUE, fixture.risk());
     }
+    @Test public void splitRemainderKeepsItsSaturatingShareOfAnExtremeUnitPrice() {
+        Transaction row = Tx.of(1L, Kind.GAIN, Context.GENERIC, "Extreme", true,
+            List.of(new Flow(526, "Bones", 3, LARGE, Long.MAX_VALUE, Quote.MANUAL_OVERRIDE)));
+        row.takeQuantity(526, true, 1);
+        Flow left = row.flows().get(0);
+        assertEquals(2, left.quantity);
+        assertEquals(Long.MAX_VALUE, left.value);
+    }
+    @Test public void costSplitRemainderKeepsItsSaturatingNegativeValue() {
+        Transaction row = Tx.of(1L, Kind.CONSUMPTION, Context.GENERIC, "Extreme", true,
+            List.of(new Flow(526, "Bones", -3, LARGE, -Long.MAX_VALUE, Quote.MANUAL_OVERRIDE)));
+        row.takeQuantity(526, false, 1);
+        Flow left = row.flows().get(0);
+        assertEquals(-2, left.quantity);
+        assertEquals(Long.MIN_VALUE, left.value);
+    }
     @Test public void trayResidualValueSaturatesAfterAPartialTake() {
         var tray = new Panel();
         tray.add(1, "Synthetic gear", Panel.State.PENDING, LARGE, 3, Long.MAX_VALUE, ReviewFixesTest.T0, 0);

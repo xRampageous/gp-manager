@@ -45,6 +45,85 @@ public class ReleaseContractTest
             !json.containsKey("activity") && !json.containsKey("activities"));
     }
 
+    /** Core serialized JSON field names are pinned; optional null fields are covered below. */
+    @Test
+    public void durableJsonFieldNamesAreUnchanged()
+    {
+        Gson codec = new Gson();
+        assertKeys(codec.toJsonTree(new Save()),
+            "formatVersion", "geCustody", "history", "profileTimeZoneId", "revision",
+            "savedAtEpochMillis", "savedGrinds", "schemaVersion");
+        assertKeys(codec.toJsonTree(new Save.Plan("a", "b", 1L, 2L, true)),
+            "activeTimeTargetMillis", "archived", "favorite", "grindId", "name", "netTargetGp");
+        assertKeys(codec.toJsonTree(new Session("x", 1000L, Mode.GENERAL)),
+            "activityHint", "compactedTransactionCount", "correctionHistory", "endedAtEpochMillis",
+            "grind", "id", "mode", "name", "pauseReason", "paused", "pausedAtEpochMillis", "pk",
+            "rateSetMillis", "retainedCostSplitComplete", "retainedCosts", "retainedRevenue",
+            "retainedSuppliesCosts", "sessionStartMillis", "startedAtEpochMillis",
+            "totalPausedMillis", "transactions", "undoHistory");
+        assertKeys(codec.toJsonTree(new Transaction(1000L, Kind.GAIN, Context.GENERIC, "n", "a",
+            true, List.of(new Flow(995, "Coins", 1, 1, 1)), Confidence.CONFIRMED, "r", null)),
+            "activityName", "confidence", "context", "correction", "correctionReason", "costs",
+            "counted", "explanation", "flows", "handoffHeld", "id", "note", "revenue",
+            "timestampEpochMillis", "type");
+        assertKeys(codec.toJsonTree(new Flow(995, "Coins", 1, 1, 1)),
+            "itemId", "itemName", "priceCapturedAtEpochMillis", "priceSource", "quantityDelta",
+            "unitPrice", "valueDelta");
+    }
+
+    /** Core durable field names are pinned, including optional ones Gson omits when null. */
+    @Test
+    public void durableFieldNamesIncludingOptionalOnesAreUnchanged()
+    {
+        assertFieldNames(Save.class,
+            "customSession", "formatVersion", "geCustody", "generalSession", "history",
+            "lootingBag", "ownerKey", "pendingClaims", "pendingDeathReclaim", "profileTimeZoneId",
+            "raidHistory", "revision", "savedAtEpochMillis", "savedGrinds", "savedSessions",
+            "schemaVersion", "trackedBasis");
+        assertFieldNames(Save.Plan.class,
+            "activeTimeTargetMillis", "archived", "favorite", "grindId", "name", "netTargetGp");
+        assertFieldNames(Session.class,
+            "activeTimeTargetMillis", "activeTimeTargetPauseMillis", "activeTimeTargetSetMillis",
+            "activityHint", "compactedItems", "compactedRaids", "compactedTransactionCount",
+            "correctionHistory", "endedAtEpochMillis", "grind", "grindId", "id", "milestoneGp",
+            "mode", "name", "pauseReason", "paused", "pausedAtEpochMillis", "pk", "profitTargetGp",
+            "profitTargetSetActiveMillis", "profitTargetSetNet", "rateSetMillis", "rateStartAt",
+            "restoredRateMillis", "retainedCostSplitComplete", "retainedCosts", "retainedRevenue",
+            "retainedSuppliesCosts", "savedActiveMillis", "savedRateMillis", "sessionStartAt",
+            "sessionStartMillis", "startedAtEpochMillis", "totalPausedMillis", "transactions",
+            "undoHistory");
+        assertFieldNames(Transaction.class,
+            "actionKind", "activityName", "confidence", "context", "correction", "correctionReason",
+            "costs", "counted", "encounterId", "explanation", "flows", "handoffHeld", "id", "note",
+            "observedActionLabel", "observedSpellName", "onGround", "ownershipCorrection",
+            "revenue", "sourceClaimId", "timestampEpochMillis", "type");
+        assertFieldNames(Flow.class,
+            "itemId", "itemName", "priceCapturedAtEpochMillis", "priceSource", "quantityDelta",
+            "raid", "unitPrice", "valueDelta");
+    }
+
+    private static void assertFieldNames(Class<?> type, String... expected)
+    {
+        var names = new java.util.TreeSet<String>();
+        for (java.lang.reflect.Field field : type.getDeclaredFields())
+        {
+            int mods = field.getModifiers();
+            if (java.lang.reflect.Modifier.isStatic(mods) || java.lang.reflect.Modifier.isTransient(mods)
+                || field.isSynthetic()) continue;
+            com.google.gson.annotations.SerializedName name =
+                field.getAnnotation(com.google.gson.annotations.SerializedName.class);
+            names.add(name != null ? name.value() : field.getName());
+        }
+        assertEquals(type.getSimpleName(), new java.util.TreeSet<>(List.of(expected)), names);
+    }
+
+    private static void assertKeys(com.google.gson.JsonElement element, String... expected)
+    {
+        var keys = new java.util.TreeSet<String>();
+        element.getAsJsonObject().keySet().forEach(keys::add);
+        assertEquals(new java.util.TreeSet<>(List.of(expected)), keys);
+    }
+
     @Test
     public void pluginIconResourceExists() throws IOException
     {

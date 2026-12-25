@@ -1,5 +1,11 @@
 # GP Manager changelog
 
+## 1.9.6 - 2026-12-26
+
+### Fixed
+- A save written by a newer GP Manager version stays untouched and opens read-only, even if its backup cannot be read.
+- Closing the plugin while a profile backup is running still saves your latest changes without freezing RuneLite.
+
 ## 1.9.5 - 2026-12-20
 
 ### New

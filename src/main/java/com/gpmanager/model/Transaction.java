@@ -195,7 +195,7 @@ class Transaction extends Copy {
             else if (left > 0) {
                 long unit = flow.unitPrice, signed = income ? left : -left;
                 next.add(flow.raid(new Flow(id, flow.name, signed, flow.unitPrice,
-                                unit == 0 ? flow.value / size * left : signed * unit, flow.source(),
+                                unit == 0 ? flow.value / size * left : multiply(signed, unit), flow.source(),
                                 flow.pricedAt())));
             }
         }
@@ -3687,8 +3687,7 @@ class Book {
                 detail = new Detail(group, records, exact);
             }
         }
-        long net = scopeNet;
-        return new Book(e, scopeName, readonly, compacted, hasDetail, net, now, income, cost,
+        return new Book(e, scopeName, readonly, compacted, hasDetail, scopeNet, now, income, cost,
                 market, review, fixed, detail, markets,
                 new int[] {0, supplies.size(), lossAll.size(), charges.size()}, pending);
     }
@@ -5146,7 +5145,9 @@ class Prices implements FlowValuator {
     /** A Hardcore World GE fill teaches its price per item; false (nothing learned) anywhere else. */
     boolean learn(int id, long spent, int quantity) {
         if (!hardcore() || quantity <= 0) return false;
-        learned.put(id, spent / quantity); return true;
+        long price = spent / quantity;
+        Long previous = learned.put(id, price);
+        return previous == null || previous != price;
     }
 
     /** The learned prices as item=price pairs (the price-override format) for the setting that keeps them. */
@@ -5436,7 +5437,7 @@ class Persistence {
      * Set when the bound scope holds data this plugin must not rewrite (newer schema or refused
      * migration).
      */
-    String reason;
+    volatile String reason;
 
     /**
      * A restore or reset is replacing the bound account; ingestion is paused until it re-primes.
@@ -5615,7 +5616,7 @@ class Persistence {
             engine.restoreProfile(next.profileKey, loaded, now());
             // A reason means a newer schema/format or refused migration was displayed; even a blank
             // replacement state must stay display-only so no sidebar action mutates it.
-            engine.locked = reason != null;
+            synchronized (engine) { engine.locked = reason != null; }
         } catch (RuntimeException ex) {
             rollBack(previous, appliedBefore, nextBefore); switchBlocked = true;
             log.warn(msg("profileConflict"), ex); return false;
@@ -5688,9 +5689,9 @@ class Persistence {
         // fenced at this point, so a callback request must return without
         // waiting behind that disk work; the lifecycle boundary has its own
         // explicit snapshot path.
-        if (loading) return false;
+        if (loading || busy) return false;
         synchronized (this) {
-            return !loading && saveLocked();
+            return !loading && !busy && saveLocked();
         }
     }
 
@@ -5862,16 +5863,29 @@ class Persistence {
         if (lifecycleWasPending) {
             needsSnapshot = true;
             synchronized (lock) {
-                if (worker == null || worker.isShutdown()) finalizeShutdown();
-                else {
-                    worker.execute(this::finalizeShutdown); worker.shutdown();
-                }
+                if (worker == null || worker.isShutdown())
+                    worker = PersistenceWriter.daemonExecutor(msg("lifecycleThread"));
+                worker.execute(this::finalizeShutdown); worker.shutdown();
             }
             return;
         }
-        if (repository.isBound()) scheduleSave(); writer.shutdown(Duration.ofSeconds(5));
+        // Capture the final snapshot off the EDT, after any active backup/reset job
+        // releases this monitor; the lifecycle callback never waits for disk work.
         synchronized (lock) {
-            if (worker != null) worker.shutdown();
+            if (worker == null || worker.isShutdown())
+                worker = PersistenceWriter.daemonExecutor(msg("lifecycleThread"));
+            worker.execute(() -> {
+                try {
+                    if (repository.isBound()) saveNow();
+                } catch (RuntimeException ex) {
+                    log.warn(msg("unableCapture"), ex);
+                } finally {
+                    writer.shutdown(Duration.ofSeconds(5));
+                    synchronized (lock) {
+                        if (worker != null && !worker.isShutdown()) worker.shutdown();
+                    }
+                }
+            });
         }
     }
 
@@ -5879,7 +5893,7 @@ class Persistence {
     void finalizeShutdown() {
         if (!needsSnapshot || !closed.compareAndSet(false, true)) return; needsSnapshot = false;
         try {
-            if (repository.isBound()) scheduleSave();
+            if (repository.isBound()) saveNow();
         } catch (RuntimeException ex) {
             log.warn(msg("unableCapture"), ex);
         } finally {
@@ -5897,6 +5911,10 @@ class Persistence {
      */
     Save loadScope() {
         reason = null; var loaded = repository.load();
+        if (repository.futureSchema > 0) {
+            reason = msg("localData") + repository.futureSchema + msg("readOnly"); log.warn(reason);
+            return new Save();
+        }
         if (repository.future > 0) {
             // The primary declares a newer format but this build could not parse it; it stayed in
             // place, and the older backup (or empty state) is shown read-only.
@@ -6411,6 +6429,9 @@ class Repository {
     /** A newer-format primary preserved in place after its payload failed to parse; 0 when none. */
     int future;
 
+    /** A newer-schema primary or backup preserved in place after its payload failed to parse. */
+    int futureSchema;
+
     /** The folder holding the bound profile's save files. */
     Filepath dataDir() {
         requireInit(); return bound.dir;
@@ -6433,7 +6454,7 @@ class Repository {
     }
 
     synchronized Save load() {
-        requireInit(); recovery = ""; future = 0;
+        requireInit(); recovery = ""; future = 0; futureSchema = 0;
         // A save from an older schema starts fresh: it is kept beside the profile, never read.
         retireOlder(bound);
         if (bound.state.exists())
@@ -6455,7 +6476,8 @@ class Repository {
                 // readable newer-format header is preserved in place, never renamed as corruption.
                 if (!(ex instanceof SaveException)) throw new UncheckedIOException(ex);
                 future = newerFormatOf(bound.state);
-                if (future == 0) setAside(bound);
+                futureSchema = newerSchemaOf(bound.state);
+                if (future == 0 && futureSchema == 0) setAside(bound);
             }
 
         if (bound.backup.exists())
@@ -6465,6 +6487,8 @@ class Repository {
             } catch (IOException j) {
                 log.warn(msg("unableRead"), bound.backup, j);
                 if (!(j instanceof SaveException)) throw new UncheckedIOException(j);
+                if (future == 0) future = newerFormatOf(bound.backup);
+                if (futureSchema == 0) futureSchema = newerSchemaOf(bound.backup);
             }
 
         revision = 0; return new Save();
@@ -6719,6 +6743,16 @@ class Repository {
         try {
             var header = readHeader(path);
             return header != null && header.formatVersion > FORMAT ? header.formatVersion : 0;
+        } catch (IOException ex) {
+            return 0;
+        }
+    }
+
+    /** A readable newer schema at {@code path}, or 0 when absent, unreadable or current. */
+    int newerSchemaOf(Filepath path) {
+        try {
+            var header = readHeader(path);
+            return header != null && header.schemaVersion > CURRENT_SCHEMA_VERSION ? header.schemaVersion : 0;
         } catch (IOException ex) {
             return 0;
         }
@@ -7084,8 +7118,7 @@ class PersistenceWriter {
     Write rebase(Write intent) {
         if (intent == null) return null; long own = written.get();
         if (own <= 0 || intent.base >= own || intent.generation != repository.generation) return intent;
-        long disk = repository.revision;
-        return disk != own ? intent : new Write(intent.identity, intent.generation, own, intent.state, intent.json);
+        return repository.revision != own ? intent : new Write(intent.identity, intent.generation, own, intent.state, intent.json);
     }
 
     static class PendingWrite {
@@ -7342,7 +7375,8 @@ class Model {
      */
     synchronized void restore(Save state, long now) {
         ground = null; sips.clear(); history.clear(); archive.clear();
-        plans.clear(); saved.clear(); locked = state != null && !state.isSupportedFormat();
+        plans.clear(); saved.clear(); locked = state != null
+            && (!state.isSupportedFormat() || state.schemaVersion > CURRENT_SCHEMA_VERSION);
         zone = state != null && validZone(state.profileTimeZoneId) ? state.profileTimeZoneId()
                         : systemDefault().getId();
         changed(); claims.clear();
@@ -9056,9 +9090,8 @@ class Model {
                                     Confidence.LIKELY, "", null), false));
         if (bag.isEmpty()) return rows;
         // Ordinary attribution window for a proving settle; a late one keeps its award-time prices.
-        boolean late = announced > 0 && now - announced > 6000;
         bag.forEach((id, quantity) -> this.bag.merge(id, quantity, Long::sum));
-        var money = valuation.value(bag, late ? announced : 0);
+        var money = valuation.value(bag, announced > 0 && now - announced > 6000 ? announced : 0);
         // A price the quote cannot prove sends the proven award to Review instead of dropping it.
         boolean noPrice = any(money, flow -> flow != null && flow.unitPrice <= 0
                         && (flow.source() == UNPRICED || flow.source() == UNKNOWN));
@@ -9249,8 +9282,7 @@ class Model {
         var items = list(transaction.flows(), flow -> string(flow.name));
         if (items.isEmpty()) items.add(transaction.note());
         String why = transaction.explanation(); if (blank(why)) why = msg("uncertainTransaction");
-        long timestamp = transaction.timestamp;
-        return new Pending(transaction.id(), session.id(), timestamp, items, transaction.autoNet(), why,
+        return new Pending(transaction.id(), session.id(), transaction.timestamp, items, transaction.autoNet(), why,
                 EnumSet.allOf(Decision.class));
     }
 
@@ -13615,10 +13647,9 @@ class Custody {
             return null;
         long pending = buy ? record.reserved() : record.settleable(), execution = record.pending();
         if (pending <= 0 && execution <= 0) return null; var flows = fresh();
-        long unit = record.price;
         if (pending > 0) {
             long value = buy && record.value != 0 ? abs(record.value) : record.basisFor(pending);
-            flows.add(itemFlow(record, buy ? pending : -pending, unit, buy ? value : -value));
+            flows.add(itemFlow(record, buy ? pending : -pending, record.price, buy ? value : -value));
         }
         if (execution > 0) flows.add(coins(buy ? -execution : execution));
         return reviewRow(flows, msg("geLifecycle") + reason + msg("knownFacts"));

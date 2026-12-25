@@ -310,6 +310,17 @@ public class HardcoreWorldPricesTest
     }
 
     @Test
+    public void anUnchangedHardcoreFillLearnsNothingNew()
+    {
+        Prices valuation = valuation(Prices.Economy.HARDCORE);
+        assertTrue("the first fill teaches a price", valuation.learn(WHIP, 5_000_000L, 2));
+        assertFalse("an unchanged learned price needs no config write", valuation.learn(WHIP, 5_000_000L, 2));
+        assertTrue("a changed learned price is accepted", valuation.learn(WHIP, 6_000_000L, 2));
+        assertFalse("the non-hardcore economy learns nothing", valuation(Prices.Economy.NORMAL)
+            .learn(WHIP, 5_000_000L, 2));
+    }
+
+    @Test
     public void learnedPricesRoundTripThroughTheHiddenSetting() throws Exception
     {
         Prices valuation = valuation(Prices.Economy.HARDCORE);

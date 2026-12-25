@@ -59,6 +59,27 @@ public class GpManagerConfigLayoutTest
         return Settings.class.getMethod(method).getAnnotation(ConfigItem.class).description();
     }
 
+    /** Every saved key is pinned: regrouping may move a key, renaming one breaks saved settings. */
+    @Test
+    public void everyActiveConfigKeyIsPinned()
+    {
+        var keys = new java.util.TreeSet<String>();
+        for (Method method : Settings.class.getDeclaredMethods())
+        {
+            ConfigItem item = method.getAnnotation(ConfigItem.class);
+            if (item != null) keys.add(item.keyName());
+        }
+        assertEquals(new java.util.TreeSet<>(java.util.List.of(
+            "activityLabelSeconds", "afkPauseMinutes", "alwaysShowItems", "autoActivityDetection",
+            "autoStartOnLogin", "autoStartSession", "countUncertainMixedChanges", "discordInviteSeen",
+            "enablePkTracking", "hardcorePrices", "hiddenCharges", "hiddenItems", "hudCompactItems",
+            "hudHideWhenIdle", "hudMaxWidth", "hudOpacity", "hudTargetWarningSeconds", "hudTextSize",
+            "hudTimer", "hudTray", "hudTraySeconds", "ignoredItems", "keepTransferAuditRows",
+            "manualPriceOverrides", "maxHistorySessions", "minimumDisplayedLootValue",
+            "pvpView", "receiptRetentionDays", "recentRows", "reducedMotion", "showHud",
+            "showItemIcons", "stabilizationTicks")), keys);
+    }
+
     /** Regrouping moves items between sections but never renames a key, so saved settings carry over. */
     @Test
     public void movedItemsKeepTheirKeysInTheirNewSections() throws Exception

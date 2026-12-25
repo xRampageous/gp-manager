@@ -12,6 +12,7 @@ import static com.gpmanager.EngineTestFixtures.mapOf;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -54,6 +55,19 @@ public class PendingKeyValueTest
                 "the exact manifest sum, never rounded to a million",
                 FANG_PRICE + RING_PRICE,
                 engine.pendingKeyValue(KEY, T0));
+    }
+
+    @Test
+    public void observedContentsAreDetachedFromLaterChestReads()
+    {
+        Model engine = engine();
+        engine.claims.setLootChestVisible(true);
+        engine.claims.observeKeyContents(KEY, mapOf(FANG, 1L, RING, 1L));
+        Map<Integer, Long> first = engine.claims.observedContents(KEY);
+        engine.claims.observeKeyContents(KEY, mapOf(RING, 1L));
+        assertEquals("the earlier snapshot is unchanged", 2, first.size());
+        assertThrows("a display reader cannot mutate observed chest stock",
+            UnsupportedOperationException.class, () -> first.put(FANG, 2L));
     }
 
     @Test

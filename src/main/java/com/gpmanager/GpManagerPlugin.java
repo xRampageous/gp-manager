@@ -4421,9 +4421,9 @@ class Claims {
     }
 
     /** The last contents observed in one loot key's chest, or an empty map (read-only). */
-    Map<Integer, Long> observedContents(int key) {
+    synchronized Map<Integer, Long> observedContents(int key) {
         int index = keyIndex(key); var contents = index < 0 ? null : this.contents.get(index);
-        return or(contents, emptyMap());
+        return contents == null ? emptyMap() : Map.copyOf(contents);
     }
 
     /**
